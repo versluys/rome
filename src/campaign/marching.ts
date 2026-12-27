@@ -1,12 +1,13 @@
 // Marching: what an army can reach, the way it takes, walking it, ground that enemies hold, and meeting one.
 // What a step costs and where a turn ends come from src/shared/march.ts. Nothing here prices a step.
-import { MARCH_UNIT, seasonOf, type CampaignArmy, type CampaignState, type PlannedMarch } from '../shared/campaign';
+import { FACTION_NAMES, MARCH_UNIT, seasonOf, type CampaignArmy, type CampaignState, type PlannedMarch } from '../shared/campaign';
 import { findPath, neighbours, reach as reachable, snowbound, stepCost, turnStops, type MarchMap, type Path } from '../shared/march';
 import { armyById, enemies, farBigger, farMore, men, menOf, strongest, whoMarches, withArmy } from './armies';
 import { allBlocks, heldBy, hostAt, knownBlocks, tooBig, type Block } from './blocks';
 import { run } from './flight';
 import { passName, type Land } from './land';
 import type { News } from './news';
+import { closedBy, openMap, trespasses } from './peace';
 import { asArmy, asOne, cityOf, friends, garrisoned, garrisonOf, holderOf, holdsOut, mayTake, sideOf, take } from './places';
 import { roll } from './rng';
 import { ROUND_PERCENT } from './rules';
@@ -39,18 +40,18 @@ const heldFrom = (blocks: readonly Block[]): Held => ({ blocks, by: heldBy(block
 
 /** The cheapest way to an enemy's hex that enters no held ground on its way but his own, and that only for the attack. Null when it costs more than `most`. */
 function approach(l: Land, s: CampaignState, a: CampaignArmy, foe: Block, held: Held, most: number): Path | null {
-  const who = whoMarches(s, a), beside = foe.ground.has(a.hex) ? stepCost(l.map, a.hex, foe.hex, who) : Infinity;
+  const map = openMap(l, s, a), who = whoMarches(s, a), beside = foe.ground.has(a.hex) ? stepCost(map, a.hex, foe.hex, who) : Infinity;
   if (Number.isFinite(beside)) return { hexes: [a.hex, foe.hex], costs: [0, beside], total: beside };
-  const open = without(l.map, held.by.keys(), a.hex), cost = reachable(open, a.hex, most, who);
+  const open = without(map, held.by.keys(), a.hex), cost = reachable(open, a.hex, most, who);
   let best: { from: string; total: number } | undefined;
   for (const n of neighbours(foe.hex)) {
-    const last = stepCost(l.map, n, foe.hex, who), mine = foe.ground.has(n) && !held.camps.has(n);
+    const last = stepCost(map, n, foe.hex, who), mine = foe.ground.has(n) && !held.camps.has(n);
     let c = cost.get(n) ?? Infinity;
-    if (c === Infinity && mine) for (const m of neighbours(n)) c = Math.min(c, (cost.get(m) ?? Infinity) + stepCost(l.map, m, n, who));
+    if (c === Infinity && mine) for (const m of neighbours(n)) c = Math.min(c, (cost.get(m) ?? Infinity) + stepCost(map, m, n, who));
     if (c + last < (best?.total ?? Infinity)) best = { from: n, total: c + last };
   }
   if (!best) return null;
-  return onward(findPath(without(l.map, held.by.keys(), a.hex, best.from), a.hex, best.from, who)!, foe.hex, stepCost(l.map, best.from, foe.hex, who));
+  return onward(findPath(without(map, held.by.keys(), a.hex, best.from), a.hex, best.from, who)!, foe.hex, stepCost(map, best.from, foe.hex, who));
 }
 
 /** The way an army takes. When `bar` is there, he holds the ground where it ends, short of the goal. One hex long: he does not let it go at all. */
@@ -62,14 +63,17 @@ interface Course { readonly path: Path; readonly bar?: Block; /** The way ends i
  * and ends in the first hex of it. An enemy in the goal itself is attacked when `aimed`; otherwise the way ends in
  * the hex before him. Null when there is no way at all.
  */
-function course(l: Land, s: CampaignState, a: CampaignArmy, to: string, held: Held, aimed: boolean, have = budget(l, a)): Course | null {
-  const who = whoMarches(s, a), straight = to === a.hex ? null : findPath(l.map, a.hex, to, who), foe = hostAt(held.blocks, to);
+function course(l: Land, s: CampaignState, a: CampaignArmy, to: string, held: Held, meant: boolean, have = budget(l, a)): Course | null {
+  if (closedBy(l, s, a.faction, to)) return null;
+  const map = openMap(l, s, a), who = whoMarches(s, a), straight = to === a.hex ? null : findPath(map, a.hex, to, who), foe = hostAt(held.blocks, to);
+  // Nobody attacks a friend, whatever he was told.
+  const aimed = meant && !(foe && friends(l, s, a.faction, foe.army.faction));
   if (!straight) return null;
   if (foe && aimed && tooBig(foe, a)) return { path: first(straight, 1), bar: foe };
   const last = straight.hexes.length - 1, met = straight.hexes.findIndex((h, k) => k > 0 && held.by.has(h)), most = Math.max(straight.total + (l.map.rules.allowance * ROUND_PERCENT) / 100, have) + 1e-9;
   // The straight way will do when it meets nobody's ground before the goal, or only that of the enemy it is sent at, right before him.
   const open = met < 0 || met === last || (!!foe && met === last - 1 && foe.ground.has(straight.hexes[met]!) && !held.camps.has(straight.hexes[met]!));
-  const clear = open ? straight : foe ? approach(l, s, a, foe, held, most) : findPath(without(l.map, held.by.keys(), a.hex, to), a.hex, to, who);
+  const clear = open ? straight : foe ? approach(l, s, a, foe, held, most) : findPath(without(map, held.by.keys(), a.hex, to), a.hex, to, who);
   if (clear && clear.total <= most) {
     return !foe ? { path: clear } : aimed ? { path: clear, attack: true } : { path: first(clear, clear.hexes.length - 1), bar: foe };
   }
@@ -90,10 +94,10 @@ export function plan(l: Land, s: CampaignState, id: number, to: string): Planned
 export function reach(l: Land, s: CampaignState, id: number): Map<string, number> {
   const a = armyById(s, id);
   if (a?.faction !== s.player) return new Map();
-  const held = heldFrom(knownBlocks(l, s, a)), who = whoMarches(s, a), have = budget(l, a), free = reachable(without(l.map, held.by.keys(), a.hex), a.hex, have, who), all = new Map(free);
+  const map = openMap(l, s, a), held = heldFrom(knownBlocks(l, s, a)), who = whoMarches(s, a), have = budget(l, a), free = reachable(without(map, held.by.keys(), a.hex), a.hex, have, who), all = new Map(free);
   const from = (h: string, near: (n: string) => number): void => {
     let best = Infinity;
-    for (const n of neighbours(h)) best = Math.min(best, near(n) + stepCost(l.map, n, h, who));
+    for (const n of neighbours(h)) best = Math.min(best, near(n) + stepCost(map, n, h, who));
     if (best <= have + 1e-9) all.set(h, best);
   };
   const edge = [...held.by.keys()].filter(h => h !== a.hex && !held.camps.has(h)).sort();
@@ -102,13 +106,15 @@ export function reach(l: Land, s: CampaignState, id: number): Map<string, number
   for (const h of [...held.camps].sort()) {
     const foe = hostAt(held.blocks, h)!;
     // From beside him the attack is one step.
-    if (!tooBig(foe, a)) from(h, foe.ground.has(a.hex) ? n => (n === a.hex ? 0 : Infinity) : n => (free.has(n) || foe.ground.has(n) ? upTo.get(n) ?? Infinity : Infinity));
+    if (!tooBig(foe, a) && !friends(l, s, a.faction, foe.army.faction)) from(h, foe.ground.has(a.hex) ? n => (n === a.hex ? 0 : Infinity) : n => (free.has(n) || foe.ground.has(n) ? upTo.get(n) ?? Infinity : Infinity));
   }
   // A step dearer than a whole turn is still taken by a rested army.
   if (a.left >= l.full) for (const n of neighbours(a.hex)) {
-    const c = stepCost(l.map, a.hex, n, who);
+    const c = stepCost(map, a.hex, n, who);
     if (!all.has(n) && Number.isFinite(c) && !tooBigIn(held, n, a)) { const way = course(l, s, a, n, held, true); if (way && !way.bar && way.path.hexes.length === 2) all.set(n, c); }
   }
+  // Out of land that is closed to it, it may only leave.
+  if (trespasses(l, s, a)) for (const h of [...all.keys()]) if (h !== a.hex && closedBy(l, s, a.faction, h)) all.delete(h);
   return all;
 }
 const tooBigIn = (held: Held, hex: string, a: CampaignArmy): boolean => { const b = hostAt(held.blocks, hex); return !!b && tooBig(b, a); };
@@ -126,13 +132,16 @@ export function barredBy(l: Land, s: CampaignState, a: CampaignArmy, to: string)
 }
 /** Why an army cannot set out for a hex it could otherwise stand in. It speaks only of enemies in sight. */
 export function noWay(l: Land, s: CampaignState, a: CampaignArmy, to: string, news: News): string {
-  const who = whoMarches(s, a), shut = snowbound(l.map, to, who.season);
+  const who = whoMarches(s, a), shut = snowbound(l.map, to, who.season), border = closedBy(l, s, a.faction, to);
+  if (border) return `You are at peace with ${FACTION_NAMES[border]}. Your armies may not enter its land.`;
   if (shut && shut !== l.map.snow.get(a.hex)) return `Snow closes ${passName(shut)} in winter. It opens in spring.`;
   const bar = barredBy(l, s, a, to);
   if (bar) {
+    if (friends(l, s, a.faction, bar.army.faction)) return `The ${bar.army.name} stands ${news.at(bar.hex)}, and you are at peace with ${FACTION_NAMES[bar.army.faction]}. March another way.`;
     if (bar.hex === to && tooBig(bar, a)) return outnumbered(l, s, a, bar.side);
     return `The ${bar.army.name} bars the way ${news.at(bar.hex)}. ${tooBig(bar, a) ? outnumbered(l, s, a, bar.side) : 'Attack it, or march another way.'}`;
   }
+  if (findPath(l.map, a.hex, to, who) && !findPath(openMap(l, s, a), a.hex, to, who)) return 'The only way there leads through the land of a faction you are at peace with. Your armies may not enter it.';
   const free = who.season === 'winter' ? findPath({ ...l.map, snow: new Map() }, a.hex, to, who) : null;
   const pass = free?.hexes.map(h => l.map.snow.get(h)).find(p => p && p !== l.map.snow.get(a.hex));
   return pass ? `Snow closes ${passName(pass)} in winter, and there is no other way. It opens in spring.` : 'There is no way there by land.';
@@ -293,4 +302,12 @@ export function goOn(l: Land, s: CampaignState, a: CampaignArmy, goal: string, n
   }
   if (tellWaiting) news.walked(s, a, [a.hex], `The ${a.name} cannot go on to ${news.place(goal)} and waits. ${why}`);
   return s;
+}
+
+/** An army in land that is closed to it goes out by the shortest way (#378). When it cannot, it waits. */
+export function leave(l: Land, s: CampaignState, a: CampaignArmy, news: News): CampaignState {
+  const map = openMap(l, s, a), taken = new Set(s.armies.map(x => x.hex)), cost = reachable(map, a.hex, Infinity, whoMarches(s, a));
+  const out = [...cost].filter(([h]) => !taken.has(h) && !closedBy(l, s, a.faction, h) && !l.placeAt.has(h)).sort((x, y) => x[1] - y[1] || (x[0] < y[0] ? -1 : 1)).slice(0, 6);
+  for (const [hex] of out) { const next = walk(l, s, a, hex, news, () => false); if (next) return next; }
+  return withArmy(s, a.id, { goal: null });
 }

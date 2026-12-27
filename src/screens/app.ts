@@ -51,6 +51,7 @@ export class App {
       menu: () => this.menu(),
       city: place => this.house.open(place),
       armies: () => this.house.armies(),
+      treaties: () => this.house.treaties(),
       ended: how => this.ended(how),
       note: t => this.note(t),
     });
@@ -101,7 +102,11 @@ export class App {
     const at = (k: string) => this.sheet.querySelector<HTMLElement>(`[data-k="${CSS.escape(k)}"]:not(:disabled)`);
     const el = at(key) ?? at(key.split(':')[0]!) ?? this.sheet.querySelector('h1');
     el?.focus({ preventScroll: true });
-    if (there) el?.scrollIntoView({ block: 'center' });
+    if (!there || !el) return;
+    el.scrollIntoView({ block: 'center' });
+    // The heading it stands under comes out from below the bar, as long as the thing itself stays in sight.
+    const over = el.closest('section')?.querySelector('h2'), bar = this.sheet.querySelector('.top')?.getBoundingClientRect().bottom ?? 0, hidden = over ? bar + 8 - over.getBoundingClientRect().top : 0;
+    if (hidden > 0 && el.getBoundingClientRect().bottom + hidden < this.sheet.getBoundingClientRect().bottom) this.sheet.scrollTop -= hidden;
   }
 
   /** The map cannot be reached by keyboard or read aloud while a page covers it. */
@@ -162,7 +167,7 @@ export class App {
     const home = () => void this.title();
     switch (c) {
       case 'again': return home();
-      case 'new': return this.show(newGamePage((faction, heir) => this.opening(() => this.playing.begin({ seed: newSeed(), faction, ...(heir && { heir }) }))), home);
+      case 'new': return this.show(newGamePage((faction, heir) => this.opening(() => this.playing.begin({ seed: newSeed(), faction, peace: true, ...(heir && { heir }) }))), home);
       case 'continue': return void this.run(async () => { const m = (await this.store.list())[0]; if (m) await this.opening(() => this.playing.resume(m.id)); });
       case 'load': return void this.run(() => this.load('Back to title', home));
       case 'settings': return this.show(settingsPage('Back to title'), home);

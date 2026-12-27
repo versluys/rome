@@ -7,6 +7,7 @@ import { isGeneral, typeOf } from './armies';
 import { growingAt, levelOf, levels, many, portsAt, standing, startOf, withWork, workAt, type Level } from './built';
 import { marketCoin, pay } from './economy';
 import { growthOf, mayGrow, stopGrowing } from './growth';
+import { isElite } from './elites';
 import type { Land, Place } from './land';
 import { list, type News } from './news';
 import { holderOf, ownPlace } from './places';
@@ -20,6 +21,7 @@ type Erect = Extract<CampaignOrder, { kind: 'erect' | 'abandon' }>;
 
 /** The building that trains a type for a faction, and the level it takes. */
 export function needs(f: FactionCode, t: string): readonly [Building, 1 | 2] {
+  if (isElite({ t })) return ['forge', 2];
   const { cls, weight } = typeOf(t), light = weight !== 'heavy' || !roster(f).some(x => typeOf(x).cls === 'cav' && typeOf(x).weight !== 'heavy'); // a faction with no light horse has its heavy horse from level 1 on
   return cls === 'cav' ? ['stables', light ? 1 : 2] : cls === 'inf' ? ['barracks', t === bestFoot(f) ? 2 : 1] : ['range', 1];
 }
@@ -33,7 +35,7 @@ export function teaches(s: CampaignState, p: Place, f: FactionCode, t: string): 
   if (now >= level) return true;
   if (p.kind === 'town' && level > TOWN_LEVEL) return 'Only a capital can train them.';
   // Without the name of the type, so that the panel says it once for all who lack the same.
-  return level > 1 ? `It takes ${b} of level ${level}, and ${p.name} has ${now ? `level ${now}` : 'none'}.` : `It takes ${many(b) ? b : `a ${b}`}, and ${p.name} has none.`;
+  return level > 1 ? `It takes ${many(b) ? b : `a ${b}`} of level ${level}, and ${p.name} has ${now ? `level ${now}` : 'none'}.` : `It takes ${many(b) ? b : `a ${b}`}, and ${p.name} has none.`;
 }
 
 /** The building level a type still takes in this place, or nothing when it stands. */

@@ -10,8 +10,9 @@ import type { CampaignUnit, ForceView, PlaceId, PlaceView, Ship } from '../share
 import type { FactionCode } from '../shared/hexmap';
 import { h } from '../ui/aar/dom';
 import { joinTips } from '../ui/tip';
+import { eliteMark, elitesIn, isElite, leadOf, ledBy, theElite, wreath } from './elites';
 import { fullMen, heading, many, num, unitLabel } from './household';
-import { KEEPS, kitMarks, kitWords } from './smiths';
+import { cap, KEEPS, kitMarks, kitWords } from './smiths';
 import { button, explained, keyed, type Button, type Page } from './page';
 
 export interface ArmiesInput {
@@ -19,6 +20,8 @@ export interface ArmiesInput {
   /** Missing while the map does not tell of them. */
   readonly forces?: readonly ForceView[];
   readonly places: ReadonlyMap<PlaceId, PlaceView>;
+  /** The elite of his faction. Missing while it has none. */
+  readonly elite?: string;
   /** What is unfolded: the keys of the buttons that unfold. */
   readonly open: ReadonlySet<string>;
   /** The empty place he picked, to go to it. */
@@ -30,7 +33,6 @@ export interface ArmiesInput {
   city(place: PlaceId, key: string): void;
 }
 
-const cap = (t: string): string => t.charAt(0).toUpperCase() + t.slice(1);
 const men = (units: readonly CampaignUnit[]): number => units.reduce((n, u) => n + u.men, 0);
 const clsOf = (t: string): UnitClass => TYPES[t as keyof typeof TYPES]?.cls ?? 'inf';
 export interface Strength { readonly men: number; readonly full: number }
@@ -66,11 +68,11 @@ const DAMAGE = { Damaged: 'More than a tenth of the hulls are gone.', Wrecked: '
 const woe = (word: string): string => (word === '' ? '' : word === 'Hurt' || word === 'Damaged' ? 'hurt' : 'hurt bad');
 
 /** One kind of troops or ships in a card. */
-const tile = (pic: keyof typeof PICTURES, n: number, label: string, says: string, part: number, word: string, tip: string, marks: HTMLElement | false = false): HTMLElement =>
-  h('span', { class: `kind ${woe(word)}`.trim(), 'data-tip': tip }, picture(pic, 'pic badge'), h('span', { class: 'what' }, h('b', { text: num(n) }), ` ${label}`), h('span', { class: 'says' }, says, marks), bar(part));
+const tile = (pic: keyof typeof PICTURES, n: number, label: string, says: string, part: number, word: string, tip: string, marks: readonly (HTMLElement | false)[] = [], best = false): HTMLElement =>
+  h('span', { class: `kind ${woe(word)}${best ? ' best' : ''}`.trim(), 'data-tip': tip }, picture(pic, 'pic badge'), h('span', { class: 'what' }, h('b', { text: num(n) }), ` ${label}`), h('span', { class: 'says' }, says, ...marks), bar(part));
 const troopTile = ({ t, of }: { t: string; of: readonly CampaignUnit[] }): HTMLElement => {
   const s = strength(of), word = hurt(s), kit = kitWords(of);
-  return tile(clsOf(t), of.length, unitLabel(t), ofFull(s), s.men / s.full, word, joinTips(`${unitLabel(t)}\t${many(of.length, 'unit')}, ${num(s.men)} of ${num(s.full)} men.`, word && `${word}\t${HURT[word]}`, kit && `${cap(kit)}\t${KEEPS}`), kitMarks(of, false));
+  return tile(clsOf(t), of.length, unitLabel(t), ofFull(s), s.men / s.full, word, joinTips(`${unitLabel(t)}\t${many(of.length, 'unit')}, ${num(s.men)} of ${num(s.full)} men.`, word && `${word}\t${HURT[word]}`, kit && `${cap(kit)}\t${KEEPS}`), [eliteMark(of.slice(0, 1), false), kitMarks(of, false)], isElite({ t }));
 };
 const hullOf = (ships: readonly Ship[]): number => (ships.length ? Math.round(ships.reduce((n, x) => n + x.hull, 0) / ships.length) : 0);
 type Squadron = NonNullable<ForceView['ships']>[number];
@@ -79,8 +81,8 @@ const shipTile = ({ of }: { of: readonly Squadron[] }): HTMLElement => {
   return tile('ship', of.length, label, `Hulls ${hull}%${word && `, ${word.toLowerCase()}`}`, hull / 100, word, joinTips(`${label}\t${many(of.length, 'squadron')}, hulls at ${hull} of 100.`, word && `${word}\t${DAMAGE[word]}`));
 };
 /** One unit or squadron, when the card is unfolded. */
-const single = (pic: keyof typeof PICTURES, name: string, says: string, part: number, word: string, marks: HTMLElement | false = false): HTMLElement =>
-  h('li', { class: woe(word) }, picture(pic, 'pic badge'), h('span', { class: 'nm', text: name }), h('span', { class: 'ct' }, says, word && h('small', { text: ` ${word}` }), marks), bar(part));
+const single = (pic: keyof typeof PICTURES, name: string, says: string, part: number, word: string, marks: readonly (HTMLElement | false)[] = [], best = false): HTMLElement =>
+  h('li', { class: `${woe(word)}${best ? ' best' : ''}`.trim() }, picture(pic, 'pic badge'), h('span', { class: 'nm', text: name }), h('span', { class: 'ct' }, says, word && h('small', { text: ` ${word}` }), ...marks), bar(part));
 
 const words = (all: readonly { readonly t: string; readonly of: readonly unknown[] }[], label: (t: string) => string): string => all.map(k => `${label(k.t)} ${num(k.of.length)}`).join(', ');
 
@@ -115,13 +117,17 @@ export function armiesPage(i: ArmiesInput): Page {
   /** Where it is, and where it is going. */
   const whereabouts = (f: ForceView, goes: string): HTMLElement => h('small', { class: 'at' }, cap(f.where), f.going !== undefined && h('b', { text: `, ${goes} ${f.going}` }));
 
+  /** His own, or any his men have, when no city of his offers one. */
+  const elite = i.elite ?? all.flatMap(f => f.units).find(isElite)?.t;
+  /** Elites that no general leads: in a city they wait for one. */
+  const alone = (f: ForceView): HTMLElement | false => { const n = leadOf(f).alone, u = elitesIn(f.units)[0]; return n > 0 && !!u && h('small', { class: 'leads alone' }, wreath(), f.kind === 'garrison' ? `${cap(theElite(u.t))} wait for a general` : `No general leads ${theElite(u.t)}`); };
   // The generals first: they are what he looks for.
-  const generals = all.flatMap(f => f.generals.map((name, n) => ({ name, f, first: n === 0 }))), home = generals.filter(g => g.f.kind === 'garrison').length;
-  const general = ({ name, f, first }: (typeof generals)[number]): HTMLElement => {
+  const generals = all.flatMap(f => f.generals.map((name, n) => ({ name, f, first: n === 0, leads: n < elitesIn(f.units).length }))), home = generals.filter(g => g.f.kind === 'garrison').length;
+  const general = ({ name, f, first, leads }: (typeof generals)[number]): HTMLElement => {
     const s = strength(f.units), go = i.show, b = keyed(button('', () => (go ? go(f) : see(cards.get(f))), 'general'), `general:${name}`, go ? 'Show him on the map.' : undefined);
-    b.setAttribute('aria-label', `${name}, ${f.where}`);
+    b.setAttribute('aria-label', `${name}, ${f.where}${elite === undefined ? '' : leads ? `, leads ${theElite(elite)}` : ', has room for an elite'}`);
     b.append(star(), h('span', { class: 'n' }, ...(name.startsWith('General ') ? [h('span', { class: 'rank', text: 'General ' }), name.slice(8)] : [name])), h('small', { class: 'at' }, cap(f.where), f.going !== undefined && h('b', { text: `, to ${f.going}` })),
-      h('small', { class: `men ${woe(hurt(s))}`.trim(), text: f.kind === 'garrison' ? `${ofFull(s)} inside` : first ? `Leads ${ofFull(s)}` : `With ${f.name}` }), bar(s.men / s.full, woe(hurt(s))));
+      h('small', { class: `men ${woe(hurt(s))}`.trim(), text: f.kind === 'garrison' ? `${ofFull(s)} inside` : first ? `Leads ${ofFull(s)}` : `With ${f.name}` }), elite !== undefined && ledBy(elite, leads) || '', bar(s.men / s.full, woe(hurt(s))));
     return h('li', {}, b);
   };
   const h2 = { generals: heading('Generals', 'generals'), armies: heading('Armies', 'armies'), fleets: heading('Fleets', 'fleets'), garrisons: heading('Garrisons', 'garrisons') };
@@ -131,12 +137,12 @@ export function armiesPage(i: ArmiesInput): Page {
     const s = strength(f.units), word = hurt(s), ks = kinds(f.units), led = f.generals.length > 0;
     return card(f, led ? 'force led' : 'force',
       h('div', { class: 'head' }, picture(led ? 'cap' : 'captain', 'pic pennon'), h('div', { class: 'who' }, h('h3', { text: f.name }), whereabouts(f, f.going?.startsWith('the ') ? 'to join' : 'marches to'),
-        f.generals.length > 1 && h('small', { class: 'also' }, star(), `Also ${f.generals.slice(1).join(', ')}`)), toMap(f)),
+        f.generals.length > 1 && h('small', { class: 'also' }, star(), `Also ${f.generals.slice(1).join(', ')}`), alone(f)), toMap(f)),
       h('div', { class: 'state' }, h('span', { class: `men ${woe(word)}`.trim() }, h('b', { text: num(s.men) }), s.men < s.full ? ` of ${num(s.full)} men` : ' men', word && h('strong', { text: word }), bar(s.men / s.full)), pace(f, 'March'), f.stand && h('span', { class: 'stand', text: 'Stands to fight' })),
-      ...folds(f, ks.map(troopTile), [words(ks, unitLabel), kitWords(f.units)].filter(Boolean).join(', '), () => f.units.map(u => { const x = strength([u]); return single(clsOf(u.t), u.name, `${num(x.men)}/${num(x.full)}`, x.men / x.full, hurt(x), kitMarks([u])); })));
+      ...folds(f, ks.map(troopTile), [words(ks, unitLabel), f.units.some(isElite) && 'with an elite', kitWords(f.units)].filter(Boolean).join(', '), () => f.units.map(u => { const x = strength([u]); return single(clsOf(u.t), u.name, `${num(x.men)}/${num(x.full)}`, x.men / x.full, hurt(x), [eliteMark([u]), kitMarks([u])], isElite(u)); })));
   };
   const MARKS = `Hurt\t${HURT.Hurt}\nMauled\t${HURT.Mauled}`;
-  const field = h('section', { class: `panel armies${none(armies.length)}` }, explained(h2.armies, `Star\tA general leads it. An eagle stands for a captain.\nMarch left\tHow much of this turn's march it still has.\nStands to fight\tIt does not run from an army far bigger.\n${MARKS}\nPress the troops of an army to see each unit.`, 'near'),
+  const field = h('section', { class: `panel armies${none(armies.length)}` }, explained(h2.armies, `Star\tA general leads it. An eagle stands for a captain.\n${elite === undefined ? '' : 'Wreath\tAn elite unit. Each general leads one at most, so an army has room for as many as it has generals. A city keeps one until a general fetches it.\n'}March left\tHow much of this turn's march it still has.\nStands to fight\tIt does not run from an army far bigger.\n${MARKS}\nPress the troops of an army to see each unit.`, 'near'),
     armies.length ? h('ul', { class: 'forces' }, ...armies.map(army)) : h('p', { text: 'You have no army in the field.' }));
 
   const fleet = (f: ForceView): HTMLElement => {
@@ -161,7 +167,7 @@ export function armiesPage(i: ArmiesInput): Page {
     const s = strength(f.units), word = f.units.length ? hurt(s) : '';
     return card(f, `post ${woe(word)}`.trim(), h('div', { class: 'who' }, h('h3', {}, f.name, h('small', { text: isCapital(f) ? 'Capital' : townOf(f) })),
       f.generals.length > 0 && h('div', { class: 'gs' }, ...f.generals.map(g => h('span', {}, star(), g))),
-      f.units.length ? h('small', {}, h('b', { text: ofFull(s) }), word && h('strong', { text: word }), kitMarks(f.units), `: ${words(kinds(f.units), unitLabel)}`) : h('small', { class: 'flag', text: 'Nobody guards it' })),
+      f.units.length ? h('small', {}, h('b', { text: ofFull(s) }), word && h('strong', { text: word }), eliteMark(f.units), kitMarks(f.units), `: ${words(kinds(f.units), unitLabel)}`) : h('small', { class: 'flag', text: 'Nobody guards it' }), alone(f)),
     toCity(f, 'City'), toMap(f, 'Map'));
   };
   const picked = towns.find(f => f.place === i.empty), listed = i.open.has('empty');

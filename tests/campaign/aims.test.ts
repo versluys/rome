@@ -4,6 +4,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { createCampaign } from '../../src/campaign';
 import { aimOf, chanceAt, goalOf, holdsOn, setAims, worth } from '../../src/campaign/aims';
 import { readLand } from '../../src/campaign/land';
+import { News } from '../../src/campaign/news';
 import { mined } from '../../src/campaign/metal';
 import { friends, holderOf } from '../../src/campaign/places';
 import { AIM_HOPE, AIM_TURNS, ARMY_UNITS, STEWARD_SPARES, STEWARD_WAR, STEWARD_SMITHS } from '../../src/campaign/rules';
@@ -107,7 +108,7 @@ describe('choosing', () => {
     const s = fresh('valley'), mine = land.places.find(p => p.kind === 'capital' && p.home === 'southland' && mined(land, s, p, 'tin'))!, near = put(s, s.armies.find(a => a.faction === 'basin')!.id, { hex: mine.hex });
     const lost = { ...near, garrisons: {}, armies: near.armies.filter(a => a.faction === 'basin'), turn: 2, regions: Object.fromEntries(Object.entries(s.regions).map(([k, f]) => [k, f === 'southland' ? 'cascadia' as const : f])) };
     let aims = 0;
-    for (let rng = 1; rng < 9; rng++) { const a = setAims(land, { ...lost, rng: rng * 7919 }).aims?.basin; if (a) { aims++; expect(land.placeById.get(a.place)!.home).not.toBe('southland'); } }
+    for (let rng = 1; rng < 9; rng++) { const a = setAims(land, { ...lost, rng: rng * 7919 }, new News(land, lost)).aims?.basin; if (a) { aims++; expect(land.placeById.get(a.place)!.home).not.toBe('southland'); } }
     expect(aims).toBeGreaterThan(0);
   });
   it('now and then only, and never in winter', () => {

@@ -8,6 +8,7 @@
 // wrong order, or a release outside the window), and when a new press starts. So a lost pointerup
 // can never leave the profile stuck in a drag (the same class of bug as issue #81 on touch).
 import type { Siege } from '../siege';
+import { stateWords } from '../hud/elite-mark';
 import type { Scene } from '@babylonjs/core/scene';
 import type { BattleCamera } from '../camera/camera';
 import { $ } from '../dom';
@@ -214,7 +215,7 @@ export function installDesktopProfile(act: BattleActions, d: DesktopDeps): Deskt
     if (!u && !shut) { tip.hidden = true; return; }
     const name = document.createElement('b'), line = document.createElement('span');
     if (u) {
-      const mine = u.side === session.me, side = mine ? 'Yours' : 'Enemy', st = u.state === 'routing' ? 'Routing' : u.mlabel;
+      const mine = u.side === session.me, side = mine ? 'Yours' : 'Enemy', st = u.state === 'routing' ? 'Routing' : stateWords(u);
       name.className = mine ? 's0' : 's1'; name.textContent = u.name;
       line.textContent = `${side}. ${u.n} of ${u.start} men. ${st}.${sel.has(u) ? ' Selected.' : ''}`;
     } else [name.textContent, line.textContent] = shut!;

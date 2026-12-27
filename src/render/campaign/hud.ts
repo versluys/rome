@@ -10,10 +10,12 @@ import { END_TURN, nextTip } from '../map/army/panel';
 import { SEASON_WORDS } from '../map/army/words';
 import { moveTip } from '../map/ui';
 import { FACTION_COLORS } from '../style/palettes';
+import { ELITE_MARK, ELITE_TIP } from '../hud/elite-mark';
 import { kitCounts } from '../hud/kit-marks';
 import { battleHelp, battleTitle, loss, NO_RETREAT, partsOf, SETTLE_LOSS, settleTip, settleWords, standsAt, type Meeting } from './fight';
 import { ROSTER_CSS, upper } from './roster';
 import { CARAVAN_CSS } from './caravan-marks';
+import { ENVOY_CSS } from './envoy-marks';
 import { SEA_CSS } from './sea';
 import { CAPTION_CSS } from './sea-caption';
 import { REPORT_CSS } from './sea-report';
@@ -119,9 +121,10 @@ const CSS = `
   #mapRoot.play .meet h2{font-size:20px}
   #mapRoot.play .meet .side{padding:8px 10px}
 }
-${ROSTER_CSS}${SEA_CSS}${REPORT_CSS}${SQUALL_CSS}${CAPTION_CSS}${SHOW_CSS}${CARAVAN_CSS}`;
+${ROSTER_CSS}${SEA_CSS}${REPORT_CSS}${SQUALL_CSS}${CAPTION_CSS}${SHOW_CSS}${CARAVAN_CSS}${ENVOY_CSS}`;
 
 const SHOW_TIP = 'Picks what the map shows: regions, rivers, roads and names, or a survey of the land.';
+const TREATIES_TIP = 'War, peace and truces with the other factions, and your envoys to them.';
 const ARMIES_TIP = 'All your armies and fleets, your generals, and who guards your cities and towns.';
 /** Behind the mark on the bar: what a player who has picked nothing yet can do. */
 const howTip = (touch: boolean): string => joinTips(`${touch ? 'Tap' : 'Click'} an army, a fleet, a caravan, a trade ship, a harbor, a capital or a town to pick it. ${touch ? 'Tap' : 'Point at'} any other hex to see what is there.`, moveTip(touch), 'Green arrow\tBeside the name of a city of yours: it can begin to grow now.', 'New towns\tAt a harbor that has no town an army of yours can found one. The panel of the harbor says what it takes.',
@@ -146,12 +149,19 @@ export interface HudInput {
   realm(): void;
   /** The window with all he has under arms (#341). Without it there is no button for it. */
   armies?(): void;
+  /** The window with the other factions (#378). Without it there is no button for it. */
+  treaties?(): void;
   /** Show on the map what a line of the news is about. */
   goTo(e: CampaignEvent & { readonly hex: string }): void;
 }
 
-/** The two signs and how many of an army's units carry them. What he cannot count has none. */
-const arms = (f: Force): Node[] => { const k = f.detail === 'full' ? kitCounts(f.units) : null; if (!k) return []; const el = h('span', { class: 'kt', role: 'img', tabindex: '0', 'aria-label': k.text, 'data-tip': k.tip }); el.innerHTML = k.html; return [el]; };
+/** The two signs and how many of an army's units carry them, and the wreath of its elite. What he cannot count has none. */
+const arms = (f: Force): Node[] => {
+  if (f.detail !== 'full') return [];
+  const sign = (text: string, tip: string, html: string): Node => { const el = h('span', { class: 'kt', role: 'img', tabindex: '0', 'aria-label': text, 'data-tip': tip }); el.innerHTML = html; return el; };
+  const k = kitCounts(f.units), best = f.units.filter(u => u.elite), names = best.map(u => u.name).join(' and ');
+  return [...(best.length ? [sign(`Elite: ${names}`, ELITE_TIP.replace('\t', `\t${names}. `), ELITE_MARK)] : []), ...(k ? [sign(k.text, k.tip, k.html)] : [])];
+};
 
 export class CampaignHud {
   private readonly who = h('div', { class: 'who' });
@@ -168,7 +178,7 @@ export class CampaignHud {
   constructor(private readonly i: HudInput) {
     const tools = h('button', { type: 'button', 'aria-expanded': 'false', text: 'Show', 'data-tip': SHOW_TIP, onclick: () => { const on = i.root.classList.toggle('tools'); tools.classList.toggle('on', on); tools.setAttribute('aria-expanded', String(on)); } });
     this.news = h('div', { class: 'news panel', hidden: true }, this.list, h('button', { type: 'button', 'aria-label': 'Close the news', text: '\u00d7', onclick: () => this.quiet() }));
-    i.root.append(h('style', { text: CSS }), this.bar = h('div', { class: 'cbar panel' }, h('button', { type: 'button', text: 'Menu', onclick: () => i.menu() }), this.who, this.purse, ...(i.armies ? [h('button', { type: 'button', text: 'Armies', 'data-tip': ARMIES_TIP, onclick: () => i.armies?.() })] : []), tools, mark(joinTips(howTip(i.touch), i.touch && i.armies && `Armies\t${ARMIES_TIP}`), 'How to play')), this.news);
+    i.root.append(h('style', { text: CSS }), this.bar = h('div', { class: 'cbar panel' }, h('button', { type: 'button', text: 'Menu', onclick: () => i.menu() }), this.who, this.purse, ...(i.armies ? [h('button', { type: 'button', text: 'Armies', 'data-tip': ARMIES_TIP, onclick: () => i.armies?.() })] : []), ...(i.treaties ? [h('button', { type: 'button', text: 'Treaties', 'data-tip': TREATIES_TIP, onclick: () => i.treaties?.() })] : []), tools, mark(joinTips(howTip(i.touch), i.touch && i.armies && `Armies\t${ARMIES_TIP}`, i.touch && i.treaties && `Treaties\t${TREATIES_TIP}`), 'How to play')), this.news);
   }
 
   setState(s: CampaignState, realm: RealmView): void {
