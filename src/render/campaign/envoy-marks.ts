@@ -1,4 +1,4 @@
-// The player's envoys on the map (#378): a sign with an olive branch where one is, which walks with him when a turn begins.
+// The player's envoys on the map (#378), and those of others who wait in his cities: a sign with an olive branch where one is, which walks with him when a turn begins.
 // A press opens the window with the other factions. Page elements, like the names, so that they are found from afar.
 import { FACTION_NAMES, type EnvoyView, type PlaceId } from '../../shared/campaign';
 import { h } from '../../ui/aar/dom';
@@ -10,6 +10,8 @@ export const ENVOY_CSS = `
 #mapRoot.play .envoy svg{display:block;width:100%;height:100%;overflow:visible}
 #mapRoot.play .envoy:is(:hover,:focus-visible) circle{stroke-width:3.4}
 #mapRoot.play.facing .envoy{display:none}
+#mapRoot.play .cbar button:has(.callers){white-space:nowrap}
+#mapRoot.play .cbar .callers{display:inline-block;min-width:20px;margin-left:6px;padding:0 5px;border-radius:10px;background:#e0a83a;color:#1c1408;text-align:center}
 `;
 const SIGN = (lead: string, trim: string): string => `<svg viewBox="0 0 38 46" aria-hidden="true"><path d="M19 45L13 34H25Z" fill="${trim}"/><circle cx="19" cy="19" r="16.5" fill="${lead}" stroke="${trim}" stroke-width="2.6"/>
 <path d="M11 28C17 25 23 19 27 10" fill="none" stroke="#f3ead2" stroke-width="2" stroke-linecap="round"/><g fill="#f3ead2"><ellipse cx="14.5" cy="21.5" rx="2.1" ry="4.4" transform="rotate(-20 14.5 21.5)"/><ellipse cx="19" cy="16.5" rx="2.1" ry="4.4" transform="rotate(-10 19 16.5)"/><ellipse cx="23" cy="11.5" rx="1.9" ry="4" transform="rotate(5 23 11.5)"/><ellipse cx="21" cy="25" rx="2.1" ry="4.4" transform="rotate(75 21 25)"/><ellipse cx="25.5" cy="19.5" rx="2.1" ry="4.4" transform="rotate(68 25.5 19.5)"/></g></svg>`;
@@ -23,6 +25,7 @@ interface Mark { view: EnvoyView; readonly el: HTMLButtonElement; from: At; to: 
 
 /** "Your envoy to Tallas: 2 turns to Payette." */
 export function envoyWords(e: EnvoyView, place: (p: PlaceId) => string | undefined): string {
+  if (!e.mine) return `An envoy of ${FACTION_NAMES[e.faction]} is in ${place(e.goal!) ?? 'your city'} with an offer.`;
   const to = FACTION_NAMES[e.to!], city = place(e.goal!) ?? 'the city', turns = `${e.turns} ${e.turns === 1 ? 'turn' : 'turns'}`;
   return e.home ? `Your envoy to ${to} is on the way home, ${turns} to ${city}.` : e.turns ? `Your envoy to ${to}, ${turns} to ${city}.` : `Your envoy to ${to} is in ${city} and waits for your offer.`;
 }
@@ -33,7 +36,7 @@ export class EnvoyMarks {
   constructor(private readonly d: { readonly root: HTMLElement; readonly camera: MapCamera; centre(hex: string): At; groundY(x: number, z: number): number; place(p: PlaceId): string | undefined; /** A city or town he knows stands in this hex. */ built(hex: string): boolean; press(): void }) {}
 
   sync(envoys: Iterable<EnvoyView>, still: boolean): void {
-    const mine = new Map([...envoys].filter(e => e.mine).map(e => [e.id, e]));
+    const mine = new Map([...envoys].filter(e => e.mine || e.waits).map(e => [e.id, e]));
     for (const [id, m] of this.marks) if (!mine.has(id)) { m.el.remove(); this.marks.delete(id); }
     for (const e of mine.values()) {
       const to = this.d.centre(e.hex), text = envoyWords(e, this.d.place);

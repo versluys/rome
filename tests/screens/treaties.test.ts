@@ -2,7 +2,7 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { createCampaign } from '../../src/campaign';
 import { pageNodes } from '../../src/screens/page';
-import { stanceWords, treatiesPage } from '../../src/screens/treaties';
+import { EMPTY, stanceWords, termsOf, treatiesPage, type Draft } from '../../src/screens/treaties';
 import { envoyWords } from '../../src/render/campaign/envoy-marks';
 import type { CampaignEvent, CampaignState, HouseOrder, RelationView } from '../../src/shared/campaign';
 import { realWorld } from '../campaign/world';
@@ -15,9 +15,9 @@ afterAll(() => undo());
 const api = createCampaign(realWorld()), d = api.diplomacy!;
 function table(start: CampaignState) {
   let s = start, answer: CampaignEvent | null = null, wrong = '';
-  const asked: string[] = [], given: HouseOrder[] = [];
+  const asked: string[] = [], given: HouseOrder[] = [], drafts = new Map<string, Draft>();
   const order = (o: HouseOrder): void => { given.push(o); const r = api.apply(s, o); if (r.ok) { s = r.state; wrong = ''; answer = r.events.find(e => e.treaty === 'yes' || e.treaty === 'no') ?? null; } else wrong = r.reason; };
-  const draw = () => whole(pageNodes(treatiesPage({ player: s.player, book: { relations: () => d.relations(s), envoys: () => d.envoys(s), route: f => d.route(s, f), canOffer: (id, t) => d.canOffer(s, id, t) }, places: api.places(s), answer, wrong, order, war: r => { asked.push(r.faction); }, show: () => undefined }), () => undefined));
+  const draw = () => whole(pageNodes(treatiesPage({ player: s.player, book: { relations: () => d.relations(s), envoys: () => d.envoys(s), route: f => d.route(s, f), canOffer: (id, t) => d.canOffer(s, id, t) }, places: api.places(s), answer, wrong, order, draft: f => drafts.get(f) ?? EMPTY, change: (f, x) => { drafts.set(f, x); }, war: r => { asked.push(r.faction); }, show: () => undefined }), () => undefined));
   const text = () => draw().all().map(e => e.kids.filter(k => typeof k === 'string').join('')).filter(Boolean).join(' | ');
   return { given, asked, text, state: () => s, set: (x: CampaignState) => { s = x; }, press: (label: RegExp) => { const b = draw().all('button').find(x => label.test(x.textContent)); if (!b) throw new Error(`no button ${label}`); b.fire('click'); }, labels: () => draw().all('button').map(b => b.textContent) };
 }
@@ -39,10 +39,34 @@ describe('the window with the other factions', () => {
     const e = t.state().envoys![0]!;
     expect(t.text()).toMatch(/Your envoy is \d+ turns? from /);
     t.set({ ...t.state(), envoys: [{ ...e, hex: api.places(t.state()).get(e.goal)!.hex, way: [] }] });
-    expect(t.text()).toContain('Offer a truce of');
-    t.press(/^8 turns$/);
+    t.press(/^Make this offer$/); // a truce of 8 turns is what he finds there
     expect(t.text()).toContain('Aquilar agrees to a truce of 8 turns.');
     expect(t.text()).toContain('Truce, 8 turns left');
+  });
+  it('puts an offer together, names the price they ask, and takes it with one press', () => {
+    const t = table(fresh()), d0 = t.state(), at = [...api.places(d0).values()].find(p => p.kind === 'capital' && p.faction === 'cascadia')!;
+    t.set({ ...d0, nextId: d0.nextId + 1, economy: { ...d0.economy!, treasury: { ...d0.economy!.treasury, basin: { coin: 9000, grain: 500 } } }, envoys: [{ id: d0.nextId, faction: 'basin', name: 'envoy', hex: at.hex, goal: at.id, to: 'cascadia', way: [] }] });
+    expect(t.labels()).toContain('Your ships through the mouth of the Columbia, 8 turns');
+    t.press(/^Your ships through/); t.press(/^None$/);
+    expect(t.labels()).not.toContain('250'); // no coin, no sums
+    t.press(/^You pay$/); t.press(/^100$/); t.press(/^Make this offer$/);
+    expect(t.given.at(-1)).toMatchObject({ kind: 'offer', terms: [{ t: 'passage', by: 'cascadia', turns: 8 }, { t: 'coin', by: 'basin', coin: 100 }] });
+    expect(t.text()).toMatch(/Morivik refuses\..* They would agree to this:/);
+    t.press(/^Agree to that$/);
+    expect(t.text()).toMatch(/Morivik agrees\..*Your ships may pass the mouth of the Columbia, 8 turns left/);
+  });
+  it('shows what an envoy of theirs brings, and gives his answer', () => {
+    const t = table(fresh()), s = t.state(), at = [...api.places(s).values()].find(p => p.kind === 'capital' && p.faction === 'basin')!;
+    t.set({ ...s, nextId: s.nextId + 1, envoys: [{ id: s.nextId, faction: 'valley', name: 'envoy', hex: at.hex, goal: at.id, to: 'basin', way: [], there: s.turn, brings: [{ t: 'truce', turns: 8 }, { t: 'coin', by: 'valley', coin: 300 }] }] });
+    expect(t.text()).toMatch(new RegExp(`Their envoy is in ${at.name} \\| A truce of 8 turns \\| They pay 300 coin .*He waits 3 turns\\.`));
+    expect([...d.envoys(t.state()).values()].map(e => envoyWords(e, () => at.name))).toEqual([`An envoy of Aquilar is in ${at.name} with an offer.`]);
+    t.press(/^Agree$/);
+    expect(t.text()).toMatch(/You agree with Aquilar\..*Truce, 8 turns left|Truce, 8 turns left.*You agree with Aquilar\./);
+    expect(t.labels()).not.toContain('Agree');
+  });
+  it('makes the terms of a draft: who pays, how often, and whose mouth', () => {
+    const r = { faction: 'cascadia' as const, mouths: [{ harbor: 'a', name: 'a', mine: false }, { harbor: 'b', name: 'b', mine: true }] } as unknown as RelationView;
+    expect(termsOf({ truce: 0, coin: -250, every: true, open: ['a', 'b', 'gone'] }, 'basin', r)).toEqual([{ t: 'passage', by: 'cascadia', harbor: 'a', turns: 8 }, { t: 'passage', by: 'basin', harbor: 'b', turns: 8 }, { t: 'coin', by: 'cascadia', coin: 250, turns: 8 }]);
   });
   it('says of a declared war that it begins, and offers no second one', () => {
     const t = table(fresh()), r = api.apply(t.state(), { kind: 'declare', on: 'valley' });

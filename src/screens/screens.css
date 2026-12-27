@@ -457,6 +457,14 @@
 .sierra .power .acts{display:flex;flex-wrap:wrap;gap:8px}
 .sierra .power .acts button{flex:1 1 auto}
 .sierra .power .acts small{display:block;font-weight:500}
+.sierra .power :is(.brings,.asks){padding:10px;border:1px solid var(--gold);border-radius:6px;background:var(--raised);display:flex;flex-direction:column;gap:8px}
+.sierra .power :is(.brings ul,.pacts){margin:0;padding-left:18px}
+.sierra .power .draft{display:flex;flex-direction:column;gap:8px}
+.sierra .power .draft .row{display:grid;grid-template-columns:74px 1fr;gap:4px 8px;align-items:center}
+.sierra .power .draft .chips{margin:0}
+.sierra .power .draft .sub{margin-left:82px}
+.sierra .power .draft .sums{display:grid;grid-template-columns:repeat(3,1fr)}
+.sierra .power .draft .chips button.on{border-color:var(--gold);background:var(--raised)}
 .sierra .power .acts.end{padding-top:10px;border-top:1px solid var(--dusk)}
 .sierra .power .said{padding:8px 10px;border-radius:6px;background:var(--coin);font-weight:700}
 .sierra .power .said.no{color:var(--ember)}

@@ -14,7 +14,7 @@ import type { Page } from './page';
 import { realmPage } from './realm';
 import { kitOf, listed, type Piece } from './smiths';
 import { tradeOf } from './trade';
-import { treatiesPage } from './treaties';
+import { EMPTY, treatiesPage, type Draft } from './treaties';
 
 export interface HouseUi {
   view(): CampaignView | null;
@@ -67,6 +67,8 @@ export class House {
   private answer: CampaignEvent | null = null;
   /** What he picked to read of the news. */
   private reading: { readonly about: About | null; readonly by: FactionCode | null; readonly shown: number } = { about: null, by: null, shown: LINES };
+  /** The offers he is putting together. */
+  private drafts = new Map<FactionCode, Draft>();
   /** What is unfolded in that window, and the empty town he picked. Kept while he looks at a city. */
   private unfolded: ReadonlySet<string> = new Set();
   private empty: PlaceId | null = null;
@@ -91,7 +93,7 @@ export class House {
     this.toWindow('arsenal');
   }
   /** The window with the other factions (#378). */
-  treaties(): void { this.answer = null; this.clear(); this.toWindow('treaties'); }
+  treaties(): void { this.answer = null; this.drafts.clear(); this.clear(); this.toWindow('treaties'); }
   /** The news of the whole campaign (#382), from the newest. */
   news(): void { this.reading = { about: null, by: null, shown: LINES }; this.clear(); this.toWindow('news'); }
   private toWindow(win: Window, back?: string): void {
@@ -134,7 +136,8 @@ export class House {
     const done = view.keep(o);
     this.wrong = done === true ? '' : done;
     this.wrongAt = from;
-    this.answer = o.kind === 'offer' && done === true ? view.answered?.().find(e => e.treaty === 'yes' || e.treaty === 'no') ?? null : null;
+    this.answer = (o.kind === 'offer' || o.kind === 'answer') && done === true ? view.answered?.().find(e => e.treaty === 'yes' || e.treaty === 'no') ?? null : null;
+    if (this.answer?.treaty === 'yes' && this.answer.faction) this.drafts.delete(this.answer.faction);
     this.ui.again(this.page(view), see);
   }
 
@@ -207,7 +210,8 @@ export class House {
     const book = view.books.diplomacy;
     if (!book) return this.housePage(view);
     return treatiesPage({
-      player: view.state().player, book, places: view.books.places(), answer: this.answer, wrong: this.wrong, order: o => this.order(o), war: r => void this.war(r),
+      player: view.state().player, book, places: view.books.places(), answer: this.answer, wrong: this.wrong, order: o => this.order(o),
+      draft: f => this.drafts.get(f) ?? EMPTY, change: (f, d, see) => { this.drafts.set(f, d); this.draw(see); }, war: r => void this.war(r),
       ...(view.showHex && { show: (hex: string) => { this.clear(); this.ui.leave(); view.showHex!(hex); } }),
     });
   }

@@ -124,7 +124,7 @@ const CSS = `
 ${ROSTER_CSS}${SEA_CSS}${REPORT_CSS}${SQUALL_CSS}${CAPTION_CSS}${SHOW_CSS}${CARAVAN_CSS}${ENVOY_CSS}`;
 
 const SHOW_TIP = 'Picks what the map shows: regions, rivers, roads and names, or a survey of the land.';
-const TREATIES_TIP = 'War, peace and truces with the other factions, and your envoys to them.';
+const TREATIES_TIP = 'War, peace and treaties with the other factions, your envoys to them, and what theirs bring you.';
 const NEWS_TIP = 'All the news since the campaign began.';
 const ARMIES_TIP = 'All your armies and fleets, your generals, and who guards your cities and towns.';
 /** Behind the mark on the bar: what a player who has picked nothing yet can do. */
@@ -178,13 +178,17 @@ export class CampaignHud {
   /** The lines about armies that walk, since the last order. */
   private readonly walked = new Map<string, HTMLElement>();
 
+  private readonly treaties: HTMLButtonElement | null;
   constructor(private readonly i: HudInput) {
     const tools = h('button', { type: 'button', 'aria-expanded': 'false', text: 'Show', 'data-tip': SHOW_TIP, onclick: () => { const on = i.root.classList.toggle('tools'); tools.classList.toggle('on', on); tools.setAttribute('aria-expanded', String(on)); } });
     this.news = h('div', { class: 'news panel', hidden: true }, this.list, h('button', { type: 'button', 'aria-label': 'Close the news', text: '\u00d7', onclick: () => this.quiet() }));
-    i.root.append(h('style', { text: CSS }), this.bar = h('div', { class: 'cbar panel' }, h('button', { type: 'button', text: 'Menu', onclick: () => i.menu() }), this.who, this.purse, ...(i.armies ? [h('button', { type: 'button', text: 'Armies', 'data-tip': ARMIES_TIP, onclick: () => i.armies?.() })] : []), ...(i.treaties ? [h('button', { type: 'button', text: 'Treaties', 'data-tip': TREATIES_TIP, onclick: () => i.treaties?.() })] : []), ...(i.log ? [h('button', { type: 'button', text: 'News', 'data-tip': NEWS_TIP, onclick: () => i.log?.() })] : []), tools, mark(joinTips(howTip(i.touch), i.touch && i.armies && `Armies\t${ARMIES_TIP}`, i.touch && i.treaties && `Treaties\t${TREATIES_TIP}`, i.touch && i.log && `News\t${NEWS_TIP}`), 'How to play')), this.news);
+    this.treaties = i.treaties ? h('button', { type: 'button', text: 'Treaties', 'data-tip': TREATIES_TIP, onclick: () => i.treaties?.() }) : null;
+    i.root.append(h('style', { text: CSS }), this.bar = h('div', { class: 'cbar panel' }, h('button', { type: 'button', text: 'Menu', onclick: () => i.menu() }), this.who, this.purse, ...(i.armies ? [h('button', { type: 'button', text: 'Armies', 'data-tip': ARMIES_TIP, onclick: () => i.armies?.() })] : []), ...(this.treaties ? [this.treaties] : []), ...(i.log ? [h('button', { type: 'button', text: 'News', 'data-tip': NEWS_TIP, onclick: () => i.log?.() })] : []), tools, mark(joinTips(howTip(i.touch), i.touch && i.armies && `Armies\t${ARMIES_TIP}`, i.touch && i.treaties && `Treaties\t${TREATIES_TIP}`, i.touch && i.log && `News\t${NEWS_TIP}`), 'How to play')), this.news);
   }
 
-  setState(s: CampaignState, realm: RealmView): void {
+  /** `callers`: envoys of others who wait for his answer. */
+  setState(s: CampaignState, realm: RealmView, callers = 0): void {
+    if (this.treaties) { this.treaties.replaceChildren('Treaties', ...(callers ? [h('b', { class: 'callers', text: String(callers) })] : [])); this.treaties.setAttribute('aria-label', callers ? `Treaties, ${callers === 1 ? 'an envoy waits' : `${callers} envoys wait`} for your answer` : 'Treaties'); }
     this.purse.replaceChildren(...purseLines(realm).map(l => h('span', { class: l.low ? 'low' : '' }, h('b', { text: l.now }), ` ${l.name} `, h('i', { text: l.change }))));
     this.purse.dataset.tip = purseTip(realm);
     this.who.style.setProperty('--fc', FACTION_COLORS[s.player].trim);
