@@ -194,6 +194,20 @@ describe('aboard and ashore', () => {
     m.point('-28,30'); m.press('-28,30');
     expect(m.orders).toEqual([{ kind: 'land', fleet: 900, to: '-28,30' }]);
   });
+  it('calls a landing that is an attack by its name, with the odds, on a screen with a mouse and on a phone (#316)', () => {
+    const HARBOR = '-16,49', TOWN = 'town:cuyler-harbor', on = done(s, { kind: 'embark', army: me.id, fleet: 900 }).state, men = me.units.reduce((n, u) => n + u.men, 0);
+    const held: CampaignState = { ...on, fleets: on.fleets!.map(f => ({ ...f, hex: '-17,49', left: 2400, army: { ...f.army!, hex: '-17,49', left: 2400 } })), relations: { ...on.relations, 'southland|valley': { stance: 'war', since: 1 } }, towns: { ...on.towns, 'cuyler-harbor': 'southland' }, founded: { 'cuyler-harbor': { by: 'southland', ready: 1 } }, garrisons: { ...on.garrisons, [TOWN]: [{ id: 8999, t: 'heavy', name: 'Guard', men: 80 }] } };
+    const m = open(held); m.armies.qa.fleet(900); m.point(HARBOR);
+    expect(m.panel()).toMatchObject({ title: 'Storm Cuyler', help: 'Click to attack.' });
+    expect(m.facts()).toEqual([`${men.toLocaleString('en-US')} men against 80`, 'Straight from the ships']);
+    m.press(HARBOR);
+    expect(m.orders).toEqual([{ kind: 'land', fleet: 900, to: HARBOR }]);
+    const spent = open({ ...held, fleets: held.fleets!.map(f => ({ ...f, army: { ...f.army!, left: 0 } })) }); spent.armies.qa.fleet(900);
+    expect(spent.panel()!.lines).toEqual(['Too little of the season is left to go ashore. They can do it next turn.']); // and not that the sea is no ground
+    const phone = open(held, { touch: true }); phone.armies.qa.fleet(900); phone.armies.panel.onAct('ashore'); phone.press(HARBOR);
+    expect(phone.panel()).toMatchObject({ title: 'Storm Cuyler', march: 'Attack' });
+    expect(phone.orders).toEqual([]);
+  });
   it('does not tell him that his own army comes into sight when it lands', async () => {
     const on = done(s, { kind: 'embark', army: me.id, fleet: 900 }).state, r = done(on, { kind: 'land', fleet: 900, to: '-28,30' }), m = open(on);
     await m.play(r.events, r.state);

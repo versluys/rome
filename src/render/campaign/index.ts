@@ -325,17 +325,19 @@ class OpenGame implements CampaignView, Table {
     this.armies.select(null);
     this.pan(s.battle.hex);
     this.map?.cover(true);
-    const choice = await this.hud.meet(m, this.armies.ground.words.place(s.battle.hex), this.api.settling?.(s) ?? null, s.battle.place === undefined ? groundWords(this.api.battleSite?.(s) ?? null) : null, s.battle.siege);
+    const choice = await this.hud.meet(m, this.ground(s), this.api.settling?.(s) ?? null, s.battle.place === undefined ? groundWords(this.api.battleSite?.(s) ?? null) : null, s.battle.siege);
     this.map?.cover(false);
     this.fought = this.his(s);
     return choice;
   }
 
+  /** What the ground of the pending battle is called. A town that was founded in this campaign is on no map, so the engine names it. */
+  private ground(s: CampaignState): string { const { place, hex } = s.battle!; return (place && this.api.places(s).get(place)?.name) ?? this.armies!.ground.words.place(hex); }
   /** His army in the pending battle, or null when only a garrison of his fights. */
   private his(s: CampaignState): number | null { return [s.battle!.attacker, s.battle!.defender].find(id => s.armies.some(a => a.id === id && a.faction === s.player)) ?? null; }
 
   async fight(s: CampaignState): Promise<BattleResult | null> {
-    const place = this.armies!.ground.words.place(s.battle!.hex);
+    const place = this.ground(s);
     this.shutMap();
     this.wait('Taking the field');
     try {

@@ -408,6 +408,8 @@ export interface PendingBattle {
   readonly seed: number;
   /** The gate of `place` is shut (#373): what `BattleConfig.siege` needs, with the engines the attacker has built. Missing in the open, and at a place without a stone wall. */
   readonly siege?: SiegeSpec;
+  /** The attacker storms `hex` from this fleet, which lies there or right beside it (#316). Until the battle is settled it stands in the fleet's hex, or in one beside it when the fleet lies in `hex`. Unless it wins the ground, it goes back aboard. */
+  readonly fleet?: number;
 }
 
 /** A road of the file (`RoadRecord.id`) that somebody paves, or has paved (Eric, Dec 21: "dirt to paved"). Whoever holds the land later has the road as it is. */
