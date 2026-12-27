@@ -56,7 +56,7 @@ const UPRIGHT_CSS = `
   #mapRoot.play .way .does{grid-area:2/2/3/4}
   #mapRoot.play .way .when{grid-area:1/3}
   #mapRoot.play.facing .news{display:none}
-  #mapRoot.play .meet{width:calc(100% - 16px);padding:14px}
+  #mapRoot.play .meet{--pad:14px;width:calc(100% - 16px);padding:14px}
   #mapRoot.play .meet .sides{grid-template-columns:1fr;gap:8px}
   #mapRoot.play .meet .row button{flex:1;min-width:0}
 }
@@ -126,7 +126,9 @@ const CSS = `
 #mapRoot.play .back{position:absolute;left:50%;top:max(8px,env(safe-area-inset-top));transform:translateX(-50%);z-index:3;padding:0 18px 0 14px;background:var(--gold);color:var(--coin);font:700 17px/1.15 "Alegreya Sans",system-ui,sans-serif;white-space:nowrap}
 #mapRoot.play .back.low{top:calc(max(8px,env(safe-area-inset-top)) + 68px)}
 #mapRoot.play.facing .back{display:none}
-#mapRoot.play .meet .row{display:flex;gap:10px;justify-content:flex-end}
+#mapRoot.play .meet{--pad:18px}
+#mapRoot.play .meet .settled p:first-child{font-weight:700}
+#mapRoot.play .meet .row{position:sticky;bottom:calc(-1*var(--pad));z-index:1;display:flex;gap:10px;justify-content:flex-end;margin-bottom:calc(-1*var(--pad));padding-bottom:var(--pad);background:var(--panel);box-shadow:0 -6px 6px -2px var(--panel)}
 #mapRoot.play .meet .row button{min-width:120px}
 #mapRoot.play.facing .mturn,#mapRoot.play.facing .mmarch{display:none}
 @media (max-height:500px){
@@ -155,9 +157,11 @@ const CSS = `
   #mapRoot.play .mlabels .pass,#mapRoot.play .mlabels .xing,#mapRoot.play .mlabels .town,#mapRoot.play .mlabels .peak,#mapRoot.play .mlabels .peak small,#mapRoot.play .mlabels .river{font-size:11px}
   #mapRoot.play .back{font-size:15px}
   #mapRoot.play .back.low{top:calc(max(8px,env(safe-area-inset-top)) + 58px)}
-  #mapRoot.play .meet{padding:12px 16px;gap:8px}
+  #mapRoot.play .meet{--pad:10px;width:min(760px,calc(100% - 32px));padding:10px 16px;gap:8px}
   #mapRoot.play .meet h2{font-size:20px}
   #mapRoot.play .meet .side{padding:8px 10px}
+  #mapRoot.play .meet .side strong{font-size:16px}
+  #mapRoot.play .meet .side b{font-size:17px}
 }
 ${ROSTER_CSS}${SIEGE_CSS}${SEA_CSS}${REPORT_CSS}${SQUALL_CSS}${CAPTION_CSS}${SHOW_CSS}${CARAVAN_CSS}${ENVOY_CSS}${UPRIGHT_CSS}`;
 
