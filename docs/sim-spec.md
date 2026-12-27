@@ -45,7 +45,7 @@ A campaign unit keeps its losses, so a unit can come to a battle with fewer men 
 | Morale: casualties (`casualtyPenalty`), Shattered below 30%, rally only from 25% up | the share left of the men it brought (`n / start`). A worn unit starts with no casualty penalty, as steady as a full one, and breaks at the same share of losses, which is fewer men |
 | Army strength (`S.str`), the morale terms that compare it, and who outweighs whom among riders | the men there now, times `val`. A worn army is weaker from the first second: its units lose 2 morale when it stands below 55% of the enemy's strength and 4 below 30%, which even at a quarter against a full army leaves none of them wavering at the start |
 | Killed, fled, left | men it brought: `n + killed + fled = start`, always |
-| The AI's early attack (`losingShoot`) | strength lost in this battle. The AI stops waiting and attacks when its strength falls below 80% of the enemy's, meant for an army losing the exchange of missiles. Each side is first scaled up by the share of its full strength it brought (`S.came`). Without that, an army at 75% charged in the first second, with no line and no missile phase. An army that is the smaller one from the start has not lost anything yet (#266): if it begins with less than 0.9 of the enemy's strength (`SMALL`), the 80% shrinks in proportion, so at half his strength it attacks early at 44%. Before, any army under 80% charged in the first second with no line and no javelins |
+| The AI's early attack (`losingShoot`) | strength lost in this battle. The AI stops waiting and attacks when its strength falls below 80% of the enemy's, meant for an army losing the exchange of missiles. Each side is first scaled up by the share of its full strength it brought (`S.came`). Without that, an army at 75% charged in the first second, with no line and no missile phase. An army that is the smaller one from the start has not lost anything yet (#266): if it begins with less than 0.9 of the enemy's strength (`SMALL`), the 80% shrinks in proportion, so at half his strength it attacks early at 44%. Before, any army under 80% charged in the first second with no line and no javelins. Measured for all four rosters at 1 to 2 and at 2 to 3 against each full list, 12 battles a line: with the old rule 8 of the 8 lines have battles in which the small army charges in the first second, with nobody in line and not one javelin thrown (all 12 at 1 to 2, 3 to 12 at 2 to 3). Now it is in line in all 96 battles, shoots 11 to 18% of its missiles, and attacks after 33 to 51 s, when the lines are 75 m apart or the 50 s are over. It still loses all of them: this rule gives it a proper fight, not a win |
 | The general's guard: when it charges and when it stays out | see Captain AI |
 | Recent losses, flank pressure, missile fire | counts of men and hits, as before. The same blow is a larger share of a small unit, and the casualty penalty shows that |
 
@@ -416,9 +416,32 @@ Four points of defence are a lot, because a strike hits less than half of the ti
 
 Raised and not yet in a fight, it goes for the enemy melee unit that is nearest to it, whatever it was sent at before. Without that rule it turned after one enemy while another walked up to its side, and it was routed in the first seconds with 2 to 8% of its men lost: Tallas then won 6 of 20 against Aquilar, and 12 of 20 with it.
 
-**Shield wall.** It goes up when horse rides at the front of a unit that is not in a fight, from 45 m, and comes down when no horse is within 60 m. A unit that lives from its charge (charge of 8 or more: the Warband) and has enemy foot to run at within 60 m keeps running. As before, it also goes up under arrows before the attack, where it does little.
+**Shield wall** (`formUp`, `chargesAt`). The computer raises it for a unit that is not in a fight, in two cases:
 
-**Which battles changed.** Default battles (Aquilar against Morivik, seeds 1 to 20): 19 of 20 end with the same `SIM.hash`. In seed 4 a Warband raises its wall. With that rule switched off all 20 are the same. Battles with Almadena change, because Palm Shields raise their wall and because Kiln Riders are heavy horse. Battles between unequal armies change with #266.
+- Horse rides at its front, from 45 m. It comes down when no horse is within 60 m. This holds before the attack too, for a line that waits on high ground.
+- Foot that lives from its charge (charge of 8 or more: Warband, Quarry Swords, Torcbearers, the Mourned) runs at its front and is within 25 m (`WALL_FOOT`). It comes down when the shock is over, 8 s after the last second in which somebody ran at it (`WALL_SHOCK`).
+
+A unit that lives from its charge itself (the Warband) does the first and not the second: it answers a charge with its own. With enemy foot to run at within 60 m it keeps running, and it lowers the wall for him as soon as the horse no longer comes at its front. The wall is slow, so it is never up for a march without an enemy near. As before, it also goes up under arrows before the attack, where it does little.
+
+In an army that makes a stand, in the open or behind a gate, a unit raises it for any enemy within 45 m and lowers it when he is more than 60 m away. Without that gap it went up and down while he walked to and fro at 45 m. In the open a Warband that is sent at an enemy on foot lowers it and charges. In a gate it keeps it: there the wall is what holds him.
+
+**Tried and dropped,** because each moved Almadena up and one pair stands near the edge already:
+
+- The wall stays up for as long as the unit is in a fight. Palm Shields then stood behind it for about 80 s of their fights instead of 44, and in the same 49 battles a pair Almadena went from 51 to 59% against Tallas, from 51 to 56% against Aquilar and from 61 to 63% against Morivik.
+- 15 s after a charge on foot instead of 8. In the same 101 battles against Morivik Almadena won 60% with it, 53% with 8 s and 53% without the rule.
+
+**What the last step (Dec 27) did to the balance.** Computer against computer, starting lists, places swapped every other battle, on seeds that were not used to choose the 8 s:
+
+| Pair | Battles | First one wins, before | After | Battles that end the same (`SIM.hash`) |
+|---|---|---|---|---|
+| Tallas, Aquilar | 120 | 53% ±9 | the same | 30 of 30 |
+| Tallas, Morivik | 120 | 48% ±9 | 47% ±9 | 102 of 120 |
+| Tallas, Almadena | 120 | 46% ±9 | the same | 30 of 30 |
+| Almadena, Aquilar | 120 | 51% ±9 | the same | 30 of 30 |
+| Almadena, Morivik | 120 | 54% ±9 | 58% ±9 | 65 of 120 |
+| Aquilar, Morivik | 120 | 49% ±9 | the same | 30 of 30 |
+
+The pairs with Morivik used seeds 201 to 320. The others used 1 to 60 and 201 to 260, and 30 of them were played again with the new rule. Of the 55 battles of Almadena and Morivik that changed, 9 became wins for Almadena and 5 became losses, which is not more than chance. Its Palm Shields meet foot that lives from its charge only there: Aquilar and Tallas have none in their lists. The battles of Tallas and Morivik change because a Warband lowers its wall sooner. At a gate and in a siege the holder fights as before: he had the wall up each time a storm reached him, before and after.
 
 **One on one**, computer on both sides, 20 battles: Palm Shields now beat Kiln Riders and Cornel Lances 20 of 20 (5 and 9 before), and Hide Shields beat Citizen Horse and Kiln Riders 20 of 20 (8 before), because they raise the wall. The chart says even for most of these.
 
@@ -451,7 +474,7 @@ Who does the killing, as a share of the army's kills, over its three enemies:
 (Tallas's enemies and Almadena's losses are from list 1 with "7 and 5".) Step time with 20 units a side: the same as before without formations (0.89 ms), 0.87 against 0.85 ms with two phalanxes and two Palm Shields a side.
 ## Skirmishers: one volley, then withdraw (issue #106)
 
-Eric confirmed this on Dec 15 and shortened the run on Dec 21. Skirmishers in skirmish mode fight like Roman velites, light javelin men who threw, fell back, and came on again. The same rule runs for the player and the AI (`skirmStep`, `withdraw`, checked every 0.4 s). Archers keep the older rule (`evade`). With skirmish mode off, skirmishers stand and throw until the javelins are gone.
+Eric confirmed this on Dec 15 and shortened the run on Dec 21. Skirmishers in skirmish mode fight like Roman velites, light javelin men who threw, fell back, and came on again. The same rule runs for the player and the AI (`skirmStep`, `withdraw`, checked every 0.4 s). Archers have a rule of their own (`evade`, below). With skirmish mode off, skirmishers stand and throw until the javelins are gone.
 
 1. **Volley.** With an enemy in range, each man throws one javelin. The volley ends when every man has thrown, or 4 s after the first javelin (`VOLLEY_MAX`), so men out of range do not hold it up.
 2. **Withdraw.** The unit runs straight back until it is 4 m (`VOLLEY_CLEAR`) outside its own 55 m range of the unit it threw at. From a normal throwing distance that is a run of about 12 m. The men turn and run; the line keeps its facing. With an enemy on their heels they run 45 m at a time (`VOLLEY_BACK`).
@@ -459,7 +482,9 @@ Eric confirmed this on Dec 15 and shortened the run on Dec 21. Skirmishers in sk
 
 Enemy melee troops cut this short: riders within 38 m, or foot within 38 m once the volley has begun (`SKIRM_EVADE`) or within 24 m if it has not (`SKIRM_STAND`), so skirmishers chased by foot can turn, throw and run again. Backed against the field edge, they stand and throw. Any order from the player ends the cycle, and it begins again from the new position.
 
-**The AI's infantry does not chase them** (`kiting`). Foot cannot catch skirmishers who throw and run, just as it cannot catch riders (#18), so it picks a target in the line instead, and drops a chase that is more than 30 m behind. Without this, infantry spent about 350 unit-seconds a battle on hopeless chases (143 on main), and battles ran 8:35.
+**Archers in skirmish mode** (`evade`, #199). It is off for archers unless a player switches it on, and the computer never does, so no battle of the computer against itself changes. With an enemy who fights hand to hand within 42 m they run 45 m straight back, facing him as they arrive, and look again. While they run they get a new order only if he stands within 24 m of where they are heading. Before, they got one every 0.4 s, and each put the ranks back to where the men stood: they made 5 m in the first 6 s and an enemy on foot was 6 m behind them after half a minute. Now they make 25 m and he stays about 40 m behind. Backed against the edge of the field they stand and shoot. Foot that runs as fast as they do leaves them hardly a moment to shoot, so against one unit that is after them alone this saves the archers and wins nothing. Riders still catch them, after 16 s instead of 10.
+
+**The AI's infantry does not chase them** (`kiting`), nor archers in skirmish mode (#199). Foot cannot catch skirmishers who throw and run, just as it cannot catch riders (#18), so it picks a target in the line instead, and drops a chase that is more than 30 m behind. Without this, infantry spent about 350 unit-seconds a battle on hopeless chases (143 on main), and battles ran 8:35.
 
 **Effect,** with the formations rule of #70 on main: over 84 AI battles the split was 43 to 41 and battles averaged 6:58. One on one, skirmishers still lose to all foot or draw.
 
@@ -747,7 +772,7 @@ Why the rule was needed: the last unit on the field loses 6 morale and an army u
 **How the computer defends** (`standing`). A computer-led army that makes a stand does not attack:
 
 - In the open it takes the best ground within 40 m of where it started: the shift that leaves its foot highest above the ground 12 m in front of them (`goodGround`). It faces the nearest enemy and lets him come. Its foot is on guard and does not follow an enemy who steps back.
-- Under arrows with no enemy foot or riders within 55 m (`STAND_READY`), units that know the testudo form it and the others open into loose order, which gives the arrows fewer men to hit. They close up as he comes near. A phalanx goes up at 45 m and comes down when he is more than 60 m away. Units with a shield wall raise it at 45 m.
+- Under arrows with no enemy foot or riders within 55 m (`STAND_READY`), units that know the testudo form it and the others open into loose order, which gives the arrows fewer men to hit. They close up as he comes near. A phalanx goes up at 45 m and comes down when he is more than 60 m away. Units with a shield wall do the same.
 - A unit that is not fighting goes for an enemy who is fighting within 35 m of its place (`STAND_HELP`), and comes back once he is more than 55 m from it (`STAND_LEASH`).
 - Missile troops shoot from their places. Riders strike at enemies within 140 m of their place (`STAND_RIDE`) and return. The general stays behind the foot.
 - It goes over to the attack in three cases: 10 minutes have passed, both armies are the computer's and the standing one is by then the stronger (`LAST_LEG`), or 20 minutes have passed; the enemy is down to a quarter of its strength (`STAND_SALLY`), or the enemy is the computer's too and for 90 s nobody has fought or shot (`STAND_QUIET`). Without the last case two computer armies could wait for each other for ever. A player who attacks may take as long as he likes.

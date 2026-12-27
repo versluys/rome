@@ -3,8 +3,9 @@
 // forms its line first instead of charging in the first second (#266).
 import { afterAll, describe, expect, it } from 'vitest';
 import type { ArmySlot, ArmySpec, Unit, UnitType } from '../../src/shared/battle';
+import { ARMIES, FACTION_LISTS } from '../../src/data/units';
 import { SIM } from '../../src/sim';
-import { chargeShock, FORM_FAR, FORM_NEAR, keepsFormation, phalanxFront, PHX_SPEED, PHX_TURN } from '../../src/sim/battle';
+import { chargeShock, FORM_FAR, FORM_NEAR, keepsFormation, phalanxFront, PHX_SPEED, PHX_TURN, WALL_SHOCK } from '../../src/sim/battle';
 
 // Ward Shields as approved in docs/units/roster.md. They are not in src/data/ yet; the Unit Designer owns the real numbers.
 const T_WARD: UnitType = { key: 't_ward', label: 'Test Wards', cls: 'inf', men: 96, files: 24, sp: 1.15, rk: 1.35, walk: 2.1, run: 4.0,
@@ -149,6 +150,61 @@ describe('the computer uses its formations (#277)', () => {
   });
 });
 
+describe('the shield wall, on the march and at the gate (#277)', () => {
+  it('takes the charge of a Warband behind the wall, and opens it once when the shock is over', () => {
+    for (const seed of SEEDS) {
+      begin(seed, [at('al_palm', 0, -60, 'P'), at('archer', 0, -300)], [at('warband', 0, 60, 'B'), at('archer', 0, 310)], true, true);
+      const P = unit('P'); let changes = 0, was: string = P.form, met: string | undefined, hit = 0, open = 0;
+      run(170, () => {
+        if (P.form !== was) { changes++; was = P.form; }
+        if (P.engaged && !hit) { met = P.form; hit = SIM.S.t; }
+        if (hit && !open && P.form !== 'wall') open = SIM.S.t;
+      });
+      expect(met, `seed ${seed}: up when he hits`).toBe('wall'); expect(changes, `seed ${seed}: up once, down once`).toBe(2);
+      expect(open - hit, `seed ${seed}`).toBeGreaterThan(WALL_SHOCK - 5); expect(open - hit, `seed ${seed}`).toBeLessThan(WALL_SHOCK + 3);
+    }
+  });
+
+  it('a Warband lowers the wall and charges when the horse has turned away and foot is at hand', () => {
+    begin(1, [at('rr_horse', 0, -20, 'H'), at('heavy', 40, 0, 'L')], [at('warband', 0, 60, 'B')], false, true);
+    const B = unit('B'), H = unit('H'), L = unit('L');
+    SIM.orderAttack([H], B); run(60, () => B.form === 'wall'); expect(B.form).toBe('wall');
+    SIM.orderMove([H], -48, B.mz, true); SIM.orderAttack([L], B); let charged = false;
+    run(60, () => { charged ||= B.charged; return B.engaged; });
+    expect(charged).toBe(true); expect(B.form).toBe('normal');
+  });
+
+  it('a line that waits on high ground raises it for horse too, before it goes over to the attack', () => {
+    const n = 129, height: number[] = [];
+    for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { const x = i * 5 - 320, z = 320 - j * 5; height.push(Math.round(1800 * Math.max(0, 1 - (x * x + (z + 110) ** 2) / 130 ** 2))); }
+    SIM.init({ seed: 1, ground: { n, cell: 5, height }, armies: [army([at('al_palm', 0, -110, 'P'), at('archer', 0, -140)]), army([at('rr_horse', 0, 60, 'H'), at('heavy', 0, 250)])] });
+    SIM.setAI(0, true); SIM.setAI(1, false); SIM.start();
+    const P = unit('P'), H = unit('H'), A = (SIM.S as unknown as { ai: { engage: boolean; high?: boolean }[] }).ai[0]!;
+    run(20); expect(A.high).toBe(true); SIM.orderAttack([H], P);
+    run(40, () => P.form === 'wall' || P.engaged); expect(P.form).toBe('wall'); expect(A.engage).toBe(false);
+  });
+
+  it('a standing unit does not flicker while an enemy walks to and fro at the edge of the distance, and a Warband sent at somebody charges', () => {
+    const stand = (t: string, x: number, z: number, them: ArmySlot[]) => { SIM.init({ seed: 2, armies: [army(them), { ...army([at(t, x, z, 'G')]), stand: true }] }); SIM.setAI(0, false); SIM.setAI(1, true); SIM.start(); return unit('G'); };
+    const G = stand('al_palm', 0, 60, [at('heavy', 0, 0, 'L')]), L = unit('L'); run(30); let changes = 0, was: string = G.form; // it has walked to its place
+    for (let i = 0; i < 6; i++) { SIM.orderMove([L], G.mx, G.mz - (i % 2 ? 53 : 42), false); run(12, () => { if (G.form !== was) { changes++; was = G.form; } }); }
+    expect(G.form).toBe('wall'); expect(changes).toBe(1);
+    const B = stand('warband', 0, 60, [at('archer', 0, 5, 'A'), at('heavy', -60, -280), at('heavy', 60, -280)]), A = unit('A'); SIM.setFire([A], false); SIM.setSkirm([A], false);
+    run(30); SIM.orderMove([A], B.mx, B.mz - 24, false); let charged = false; run(90, () => { charged ||= B.charged; return B.engaged; });
+    expect(charged).toBe(true);
+  });
+
+  it('a garrison behind an open gate has it up when the storm comes in, and keeps it', () => {
+    const walls = [{ x1: -320, z1: 60, x2: -15, z2: 60 }, { x1: 15, z1: 60, x2: 320, z2: 60 }];
+    for (const t of ['al_palm', 'warband']) {
+      SIM.init({ seed: 1, walls, armies: [army([at('heavy', -50, -40), at('heavy', 0, -40), at('heavy', 50, -40), at('archer', 0, -80)]), { ...army([at(t, -28, 110, 'G1'), at(t, 28, 110, 'G2'), at('archer', 0, 160)]), stand: true }] }); SIM.setAI(0, true); SIM.setAI(1, true); SIM.start();
+      const G = [unit('G1'), unit('G2')]; let fought = 0, bare = 0;
+      run(200, () => { for (const u of G) if (u.engaged && u.state === 'ready') { fought++; if (u.form !== 'wall') bare++; } });
+      expect(fought, t).toBeGreaterThan(30 * 20); expect(bare, `${t}: without it in the gate`).toBe(0);
+    }
+  });
+});
+
 describe('heavy and light horse (#278)', () => {
   it('a heavy charge into the side shocks a unit more than a light one', () => {
     expect(chargeShock('light')).toBe(chargeShock(undefined)); expect(chargeShock('heavy')).toBe(2 * chargeShock('light'));
@@ -176,5 +232,23 @@ describe('a small army against a big one (#266)', () => {
     run(40, () => { for (const u of mine) expect(u.order.kind).not.toBe('attack'); });
     expect(mine.every(u => u.mz > -90 && u.mz < -50), 'they stand in line').toBe(true);
     run(40, () => mine.some(u => u.order.kind === 'attack')); expect(mine.some(u => u.order.kind === 'attack')).toBe(true);
+  });
+
+  // Every roster with part of its list: at 1 to 2 against its own full list, at 2 to 3 against the next one's.
+  const LISTS = [ARMIES[0], { ...ARMIES[1], units: ARMIES[1].units.map(u => ({ ...u, x: -u.x, z: -u.z })) }, FACTION_LISTS.basin, FACTION_LISTS.southland];
+  const kind = (u: ArmySlot) => TYPES[u.t]!.cls;
+  const part = (list: ArmySpec, foot: number, horse: number): ArmySlot[] => {
+    const first = (c: string, n: number) => list.units.filter(u => kind(u) === c).sort((a, b) => Math.abs(a.x) - Math.abs(b.x)).slice(0, n);
+    return [...first('cap', 1), ...first('skirm', 1), ...first('inf', foot), ...first('archer', 1), ...first('cav', horse)];
+  };
+  it.each(LISTS.flatMap((l, i) => [{ who: l.name, i, foot: 2, horse: 0, odds: '1 to 2' }, { who: l.name, i, foot: 2, horse: 1, odds: '2 to 3' }]))('$who at $odds stands in line and shoots first', ({ i, foot, horse }) => {
+    const small = part(LISTS[i]!, foot, horse), big = LISTS[(i + horse) % 4]!.units.map(u => ({ ...u, x: -u.x, z: -u.z }));
+    begin(1, small, big, true, true, false);
+    const us = units().filter(u => u.side === 0), mine = us.filter(u => u.T.cls === 'inf'), shots = () => us.reduce((n, u) => n + SIM.unitAmmo(u), 0), full = shots();
+    expect(SIM.S.str[0]! / SIM.S.str[1]!).toBeLessThan(0.8); // the case the old rule got wrong
+    let rushed = 0; run(30, () => { if (mine.some(u => u.order.kind === 'attack')) rushed++; });
+    expect(rushed, 'seconds of a charge before the lines are near').toBe(0);
+    for (const u of mine) expect(Math.abs(u.mz + 70), u.name).toBeLessThan(12);
+    run(20); expect(shots(), 'it has shot').toBeLessThan(full);
   });
 });
