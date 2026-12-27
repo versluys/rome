@@ -1573,6 +1573,22 @@ Regions held by each faction, over all four players, one of whom is idle: Aquila
 
 To measure again, with an empty folder of your own outside the repo: `npx tsx tests/campaign/wars/run.ts <folder>`. It takes about ten minutes with 4 workers and goes on where it stopped.
 
+### Walls and sieges
+
+Dec 27 (#373, #397). 192 campaigns of 15 years, 12 seeds for each faction as the player, with an idle player and with the average one of the runs above, from war and from peace. The same campaigns were played by the rules before paved roads, walls and sieges, and once more with a wall that costs a season but is no harder to storm than an open gate. The average player camps for a ram too. How often a seat was lost by the faction it began with:
+
+| | Player's seat, he is idle | Player's seat, he is average | Stewards' seats, idle player | Stewards' seats, average player |
+|---|---|---|---|---|
+| Before | 71 | 89 | 12 | 19 |
+| With walls and sieges | 66 | 45 | 2 | 3 |
+| Only the season before the city | 73 | 73 | 12 | 9 |
+
+- **Seats do not fall as often as before.** That of an idle player nearly does. That of a player who defends himself falls half as often, and those the computer defends hardly ever.
+- **It is mostly the strength of the shut gate, less the season.** With the season alone an idle player's campaigns give the old numbers, and an average player's lie nearer to the old ones, but for the stewards' seats, which are few. So what to change, if this is too safe, is how hard the gate is to storm: its strength (600), or how the computer storms.
+- **Stewards take walled seats** when they have camped: in 72 campaigns with the average player they camped 31 times before his seat, and won 24 of the 25 battles that came of it. He camped 22 times and won 2 of 9 battles with the ram. He attacks with fewer men than are inside, which no real player would do.
+- **Why a steward's seat is hard to take at any time:** on average 1,100 to 1,300 men stand in it. The main army a player begins with would win there by the rule 10 to 14 times in 100 at an open gate, 6 to 9 with a ram and 3 to 6 with axes. Whoever wants a seat needs a second army with the first, or has to come when theirs is away.
+- **Nothing else moved:** places taken 19 to 20 in a campaign, before and now, land at the end within half a region, tin sent to Tallas 75 before and now. An end of turn takes 56 to 73 ms on average, 59 to 87 before, and at most 524.
+
 ### Cities and stands
 
 Dec 24, on the real map: 24 campaigns of 14 turns, each faction against each other one, with two seeds. The player's script leaves one unit of foot in every capital he takes and tells an army of under 180 men to make a stand. All 153 battles were fought by the Sim with the computer on both sides. Each of the 107 battles for a city was also fought the old way from the same start: in the open, no stand, and of an army and a garrison only the army.
