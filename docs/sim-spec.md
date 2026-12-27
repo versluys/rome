@@ -990,7 +990,7 @@ An army on its way that has an enemy within 65 m of its foot stops and fights hi
 
 **Out of a fight he does not go round.** With more than a quarter of its foot in a fight (`TIED`), or an enemy who fights nobody within 40 m (`TIED_NEAR`), an army cannot take the way round, and the preview and the order both say `closed`. An army that only stands beside a fight can. The few of its men who are in it break off, and for 15 s (`TIED_AWAY`) it turns on nobody who is further away than 40 m. If enemies come close on the way and after 12 s still do not hold it, it goes on. Until Dec 26 the preview promised a way in about 100 s to armies that then gave up after 1 to 15 s, because 12 s of fighting counted from the first contact and not from the order.
 
-He can still fail on the way, and says `cannot`: when free enemies come to meet him, when he has been at it for 25 s and only finds their front, or when another army steps into the place he strikes from. An army sent round an enemy who has only just met the friend in front of him strikes a side in about four of ten cases.
+He can still fail on the way, and says `cannot`: when free enemies come to meet him, when he has been at it for 25 s and only finds their front, or when another army steps into the place he strikes from. An army sent round an enemy who has only just met the friend in front of him struck a side in 10 of 34 cases at 840 a side and in 4 of 9 at 5,000. The others were met on the way or found a front.
 
 **Preview and time.** `previewArmy` gives the way he would take and the seconds until the order is carried out: for `attack` and `round` until his men strike, for the others until he stands there. It uses the same code as the order, changes nothing and takes about 0.1 ms. From the middle of a fight he cannot say when, so `eta` is null.
 
@@ -1052,6 +1052,8 @@ With `setAI` on, a side with `commands` has a commander who gives the same six o
 1. An enemy army nobody looks after, within 170 m of one of his (`CHIEF_NEAR`): the reserve meets it, or else an idle army, or one of two that go for the same enemy.
 2. An army that is through with its order helps the friend who has it worst: round the enemy's flank if he can strike within 110 s, else straight on.
 3. Once every enemy army is in a fight, the reserve strikes the flank of the one that presses a friend hardest.
+
+An army of his that holds, with an enemy so close that it counts as fighting, but whose foot has struck nobody for 15 s (`CHIEF_QUIET`), counts as idle too, and point 2 sends it. Before, two armies that both held could stand 70 to 90 m apart until the end of time.
 
 With `setAI` off, armies without an order from the player still do something sensible: an army behind a friend supports him, the others attack the enemy opposite.
 

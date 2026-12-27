@@ -40,6 +40,10 @@ describe('the end of the battle', () => {
     }
     expect(seen).toBeGreaterThan(0);
   });
+  it('the same orders give the same end', () => {
+    const cfg = config(1, armies(0, ABREAST, at(0)), armies(1, [[0, 110]], [{ kind: 'hold', x: 0, z: 124 }])); begin(cfg); run(600); expect(SIM.S.over).toBe(true);
+    const end = SIM.hash(), log = JSON.parse(JSON.stringify(SIM.S.orderLog)), ticks = SIM.S.tick; SIM.replay(cfg, log, ticks); expect(SIM.hash()).toBe(end); expect(SIM.S.over).toBe(true);
+  });
   it('its units go one after another, not all at once', () => {
     begin(config(2, armies(0, ABREAST, holding(0)), armies(1, ABREAST, holding(1)))); run(2);
     for (const G of generals()) if (G.side === 1) { G.state = 'broken'; for (const i of [0, 1, 2]) for (const u of unitsOf(1, i)) (u as unknown as { gaveUp: boolean }).gaveUp = true; }
