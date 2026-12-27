@@ -8,9 +8,9 @@ Build order: (1) battle sandbox, (2) data pipeline, (3) campaign loop, (4) battl
 |---|---|---|
 | 1. Battle sandbox | 100% | Done. Eric signed it off on Dec 22, 2026. 62 of 62 items. |
 | 2. Data pipeline | 100% | Done. Eric closed it on Dec 22, 2026. All spirals approved by Eric: 0 to 3 on Dec 21, and 4 to 6 (resources, movement and coast, battlefields) on Dec 22, with a hero army that marches on the map (#226). Eric accepted the map as played and closed the speed question on Dec 22, so no survey is needed. Facts were checked the same day. Still unconfirmed: a second source for the peak heights, San Pedro and Hueneme harbors, and the Buena Vista Lake note. |
-| 3. Campaign loop | 57% | Spirals 0, 1, 2 and 3 are approved. The tin road, with an army of Tallas's own (#257, #332), was approved and merged on Dec 25. Also live since that day: firelight, the look of every screen (#329), QC's nine improvements (#319, #330), settling any land battle, with wars between the other factions (#326, #333), and horse that counts for less at a gate (#337). Spiral 4 counts once its weak spots are gone: three of 48 pairs of armies are still settled wrongly. Spiral 5 (ships, #316) counts once trade ships and island cities are in. Trade ships (#345) and founding towns at harbors (#356) are live; island cities are still open. Star flags for generals in a city and a window with all armies are live (#341, #350). **Added by Eric on the way, and not counted in the figure:** cities that build and grow (#352: #362, #364) and foundries and forges with better arms (#359, #366), all live since Dec 26; a battle of 5,000 against 5,000 (#369, #372), live to try, with broad orders to three generals being built; four elite units, one for each faction, picked by Eric on Dec 26 and in their last tuning (#359); and sieges (#373), see "Sieges" below. Also live since Dec 26: the main menu at the root of the site (#374) and Eric's paintings (#375). Spiral 6 is the look of every screen; the heirs and the opening moved to Phase 5 (Eric, Dec 26). It counts once the desktop battle layout (#63) is in and Eric has said whether the map's panels and the battle get the same look. Each approved spiral counts one seventh. |
+| 3. Campaign loop | 57% | Spirals 0, 1, 2 and 3 are approved. The tin road, with an army of Tallas's own (#257, #332), was approved and merged on Dec 25. Also live since that day: firelight, the look of every screen (#329), QC's nine improvements (#319, #330), settling any land battle, with wars between the other factions (#326, #333), and horse that counts for less at a gate (#337). Spiral 4 counts once its weak spots are gone: three of 48 pairs of armies are still settled wrongly. Spiral 5 (ships, #316) counts once trade ships and island cities are in. Trade ships (#345) and founding towns at harbors (#356) are live; island cities are still open. Star flags for generals in a city and a window with all armies are live (#341, #350). **Added by Eric on the way, and not counted in the figure:** cities that build and grow (#352: #362, #364) and foundries and forges with better arms (#359, #366), all live since Dec 26; four elite units, one for each faction (#359, #386), live too; a battle of 5,000 against 5,000 (#369, #372), live to try, with broad orders to three generals drawn and the endings of these battles being fixed; and sieges (#373), drawn, with the rules being fixed, see "Sieges" below. Also live since Dec 26: the main menu at the root of the site (#374) and Eric's paintings (#375). Spiral 6 is the look of every screen; the heirs and the opening moved to Phase 5 (Eric, Dec 26). It counts once the desktop battle layout (#63) is in and Eric has said whether the map's panels and the battle get the same look. Each approved spiral counts one seventh. |
 | 4. Battles on campaign terrain | 60% | Three of five steps are approved and live: the battle rules for slope, high ground and passes (#330), and real ground, with water, fords, a compass and settling that knows the ground (#335, Dec 25), and setting up your army before a battle (#347, #348, Dec 25). Still to come: holding a pass from the campaign map, and map size with army size. The grand battle (#372) has a field of 1,080 m, as a test only; the campaign keeps its cap of 20 units until Eric says otherwise. Each step counts one fifth. The Lead chose the five steps on Dec 25; Eric can change them. |
-| 5. AI factions and balance | 14% | Started Dec 25 (Eric). Spiral 0, factions with a war aim (#342), is approved and live (#357, Dec 25). Spiral 4, victory and defeat (#344), is being built: Eric made his picks on Dec 26, and it goes before spiral 1. Diplomacy (#378) is a proposal that waits for his answers. The computer's factions building and growing cities comes later (#353). Each approved spiral counts one seventh. The spirals are the Lead's draft; Eric can change them. |
+| 5. AI factions and balance | 29% | Started Dec 25 (Eric). Spiral 0, factions with a war aim (#342), is approved and live (#357, Dec 25). So is spiral 4, victory and defeat (#344, #381, Dec 26). **Added by Eric on the way, and not counted in the figure:** diplomacy (#378), with peace, declared war, truces, coin, passage for ships and envoys who come to you live (#384, #387) and its last part being built; naval battles (#379), with a first test battle live (#385) and the second step built; and the campaign news as one log (#382), ready to play (#389). The computer's factions building and growing cities comes later (#353). Each approved spiral counts one seventh. The spirals are the Lead's draft; Eric can change them. |
 | 6. Sound | 33% | Spiral 0 done (Dec 22): the clash, marching and murmur play in the live battle (#245), and Eric has picked the officer's voice (#269). Spiral 1 (battle effects, #338) is approved and live (Dec 25). Sound for the campaign map (#340, #355) and its background music (#360) are live since Dec 25. That is the first part of spiral 4, which counts when it is whole. Each approved spiral counts one sixth. |
 
 The status page (`docs/status/roadmap.html`) shows the same figures. The Lead updates both at the end of each cycle.
@@ -247,7 +247,7 @@ The options are in `docs/units/siege-options.md`. Eric's words: "Gate, test hole
 3. **Sappers,** who dig under the ram's own roof.
 4. **The campaign:** a season before the city to build, and the other factions do the same.
 
-The trebuchet, the tower and the ladders wait.
+The trebuchet, the tower and the ladders wait. Steps 1 to 3 are drawn and playable on a branch (Dec 26). They come to Eric once every siege ends by itself and QA has been through them.
 
 ### What Phase 3 needs from Eric
 
@@ -374,7 +374,7 @@ Rome: Total War 1 resolved sea battles off screen. This game does the same at fi
 - **Warships:** Southland builds few, costly, heavily armored ramming ships on its tin and iron. Cascadia builds many lighter, faster ships from its forests. The Valley (Aquilar) builds Span Galleys: sturdy, slow boarding ships that carry River Marines (Eric, Dec 24, option A).
 - **Fleet movement and supply:** sea and river movement on the hex map, naval supply, and trade fleets with an economic job (open; the idea on Eric's pages is that trade fleets move surplus between hexes, which makes Southland's trade fleets matter).
 - **Island and coast cities:** factions can found or grow cities on the Channel Islands and remote coast that land armies reach only with difficulty.
-- **Sea battles are headless (Eric, Dec 11):** resolved by the sim with no 3D view, like Rome: Total War 1's auto-resolve. A naval battle to fight yourself is proposed in #379 (Eric, Dec 26).
+- **Sea battles are headless (Eric, Dec 11):** resolved by the sim with no 3D view, like Rome: Total War 1's auto-resolve. A naval battle to fight yourself is being built (#379, Eric, Dec 26); the first one is a test and stands apart from the campaign.
 - **Speed:** a fleet crosses the map from end to end in two seasons (Eric, Dec 24).
 - **Winter (Eric, Dec 24):** the open sea is more dangerous. Storms damage or sink ships at sea; harbors, bays and rivers are safe.
 - **Wind rule:** whether the summer northwesterlies slow northbound sailing is decided by a prototype playtest once hex movement exists.
@@ -409,7 +409,7 @@ Invented factions with Eric's backstories, campaign AI (including fleets), long-
 | 1. Battle AI | Uses its formations (#277), does not throw a small army away (#266), light and heavy horse (#278) | Does the computer fight like somebody who wants to win? | Sim, QA |
 | 2. War at sea | Fleets that carry armies, guard mouths and go for ports | Do you have to watch your coast? | Campaign, QA |
 | 3. Four characters, the heirs and the opening (#327; joined by Eric, Dec 26) | Each faction wants different things and fights in its own way, from Eric's story. The choice of heir, the opening, and start positions from the story | Can you tell who you are up against? Does the first hour pull you in? | Campaign, Interface, Art, Lore Keeper; waits for Eric's story |
-| 4. Victory and defeat (#344; Eric, Dec 25 and 26; being built, before spiral 1) | How a campaign is won and lost, with a screen for each. Today it never ends. **Decided:** see "Victory and defeat" below | Did the end feel earned? Did you know how close you were? | Campaign, Interface, QA |
+| 4. Victory and defeat (#344; approved Dec 26, #381) | How a campaign is won and lost, with a screen for each. **Decided:** see "Victory and defeat" below | Did the end feel earned? Did you know how close you were? | Campaign, Interface, QA |
 | 5. The long game | Ten years and more: how hard it is, and a player who runs away with it | Is year eight still worth playing? | Campaign, Interface, QA |
 | 6. Balance | All four factions, all rosters, economy and traits, measured over many campaigns | Is every faction worth picking? | QA, Designer |
 
@@ -426,7 +426,22 @@ Invented factions with Eric's backstories, campaign AI (including fleets), long-
 
 ### Diplomacy (Eric, Dec 26, #378)
 
-Eric asked for a diplomacy engine. The proposal, from a truce to an alliance, is in #378 and waits for his answers. Nothing is built.
+Eric asked for a diplomacy engine. The plan is in #378: truces, coin, passage for ships, and metal trade opened or closed. Two parts are live since Dec 26: a new campaign begins at peace, war has to be declared, and envoys carry truces (#384); coin, passage for ships, and envoys who come to you (#387). The last part is being built: metal trade in treaties, and trade that runs thinner in a war. In a war only smugglers carry metal: a small load every fifth turn, at one and a half times the price.
+
+### Campaign news (Eric, Dec 26, #382)
+
+One log of everything the game tells you, by season, with buttons for war, movements, treaties, cities and trade, and for each faction. It is kept in every save. Eric, on the first version: "Keep it all in there." So nothing is left out: your own marches and orders, each new season, and why an order was refused. Ready to play (#389).
+
+### Naval battles you fight yourself (Eric, Dec 26, #379)
+
+Up to 20 squadrons a side, steered by drawing a course, with wind that matters as much as the oars. Settling a sea battle without playing it stays. An army aboard stays out of the fight and drowns with its ships. Four steps:
+
+| Step | Builds | Where it is |
+|---|---|---|
+| 1. A test battle | Open water, wind, courses and rams | Live at `/naval` (#385) |
+| 2. The whole fight | Boarding you can see on the decks, arrows and machines, tired rowers, flight, and a computer that fights back | Built; its preview comes when a place is free |
+| 3. In the campaign | Two fleets that meet can be fought at sea | Later |
+| 4. Coasts and harbors | The coast, narrows and harbors of the real map | Later |
 
 Story direction (Eric, Dec 4): family succession inside the Valley, with the other three factions backing rival heirs. Eric picked the frame "The Fallen Empire" on Dec 10, and Basin's own goal is a sea port at the Columbia mouth. The heirs, leaders and history on his Notion pages are still Claude drafts. The Lore Keeper starts when Eric writes his own draft in `lore/`.
 
@@ -464,6 +479,6 @@ Multiplayer battles (lockstep over the order log; the determinism gate must stay
 
 City views beyond the panel: a full screen with city art that changes as the city grows, then a 3D city to look around (Eric, Dec 22; growth options, not promised). The 3D city needs models for four cultures.
 
-Real-time 3D naval battles, the thing Rome: Total War 1 lacked (Eric, Dec 10). **Moved up by Eric on Dec 26:** the proposal is in #379 and waits for his answers, under the Lead of Phases 4 and 5. Until it is built, sea battles are headless (Phase 3).
+Real-time 3D naval battles, the thing Rome: Total War 1 lacked (Eric, Dec 10). **Moved up by Eric on Dec 26:** the plan is in #379, under the Lead of Phases 4 and 5. A first test battle is live at `/naval` (#385), and the steps are in "Phase 5". In a campaign sea battles stay headless until it is joined to it (Phase 3).
 
 Moved out of Phase 1 (Eric, Dec 11): typing `src/sim/battle.ts` (#14), pulling back without wheeling the formation (#107), the art style toggle (#20) and the desktop layout (#63, now part of the last step of Phase 3).

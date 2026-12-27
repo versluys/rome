@@ -139,6 +139,7 @@ export function realm(l: Land, s: CampaignState): RealmView {
     treasury: e.treasury[f], tax: e.taxes[f],
     taxes: Object.fromEntries(TAX_LEVELS.map(t => [t, { coin: places.reduce((n, p) => n + takeOf(l, s, p, t), 0), men: regions.reduce((n, r) => n + growth(l, r, e.men[r] ?? 0, t), 0) }])) as Record<TaxLevel, { coin: number; men: number }>,
     coin: [...coinLines(l, s, places, e.taxes[f]), ...line('Metal bought', trade.bought, 'Your cities send for copper or tin when they are short of bronze, and for iron, arms or armor when a forge of yours is. This is the metal and its freight. Winter and bad roads make it dearer.'), ...line('Metal sold', trade.sold, 'For metal of yours that reaches its buyer, and your coin again for a caravan that has to turn back.'),
+      ...line('Treaties', (s.pacts ?? []).reduce((n, p) => n + (p.coin && p.until >= s.turn ? (p.to === f ? p.coin : p.by === f ? -p.coin : 0) : 0), 0), 'Coin that comes or goes every turn because you agreed on it with another faction.'),
       ...line('Court', -b.court, `A full treasury is soon spent on feasts, gifts and officials: ${COURT_PERCENT} of every 100 coin over ${HOARD} each turn.`)],
     grain: [
       ...line('Farms', b.farms, 'What your land grows. It is the same in every season.'), ...line('Armies', -b.armies, 'Ten men on foot eat 1 grain a turn. A rider and his horse eat as much as four men.'),

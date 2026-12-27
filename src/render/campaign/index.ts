@@ -98,6 +98,9 @@ class OpenGame implements CampaignView, Table {
   private closed = false;
   private readonly end = new AbortController();
 
+  /** Envoys of others who wait for the player's answer (#378). */
+  private callers(s: CampaignState): number { return s.relations && this.api.diplomacy ? [...this.api.diplomacy.envoys(s).values()].filter(e => e.waits).length : 0; }
+
   constructor(private readonly root: HTMLElement, private readonly host: CampaignHost, private readonly files: MapFiles, private readonly api: CampaignApi, s: CampaignState) {
     this.turns = new Turns(api, host, this, s);
     // Whether a campaign has treaties is settled when it begins (#378).
@@ -188,8 +191,8 @@ class OpenGame implements CampaignView, Table {
           ...(treaties && { treaties }),
           tell: e => { this.hud?.tell(e); this.told.push(e); this.sound?.told(e); if (e.kind === 'taken' && e.place) this.taken(e.place); if (e.kind === 'town') this.showTowns(townTold(this.founded, newTowns(this.api, this.state()), e)); if (e.kind === 'works') { this.was.set(e.place ?? '', this.cities.find(c => c.id === e.place)); this.showCities(cityTold(this.cities, citiesOf(this.api, this.state(), this.first), e, id => this.first.size(id))); } },
         });
-        this.hud = new CampaignHud({ root: i.root, ...(treaties && { treaties }), small: i.small, touch: i.touch, menu: () => this.host.menu(), realm: () => { if (!this.turns.waiting) { this.hud?.stay(); this.host.city(null); } }, ...(this.host.armies && { armies: () => { if (!this.turns.waiting) { this.hud?.stay(); this.host.armies!(); } } }), goTo: e => this.goTo(e) });
-        this.hud.setState(s, this.books.realm());
+        this.hud = new CampaignHud({ root: i.root, ...(treaties && { treaties }), ...(this.host.news && { log: () => { if (!this.turns.waiting) { this.hud?.stay(); this.host.news!(); } } }), small: i.small, touch: i.touch, menu: () => this.host.menu(), realm: () => { if (!this.turns.waiting) { this.hud?.stay(); this.host.city(null); } }, ...(this.host.armies && { armies: () => { if (!this.turns.waiting) { this.hud?.stay(); this.host.armies!(); } } }), goTo: e => this.goTo(e) });
+        this.hud.setState(s, this.books.realm(), this.callers(s));
         const at = s.battle?.hex ?? mine?.hex ?? seat?.hex, [x, z] = at ? armies.ground.net.centre(at) : [0, 0];
         this.place ??= { x, z, dist: i.small ? OPEN_KM_SMALL : OPEN_KM };
         return armies;
@@ -268,7 +271,7 @@ class OpenGame implements CampaignView, Table {
     this.told = []; if (!this.unread.length) this.was.clear();
     this.showTowns(this.founded.filter(t => !t.burnt)); // the smoke of the last order has blown away
     this.showCities(cooled(this.cities));
-    this.hud.setState(after, this.api.realm(after));
+    this.hud.setState(after, this.api.realm(after), this.callers(after));
     this.sound?.ordered(events, after);
     await this.armies.play(events, after);
     // The card of a battle comes next and lies over the news, so what was told is told again after it.
