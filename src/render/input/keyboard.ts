@@ -35,6 +35,8 @@ export interface KeyContext {
   /** Setting up (#124): put back the units he holds. False when he holds none. */ dropHeld?(): boolean;
   /** The full battlefield map is open. */ mapOpen?(): boolean;
   /** The player stands inside a unit (#227). */ firstPerson?(): boolean;
+  /** Under generals (#369): a number stands for an army. True when it was one. */ army?(n: number): boolean;
+  /** Escape lets go of the army he has picked. True when there was one. */ dropArmy?(): boolean;
   /** A campaign battle: Escape opens the menu when there is nothing left to close (#253). */ menu?(): void;
 }
 
@@ -70,7 +72,7 @@ export const HOTKEYS: readonly Hotkey[] = [
   { section: 'Selection', keys: 'Esc', does: 'Close this list, the menus and the map, leave first person, or clear the selection', buttons: ['oNone'], match: k => k === 'Escape',
     run: c => {
       if (c.helpOpen()) { c.closeHelp(); return; }
-      if (c.dropHeld?.()) return;
+      if (c.dropHeld?.() || c.dropArmy?.()) return;
       if (c.formationOpen()) { c.act.closeFormationMenu(); return; }
       if (c.firstPerson?.()) { if (c.mapOpen?.()) c.act.closeFullMap(); else c.act.leaveFirstPerson(); return; }
       if (c.replaying?.()) { if (c.mapOpen?.()) c.act.closeFullMap(); else c.leaveReplay?.(); return; }
@@ -78,7 +80,7 @@ export const HOTKEYS: readonly Hotkey[] = [
       c.act.closeFullMap(); c.act.selectNone();
     } },
   { section: 'Selection', keys: 'Tab / Shift+Tab', does: 'Next or previous unit', match: (k, e) => k === 'Tab' && plain(e), run: (c, e) => c.act.cycleUnit(e.shiftKey ? -1 : 1) },
-  { section: 'Selection', keys: '1 to 9', does: 'Select a saved group; press twice to fly there', match: (_k, e) => plain(e) && !e.shiftKey && digit(e) > 0, run: (c, e) => c.act.recallGroup(digit(e)) },
+  { section: 'Selection', keys: '1 to 9', does: 'Select a saved group; press twice to fly there. In a grand battle 1, 2 and 3 pick an army', match: (_k, e) => plain(e) && !e.shiftKey && digit(e) > 0, run: (c, e) => { if (!c.army?.(digit(e))) c.act.recallGroup(digit(e)); } },
   { section: 'Selection', keys: 'Shift+1 to 9', does: 'Save the selection as group 1 to 9 (Ctrl works too where the browser allows it)',
     match: (_k, e) => (e.ctrlKey || e.metaKey || e.shiftKey) && !e.altKey && digit(e) > 0, run: (c, e) => c.act.saveGroup(digit(e)) },
   // Camera

@@ -48,6 +48,7 @@ export interface UnitView extends Unit {
   readonly files: number; readonly curFiles: number;
   /** On the general's guard (class 'cap'): the soldier carrying the banner, the general or the officer who took it up. May be dead (#43). */
   readonly capSoldier?: SoldierView | null;
+  /** Battle time at which a fresh army last came into its side and shook it, in a grand battle (#369). */ readonly struckT?: number;
   /** How far its machines are set up, 0 to 1 (Long Bolts, #359). Always 0 for others. */ readonly rested: number;
   /** Friends or the ground are in the way of its machines; and the tick in which it last packed them up. */ readonly masked: boolean; readonly packT: number;
   /** On the march. */ readonly moving: boolean;

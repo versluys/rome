@@ -25,6 +25,7 @@ import type { UnitView } from '../sim-view';
 import type { BattleActions } from './actions';
 import { pickAt } from './pick';
 import type { Placer } from './placer';
+import type { FieldTaps } from '../command';
 import type { InputPrefs } from './prefs';
 import { guardSecondPress } from './second-press';
 
@@ -34,6 +35,7 @@ export const TOUCH_CONTROLS: readonly (readonly [string, string])[] = [
   ['Double tap', 'Ground: move at the run. Your unit or card: select it and fly the camera there.'],
   ['One finger drag', 'Move the map'],
   ['Setting up', 'Before the battle, tap a unit and then drag it, or several, to a new place. A drag that starts anywhere else moves the map. A second finger puts them back.'],
+  ['Grand battle', 'Tap one of your armies or its card, then what the order is about: an enemy army to attack it, Left or Right to go round it, another of yours to support it, open ground to take it, ground behind the army to fall back, the same army to hold. Tap the card twice to fly there. Before the battle, drag an army to move it.'],
   ['Two fingers', 'Drag to rotate and tilt, pinch to zoom'],
   ['First person', 'Select a unit, then tap First person or keep pinching in. One finger turns your head, two also look up and down. Tap the ground or an enemy to order the unit. Exit first person, or pinch out, to leave.'],
   ['Minimap', 'Tap to fly there. The corner button opens the full map.'],
@@ -51,6 +53,7 @@ export interface ProfileDeps {
   readonly canvas: HTMLCanvasElement; readonly scene: Scene; readonly camera: BattleCamera;
   readonly session: Session; readonly sel: Selection; readonly hud: Hud; readonly minimap: Minimap;
   readonly prefs: InputPrefs; readonly placer: Placer;
+  /** The generals hear a tap first, in a battle that has them (#369). */ generals?(): FieldTaps | null;
   /** The siege of this battle, if it has one (#373). */ readonly siege: () => Siege | null;
 }
 
@@ -71,7 +74,9 @@ export function installDefaultProfile(act: BattleActions, d: ProfileDeps): Input
   let lastMid: { x: number; y: number } | null = null, lastDist = 0;
   /** Setting up (#124): the finger that came down on a unit he has selected, and the banner it touched if it was one. */
   let grab: { id: number; x: number; y: number; by: UnitView | null } | null = null;
-  const letGo = (): void => { grab = null; if (placer.active) placer.cancel(); };
+  /** Before a grand battle (#369): the finger that came down on one of his armies. */
+  let army: { id: number; x: number; y: number; on: boolean } | null = null;
+  const letGo = (): void => { grab = null; if (placer.active) placer.cancel(); if (army) { army = null; d.generals?.()?.drop(false); } };
   canvas.addEventListener('pointerdown', e => {
     if (ignored(e.pointerType)) return;
     // A primary pointerdown starts a fresh gesture: no other finger or button is down. Anything still
@@ -84,6 +89,7 @@ export function installDefaultProfile(act: BattleActions, d: ProfileDeps): Input
     camera.stopMotion(); lastMid = null;
     // A second finger is a camera gesture, whatever the first one had in hand.
     letGo();
+    if (ptrs.size === 1 && e.button === 0 && d.generals?.()?.grab(e.clientX, e.clientY)) army = { id: e.pointerId, x: e.clientX, y: e.clientY, on: false };
     if (session.placing && ptrs.size === 1 && e.button === 0) {
       const rc = canvas.getBoundingClientRect(), r = pickAt(scene, camera.cam, session.S, e.clientX - rc.left, e.clientY - rc.top), by = r.point ? null : r.unit ?? null;
       if (placer.holds(e.clientX, e.clientY, by)) grab = { id: e.pointerId, x: e.clientX, y: e.clientY, by };
@@ -93,6 +99,7 @@ export function installDefaultProfile(act: BattleActions, d: ProfileDeps): Input
     const p = ptrs.get(e.pointerId); if (!p) return;
     const dx = e.clientX - p.x, dy = e.clientY - p.y, now = performance.now(), dt = Math.max(1, now - p.t) / 1000;
     p.x = e.clientX; p.y = e.clientY; p.t = now;
+    if (army?.id === e.pointerId) { army.on ||= Math.hypot(e.clientX - army.x, e.clientY - army.y) > GRAB_PX; if (army.on) d.generals?.()?.drag(e.clientX, e.clientY); return; }
     if (grab?.id === e.pointerId) {
       // Under the threshold it may still be a tap, which selects.
       if (!placer.active && Math.hypot(e.clientX - grab.x, e.clientY - grab.y) > GRAB_PX && !placer.begin(grab.x, grab.y, grab.by)) grab = null;
@@ -110,6 +117,7 @@ export function installDefaultProfile(act: BattleActions, d: ProfileDeps): Input
   });
   const ptrEnd = (e: PointerEvent): void => {
     const p = ptrs.get(e.pointerId); ptrs.delete(e.pointerId); lastMid = null;
+    if (army?.id === e.pointerId) { const on = army.on && e.type === 'pointerup'; army = null; d.generals?.()?.drop(on); camera.stopInertia(); return; }
     if (p && grab?.id === e.pointerId) { if (e.type === 'pointerup' && placer.active) placer.drop(); letGo(); camera.stopInertia(); return; }
     if (p && performance.now() - p.t > 80) camera.stopInertia();
     if (ptrs.size) camera.stopInertia();
@@ -141,6 +149,7 @@ export function installDefaultProfile(act: BattleActions, d: ProfileDeps): Input
 
   // ---------- battlefield taps: selection and orders ----------
   const handleTap = (evt: IMouseEvent, dbl: boolean): void => {
+    if (!startShown() && d.generals?.()?.tap(evt.clientX, evt.clientY)) return;
     if (!session.commanding || startShown()) return;
     if (evt.button !== 2 && !dbl && d.siege()?.tap(evt.clientX, evt.clientY)) return;
     const r = pickAt(scene, camera.cam, session.S, scene.pointerX, scene.pointerY, camera.eyeLevel), right = evt.button === 2;

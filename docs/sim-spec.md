@@ -1203,6 +1203,140 @@ What was tried and not taken: the computer sending in only as many units as fit,
 
 **Missing.** Rule 5 (tiredness); rules for forest and marsh. Missile troops do not see that a ridge is in the way: arrows hit it. The computer's riders charge uphill without a second thought.
 
+## The generals of a grand battle (issue #369)
+
+Eric commands three armies of a side of about 5,000 men with broad orders: he points at an army, then at its target. The general of that army does the rest. The code is in `src/sim/generals.ts`. It only gives units the orders a player could give them. One rule for units is new, and it applies only in such a battle: what the place of its army does to a unit's nerve (Set, backed, struck, below).
+
+**When it applies.** Only for a side whose army list has `commands`. A battle without them runs none of this and is the same to the last bit. An enemy without `commands` counts as one army, number 0. Each army has its own general, banner, rally, death shock and last stand: the death of a general shakes his own army only.
+
+A general thinks once a second, each on another tick, and rolls no dice. Orders to armies are in the order log, so a replay gives the same battle. What a general tells his units is not in the log, because the replay works it out again.
+
+All generals have the same steady character. Tempers are left out on purpose.
+
+### The battle order
+
+Foot stands in the lines and next to the neighbours it started with. Skirmishers stand 28 m ahead of the first line, archers 30 m behind the last, the general 45 m behind the first (`LINE_DEEP`, `SKIRM_AHEAD`, `GUARD_BACK`). The army walks at the pace of its slowest unit and keeps its lines on the way. When units are lost or taken in hand, the lines close up from behind, but not in the middle of a fight.
+
+**When an army is in a fight.** It goes by the share of the army that fights, not by one unit. An army is in a fight when more than a quarter of its foot is (`TIED`), or when enemies are within 65 m of its foot (`MEET`) who are worth more than 15% of the army (`SMALL`). It is out of it when neither has been so, now within 95 m, for 4 s. Riders in a chase, men who run down others in flight, and what is left of a broken army do not hold an army. On the way to an enemy army that is still more than 130 m off (`PASS`), or round one, only those enemies count who fight nobody else: he passes the others. The enemy he goes for always counts once he is near. The units that are held fight on and catch up, the rest goes. Told to attack somebody further away, an army with a quarter of its foot or less in a fight leaves at once.
+
+Before, one unit was enough. In QA's battle (seed 11) Marcelo was ordered against Segomar 420 m away and stood with 1,531 men for more than five minutes, because a few riders were chasing one warband.
+
+### The six orders
+
+| Order | What he does | It is over when |
+|---|---|---|
+| `advance` | Walks to the place in battle order and fights whoever gets in the way | 60% of the foot is within 15 m of its place and no enemy is within 75 m, for 5 s. Then he holds there |
+| `hold` | Takes the best ground near the place and stands. A unit goes for an enemy within 35 m of its place and lets go at 55 m. What is left of a broken army within 150 m is run down (below) | Never |
+| `attack` | Goes to 78 m from that army, lets javelins and bows work for 12 s at most, then the whole line goes | That army is broken. Then he holds where he is |
+| `round` | Goes wide round the end of that army on the chosen hand and strikes from the side. After that it is an `attack` | See `attack` |
+| `support` | Stands 95 m behind the friend. Goes in when the friend is losing, asks for help or has a fifth of its units wavering, and also once the friend has fought for 30 s without winning and no free enemy army is within 260 m (`SUPPORT_IN`). Until then he only relieves tired units | Never, or the friend is broken |
+| `fallBack` | Turns and walks. With enemies within 130 m who are worth more than 15% of his army, one line walks 45 m back while the other faces him, then they change | He is there. Then he holds |
+
+**An attack never stands still.** If the line comes to a stop up to 40 m short of the 78 m, it goes in from there after the same 12 s. If the enemy goes away while the javelins fly, it follows him. Before Dec 26 an army could stand there with the order to attack until the battle ended, in both cases.
+
+**The fight.** Each unit of the first line takes the enemy that is nearest and that has the fewest friends on him already, counted over all armies of the side. An enemy who is busy and shows his side is worth a longer walk. The second line joins after 40 s (`COMMIT`). As long as another enemy army that nobody fights is within 260 m, half of it waits for him (`LOOM`).
+
+**What is left of a broken army.** An army that holds goes for the rest of a broken enemy army within 150 m of its places (`CLEAR`), if no other enemy is within 200 m (`CLEAR_SAFE`) and they are worth less than half of his army (`CLEAR_IF`): up to three units for each of theirs and no more than half of the foot, and its riders for those the foot cannot catch. Then they return to their places. Before, one unit at a time went, and only within 35 m.
+
+**Relief in the open field.** A unit in the fight that is shaken, wavers or has lost a quarter of its men makes room for one behind it with clearly more men left. The fresh one attacks first. The tired one leaves when he is there, and rests 45 m further back for at least 30 s.
+
+**Going round.** The way is looked up on squares of 20 m. It stays 130 m from enemy units where it can, 170 m from his missile troops, and only 65 m from units that are in a fight already (`FEAR`, `FEAR_SHOT`, `FEAR_BUSY`). He strikes from a point 70 m beside the end of the enemy's line. The army goes in a narrow column and at a jog (nine tenths of the run of its slowest unit). If less than 35 m is left between that point and the edge of the field, or another enemy army stands there, the way is `closed`. The end he goes for is fixed when the order comes: an enemy who turns to face him meets him in front.
+
+**Out of a fight he does not go round.** With more than a quarter of its foot in a fight or on the last 60 m to one (`TIED`, `TIED_IN`), or an enemy who fights nobody within 40 m (`TIED_NEAR`), an army cannot take the way round, and the preview and the order both say `busy`. An army that only stands beside a fight can. The few of its men who are in it break off, and for 15 s (`TIED_AWAY`) it turns on nobody who is further away than 40 m. If enemies come close on the way and after 12 s still do not hold it, it goes on. Until Dec 26 the preview promised a way in about 100 s to armies that then gave up after 1 to 15 s, because 12 s of fighting counted from the first contact and not from the order.
+
+**The strike.** He turns in on the enemy once he is beside the end of his line (`BESIDE`) and within 100 m of a unit that is in a fight and shows its side. It is a strike when his foot meets a unit from the side, or a unit that fights somebody else from more than about 40 degrees off its front (`CORNER`). His foot has 20 s for that after it has met somebody (`TURN_IN`), and 60 s in all (`TURN_MOST`).
+
+He can still fail on the way, and says `cannot`: when free enemies come to meet him, when he only finds a front, or when another army steps into the place he strikes from. None of these can be known before.
+
+QA found that 3 of 6 failed when sent 45 s after the first contact, and there were three faults. He gave up 25 s after turning in although his foot was still running, because his riders had met somebody. He turned in from where he stood, in front of the enemy, when any unit there showed a side: that made the "strikes" after 11 and 13 s. And a man who hit the corner of a line that was busy with somebody else had met "a front". Now, in the same battles (5,000 a side, seeds 1301 to 1306, round either end, at the contact and 45 s later), he strikes in 12 of 12.
+
+**Preview and time.** `previewArmy` gives the way he would take and the seconds until the order is carried out: for `attack` and `round` until his men strike, for the others until he stands there. It uses the same code as the order, changes nothing and takes about 0.1 ms. From the middle of a fight he cannot say when, so `eta` is null.
+
+For `attack` and `round` the time counts that the enemy comes too (`encounter`): both walk their way second by second, each at the pace of his slowest unit, until they are close enough. Another enemy army who crosses the way of an attack is met just the same. For `round` against an enemy who is in a fight or on his way to one (`arrives`) the time runs until he is beside the end of the line and turns in, not to the end of the way, and it counts that the enemy still comes on until his middle is 75 m from the army he fights (`PRESS`). In those 12 battles he says 82 to 94 s and strikes after 66 to 96. Half of the times are within 6%, and 11 of 12 within 20%. Before, he said about 140 s and struck after 77 to 101. Of an enemy army with a general it takes the order he has, of an enemy without generals how he has walked in the last seconds. Checked for an attack straight ahead against the computer: at 840 a side it says 50 s and they strike after 58, at 5,000 a side 118 s and 108. Before, it said 94 s and about 4 minutes. An attack slantwise across the field, past another enemy army, is the least certain.
+
+**What he is doing** (`state`) changes in the moment of the order, and in the moment the battle starts: to `marching`, or to `inPlace` if he is told to hold where he stands. `waiting` is only seen before the battle.
+
+### Set, backed, struck
+
+Without this rule it hardly mattered what the player ordered: an army that waited behind another was missing in the fight, and a fresh army that came into the side of an enemy did not win much faster than one that came on from the front. Three things now move the morale of units (`hearts`, the field `heart` on a unit). Strikes, armor and losses are untouched.
+
+| | When | Morale |
+|---|---|---|
+| Set | An army has the order `hold` and has stood in its place for 10 s (`SET_TIME`). Counts for its foot within 55 m of its place | plus 3 (`SET`) |
+| Backed | A friend with the order `support` for this army is within 160 m (`BACK_R`) | plus 3 (`BACKED`) |
+| Struck | An army has been in a fight for 20 s (`STRUCK_AFTER`), and another with the order `round` comes into its side or rear with its foot | minus 10 (`STRUCK`) for its units within 100 m of the hit, back to 0 evenly over 60 s |
+
+In the battles traced, a blow of 10 broke units that were already worn and the fresher ones held. Men who run from a blow run on: for up to 42 s nobody rallies them, not even their general (`NO_RALLY`). Before that rule he once brought four units back 16 s after they broke, and the blow was wasted.
+
+What follows from it: an army that attacks an equal one that is set has the worse of it. Two against one, one from the front and one round the side, beats an army that is set. An army that goes round an enemy who has nobody else to fight is met on the way and has the worse of it. So the enemy is held first and struck then.
+
+Only the order `round` strikes. An army that attacks, and laps round the end of an enemy's line on the way, does what it always did there. The one who strikes gets nothing himself, and he strikes once for each order. All three rules are the same for both sides and for an enemy without `commands`, who can be struck but is never set or backed.
+
+**Do orders decide a battle?** Measured with equal armies of 840 men a side against the computer's commander, sides swapped, on seeds 2401 to 2430 (2401 to 2415 for "all three only hold"), played to their real end or 1,100 s. Margins are 95%, open battles are not counted in the share won.
+
+| Orders | Won, lost, not over at 1,100 s | Won | Share of the strength left | A battle lasts |
+|---|---|---|---|---|
+| Two hold, the third stands behind one and goes round its enemy once they fight | 40, 20, 0 | 67% +-12 | 0.60 +-0.08 | 588 s |
+| Two hold, the third stays in support of the one who needs it | 30, 30, 0 | 50% +-13 | 0.49 +-0.08 | 578 s |
+| None | 25, 33, 2 | 43% +-13 | 0.46 +-0.09 | 532 s |
+| All three only hold | 9, 21, 0 | 30% +-16 | 0.39 +-0.11 | 585 s |
+| Bad: one attacks alone, the others go back and come one after another | 17, 42, 1 | 29% +-12 | 0.37 +-0.08 | 578 s |
+
+So the reserve that strikes a flank beats no orders, and the bad plan is clearly behind both. The reserve that only stays in support is no longer measurably better than no orders. Before an army went by the share that fights, it won 43 of 59 (seeds 2101 to 2130), and 20 of 30 on seeds 2401 to 2415, where it wins 15 now. Most of that comes from the attack order: with the old rule for `attack` alone put back it won 36 of 60. The computer's armies do not get stuck on their way any more either, and a side that only stands gains nothing from that.
+
+Not measured again since: at 5,000 a side, in the line-up of the test battle (both sides 140 m further back), seeds 701 to 705 and 709 to 712, equal armies, both sides, to the real end or 1,100 s:
+
+| Orders | Won, lost, not over at 1,100 s | Won of the decided | Share of the strength left | A battle that ends lasts |
+|---|---|---|---|---|
+| Two hold, the third stays in support of the one who needs it | 12, 5, 1 | 71% +-22 | 0.62 +-0.12 | 741 s |
+| None | 7, 8, 3 | 47% +-25 | 0.48 +-0.12 | 612 s |
+| Bad: one attacks alone, the others go back and come one after another | 1, 11, 4 | 8% +-16 | 0.32 +-0.08 | 898 s |
+
+A larger measurement on the rules before (40 battles each, seeds 701 to 720, stopped once one side was down to 30% of the other's strength, or at 1,100 s) gave support 23 won, 5 lost, 12 open, share 0.62 +-0.07, and no orders 8, 8 and 24, share 0.48 +-0.06. So good orders paid at 5,000 a side as they did at 840, and the new end of a battle has not changed that. The battles still open at 1,100 s that were looked at were fights still going on. In one of two played further the winner stood for minutes beside what was left of a broken army and sent one unit at a time. It was not over at 1,500 s.
+
+**Are the two sides of the test battle even?** They are now, within what was measured. `bigArmies` (`src/render/big.ts`) builds both sides from the sandbox's two lists, which are even as they stand: 560 men of the Republic for 3,640 coin against 631 of the clans for 3,780, generals not counted. It used to give both sides the same number of men and deal each army out from the top of its list. That gave the Republic three whole lists and the clans two and two thirds, 12% more coin, and at 5,000 a side the Republic won 18 of 18 on either side of the field. Now both sides get nearly the same coin (1.03 for the clans, `EVEN`), each kind of unit in the list's proportion, with the men of each side within 5% of what was asked for. Computer against computer, on seeds not used for choosing the lists, and the sides swapped on every other seed:
+
+| Men a side | Republic, clans | Republic won | 95% range |
+|---|---|---|---|
+| 5,000 | 4,788 men in 81 units, 5,217 in 78 | 10 of 24, 42% | 24 to 61% |
+| 2,000 | 1,968 in 36, 2,061 in 33 | 6 of 16, 38% | 18 to 61% |
+| 840 | 708 in 15, 822 in 15 | 20 of 30, 67% | 49 to 81% |
+
+One unit more or less in each army decides a battle: with 9 Marines and 18 Bowmen in place of 6 and 21 the Republic won 3 of 3. So the numbers have to be measured again when a price or a stat changes. At 840 an army is five units and cannot follow its list. There both sides get the same number of each kind.
+
+### What he tells
+
+`balance` compares his army, and friends in the same fight, with the enemy armies in it. A state must last 10 s before he believes it: losing under 0.8 times the enemy's strength, help under 0.65 or with a third of his units wavering, winning over 1.4. He says any of these, and `even`, only while he fights: when none of his foot has struck for 15 s (`FIGHT_QUIET`) his state is `inPlace` (order `hold` or `support`) or `marching`, however close the enemy stands.
+
+When the enemy army he fought is broken and nobody else is near, an army with the order `hold` or `support` says `free` once, with that enemy in `other`. He does not go anywhere by himself: only the player gives orders. After an `attack` he says `done` instead.
+
+A general speaks at most once in 15 s. Only `help`, `broken` and `fellBack` break in, and the same cry waits 60 s. What he could not say within 30 s he drops.
+
+**Broken is the last word, and it is true.** An army is broken with less than a quarter of its men on their feet and fighting, once it will not come back. That is the case when even with all who run and may still rally it would stay under 40%, or when it has been under a quarter for 45 s (`BROKEN_TIME`). The general says it once, gets no more orders and never asks for help again. Those of his men who run do not rally any more, so an army that is called broken never has more men again than in that moment. Those who still stand go on fighting where they are.
+
+Until Dec 26 he said it after 20 s. But men who run from a blow into the side run on for up to 42 s, and then they rallied: Hakon's army (seed 7, 5,000 a side) was called broken at 233 s and had 1,002 of 1,688 men again at 256 s. In 32 battles of 840 a side, 7 of 80 armies that had been under a quarter for 20 s came back above 40%, 3 of 74 after 30 s, and none of 66 after 45 s.
+
+**The end** (`finish`). When every army of a side is broken and what still stands has less than half of the enemy's strength (`LAST_SHARE`), that side gives up the field. Its units turn and run one after another, first those near the army that broke last: the news runs along the line at 25 m a second (`NEWS`). The enemy's riders hunt them. An event of kind `flight` says "What is left of <army> leaves the field". The battle is over 3 s after the last unit has turned, at 5,000 a side about 20 to 30 s after the last army broke. Why so: such a side takes no orders any more, so what is left only stood there until somebody had run down every man. Before the rule a won battle (the same seed) went on for more than 18 minutes.
+
+Nobody loses by this rule who is not beaten. A side with one army that is not broken keeps fighting. And a side whose armies are all broken but still have half of the enemy's strength, because he has bled as much, does not run at once: what is left goes for the nearest enemy army once more. If it is still the weaker side two minutes after its last army broke (`LAST_TIME`), it gives up the field too. As long as it is the stronger side it never does. The rule is the same for both sides, for the player and for the computer. It does not touch a side without `commands`.
+
+**He saves what is left.** An army that asks for help with less than half of its men goes 140 m back by itself, once in a battle, and says `fellBack`. An army that makes a last stand does not.
+
+**Units in hand.** The general never gives an order to a unit the player has taken in hand, and closes the gap it leaves. If it stands for 15 s without a new order with an enemy within 80 m, he asks for it back (`asksBack`). A unit that is given back returns to its place in the lines.
+
+### The computer as commander
+
+With `setAI` on, a side with `commands` has a commander who gives the same six orders (`chief`). He looks round every 3 s and leaves an army alone for 30 s after an order, unless its general is through with it or an enemy army comes at one of his that nobody looks after. In this order:
+
+0. Before any of his is in a fight, and while every enemy army only stands in its place: the nearest army attacks one of them, and another goes round its open end meanwhile, if it can strike within 240 s (`CHIEF_WIDE`). He does not do this when the enemy has an army on the move or in reserve: he would be weaker everywhere while his own walks.
+1. An enemy army nobody looks after, within 170 m of one of his (`CHIEF_NEAR`): the reserve meets it, or else an idle army, or one of two that go for the same enemy.
+2. An army that is through with its order helps the friend who has it worst: round the enemy's flank if he can strike within 110 s, else straight on.
+3. Once every enemy army is in a fight, the reserve strikes the flank of the one that presses a friend hardest.
+
+An army of his that holds, with an enemy so close that it counts as fighting, counts as idle too once its foot has struck nobody for 15 s (`CHIEF_QUIET`), or no more than a fifth of it has for 90 s (`CHIEF_BUSY`, `CHIEF_SLOW`). Point 2 sends it then. With 15 s for both he ran into armies that were set, and a player with bad orders won 10 of 42 battles instead of 3. Before, two armies that both held could stand 70 to 150 m apart until the end of time, or wear each other down one unit at a time.
+
+With `setAI` off, armies without an order from the player still do something sensible: an army behind a friend supports him, the others attack the enemy opposite.
+
 ## What Render can draw
 
 Soldier fields the sim exposes beyond the contract (Render lists them in `src/render/sim-view.ts`):

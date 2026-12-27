@@ -1,6 +1,8 @@
 # Grand battle: one commander over three armies
 
-A choice for Eric, issue #369. Nothing here is built yet.
+A choice for Eric, issue #369.
+
+**Picked by Eric on Dec 26: way A, point at the battlefield, without the map.** It is being built. For the first battle all generals are steady, so tempers are left out. The contract is in `src/shared/battle.ts` and goes before the proposal at the end of this page.
 
 **The short version.** You command three generals, not 75 units. There are two ways to do it: point at things on the battlefield (way A), or draw a plan on a map (way B). I recommend way A. The questions for you are near the end.
 
