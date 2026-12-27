@@ -62,8 +62,8 @@ export const SETTLE_HOLDS: Readonly<Record<'open' | 'stand', number>> = { open: 
 /**
  * And behind the open gate of a city, where they make a stand too: with so many men on the field, both sides counted, they are worth so much, with a
  * straight line between, and the same beyond either end. Only so many can fight in it at once, so in a very large battle it is worth more. The first
- * number is read off 980 battles. Those say no more of the last one than that it is higher. It is set so that an open gate is never harder than one
- * that is shut against a ram (SETTLE_SHUT).
+ * number is read off 980 battles, and 640 others on the battle AI as it ships gave the same. The last one would be 128 to 158 by the latest battles.
+ * It is set so that an open gate is never harder than one that is shut against a ram (SETTLE_SHUT).
  */
 export const SETTLE_GATE: readonly [Gate, Gate] = [[1000, 117], [2400, 132]];
 /**
@@ -484,8 +484,8 @@ export const SIEGE = { gate: 600, turns: { ram: 1, roof: 1 }, /** Of a hundred m
 /**
  * A battle at a shut gate, by what the attacker breaks in with: what the defenders are worth for 100 on the open field, beside
  * SETTLE_HOLDS, and what the winner pays, beside SETTLE_PRICE. Measured in 85 battles each way, where the same battles at an open
- * gate gave its 116 again (tests/campaign/settling/sieges.ts; "Settling: a shut gate" in the spec). To be measured again when the
- * battle AI changes. All else is as at any gate.
+ * gate gave its 116 again (tests/campaign/settling/sieges.ts; "Settling: a shut gate" in the spec). On the battle AI as
+ * it ships 60 battles each way gave 131, 147 and 149, within the error of 10. To be measured again when it changes. All else is as at any gate.
  */
 export const SETTLE_SHUT: Readonly<Record<'ram' | 'roof' | 'axes', { readonly holds: number; readonly price: readonly [Pair, Pair] }>> = {
   ram: { holds: 133, price: [[42, 92], [15, 53]] }, roof: { holds: 152, price: [[55, 108], [15, 42]] }, axes: { holds: 154, price: [[57, 99], [7, 39]] },

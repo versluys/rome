@@ -1727,7 +1727,7 @@ Dec 27 (#397). 980 random battles at an open gate gave the number: the 562 from 
 | 300 to 450 | 28 | 76 of 372 | 60 of 271 |
 | more | 4 | 104 of 612 | 61 of 411 |
 
-**The rule** (`SETTLE_GATE`): up to 1,000 men on the field an open gate counts 117 for 100, and from there it rises in a straight line to 132 with 2,400. The 980 battles say no more of the second number than that it is higher. It is set just under that of a gate shut against a ram, so that an open gate is never the harder one. Late armies would have it higher still.
+**The rule** (`SETTLE_GATE`): up to 1,000 men on the field an open gate counts 117 for 100, and from there it rises in a straight line to 132 with 2,400. The 980 battles say no more of the second number than that it is higher. Later ones put it at 128 to 158 (next section). It is set just under that of a gate shut against a ram, so that an open gate is never the harder one. Late armies would have it higher still.
 
 How many in a hundred the attackers win:
 
@@ -1748,20 +1748,51 @@ How many in a hundred the attackers win:
 - **How it was chosen:** the 980 battles alone fit 116 or 117 best. That the gate counts more only from 1,000 men on was settled after the held-back battles had been seen, so they are no longer a clean test of it.
 - **Tried and left out,** because each made battles worse that it was not read off: a gate worth less with few men (that one fitted the 980 best of all, and all five held-back lots spoke against it), more for armor, a stronger pull of good units, other numbers for shooters or for horse outside and inside the wall, fewer points for many units, and more or less for worn ones.
 
+### Settling: a gate on the battle AI as it ships
+
+Dec 27 (#397). After the numbers below were read off, the battle changed once more: riders of the computer wait out of bowshot before a wall, and engines go to a unit with men enough. So the gate was fought again, 1,356 battles in all. None of them is among those the numbers were read off, except that the shut gate has the same armies as before. **No number changed.**
+
+| | In the rules | The new battles fit best | Almost as well | Battles |
+|---|---|---|---|---|
+| Open gate, up to 1,000 men | 117 | 117 | 113 to 120 | 509 random |
+| Open gate, 2,400 men | 132 | 142 | 128 to 158 | 640 random and 200 late |
+| Horse at a gate | 58 | 58 | 54 to 66 | 640 random |
+| Shut, ram | 133 | 131 | 122 to 141 | 60 |
+| Shut, sappers | 152 | 147 | 137 to 157 | 60 |
+| Shut, axes | 154 | 149 | 139 to 159 | 60 |
+| The same battles, gate open | 117 to 132 | 119 | 110 to 129 | 60 |
+
+How many in a hundred the attackers win at an open gate:
+
+| | Battles | Really | Said |
+|---|---|---|---|
+| Random armies | 640 | 65 | 65 |
+| with fewer than 500 men in all | 212 | 67 | 66 |
+| 500 to 1,000 | 297 | 73 | 74 |
+| 1,000 to 1,500 | 122 | 46 | 47 |
+| Late armies | 200 | 44 | 49 |
+| of these with more than 1,500 men | 48 | 40 | 48 |
+
+- **All four factions** are in the random armies, 142 to 179 battles for each on each side. Attacking, each wins within 2 in a hundred of what is said. Defending, three are within 3, and against Almadena the attackers win 58 where the rule says 64, twice the error of so many battles.
+- **Horse needs one number, not two.** Riders outside and inside the wall were tried apart: 66 and 54 fit best, and 58 for both fits as well.
+- **The upper end** now has a measure. Alone it would be about 142, but an open gate must not be harder than one that is shut against a ram, and 132 is within the error. Late armies stay settled a little too well for the attackers, by about 5 in a hundred.
+- **The open field and stands** were not fought again. The change for riders leaves them the same to the last bit.
+
 ### Settling: the three pairs that are settled wrongly
 
-Dec 27 (#397). All were fought again with 48 new seeds, after the battle AI had changed.
+Dec 27 (#397). All were fought again with 48 new seeds, after the battle AI had changed for the first time. The two at a gate were fought once more, 88 battles each, since riders wait out of bowshot. Morivik at 70% is settled rightly now, so two pairs are left.
 
-| | Really, before | Really, now | Said before | Said now |
-|---|---|---|---|---|
-| Tallas's starting army, Almadena's second army and garrison, gate | 60 | 56 | 94 | 94 |
-| Tallas's starting army, Morivik's at 70%, gate | 56 | 67 | 79 | 77 |
-| Morivik's second army, Aquilar's second army, open | 12 | 10 | 48 | 48 |
+| | Really, Dec 25 | Really, before the riders waited | Really, now | Said before | Said now |
+|---|---|---|---|---|---|
+| Tallas's starting army, Almadena's second army and garrison, gate | 60 | 56 | 72 | 94 | 94 |
+| Tallas's starting army, Morivik's at 70%, gate | 56 | 67 | 77 | 79 | 77 |
+| Morivik's second army, Aquilar's second army, open | 12 | 10 | not fought again | 48 | 48 |
 
-**Tallas at a gate.** It is this army before this city, and not one of the two: three other starting armies won 70 of 72 before Almadena's city, and Tallas won 69 of 72 before three others. Without its two units of Shade Bows Almadena's city falls to Tallas 24 times in 24.
+**Tallas at a gate.** The counts in this part are from before the riders waited, where nothing else is said. It is this army before this city, and not one of the two: three other starting armies won 70 of 72 before Almadena's city, and Tallas won 69 of 72 before three others. Without its two units of Shade Bows Almadena's city falls to Tallas 24 times in 24.
 
 - Its foot hits weakly and meets Palm Shields behind their wall of shields, so the fight in the gate lasts 770 s, where Morivik needs 490. All that time the Shade Bows behind the gate shoot at whoever waits. Tallas loses about 120 men to arrows in one battle, the other two about 80.
-- **The computer wastes its riders there.** They are to cover the flank of the line (`cavThink` in `src/sim/battle.ts`, "6. Screen the flank of our line"). When the line stands in the gate, that place is just outside the wall, within bowshot of the archers behind it. There they stand and wait: 16 of 33 Dust Riders are shot in one battle, and the rest run. In a copy of the battle in which riders wait out of bowshot Tallas took Almadena's city 40 times in 48 and not 27, and beat Morivik 36 times and not 32. In 60 random battles with riders nothing changed (30 and 30), and late armies won 29 of 60 and not 24. The battle itself is not changed for this: it is for the Sim to decide.
+- **The computer wasted its riders there,** and no longer does. They are to cover the flank of the line (`cavThink` in `src/sim/battle.ts`, "6. Screen the flank of our line"). When the line stands in the gate, that place is just outside the wall, within bowshot of the archers behind it. There they stood and waited: 16 of 33 Dust Riders were shot in one battle, and the rest ran. The Sim has changed that: they wait out of bowshot ("Riders out of bowshot" in `docs/sim-spec.md`). With the same 48 seeds Tallas now takes Almadena's city 39 times and not 27, and beats Morivik 34 times and not 32. With 40 more seeds each it is 63 of 88 and 68 of 88.
+- **What is left at Almadena's city,** 72 for 94, is the first point: a long fight in the gate under the Shade Bows. No number for one army was made for it.
 - The phalanx is not to blame. In a copy of the battle in which Ward Shields do not raise it before a gate Tallas won 50 of 96, and 59 with it.
 
 **Morivik's second army** is two Warbands, javelins and archers, against two Heavy Infantry with the same. It comes down to a Warband against Heavy Infantry, front to front. One of each alone: the Warband wins 5 of 39, where the rule says 46 in a hundred. About as many men fight on both sides, 16 to 26 of each unit, and the 30 men a Warband has more stand in its rear ranks. With a general on both sides it wins 15 of 40, with everything twice 3 of 40. The fight is even when Aquilar comes with a tenth fewer men (20 of 40). The computer does nothing foolish here. In mixed armies a number for Warbands against Heavy Infantry makes the odds no better: in the random battles it points the other way. So there is none.
@@ -1858,6 +1889,8 @@ Dec 27 (#373). 85 random battles at a gate, armies of any size against garrisons
 | 450 | 34, 133 | 26, 149 | 25, 151 |
 | 600 | 34, 133 | 26, 149 | 24, 153 |
 | Open | 43, 115 | | |
+
+- **Once more on the battle AI as it ships,** the same 60 battles at 600: ram 35 won and 131, sappers 27 and 147, axes 26 and 149, open 41 and 119. All are within the error of the numbers in the rules, so those stay. What the winners pay is within 10 in a hundred of the table above.
 
 - **So the gate stays at 600.** The ram does as well at any strength: it takes 600 in a minute, and what it costs is the way there and one narrow way in. At 300 axes do as well as the ram, and the season before the city would be for nothing. The numbers in `rules.ts` came out the same again within their error, and stay.
 - **To check again,** after any change to the battle AI: `npx tsx tests/campaign/settling/sieges.ts <folder> 60 3 300,450,600`, an hour or more. Without the strengths it measures the gate the campaign has.
