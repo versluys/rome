@@ -182,11 +182,12 @@ export interface CommandView {
  * Something a general tells his commander. The interface writes the sentence, the Sim holds no text.
  * `met`: he has met `other`, an enemy army. `inPlace`, `done`, `cannot`: about the order he had. `relieves`: he goes in for `other`, an own army.
  * `winning`, `losing`, `help`, `broken`: his state has become this. `fellBack`: he went back on his own to save an army half lost.
+ * `free`: `other`, the enemy army he fought, is broken and nobody else is near: he can be used elsewhere. Once for each.
  * `asksBack`: the enemy is close to units the player holds and has left standing. `struck`: `other`, an enemy army, has come into his side while he fought another.
  */
 export interface ArmyReport {
   readonly side: Side; readonly army: number; readonly t: number;
-  readonly kind: 'met' | 'inPlace' | 'done' | 'cannot' | 'relieves' | 'winning' | 'losing' | 'help' | 'broken' | 'fellBack' | 'asksBack' | 'struck';
+  readonly kind: 'met' | 'inPlace' | 'done' | 'cannot' | 'relieves' | 'winning' | 'losing' | 'help' | 'broken' | 'fellBack' | 'asksBack' | 'struck' | 'free';
   readonly other?: number;
 }
 

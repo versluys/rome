@@ -21,7 +21,7 @@ const SKIRMISH = 80, FRONT = 110;
 const BACK = 140;
 
 type Units = ArmySpec['units'];
-type Types = Readonly<Record<string, Pick<UnitType, 'men'> & { readonly cls: UnitClass }>>;
+type Types = Readonly<Record<string, Pick<UnitType, 'men' | 'cost'> & { readonly cls: UnitClass }>>;
 
 /** Men a side the address asks for, or 0. */
 export function bigAsked(search: string): number {
@@ -29,14 +29,28 @@ export function bigAsked(search: string): number {
   return Number.isFinite(n) && n > 0 ? Math.min(MOST, Math.max(300, Math.round(n))) : 0;
 }
 
-/** What one army is made of: the units of the list over and over, without its general, until it has its men. */
-function wing(list: Units, men: number, types: Types): Units[number][] {
-  const out: Units[number][] = [], foot = list.filter(u => types[u.t]!.cls !== 'cap');
-  for (let n = 0, k = 0; ; k++) {
-    const u = foot[k % foot.length]!, m = types[u.t]!.men;
-    if (n + m / 2 > men) return out;
-    n += m; out.push(u);
-  }
+/** How far the mix of an army may be off its list to come nearer to its share of the coin: a unit too many or too few costs this much of its price. */
+const MIX = 0.3;
+/**
+ * What one army on each side is made of: as much of its list as `men` allows, without the general, every kind of unit in the list's own proportion.
+ * The two lists are even as they stand, at nearly the same price, but the clans' has an eighth more men for it. With the same number of men on both
+ * sides the Republic had a tenth more army than the clans and won every time (#369). So both sides get the same coin, and `men` between them on average.
+ */
+function wings(lists: readonly ArmySpec[], men: number, types: Types): Units[number][][] {
+  const sum = (us: Units, of: (t: Types[string]) => number): number => us.reduce((n, u) => n + of(types[u.t]!), 0), price = (t: Types[string]): number => t.cost?.coin ?? t.men;
+  const foot = lists.map(l => l.units.filter(u => types[u.t]!.cls !== 'cap')), rate = foot.map(us => sum(us, t => t.men) / sum(us, price)), purse = 2 * men / (rate[0]! + rate[1]!);
+  return foot.map(us => {
+    const kinds = [...new Set(us.map(u => u.t))].map(t => ({ from: us.filter(u => u.t === t), coin: price(types[t]!), want: 0 })), share = purse / sum(us, price);
+    for (const k of kinds) k.want = k.from.length * share;
+    // each kind is rounded up or down; the best of all the ways to do that
+    let best: number[] = [], bs = Infinity;
+    for (let bits = 0; bits < 1 << kinds.length; bits++) {
+      const n = kinds.map((k, i) => Math.floor(k.want) + (bits >> i & 1)), spent = kinds.reduce((c, k, i) => c + n[i]! * k.coin, 0);
+      const off = Math.abs(spent - purse) + MIX * kinds.reduce((c, k, i) => c + Math.abs(n[i]! - k.want) * k.coin, 0);
+      if (spent > 0 && off < bs) { bs = off; best = n; }
+    }
+    return kinds.flatMap((k, i) => Array.from({ length: best[i]! }, (_, j) => k.from[j % k.from.length]!));
+  });
 }
 
 /** Metres an army of these units needs from side to side. */
@@ -47,13 +61,13 @@ const wide = (us: Units, types: Types, room: number): number => {
 
 /** The armies of a grand battle, `men` on each side, and half the width of the field they need: at least `least`, never over `most`. */
 export function bigArmies(lists: readonly ArmySpec[], types: Types, men: number, least: number, most = Infinity): { armies: [ArmySpec, ArmySpec]; half: number } {
-  const wings = [0, 1].map(s => wing(lists[s]!.units, men / WINGS, types));
-  const span = Math.max(...wings.map((w, s) => wide(w, types, ROOM[s as 0 | 1]))) + GAP, half = Math.min(most, Math.max(least, Math.ceil((span * WINGS / 2 + OUTSIDE) / 10) * 10));
+  const both = wings(lists, men / WINGS, types);
+  const span = Math.max(...both.map((w, s) => wide(w, types, ROOM[s as 0 | 1]))) + GAP, half = Math.min(most, Math.max(least, Math.ceil((span * WINGS / 2 + OUTSIDE) / 10) * 10));
   // On a field that is too small for them the armies stand closer together.
   const away = Math.max(0, Math.min(BACK, half - 330));
   const squeeze = Math.min(1, (2 * half - 70) / (span * WINGS));
   const side = (s: 0 | 1): ArmySpec => {
-    const room = ROOM[s], list = lists[s]!, us = wings[s]!, dir = s ? 1 : -1, named = new Map<string, number>(), units: Units[number][] = [], commands: CommandSpec[] = [];
+    const room = ROOM[s], list = lists[s]!, us = both[s]!, dir = s ? 1 : -1, named = new Map<string, number>(), units: Units[number][] = [], commands: CommandSpec[] = [];
     const lead = list.units.find(u => types[u.t]!.cls === 'cap');
     for (let w = 0; w < WINGS; w++) {
       const mid = (w - (WINGS - 1) / 2) * span, first = units.length, general = GENERALS[s][w]!, of = (c: UnitClass) => us.filter(u => types[u.t]!.cls === c);

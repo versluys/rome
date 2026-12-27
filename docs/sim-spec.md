@@ -1122,14 +1122,16 @@ All generals have the same steady character. Tempers are left out on purpose.
 
 Foot stands in the lines and next to the neighbours it started with. Skirmishers stand 28 m ahead of the first line, archers 30 m behind the last, the general 45 m behind the first (`LINE_DEEP`, `SKIRM_AHEAD`, `GUARD_BACK`). The army walks at the pace of its slowest unit and keeps its lines on the way. When units are lost or taken in hand, the lines close up from behind, but not in the middle of a fight.
 
-An army on its way that has an enemy within 65 m of its foot stops and fights him (`MEET`). It goes on when nobody has been within 95 m for 4 s.
+**When an army is in a fight.** It goes by the share of the army that fights, not by one unit. An army is in a fight when more than a quarter of its foot is (`TIED`), or when enemies are within 65 m of its foot (`MEET`) who are worth more than 15% of the army (`SMALL`). It is out of it when neither has been so, now within 95 m, for 4 s. Riders in a chase, men who run down others in flight, and what is left of a broken army do not hold an army. On the way to an enemy army that is still more than 130 m off (`PASS`), or round one, only those enemies count who fight nobody else: he passes the others. The enemy he goes for always counts once he is near. The units that are held fight on and catch up, the rest goes. Told to attack somebody further away, an army with a quarter of its foot or less in a fight leaves at once.
+
+Before, one unit was enough. In QA's battle (seed 11) Marcelo was ordered against Segomar 420 m away and stood with 1,531 men for more than five minutes, because a few riders were chasing one warband.
 
 ### The six orders
 
 | Order | What he does | It is over when |
 |---|---|---|
 | `advance` | Walks to the place in battle order and fights whoever gets in the way | 60% of the foot is within 15 m of its place and no enemy is within 75 m, for 5 s. Then he holds there |
-| `hold` | Takes the best ground near the place and stands. A unit goes for an enemy within 35 m of its place and lets go at 55 m | Never |
+| `hold` | Takes the best ground near the place and stands. A unit goes for an enemy within 35 m of its place and lets go at 55 m. What is left of a broken army within 150 m is run down (below) | Never |
 | `attack` | Goes to 78 m from that army, lets javelins and bows work for 12 s at most, then the whole line goes | That army is broken. Then he holds where he is |
 | `round` | Goes wide round the end of that army on the chosen hand and strikes from the side. After that it is an `attack` | See `attack` |
 | `support` | Stands 95 m behind the friend. Goes in when the friend is losing, asks for help or has a fifth of its units wavering, and also once the friend has fought for 30 s without winning and no free enemy army is within 260 m (`SUPPORT_IN`). Until then he only relieves tired units | Never, or the friend is broken |
@@ -1138,6 +1140,8 @@ An army on its way that has an enemy within 65 m of its foot stops and fights hi
 **An attack never stands still.** If the line comes to a stop up to 40 m short of the 78 m, it goes in from there after the same 12 s. If the enemy goes away while the javelins fly, it follows him. Before Dec 26 an army could stand there with the order to attack until the battle ended, in both cases.
 
 **The fight.** Each unit of the first line takes the enemy that is nearest and that has the fewest friends on him already, counted over all armies of the side. An enemy who is busy and shows his side is worth a longer walk. The second line joins after 40 s (`COMMIT`). As long as another enemy army that nobody fights is within 260 m, half of it waits for him (`LOOM`).
+
+**What is left of a broken army.** An army that holds goes for the rest of a broken enemy army within 150 m of its places (`CLEAR`), if no other enemy is within 200 m (`CLEAR_SAFE`) and they are worth less than half of his army (`CLEAR_IF`): up to three units for each of theirs and no more than half of the foot, and its riders for those the foot cannot catch. Then they return to their places. Before, one unit at a time went, and only within 35 m.
 
 **Relief in the open field.** A unit in the fight that is shaken, wavers or has lost a quarter of its men makes room for one behind it with clearly more men left. The fresh one attacks first. The tired one leaves when he is there, and rests 45 m further back for at least 30 s.
 
@@ -1195,7 +1199,9 @@ A larger measurement on the rules before (40 battles each, seeds 701 to 720, sto
 
 ### What he tells
 
-`balance` compares his army, and friends in the same fight, with the enemy armies in it. A state must last 10 s before he believes it: losing under 0.8 times the enemy's strength, help under 0.65 or with a third of his units wavering, winning over 1.4.
+`balance` compares his army, and friends in the same fight, with the enemy armies in it. A state must last 10 s before he believes it: losing under 0.8 times the enemy's strength, help under 0.65 or with a third of his units wavering, winning over 1.4. He says any of these, and `even`, only while he fights: when none of his foot has struck for 15 s (`FIGHT_QUIET`) his state is `inPlace` (order `hold` or `support`) or `marching`, however close the enemy stands.
+
+When the enemy army he fought is broken and nobody else is near, an army with the order `hold` or `support` says `free` once, with that enemy in `other`. He does not go anywhere by himself: only the player gives orders. After an `attack` he says `done` instead.
 
 A general speaks at most once in 15 s. Only `help`, `broken` and `fellBack` break in, and the same cry waits 60 s. What he could not say within 30 s he drops.
 
