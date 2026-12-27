@@ -14,10 +14,10 @@ import { incomeOf } from './economy';
 import { apart, type Land, type Place } from './land';
 import type { News } from './news';
 import { trades } from './partners';
-import { atPeace, declare, openMap, relationOf, stanceOf, truce, withRelation } from './peace';
+import { atPeace, bound, declare, openMap, relationOf, stanceOf, truce, withRelation } from './peace';
 import { allies, asOne, cityOf, friends, garrisonOf, holderOf, sideOf, withGarrison } from './places';
 import { roll } from './rng';
-import { AIM_AWAY, AIM_CLOSE, AIM_GUARD, AIM_HOPE, AIM_TURNS, AIM_WORTH, ARMY_UNITS, SCOUTS_NAME, STEWARD_EVEN, STEWARD_SPARES, STEWARD_WAR, STEWARD_WATCH, TREATY } from './rules';
+import { AIM_AWAY, AIM_CLOSE, AIM_GUARD, AIM_HOPE, AIM_TURNS, AIM_WORTH, ARMY_UNITS, SCOUTS_NAME, STEWARD_EVEN, STEWARD_SPARES, STEWARD_WAR, STEWARD_WATCH, TREATY, WIN } from './rules';
 import { chances, strength, type Circumstance } from './settle';
 import { garrisonSize } from './start';
 import { holds, type Port } from './water';
@@ -53,7 +53,7 @@ const deals = (l: Land, s: CampaignState, f: FactionCode, g: FactionCode): boole
 /** Whether a steward may want a place: not his partner's, nor what a third has taken from the partner, or Tallas would come by tin mines that way. Not of a faction that has lost much or that another is after. What was his own he may always want. */
 function mayWant(l: Land, s: CampaignState, f: FactionCode, p: Place): boolean {
   const g = holderOf(s, p);
-  if (g === f || [g, p.home].some(x => allies(l, s, f, x) || deals(l, s, f, x)) || stanceOf(s, f, g) === 'truce') return false;
+  if (g === f || [g, p.home].some(x => allies(l, s, f, x) || deals(l, s, f, x)) || bound(s, f, g)) return false;
   if (p.home === f || s.out?.[g] !== undefined) return true; // what stands alone (#344) anybody may take
   const began = l.places.filter(x => x.kind === 'capital' && x.home === g).length, now = Object.values(s.regions).filter(x => x === g).length;
   if (now * 100 < began * STEWARD_SPARES) return false;
@@ -61,6 +61,11 @@ function mayWant(l: Land, s: CampaignState, f: FactionCode, p: Place): boolean {
 }
 /** A faction's own goal: the harbor in a mouth that decides who passes, when its own land lies on the water behind it and the mouth was another's from the start. Eric set it for Tallas, and on this map it is true of nobody else. */
 export const goalOf = (l: Land, f: FactionCode): Port | undefined => l.water.passages.find(p => p.port.home !== f && [...p.inside].some(h => { const r = l.regionOf.get(h); return !!r && l.placeById.get(`capital:${r}`)?.home === f; }))?.port;
+/** The player is close to winning (#344). The others make no new truce with him then, and turn on him together (Eric, Dec 26). */
+export const nearWin = (l: Land, s: CampaignState): boolean => {
+  const n = Object.values(s.regions).filter(f => f === s.player).length, goal = goalOf(l, s.player);
+  return n >= WIN.regions - TREATY.near || (!!goal && holds(s, goal) === s.player && n >= WIN.withGoal - 2);
+};
 export const seatOf = (l: Land, f: FactionCode): Place | undefined => l.places.find(p => p.seat && p.home === f);
 /** Whom he takes a harbor from: the town it belongs to, or else the capital of its region. */
 const portIn = (x: Port, p: Place): boolean => (x.town ? x.town.id === p.id : p.kind === 'capital' && p.region === x.region);
@@ -145,12 +150,14 @@ function choose(l: Land, start: CampaignState, f: FactionCode): CampaignState {
   const first = roll(start.rng), s = { ...start, rng: first.rng }, lead = freeOf(l, s, f).reduce<CampaignArmy | undefined>((x, y) => (x && strength(x.units) >= strength(y.units) ? x : y), undefined);
   if (first.value % 100 >= STEWARD_WAR.looks || !lead) return s;
   const cost = reach(l.map, lead.hex, aimed(l), whoMarches(s, lead)), { allowance } = l.map.rules;
-  const wanted = l.places.flatMap(p => {
+  const all = l.places.flatMap(p => {
     const far = Math.ceil(((cost.get(p.hex) ?? Infinity) * 100) / allowance);
     if (far > STEWARD_WAR.turns * 100 || !mayWant(l, s, f, p)) return [];
     const chance = chanceAt(l, s, best(unitsOf(band(l, s, f, p))), p);
     return chance < AIM_HOPE ? [] : [{ p, score: Math.floor((worth(l, s, f, p) * chance * 100) / (100 * AIM_AWAY + far)) }];
   });
+  // With the player close to winning whoever can go for a place of his does, and leaves the others alone.
+  const his = s.relations && nearWin(l, s) ? all.filter(x => holderOf(s, x.p) === s.player) : [], wanted = his.length ? his : all;
   const most = wanted.reduce((n, x) => Math.max(n, x.score), 0), close = wanted.filter(x => x.score * 100 >= most * AIM_CLOSE && getsThere(l, s, lead, x.p));
   if (!close.length) return s;
   const lot = roll(s.rng), { p } = close[lot.value % close.length]!, muster = musterFor(l, s, lead, cost, p), next = { ...s, rng: lot.rng };
@@ -195,6 +202,8 @@ function pursue(l: Land, start: CampaignState, f: FactionCode, aim: WarAim, news
   const ready = all.filter(a => a.hex === muster).find(a => chanceAt(l, s, a.units, p) >= STEWARD_WAR.sure), goes = !!ready && seasonOf(s.turn) !== 'winter' && guarded(l, s, f, [ready.id]) && !inDanger(l, s, f, [ready.id]);
   // War is declared first, and he sets out when it has begun (#378).
   const g = holderOf(s, p);
+  // While an envoy of his is with them, or on the way there, he waits for the answer.
+  if (goes && atPeace(s, f, g) && s.envoys?.some(e => e.faction === f && e.to === g && !e.home)) return withAim(s, f, { ...aim, muster, armies: ids });
   if (goes && atPeace(s, f, g)) return withAim(relationOf(s, f, g)?.war === undefined ? declare(s, f, g, news) : s, f, { ...aim, muster, armies: ids });
   s = withAim(s, f, goes ? { ...aim, muster, stage: 'attack', armies: [ready.id] } : { ...aim, muster, armies: ids });
   return s;
@@ -204,11 +213,13 @@ function pursue(l: Land, start: CampaignState, f: FactionCode, aim: WarAim, news
 function tire(l: Land, start: CampaignState, news: News): CampaignState {
   let s = start;
   if (!s.relations) return s;
+  const near = nearWin(l, s);
   const after = (a: FactionCode, b: FactionCode): boolean => { const x = s.aims?.[a], p = x && l.placeById.get(x.place); return !!p && holderOf(s, p) === b; };
   for (const a of FACTIONS) for (const b of FACTIONS) {
-    if (a >= b || a === s.player || b === s.player || s.out?.[a] !== undefined || s.out?.[b] !== undefined || stanceOf(s, a, b) !== 'war' || s.turn - relationOf(s, a, b)!.since < TREATY.ends || after(a, b) || after(b, a)) continue;
+    if (a >= b || a === s.player || b === s.player || s.out?.[a] !== undefined || s.out?.[b] !== undefined || stanceOf(s, a, b) !== 'war' || (!near && (s.turn - relationOf(s, a, b)!.since < TREATY.ends || after(a, b) || after(b, a)))) continue;
     s = truce(s, a, b, TREATY.usual);
-    news.add({ kind: 'treaty', treaty: 'yes', faction: a, on: b, text: `${FACTION_NAMES[a]} and ${FACTION_NAMES[b]} make a truce.` });
+    if (near) for (const [x, y] of [[a, b], [b, a]] as const) if (after(x, y)) s = withAim(s, x, undefined);
+    news.add({ kind: 'treaty', treaty: 'yes', faction: a, on: b, text: `${FACTION_NAMES[a]} and ${FACTION_NAMES[b]} make a truce${near ? ', to stop you from winning' : ''}.` });
   }
   return s;
 }

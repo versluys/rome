@@ -434,6 +434,9 @@ export const FIELD_EDGE = 290;
  * Treaties (#378), first guesses. Turns a truce can be for, at least and at most, and up to which length nobody minds. A war
  * is `fresh` for so many turns, and tires after `long`. A broken word is remembered for three years (Eric). Whoever has
  * `stronger` in a hundred of the other's strength counts as stronger. Two stewards without a war aim against each other end a war after `ends` turns.
- * So many regions before he wins (`near`) nobody makes a new truce with the player.
+ * So many regions before he wins (`near`) nobody makes a new truce with the player, and the others turn on him together.
+ * Coin: a quarter of what a faction takes in each turn, or `unit` at least, moves it by one, and `bought` is the most coin can do.
+ * When passage ends, ships inside have `leave` turns to get out. Their envoys wait `waits` turns for an answer, and come again after
+ * `again` turns at the soonest. In a turn one is sent with a chance of `sends` in a hundred, with no more than `purse` percent of their coin.
  */
-export const TREATY = { least: 4, most: 20, usual: 8, fresh: 3, long: 8, remembers: 12, stronger: 130, ends: 8, near: 5 } as const;
+export const TREATY = { least: 4, most: 20, usual: 8, fresh: 3, long: 8, remembers: 12, stronger: 130, ends: 8, near: 5, unit: 150, bought: 12, leave: 2, waits: 3, again: 12, purse: 25, sends: 40 } as const;

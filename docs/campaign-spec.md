@@ -569,7 +569,7 @@ Eric, Dec 24: "winter is more dangerous on the ocean. Work out what that looks l
 Eric, Dec 22: whoever holds the mouth of a river or bay decides what passes ("The tin road" in `ROADMAP.md`).
 
 - **There are two mouths,** `PASSAGES` in `src/campaign/rules.ts`: the Columbia, held with the harbor Columbia Mouth, which is the town of Astoria, and the Golden Gate, held with San Francisco Bay, which is the capital Moraga. At the start Morivik holds the first and Aquilar the second.
-- **Only its holder sails into a mouth,** from either side. No treaty can open it to others yet (#378), so nobody else is let through.
+- **Only its holder sails into a mouth,** from either side, and whoever has leave by a treaty (#378, see "War, peace and envoys").
 - **There is no way round it.** Hexes are 10 miles wide, so the bay and the sea touch across land in the data. Every such step is closed. The tests close each mouth and find no other way in.
 - **Taking the harbor by land opens it** at once. A fleet that lies in the mouth when it changes hands may still leave to either side: it had leave when it went in.
 - **It is one function,** `mayEnter` in `src/campaign/water.ts`. Metal by ship asks it for the seller and for the buyer.
@@ -904,7 +904,14 @@ Eric, Dec 26, 2026 (#378). `src/campaign/peace.ts` and `envoys.ts`, numbers in `
 - **An envoy** walks from the nearest capital to the nearest capital of the other, as far in a turn as an army, also through closed land. He makes one offer there and goes home. An army at war with his faction that he meets sends him home, unless it belongs to those he is sent to. When the city has changed hands he turns back.
 - **What they answer** is a sum of reasons, and the player sees every reason but no number: who is stronger, how long the war has lasted, cities lost and won, other wars, whether they need his metal, a broken word, how near he is to winning, and that his truces with others leave his armies free for them. So he gets one truce at peace for the asking, and not one with everybody.
 - **The others** choose a war aim as before. At peace they declare war for it and set out when it has begun, never in a truce. The metal partners Tallas and Almadena never go to war while a computer runs both. Two of them end a war after 8 turns by a truce of 8 when neither is after a place of the other.
-- **Not in it yet:** coin, passage for ships, metal trade opened or closed, trade that runs thinner in a war, and offers that come to the player.
+- **An offer** holds a truce, coin, passage at a mouth, or several of them together (`src/campaign/terms.ts`). In a war a truce has to be part of it.
+- **Coin** is paid at once, or at the end of every turn for 4 to 20 turns. A quarter of what a faction takes in each turn moves it by one step, up to 12 steps, so a rich one is not bought for little and not everything can be bought. Whoever cannot pay what he promised has broken his word, and a truce he paid for is over.
+- **Passage** opens a mouth to the ships of the other, trade ships among them, for 4 to 20 turns. It costs more the longer it lasts, and twice as much for whoever wants the mouth for his own goal. When it is over, ships inside have 2 turns to leave. It ends at once with a war or when the mouth has a new holder.
+- **A price.** When coin would change their mind they name what they want, once. The player may take it or make one more offer. Then his envoy goes home.
+- **War against somebody he has promised something** breaks his word too, not only war in a truce.
+- **Their envoys come to him:** when a war goes badly or they have another one, for quiet at his border while they are at war elsewhere or need his metal, and to pass a mouth he holds. They wait 3 turns for an answer, and the same faction comes again after 12 turns at the soonest. Who is after a place of his sends nobody, and nobody is told of that, with one exception: for passage it would rather pay than fight, and drops the plan when he agrees.
+- **Near the end,** 5 regions before he wins, nobody makes a new truce with him or comes to him, the others end their own wars, and whoever can go for a place of his does.
+- **Not in it yet:** metal trade opened or closed by treaty, and trade that runs thinner in a war.
 
 Measured in 24 campaigns of 60 turns that begin at peace: 7 wars declared and 4 truces in each, the first war in turn 2 (the middle one), the first on the player in turn 4, and no attack on him in the first year. Land and battles stay close to those of campaigns that begin at war. This was before a second truce had a price.
 
