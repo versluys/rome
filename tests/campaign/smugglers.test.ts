@@ -95,13 +95,14 @@ describe('metal in a treaty', () => {
 
 describe('trade in a war', () => {
   const pair = { from: 'southland', to: 'basin' } as const;
-  it('goes every third turn only, at one and a half times the price', () => {
-    const g = fresh(), peace = offers(land, g.s, 'basin', 'tin', 4).find(d => d.from === 'southland')!;
+  it('goes every fifth turn only, with a small load, at one and a half times the price', () => {
+    const g = fresh(), peace = offers(land, g.s, 'basin', 'tin', SMUGGLERS.load).find(d => d.from === 'southland')!;
     const at = (turn: number) => offers(land, war({ ...g.s, turn }, 'southland', 'basin'), 'basin', 'tin', 4).find(d => d.from === 'southland');
-    // Twelve turns apart it is the same season, so the same road.
-    const goes = Array.from({ length: 12 }, (_, i) => !!at(i + 1));
-    expect(goes.filter(Boolean)).toHaveLength(12 / SMUGGLERS.turns);
+    const all = Array.from({ length: 20 }, (_, i) => at(i + 1)), goes = all.filter(d => d !== undefined);
+    expect(goes).toHaveLength(20 / SMUGGLERS.turns); // five years, and every season once
+    expect(goes.every(d => d.batches === SMUGGLERS.load)).toBe(true);
     expect(offers(land, war(g.s, 'southland', 'basin'), 'basin', 'tin', 4, true).find(d => d.from === 'southland')!.price).toBe(Math.ceil((peace.price * SMUGGLERS.price) / 100));
+    expect(peace.batches).toBe(SMUGGLERS.load); // the same load, so that the prices can be compared
   });
   it('is as ever between two at peace, inside a faction, and in a campaign from before treaties', () => {
     const g = fresh(), { relations: _, ...old } = war(g.s, 'southland', 'basin');
@@ -109,28 +110,28 @@ describe('trade in a war', () => {
   });
   it('tells him when they go, and why nothing comes before that', () => {
     const g = fresh();
-    for (let turn = 1; turn <= 3; turn++) {
+    for (let turn = 1; turn <= 5; turn++) {
       const s = war({ ...g.s, turn }, 'southland', 'basin'), wait = smugglersIn(s, pair), p = g.api.trade!.partners(s).find(x => x.faction === 'southland')!;
       expect(p.smugglers).toBe(wait);
       expect(p.prices.tin).toBeGreaterThan(0); // he can read the price in any turn
     }
     expect(g.api.trade!.partners(g.s).every(p => p.smugglers === undefined)).toBe(true);
   });
-  it('brings about a third of the loads over three years', () => {
-    const loads = (at: boolean): number => {
-      let s = fresh().s; const seen = new Set<number>();
-      for (let i = 0; i < 12; i++) {
+  it('brings about a third of the metal over six years', () => {
+    const metalOf = (at: boolean): number => {
+      let s = fresh().s, all = 0; const seen = new Set<number>();
+      for (let i = 0; i < 24; i++) {
         // Bronze is used up every turn here, so that he wants a load in each.
         s = { ...s, armies: s.armies.filter(a => a.faction === 'basin'), economy: { ...s.economy!, stores: Object.fromEntries(Object.entries(s.economy!.stores ?? {}).map(([k, v]) => [k, { ...v, bronze: 0 }])), treasury: { ...s.economy!.treasury, basin: { coin: 9000, grain: 5000 } } } };
         if (at) s = war(s, 'southland', 'basin');
         const r = real.apply(s, { kind: 'endTurn' }); if (!r.ok) throw new Error(r.reason);
-        s = { ...r.state, battle: null };
-        for (const c of caravansOf(s)) if (c.from === 'southland' && c.to === 'basin') seen.add(c.id);
+        s = { ...r.state, battle: undefined };
+        for (const c of caravansOf(s)) if (c.from === 'southland' && c.to === 'basin' && !seen.has(c.id)) { seen.add(c.id); for (const n of Object.values(c.load)) all += n; }
       }
-      return seen.size;
+      return all;
     };
-    const peace = loads(false), thin = loads(true);
-    expect(peace).toBeGreaterThan(6);
+    const peace = metalOf(false), thin = metalOf(true);
+    expect(peace).toBeGreaterThan(20);
     expect(thin / peace).toBeGreaterThan(0.2); expect(thin / peace).toBeLessThan(0.45);
-  });
+  }, 30_000);
 });

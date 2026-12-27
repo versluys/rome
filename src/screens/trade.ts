@@ -97,7 +97,7 @@ export function tradeSection(i: TradeInput): HTMLElement | false {
   };
 
   const buying = 'Your cities send for copper or tin by themselves when bronze runs short, and for iron, arms or armor when a forge lacks them, as long as enough coin is left for bread. You pay for the metal and its freight when the caravan sets out.';
-  const tip = `${needs ? `A foundry makes bronze of copper and tin, and a forge makes arms and armor.\nBuy\t${buying}\n` : ''}Sell\tThe others arm their men with your metal. They pay you when it arrives.\nA tick you take away stops the next caravan. Those on the road go on.\nWar\tBetween two who are at war only smugglers carry metal: a load every third turn, at one and a half times the price.`;
+  const tip = `${needs ? `A foundry makes bronze of copper and tin, and a forge makes arms and armor.\nBuy\t${buying}\n` : ''}Sell\tThe others arm their men with your metal. They pay you when it arrives.\nA tick you take away stops the next caravan. Those on the road go on.\nWar\tBetween two who are at war only smugglers carry metal: a small load every fifth turn, at one and a half times the price.`;
   return h('section', { class: 'panel trade' }, explained(h('div', { class: 'headline' }, heading('Trade', 'trade'), needs && tick('Buy metal', 'Buy metal', trade.buying(), `trade:${player}`, on => i.turn(player, on))), tip),
     stores, i.arsenal && keyed(button('See your arsenal', i.arsenal, 'wide'), 'trade:arsenal'), ...road, needs && same !== undefined && h('p', { class: 'why', text: same }), h('ul', { class: 'units' }, ...partners.map(partner)));
 }

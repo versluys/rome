@@ -129,7 +129,7 @@ export function offers(l: Land, s: CampaignState, to: FactionCode, ware: Ware, w
     const sources = isPiece(ware) ? (from === to ? [] : makers(l, s, from, ware)) : miners(l, s, from, to, ware), keeps = isPiece(ware) ? KIT_KEEPS / batch : from !== to && usesUp(l, s, from, ware) ? SELL_KEEPS : 0;
     /** What a smith can draw on already nobody has to send him. */
     const there = new Map(goals.map(g => [g, from === to ? new Set(drawsOn(l, s, g)) : undefined] as const)), needless = (start: Place, goal: Place): boolean => goal === start || !!there.get(goal)?.has(start);
-    const loads = sources.filter(p => goals.some(g => !needless(p, g))).map(start => ({ start, batches: Math.min(want, Math.floor((storeOf(s, start.id)[ware] ?? 0) / batch) - keeps) })).filter(x => x.batches >= LOAD[0]);
+    const loads = sources.filter(p => goals.some(g => !needless(p, g))).map(start => ({ start, batches: Math.min(want, war ? SMUGGLERS.load : want, Math.floor((storeOf(s, start.id)[ware] ?? 0) / batch) - keeps) })).filter(x => x.batches >= LOAD[0]);
     let best: Deal | undefined;
     if (!loads.length) return [];
     const offer = (start: Place, goal: Place, batches: number, cost: number, passage?: Passage): void => {

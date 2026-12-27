@@ -66,7 +66,7 @@ describe('the window with the other factions', () => {
   });
   it('makes the terms of a draft: who pays, how often, and whose mouth', () => {
     const r = { faction: 'cascadia' as const, mouths: [{ harbor: 'a', name: 'a', mine: false }, { harbor: 'b', name: 'b', mine: true }] } as unknown as RelationView;
-    expect(termsOf({ truce: 0, coin: -250, every: true, open: ['a', 'b', 'gone'] }, 'basin', r)).toEqual([{ t: 'passage', by: 'cascadia', harbor: 'a', turns: 8 }, { t: 'passage', by: 'basin', harbor: 'b', turns: 8 }, { t: 'coin', by: 'cascadia', coin: 250, turns: 8 }]);
+    expect(termsOf({ truce: 0, coin: -250, every: true, open: ['a', 'b', 'gone'], metal: [] }, 'basin', r)).toEqual([{ t: 'passage', by: 'cascadia', harbor: 'a', turns: 8 }, { t: 'passage', by: 'basin', harbor: 'b', turns: 8 }, { t: 'coin', by: 'cascadia', coin: 250, turns: 8 }]);
   });
   it('says of a declared war that it begins, and offers no second one', () => {
     const t = table(fresh()), r = api.apply(t.state(), { kind: 'declare', on: 'valley' });
