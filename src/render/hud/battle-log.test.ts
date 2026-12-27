@@ -36,6 +36,7 @@ describe('battle log: icons and tone', () => {
     for (const n of ['Marines', 'Bowmen II', 'Javelins I (2)']) expect(waverLine(0, [n]).text).toBe(`${n} are wavering`);
     expect(waverLine(0, ['General Cassius']).text).toBe('General Cassius is wavering');
     expect(waverLine(1, ['Bear Warband']).text).toBe('Bear Warband are wavering');
+    expect(waverLine(1, ['General Torvald']).text).toBe('General Torvald is wavering');
     expect(waverLine(0, ['Legion I', 'Legion III']).text).toBe('Legion I and Legion III are wavering');
     expect(waverLine(0, ['A', 'B', 'C']).text).toBe('A, B and C are wavering');
     expect(waverLine(0, ['A', 'B', 'C', 'D', 'E']).text).toBe('A, B and 3 more are wavering');

@@ -66,7 +66,7 @@ export interface BattleActions {
   // Selection helpers for the mouse and keyboard
   /** Select these units (a drag box); with add, keep the current selection too. */ selectUnits(units: readonly UnitView[], add: boolean): void;
   /** Remember the selection as control group n (1 to 9). */ saveGroup(n: number): void;
-  /** Select control group n; a second call within half a second also flies the camera there. */ recallGroup(n: number): void;
+  /** Select control group n, or the units grouped as n if none is saved; a second call within half a second also flies the camera there. */ recallGroup(n: number): void;
   /** Select the next (dir 1) or previous (dir -1) ready unit of the army and fly there. */ cycleUnit(dir: 1 | -1): void;
 
   // Camera
@@ -266,7 +266,7 @@ export function createActions(d: ActionDeps): BattleActions {
       groups.set(n, us); hud.toast(`Saved as group ${n}`);
     },
     recallGroup(n) {
-      const us = (groups.get(n) ?? []).filter(u => SIM.active(u));
+      const us = (groups.get(n) ?? session.S.units.filter(u => u.side === session.me && u.group === n)).filter(u => SIM.active(u)); // none saved under it: the units that G has grouped as this number
       if (!us.length) { hud.toast(`Group ${n} is empty`); return; }
       sel.clear(); for (const u of us) sel.addOnly(u); refresh();
       const now = performance.now();

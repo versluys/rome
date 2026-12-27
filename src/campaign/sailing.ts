@@ -9,6 +9,7 @@ import { fightAtSea } from './seabattle';
 import { paceOf } from './ships';
 import { atMercy, brave, exposed, outside, risk, storms } from './weather';
 import { chart, holds, mayPass, price, type Port, type Sailor, type Voyage } from './water';
+import { neighbours } from '../shared/march';
 
 const sailor = (s: CampaignState, f: CampaignFleet): Sailor => ({ faction: f.faction, speed: paceOf(f), season: seasonOf(s.turn) });
 /** No fleet lies in the hex of a capital or town that others hold. It may pass by. */
@@ -52,7 +53,7 @@ function noWater(l: Land, s: CampaignState, f: CampaignFleet, to: string, news: 
   const open = (...hexes: string[]): boolean => chart(w, f.hex, who, h => hexes.includes(h) || mayPass(w, s, f, h)).cost.has(to), others = w.passages.filter(p => !mayPass(w, s, f, p.hex));
   const free = open(), shut = free ? undefined : others.find(p => open(p.hex)) ?? (open(...others.map(p => p.hex)) ? others[0] : undefined);
   if (shut) return `${FACTION_NAMES[holds(s, shut.port)]} holds ${shut.name}, and lets nobody else through.`;
-  if (place && !berth(l, s, f, to)) return `${news.knows(to) ? place.name : 'That harbor'} is not yours. Sail to a hex beside it.`;
+  if (place && !berth(l, s, f, to)) return `${news.knows(to) ? place.name : 'That harbor'} is not yours.${neighbours(to).includes(f.hex) ? ' Your fleet lies beside it already.' : ' Sail to a hex beside it.'}`;
   const bar = course(l, s, f, to, known(l, s), true)?.bar ?? known(l, s).find(x => guarded(l, s, x).includes(to) || guarded(l, s, x).includes(f.hex));
   return free && bar ? `The ${bar.name} is in the way ${atSea(l, news, bar.hex)}. Attack it, or sail another way.` : 'There is no way there by water.';
 }

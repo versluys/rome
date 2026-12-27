@@ -65,7 +65,9 @@ export class Hud {
     for (const el of cards.children) {
       const u = units[Number((el as HTMLElement).dataset.id)];
       if (!u) continue;
-      (el.querySelector('.nm') as HTMLElement).textContent = u.name; this.cardUnits.set(el, u);
+      // The number at its end tells it from others of the same name, so a long name is cut before it.
+      const last = /( [IVXL]+| \d+)?( \(\d+\))?$/.exec(u.name)![0], head = document.createElement('span'), no = document.createElement('span');
+      head.textContent = u.name.slice(0, u.name.length - last.length); no.textContent = last; el.querySelector('.nm')!.replaceChildren(head, no); this.cardUnits.set(el, u);
     }
     this.dealt?.();
   }

@@ -359,7 +359,7 @@ function moveOn(l: Land, start: CampaignState, c: Caravan, news?: News): { s: Ca
       return { s };
     }
   }
-  if (waits && goes && mine) news?.add({ kind: 'caravan', hex: at.hex, caravan: c.id, text: `The caravan with ${text} waits ${where(at)} until the winter is over. Its ship sails in spring.` });
+  if (waits && goes && mine) news?.add({ kind: 'caravan', hex: at.hex, caravan: c.id, text: season === 'winter' ? `The caravan with ${text} has reached its harbor ${where(at)}. The winter is over, and its ship can sail.` : `The caravan with ${text} waits ${where(at)} until the winter is over. Its ship sails in spring.` });
   if (at.way.length) return { s, left: at };
   s = stock(s, next.goal, c.load);
   if (c.from !== c.to) s = pay(s, c.from, worth(c.load));

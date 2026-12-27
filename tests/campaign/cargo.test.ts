@@ -160,6 +160,11 @@ describe('an enemy fleet', () => {
 });
 
 describe('winter', () => {
+  it('is over when he hears that a load reached its harbor in the winter', () => {
+    const g = game('basin', 3).do(end); g.do(end);
+    expect(g.events.map(e => e.text)).toContain('Spring of year 2 begins.');
+    expect(told(g)).toContain('The caravan with 4 tin has reached its harbor in the Seat southland region. The winter is over, and its ship can sail.');
+  });
   it('a ship waits in harbor when winter would find it at sea, and sails in spring', () => {
     // It sets out in summer. In autumn it reaches West, and two turns at sea would end in winter.
     const g = game('basin', 2).do(end), { id } = on(g)[0]!, view = () => api.trade!.caravans(g.s).get(id)!;

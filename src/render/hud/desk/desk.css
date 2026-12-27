@@ -84,7 +84,8 @@ body.wide .card .fc{align-self:stretch;width:calc(var(--row,40px)*1.02);backgrou
 body.wide .card .ic,body.wide .card.kitted .ic{height:auto;margin:0;padding:0;gap:4px;background:none;border-radius:0;justify-content:flex-start;box-shadow:none}
 body.wide .card .ic svg{order:-1;width:22px;height:22px;padding:2px;border-radius:2px;background:linear-gradient(var(--s0),var(--s0-deep));stroke-width:2.6}
 body.wide .card .kt{background:none;padding:0;order:2}body.wide .card .kp{width:15px;height:17px}body.wide .card .kt.el .kp{width:20px;height:20px}
-body.wide .card .nm,body.wide .campaign .card .nm{display:block;height:auto;font:700 14.5px/1.1 Cinzel,serif;letter-spacing:-.01em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+body.wide .card .nm,body.wide .campaign .card .nm{display:flex;height:auto;font:700 14.5px/1.1 Cinzel,serif;letter-spacing:-.01em;white-space:pre;overflow:hidden}
+body.wide .card .nm span:first-child{min-width:0;overflow:hidden;text-overflow:ellipsis}body.wide .card .nm span+span{flex:none}
 body.wide .card .ct{font:700 15px/1 Cinzel,serif}
 body.wide .card .ml{display:none;font-size:14px;line-height:1;color:var(--quiet);white-space:nowrap}
 body.wide .bar,body.wide #siege .sbar{background:#101218;border-radius:1px;margin:0}
