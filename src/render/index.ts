@@ -283,6 +283,7 @@ function dressForGrand({ grand }: BattleSetup): void {
   const box = battlePage().root.querySelector('#startOv .box')!, men = (grand ?? 0).toLocaleString('en-US');
   box.querySelector('h1')!.textContent = 'Grand battle';
   box.querySelector('.sub')!.textContent = `A test: about ${men} men against ${men}`;
+  box.querySelector('.vs')!.before(...['Pick an army, then its target: an enemy to attack, a friend to support, or the ground.', 'An army that has stood its ground for a while is much harder to break. A friend close behind makes it firmer still.', 'Let two armies hold the enemy while the third goes round and strikes his side. Whole units will run.'].map(text => h('p', { class: 'how', text })));
   box.querySelectorAll('.vs > div').forEach((d, k) => { d.lastChild!.textContent = `${k ? 'AI' : 'You'}. Three armies under ${GENERALS[k as 0 | 1].join(', ').replace(/, (?=[^,]*$)/, ' and ')}.`; });
 }
 

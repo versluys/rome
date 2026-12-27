@@ -18,7 +18,7 @@ const FACES = [face0, face1, face2];
 const PATHS = {
   advance: 'M16 28V10M9 16l7-7 7 7M6 4h20', hold: 'M16 4l10 3.5V15c0 6.5-4 10.5-10 13C10 25.5 6 21.5 6 15V7.5z', attack: 'M7 7l18 18M25 7L7 25M9 19l4 4M23 19l-4 4',
   right: 'M7 28C7 15 11 9 24 9M18 3l7 6-7 6', left: 'M25 28C25 15 21 9 8 9M14 3L7 9l7 6', support: 'M5 5h22M5 12h22M16 29V18M11 22l5-5 5 5', fallBack: 'M16 4v18M9 16l7 7 7-7M6 28h20',
-  bad: 'M16 5v14M16 26v1', pause: 'M11 7v18M21 7v18', eye: 'M3 16c4-7 8-9 13-9s9 2 13 9c-4 7-8 9-13 9S7 23 3 16zM16 12.5a3.5 3.5 0 1 0 .01 0', menu: 'M6 9h20M6 16h20M6 23h20', undo: 'M12 6L5 13l7 7M5 13h14c5 0 8 3 8 7s-3 6-7 6',
+  close: 'M8 8l16 16M24 8L8 24', bad: 'M16 5v14M16 26v1', pause: 'M11 7v18M21 7v18', eye: 'M3 16c4-7 8-9 13-9s9 2 13 9c-4 7-8 9-13 9S7 23 3 16zM16 12.5a3.5 3.5 0 1 0 .01 0', menu: 'M6 9h20M6 16h20M6 23h20', undo: 'M12 6L5 13l7 7M5 13h14c5 0 8 3 8 7s-3 6-7 6',
   blow: 'M4 16h12M11 10l6 6-6 6M20 4l-2 7 7-1-5 6 7 3-8 1 2 8',
   to: 'M5 16h21M18 8l8 8-8 8', down: 'M4 26h24M16 4v14M10 13l6 6 6-6', wait: 'M9 5h14M9 27h14M10 5c0 7 12 15 12 22M22 5c0 7-12 15-12 22',
 } as const;

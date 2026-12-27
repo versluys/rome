@@ -20,15 +20,21 @@ export function endVisible(): boolean { return !$('endOv').classList.contains('h
 
 /** The numbers of a unit the results show. */
 export type UnitCount = Pick<Unit, 'side' | 'name' | 'start' | 'killed' | 'fled' | 'n' | 'kit'> & { readonly kills: number; readonly T?: { readonly elite?: true } };
-/** One line for every army of a side that fought under generals (#369), instead of one for each of its 25 units. */
-export function byArmy(units: readonly (UnitCount & { readonly army?: number })[], generals: readonly [readonly string[], readonly string[]]): UnitCount[] {
+/** One line for every army of a side that fought under generals (#369), instead of one for each of its 25 units. Men who were running at the end have fled: thousands of them are not "left". */
+export function byArmy(units: readonly (UnitCount & { readonly army?: number; readonly state?: Unit['state'] })[], generals: readonly [readonly string[], readonly string[]]): UnitCount[] {
   return ([0, 1] as const).flatMap(side => generals[side].map((name, army) => {
-    const us = units.filter(u => u.side === side && u.army === army), sum = (k: 'start' | 'killed' | 'fled' | 'n' | 'kills') => us.reduce((a, u) => a + u[k], 0);
-    return { side, name, start: sum('start'), killed: sum('killed'), fled: sum('fled'), n: sum('n'), kills: sum('kills') };
+    const us = units.filter(u => u.side === side && u.army === army), sum = (k: 'start' | 'killed' | 'fled' | 'n' | 'kills') => us.reduce((a, u) => a + u[k], 0), run = us.reduce((a, u) => a + (u.state && u.state !== 'ready' ? u.n : 0), 0);
+    return { side, name, start: sum('start'), killed: sum('killed'), fled: sum('fled') + run, n: sum('n') - run, kills: sum('kills') };
   }));
 }
 export interface BattleEnd { readonly units: readonly UnitCount[]; readonly winner: Side | -1; readonly tick: number }
 
+/** The same for armies under generals: the beaten side runs as a whole, so what counts is how much of the winner still stands. */
+export function verdictOfArmies(S: BattleEnd, me: Side): string {
+  if (S.winner === -1) return 'Mutual Ruin';
+  const us = S.units.filter(u => u.side === S.winner), lost = 1 - us.reduce((a, u) => a + u.n, 0) / us.reduce((a, u) => a + u.start, 0), k = lost < 0.2 ? 0 : lost < 0.45 ? 1 : lost < 0.65 ? 2 : 3;
+  return S.winner === me ? ['Heroic Victory', 'Clear Victory', 'Close Victory', 'Pyrrhic Victory'][k]! : ['Crushing Defeat', 'Clear Defeat', 'Narrow Defeat', 'Narrow Defeat'][k]!;
+}
 function verdict(S: BattleEnd, me: Side): string {
   const loss = (mine: boolean) => S.units.filter(u => (u.side === me) === mine).reduce((a, u) => a + u.killed, 0);
   const start = (mine: boolean) => S.units.filter(u => (u.side === me) === mine).reduce((a, u) => a + u.start, 0);
@@ -56,7 +62,7 @@ export function showEnd(S: BattleEnd & Pick<BattleState, 'commands'>, battleNo: 
   const of = S.commands?.[0].length ? 'Army' : 'Unit';
   if (S.commands?.[0].length) S = { units: byArmy(S.units, [S.commands[0].map(c => c.general), S.commands[1].map(c => c.general)]), winner: S.winner, tick: S.tick };
   const { me, names, campaign, elites } = o, foe: Side = me === 0 ? 1 : 0;
-  $('eTitle').textContent = verdict(S, me);
+  $('eTitle').textContent = of === 'Army' ? verdictOfArmies(S, me) : verdict(S, me);
   $('eSub').textContent = (S.winner === me ? campaign || elites ? `The army of ${names[foe]} is broken and flees the field.` : 'The clans are broken and flee the field.' : S.winner === foe ? 'Your army has broken.' : 'Neither army holds the field.') + ' Battle time ' + fmtTime(tickSeconds(S.tick)) + '.';
   $('eTables').innerHTML = table(S, me, names[me], !!campaign, of) + table(S, foe, names[foe], !!campaign, of);
   const ov = $('endOv');

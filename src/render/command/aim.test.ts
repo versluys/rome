@@ -3,7 +3,7 @@ import { backOf, orderFor, sameMark } from './aim';
 import { beside } from './labels';
 import { hull, inside, leave, reach, strike, together, type P } from './geometry';
 import { placesOf } from './stands';
-import { byArmy } from '../hud/overlays';
+import { byArmy, verdictOfArmies } from '../hud/overlays';
 
 // Side 0 stands in the south and looks north; side 1 the other way.
 const south = { x: 100, z: -140, facing: 0 }, north = { x: -50, z: 140, facing: Math.PI };
@@ -54,5 +54,14 @@ describe('the results of a grand battle', () => {
   it('have one line for each general, with all his men', () => {
     const u = (side: 0 | 1, army: number, killed: number) => ({ side, army, name: 'x', start: 40, killed, fled: 1, n: 39 - killed, kills: 3 }), got = byArmy([u(0, 0, 5), u(0, 0, 6), u(0, 1, 7), u(1, 0, 8)], [['Marcelo', 'Aurelio'], ['Segomar']]);
     expect(got.map(r => [r.side, r.name, r.start, r.killed, r.fled, r.n, r.kills])).toEqual([[0, 'Marcelo', 80, 11, 2, 67, 6], [0, 'Aurelio', 40, 7, 1, 32, 3], [1, 'Segomar', 40, 8, 1, 31, 3]]);
+  });
+  it('count men who were still running as fled, not as left', () => {
+    const u = (state: 'ready' | 'routing', n: number) => ({ side: 1 as const, army: 0, name: 'x', start: 40, killed: 10, fled: 30 - n, n, kills: 0, state });
+    expect(byArmy([u('ready', 25), u('routing', 20)], [[], ['Hakon']])[0]).toMatchObject({ start: 80, killed: 20, fled: 35, n: 25 });
+  });
+  it('are named by how much of the winner still stands, for both sides alike', () => {
+    const end = (n: number, winner: 0 | 1 | -1) => ({ winner, tick: 0, units: [{ side: 0 as const, name: 'a', start: 100, killed: 0, fled: 0, n: winner === 0 ? n : 0, kills: 0 }, { side: 1 as const, name: 'b', start: 100, killed: 0, fled: 0, n: winner === 1 ? n : 0, kills: 0 }] });
+    expect([90, 64, 40, 20].map(n => verdictOfArmies(end(n, 0), 0))).toEqual(['Heroic Victory', 'Clear Victory', 'Close Victory', 'Pyrrhic Victory']);
+    expect([90, 64, 40, 20].map(n => verdictOfArmies(end(n, 1), 0))).toEqual(['Crushing Defeat', 'Clear Defeat', 'Narrow Defeat', 'Narrow Defeat']); expect(verdictOfArmies(end(0, -1), 0)).toBe('Mutual Ruin');
   });
 });

@@ -155,3 +155,12 @@ body.replaying #gb :is(.pow,.ctl,.menu,.gens,.left,.cries,.slip,.stands),body.fp
 body.grand.ph #bottom{left:auto;right:max(8px,env(safe-area-inset-right));bottom:max(7px,env(safe-area-inset-bottom));width:calc(100vw - 438px);justify-content:flex-end}
 body.grand.ph #orders{flex:0 1 auto;justify-content:flex-end;gap:4px;max-width:100%}body.grand.ph #orders button{min-width:44px;padding:0 11px;font-size:15px}
 body.grand.ph:not(.more) #orders .extra{display:none}
+/* The cry can be sent away. */
+#gb .cry .hush{position:absolute;right:4px;top:7px;min-width:44px;width:44px;height:44px;padding:0;background:none;border:0;box-shadow:none}#gb .cry h2{padding-right:44px}
+/* While he points at a target before the battle, how the armies stand makes room: the way round on that side runs there. */
+#gb.before.aims .stands{visibility:hidden}
+/* The sound button keeps its seat in the bar, whatever place the page gave it before. */
+#gb :is(.ctl,.menu) #snd{top:0!important}
+/* In the ranks of an army he leads: under the line that says so. */
+body.grand.fpv #fpBar{top:calc(max(8px,env(safe-area-inset-top)) + 92px)}
+body.grand.ph.fpv #fpBar{top:calc(max(6px,env(safe-area-inset-top)) + 62px)}
