@@ -1055,7 +1055,7 @@ With `setAI` on, a side with `commands` has a commander who gives the same six o
 2. An army that is through with its order helps the friend who has it worst: round the enemy's flank if he can strike within 110 s, else straight on.
 3. Once every enemy army is in a fight, the reserve strikes the flank of the one that presses a friend hardest.
 
-An army of his that holds, with an enemy so close that it counts as fighting, counts as idle too once no more than a fifth of its foot has fought for 15 s (`CHIEF_BUSY`, `CHIEF_QUIET`), and point 2 sends it. Before, two armies that both held could stand 70 to 150 m apart until the end of time, or wear each other down one unit at a time.
+An army of his that holds, with an enemy so close that it counts as fighting, counts as idle too once its foot has struck nobody for 15 s (`CHIEF_QUIET`), or no more than a fifth of it has for 90 s (`CHIEF_BUSY`, `CHIEF_SLOW`). Point 2 sends it then. With 15 s for both he ran into armies that were set, and a player with bad orders won 10 of 42 battles instead of 3. Before, two armies that both held could stand 70 to 150 m apart until the end of time, or wear each other down one unit at a time.
 
 With `setAI` off, armies without an order from the player still do something sensible: an army behind a friend supports him, the others attack the enemy opposite.
 

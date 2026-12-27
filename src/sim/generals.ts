@@ -36,8 +36,8 @@ export const JOG = 0.9;
 export const COMMIT = 40, LOOM = 260;
 /** The computer's commander (setAI): see `chief`. He counts an enemy army within CHIEF_NEAR metres as coming for him, and sends nobody round a flank who needs more than CHIEF_ROUND seconds, or CHIEF_WIDE before the fight has begun. */
 export const CHIEF_EVERY = 90, CHIEF_WAIT = 30, CHIEF_NEAR = 170, CHIEF_ROUND = 110, CHIEF_WIDE = 240;
-/** Two armies that both hold can stand so close that each counts as fighting, while nobody strikes or only one unit at a time. Once no more than CHIEF_BUSY of its foot has fought for CHIEF_QUIET seconds he counts his as idle and sends it. */
-export const CHIEF_QUIET = 15, CHIEF_BUSY = 0.2;
+/** Two armies that both hold can stand so close that each counts as fighting, while nobody strikes or only one unit at a time. Once its foot has struck nobody for CHIEF_QUIET seconds, or no more than CHIEF_BUSY of it has for CHIEF_SLOW seconds, he counts his as idle and sends it. */
+export const CHIEF_QUIET = 15, CHIEF_BUSY = 0.2, CHIEF_SLOW = 90;
 /** An army that asks for help and is down to SAVE of its men goes SAVE_BACK metres back by itself, once in a battle. */
 export const SAVE = 0.5, SAVE_BACK = 140;
 /**
@@ -128,8 +128,8 @@ interface Army {
   lowT: number; mop: boolean;
   /** On his way round: since when he has passed enemies without turning on them. */
   awayT: number;
-  /** When more than CHIEF_BUSY of its foot was last in a fight. */
-  blowT: number;
+  /** When any of its foot was last in a fight, and more than CHIEF_BUSY of it. */
+  blowT: number; busyT: number;
   /** When it broke. */
   brokenT: number;
   /** Since when he has stood in the place he holds (0: he does not). */
@@ -185,7 +185,7 @@ export function makeGenerals(E: Engine) {
       for (const u of units) { u.army = h.army; u.inHand = false; }
       const C: Army = { slot, side: h.side, i: h.army, units, start: units.reduce((n, u) => n + u.start, 0), lines: [], across: 1, pitch: 0, lat: new Map(), key: '',
         order: { kind: 'hold', x: 0, z: 0 }, given: false, since: 0, plan: null, leg: 0, planT: -99, hot: false, hotT: 0, calm: 0, volleyT: 0, charge: false, standT: 0, x: 0, z: 0, a, men: 0,
-        sent: new Map(), swaps: [], rest: new Map(), lowT: 0, mop: false, awayT: 0, blowT: 0, brokenT: 0, setT: 0, over: false, toldT: -99, saved: false, left: new Map(), inside: false, cover: null, coverT: 0, state: 'waiting', mood: 'even', moodT: 0, balance: 0.5, foe: null, eta: null, helper: null, wants: [], said: new Map(), saidT: -99, placed: false,
+        sent: new Map(), swaps: [], rest: new Map(), lowT: 0, mop: false, awayT: 0, blowT: 0, busyT: 0, brokenT: 0, setT: 0, over: false, toldT: -99, saved: false, left: new Map(), inside: false, cover: null, coverT: 0, state: 'waiting', mood: 'even', moodT: 0, balance: 0.5, foe: null, eta: null, helper: null, wants: [], said: new Map(), saidT: -99, placed: false,
         view: { general: h.spec.general, units: units.map(u => u.id), order: { kind: 'hold', x: 0, z: 0 }, state: 'waiting', men: 0, start: 0, x: 0, z: 0, facing: a, balance: 0.5, foe: null, eta: null, helper: null, set: false, backed: false, struck: 0 } };
       const m = middle(units.filter(ready)) ?? [0, 0]; [C.x, C.z] = m;
       S.generals.push(C); drawUp(C); S.commands[h.side][h.army] = C.view;
@@ -739,7 +739,7 @@ export function makeGenerals(E: Engine) {
     const goal = (C: Army): number | null => (C.order.kind === 'attack' || C.order.kind === 'round' ? C.order.foe : C.hot ? C.foe : null), on = (k: number): number => mine.filter(C => goal(C) === k).length;
     const far = (C: Army, f: { x: number; z: number }): number => hypot(f.x - C.x, f.z - C.z);
     /** Nothing to do: he is through with his order, or he stands in reserve. */
-    const idle = (C: Army): boolean => C.order.kind === 'hold' && (C.hot ? S.t - C.blowT > CHIEF_QUIET : C.state === 'inPlace' || C.over), reserve = (C: Army): boolean => C.order.kind === 'support' && !C.inside && !C.hot;
+    const idle = (C: Army): boolean => C.order.kind === 'hold' && (C.hot ? S.t - C.blowT > CHIEF_QUIET || S.t - C.busyT > CHIEF_SLOW : C.state === 'inPlace' || C.over), reserve = (C: Army): boolean => C.order.kind === 'support' && !C.inside && !C.hot;
     const tell = (C: Army, o: ArmyOrder): boolean => { const p = planFor(C, o); if (p.refused) return false; give(C, o, p); C.toldT = S.t; show(C); return true; };
     const may = (C: Army): boolean => S.t - C.toldT >= CHIEF_WAIT;
     /** Round the nearer open end of army k, if he can be there in good time. */
@@ -839,7 +839,7 @@ export function makeGenerals(E: Engine) {
     } else if (C.hot) {
       if (touch || gap < MEET_OVER) C.calm = 0; else if (++C.calm >= MEET_CALM) { C.hot = false; C.charge = false; C.volleyT = 0; if (C.state !== 'broken') C.state = 'marching'; C.planT = -99; C.placed = false; }
     }
-    if (!C.hot || inMelee(foot) > CHIEF_BUSY) C.blowT = S.t;
+    const share = inMelee(foot); if (!C.hot || share > 0) C.blowT = S.t; if (!C.hot || share > CHIEF_BUSY) C.busyT = S.t;
     judge(C, near); C.helper = helper(C); change(C);
     if (E.bannerHolder(C.slot) && S.rallyCd[C.slot]! <= 0) {
       const b = E.bannerHolder(C.slot)!, r = E.command(C.slot)[2]!;
