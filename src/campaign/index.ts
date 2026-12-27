@@ -10,6 +10,7 @@
 //   flight.ts    whoever loses runs: to a capital at home, 8 to 10 hexes elsewhere
 //   ranks.ts     splitting, joining, garrisons
 //   battles.ts   the armies of a battle, and its result
+//   sieges.ts    an army camped before a walled city, and what it breaks in with
 //   settle.ts    the odds and the result of a battle on land that nobody plays: the player settles it, or he is not in it
 //   fields.ts    the ground a battle is fought on
 //   deploy.ts    where units stand when a battle opens
@@ -77,6 +78,7 @@ import { city, raise } from './recruit';
 import { planVoyage, reachBySea, refuge, setSail } from './sailing';
 import { stormHere } from './weather';
 import { nextTurn, walkOn } from './season';
+import { camp, camps, strike } from './sieges';
 import { settling } from './settle';
 import { buysMetal, idle } from './caravans';
 import { openTo, partners, tradeRoads, viewCaravans } from './trade';
@@ -106,7 +108,7 @@ export const createCampaign: CreateCampaign = world => {
       let l = land(done);
       const after = led(takeOn(l, meetUp(l, shorten(l, done, news), own, news), news)); // a town may stand now that did not before
       news.tidings();
-      let state = broken(l, judge(l, s, after, news), news);
+      let state = strike(l, s, broken(l, judge(l, s, after, news), news), news);
       ({ l, s: state } = rename(l, state, news));
       const over = isOut(state, state.player);
       sighted(l, s, state, news);
@@ -135,7 +137,6 @@ export const createCampaign: CreateCampaign = world => {
     if (o.kind === 'equip') { const done = equip(land(s), s, o, news); return typeof done === 'string' ? no(done) : yes(done); }
     if (o.kind === 'grow') { const done = grow(land(s), s, o.place, news); return typeof done === 'string' ? no(done) : yes(done); }
     if (o.kind === 'erect' || o.kind === 'abandon') { const done = construct(land(s), s, o, news); return typeof done === 'string' ? no(done) : yes(done); }
-    if (o.kind === 'camp') return no('Nobody camps before a city yet.');
     if (o.kind === 'pave') { const done = pave(land(s), s, o.road, !!o.stop); return typeof done === 'string' ? no(done) : yes(done); }
     if (o.kind === 'build' || o.kind === 'embark' || o.kind === 'land' || o.kind === 'detach') {
       const done = shipwork(land(s), s, o, id => own(s, id), news);
@@ -185,6 +186,7 @@ export const createCampaign: CreateCampaign = world => {
       return yes(withArmy(s, a.id, o.on ? { stand: true, goal: null, joins: null } : { stand: false }));
     }
     if (o.kind === 'halt') return a.goal || a.boards !== undefined ? yes(withArmy(s, a.id, { goal: null, joins: null })) : no(`The ${a.name} has no march to stop.`);
+    if (o.kind === 'camp') { const done = camp(land(s), s, a, o.place, o.builds, news); return typeof done === 'string' ? no(done) : yes(done); }
     if (o.to === a.hex) return no(`The ${a.name} already stands there.`);
     const wrong = land(s).noGround(o.to);
     if (wrong) return no(wrong);
@@ -221,6 +223,7 @@ export const createCampaign: CreateCampaign = world => {
       return !side || !farBigger(asOne(side), a) || outnumbered(land(s), s, a, side);
     },
     places: s => places(land(s), knowWalls(land(s), fitMen(s))),
+    camps(given, army, place) { const s = fit(given), a = own(s, army), p = land(s).placeById.get(place); return typeof a === 'string' || !p ? null : camps(land(s), s, a, p); },
     paved: s => new Set(land(s).paved),
     holds: (s, army) => holds(land(s), fitMen(s), army),
     reach: (s, army) => reach(land(s), fitMen(s), army),

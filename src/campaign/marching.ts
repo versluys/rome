@@ -11,6 +11,7 @@ import { closedBy, openMap, trespasses } from './peace';
 import { asArmy, asOne, cityOf, friends, garrisoned, garrisonOf, holderOf, holdsOut, mayTake, sideOf, take } from './places';
 import { roll } from './rng';
 import { ROUND_PERCENT } from './rules';
+import { siegeOf } from './sieges';
 import { eyes, posts } from './sight';
 import { trample } from './towns';
 
@@ -61,11 +62,12 @@ interface Course { readonly path: Path; readonly bar?: Block; /** The way ends i
  * The way to a hex past the enemies in `held`. It goes round the ground they hold when that costs at most half a
  * turn more than the straight way, or still gets there this turn. Otherwise it leads straight up to that ground
  * and ends in the first hex of it. An enemy in the goal itself is attacked when `aimed`; otherwise the way ends in
- * the hex before him. Null when there is no way at all.
+ * the hex before him. From its camp before that very city an army goes straight at it, whatever the step costs: that
+ * is where its engine stands (#373). Null when there is no way at all.
  */
 function course(l: Land, s: CampaignState, a: CampaignArmy, to: string, held: Held, meant: boolean, have = budget(l, a)): Course | null {
   if (closedBy(l, s, a.faction, to)) return null;
-  const map = openMap(l, s, a), who = whoMarches(s, a), straight = to === a.hex ? null : findPath(map, a.hex, to, who), foe = hostAt(held.blocks, to);
+  const map = openMap(l, s, a), who = whoMarches(s, a), camped = !!a.camp && l.placeAt.get(to)?.id === a.camp.place, straight = to === a.hex ? null : findPath(camped ? { ...map, parts: new Map([a.hex, to].map(h => [h, map.parts.get(h)!])) } : map, a.hex, to, who), foe = hostAt(held.blocks, to);
   // Nobody attacks a friend, whatever he was told.
   const aimed = meant && !(foe && friends(l, s, a.faction, foe.army.faction));
   if (!straight) return null;
@@ -270,7 +272,7 @@ export function walk(l: Land, s: CampaignState, a: CampaignArmy, to: string, new
   // A battle between two others is settled at once (season.ts), and he hears of it when it is.
   if (mine || foe.faction === s.player) news.add({ kind: 'met', hex: target, army: a.id, ...(city && { place: city.id }), text: garrisoned(side) ? `The ${a.name} attacks the ${one.name}.` : `The ${a.name} meets the ${one.name} ${news.at(target)}.` });
   // Whoever attacks holds no ground any more, also when he did not have to take a step for it.
-  return { ...withArmy(met, a.id, { left: 0, stand: false }), rng: r.rng, battle: { attacker: a.id, defender: foe.id, ...(city && { place: city.id }), hex: target, seed: r.value } };
+  return { ...withArmy(met, a.id, { left: 0, stand: false }), rng: r.rng, battle: { attacker: a.id, defender: foe.id, ...(city && { place: city.id }), hex: target, seed: r.value, ...siegeOf(met, armyById(met, a.id)!, city) } };
 }
 
 /**
@@ -288,6 +290,12 @@ export function shorten(l: Land, s: CampaignState, news: News): CampaignState {
     state = withArmy(state, a.id, { goal: end === a.hex ? null : end });
   }
   return state;
+}
+
+/** The hex from which a steward's army would attack a place, or null when it has no way there. */
+export function beside(l: Land, s: CampaignState, a: CampaignArmy, to: string, dares: (foe: Block) => boolean): string | null {
+  const c = course(l, s, a, to, heldFrom(allBlocks(l, s, a)), true);
+  return c && c.path.hexes.at(-1) === to && (!c.bar || dares(c.bar)) ? c.path.hexes.at(-2) ?? null : null;
 }
 
 /** One of the player's armies goes on toward its goal. */

@@ -20,6 +20,7 @@ import { roll } from './rng';
 import { isElite, ledOnly } from './elites';
 import { AIM_AWAY, AIM_CLOSE, AIM_GUARD, AIM_HOPE, AIM_TURNS, AIM_WORTH, ARMY_UNITS, SCOUTS_NAME, STEWARD_EVEN, STEWARD_SPARES, STEWARD_WAR, STEWARD_WATCH, TREATY, WIN } from './rules';
 import { chances, strength, type Circumstance } from './settle';
+import { gateOf } from './sieges';
 import { garrisonSize } from './start';
 import { holds, type Port } from './water';
 
@@ -27,7 +28,7 @@ type Units = readonly CampaignUnit[];
 /** Of a hundred battles so many are won by the attackers, by the rule that settles them. Nobody there is no battle. */
 export const odds = (a: Units, foe: Units, how: Circumstance): number => (foe.length ? chances(a, foe, how).chance / 100 : 100);
 /** How a battle with an army is fought: at the gate of its city, against a stand it was ordered to make, or in the open. */
-export const howWith = (l: Land, s: CampaignState, x: CampaignArmy): Circumstance => (cityOf(l, s, x) ? 'gate' : x.stand ? 'stand' : 'open');
+export const howWith = (l: Land, s: CampaignState, x: CampaignArmy): Circumstance => { const p = cityOf(l, s, x); return p ? gateOf(s, p) : x.stand ? 'stand' : 'open'; };
 /** The scouts of a campaign saved before Dec 24, 2026 wait where they are to be chased. */
 export const scouts = (a: CampaignArmy): boolean => a.name.endsWith(SCOUTS_NAME);
 /** The armies of a faction that take orders, by id. */
@@ -93,7 +94,7 @@ const inside = (l: Land, s: CampaignState, p: Place): Units => { const a = stron
 /** The chance to take a place and keep the field, in a hundred: at its gate, and against each army of its holder near it, whichever is worst. */
 export function chanceAt(l: Land, s: CampaignState, units: Units, p: Place): number {
   const g = holderOf(s, p), near = s.armies.filter(x => x.faction === g && x.hex !== p.hex && apart(x.hex, p.hex) <= STEWARD_WATCH);
-  return Math.min(odds(units, inside(l, s, p), 'gate'), ...near.map(x => odds(units, x.units, howWith(l, s, x))));
+  return Math.min(odds(units, inside(l, s, p), gateOf(s, p)), ...near.map(x => odds(units, x.units, howWith(l, s, x))));
 }
 /** The armies that go for a place: those that go already and then the strongest, until they are sure enough. One stays at home if he has more than one. */
 function band(l: Land, s: CampaignState, f: FactionCode, p: Place, had: readonly number[] = []): CampaignArmy[] {
@@ -115,20 +116,20 @@ function inDanger(l: Land, s: CampaignState, f: FactionCode, out: readonly numbe
   const seat = seatOf(l, f);
   if (!seat || holderOf(s, seat) !== f) return false;
   const stay = [...unitsOf(guards(s, seat, out)), ...garrisonOf(s, seat.id)];
-  return threats(l, s, f, seat.hex).some(x => odds(x.units, stay, 'gate') >= 50);
+  return threats(l, s, f, seat.hex).some(x => odds(x.units, stay, gateOf(s, seat)) >= 50);
 }
 /** Somebody guards the seat, or nobody is near who could take it from its garrison. A seat that is lost needs no guard. */
 function guarded(l: Land, s: CampaignState, f: FactionCode, out: readonly number[]): boolean {
   const seat = seatOf(l, f);
   if (!seat || holderOf(s, seat) !== f || guards(s, seat, out).length) return true;
-  return !s.armies.some(x => x.faction !== f && !friends(l, s, f, x.faction) && apart(x.hex, seat.hex) <= AIM_GUARD && odds(x.units, garrisonOf(s, seat.id), 'gate') >= 50);
+  return !s.armies.some(x => x.faction !== f && !friends(l, s, f, x.faction) && apart(x.hex, seat.hex) <= AIM_GUARD && odds(x.units, garrisonOf(s, seat.id), gateOf(s, seat)) >= 50);
 }
 
 /** An army in a capital it has won, or in the town of its faction's goal, stays there while an enemy is near who would take it from the garrison, as long as somebody else guards the seat. */
 export function holdsOn(l: Land, s: CampaignState, a: CampaignArmy): boolean {
   const p = cityOf(l, s, a), seat = seatOf(l, a.faction);
   if (!p || p.home === a.faction || (p.kind === 'town' && !isGoal(l, a.faction, p)) || !seat || holderOf(s, seat) !== a.faction || !guards(s, seat, [a.id]).length) return false;
-  return s.armies.some(x => x.faction !== a.faction && !friends(l, s, a.faction, x.faction) && apart(x.hex, p.hex) <= STEWARD_WATCH && odds(x.units, garrisonOf(s, p.id), 'gate') >= 50);
+  return s.armies.some(x => x.faction !== a.faction && !friends(l, s, a.faction, x.faction) && apart(x.hex, p.hex) <= STEWARD_WATCH && odds(x.units, garrisonOf(s, p.id), gateOf(s, p)) >= 50);
 }
 
 // ---- Choosing, gathering, going, giving up ----

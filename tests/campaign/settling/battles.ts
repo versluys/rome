@@ -2,8 +2,9 @@
 // fought in the real battle rules with the computer on both sides. run.ts says how to use them.
 import { createCampaign } from '../../../src/campaign';
 import { roll } from '../../../src/campaign/rng';
-import { ARMY_UNITS, GARRISON_KINDS, SECOND_ARMY, START_LIST } from '../../../src/campaign/rules';
-import type { Circumstance } from '../../../src/campaign/settle';
+import { ARMY_UNITS, GARRISON_KINDS, SECOND_ARMY, SIEGE, START_LIST } from '../../../src/campaign/rules';
+import { type Fair as Circumstance } from '../../../src/campaign/settle';
+import { type Shut } from '../../../src/campaign/sieges';
 import { TYPES } from '../../../src/data/units';
 import { resultOf } from '../../../src/render/campaign/outcome';
 import type { Ground, Kit, UnitType } from '../../../src/shared/battle';
@@ -15,7 +16,7 @@ import { row, small } from '../world';
 export interface Men { readonly t: string; readonly men: number; readonly kit?: Kit }
 export type Army = readonly Men[];
 /** `a` attacks `d`. */
-export interface Case { readonly id: string; readonly kind: string; readonly how: Circumstance; readonly a: Army; readonly d: Army; readonly seed: number }
+export interface Case { readonly id: string; readonly kind: string; readonly how: Circumstance; readonly a: Army; readonly d: Army; readonly seed: number; /** At a gate that is shut, what the attacker breaks it with (sieges.ts here). */ readonly shut?: Shut }
 /** How it ended: for each side and unit the killed `k` and the fled `f`. A battle nobody has won after an hour is not `over`. */
 export interface Fought extends Case { readonly winner: 0 | 1 | -1; readonly over: boolean; readonly t: number; readonly k: readonly (readonly number[])[]; readonly f: readonly (readonly number[])[] }
 
@@ -125,12 +126,12 @@ export function met(c: Case): CampaignState {
   let id = 1000;
   const gate = c.how === 'gate', at = gate ? '8,0' : '20,0', units = (us: Army) => us.map(u => { id++; return { id, t: u.t, name: isCap(u) ? `General ${id}` : `Unit ${id}`, men: u.men, ...(u.kit && { kit: u.kit }) }; });
   const armies = [{ id: 1, faction: 'basin' as const, name: '', hex: gate ? '7,0' : '19,0', left: 0, units: units(c.a) }, { id: 2, faction: 'cascadia' as const, name: '', hex: at, left: 0, units: units(c.d), ...(c.how === 'stand' && { stand: true }) }];
-  return api.open!({ ...fresh, armies, garrisons: {}, nextId: 5000, battle: { attacker: 1, defender: 2, hex: at, seed: c.seed, ...(gate && { place: HOOD }) } });
+  return api.open!({ ...fresh, armies, garrisons: {}, nextId: 5000, battle: { attacker: 1, defender: 2, hex: at, seed: c.seed, ...(gate && { place: HOOD }), ...(c.shut && { siege: { gate: SIEGE.gate, ...(c.shut !== 'axes' && { [c.shut]: true }) } }) } });
 }
 /** `ground`: real ground to fight it on, else the open field. */
 export function fight(c: Case, ground?: Ground): Fought {
   const s = met(c), walls = api.battleWalls(s);
-  SIM.init({ seed: c.seed, armies: api.battleArmies(s)!, ...(walls.length && { walls }), ...(ground && { ground }) });
+  SIM.init({ seed: c.seed, armies: api.battleArmies(s)!, ...(walls.length && { walls }), ...(s.battle!.siege && { siege: s.battle!.siege }), ...(ground && { ground }) });
   SIM.setAI(0, true); SIM.setAI(1, true); SIM.start();
   while (!SIM.S.over && SIM.S.t < LIMIT) SIM.step();
   const { over } = SIM.S, winner = over ? SIM.S.winner : -1, { units } = resultOf(SIM.S.units, winner);

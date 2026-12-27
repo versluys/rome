@@ -90,7 +90,7 @@ export function ranks(l: Land, s: CampaignState, o: Ranks, own: (id: number) => 
     const full = tooMany(a.units.length + b.units.length) ?? misled([...b.units, ...a.units]);
     if (full) return full;
     // Together they are as tired as the one that has marched farther.
-    const next = withArmy(withoutArmy(s, a.id), b.id, { units: inOrder([...b.units, ...a.units]), left: Math.min(a.left, b.left) });
+    const next = withArmy(withoutArmy(s, a.id), b.id, { units: inOrder([...b.units, ...a.units]), left: Math.min(a.left, b.left), ...(a.camp && !b.camp && { camp: a.camp }) });
     news.add({ kind: 'ranks', hex: b.hex, army: b.id, text: `The ${a.name} joins the ${b.name}.${nowUnder(next, b)}` });
     return next;
   }

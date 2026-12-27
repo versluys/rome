@@ -40,7 +40,7 @@ export const growingAt = (s: CampaignState, p: Place): Growing | undefined => s.
 export const withGrowing = (s: CampaignState, p: Place, g: Growing | undefined): CampaignState => set(s, 'growing', p.id, g);
 export const withSize = (s: CampaignState, p: Place, size: SettlementSize): CampaignState => set(s, 'sizes', p.id, size);
 export const withGood = (s: CampaignState, region: string, turns: number): CampaignState => ((s.economy!.good?.[region] ?? 0) === turns ? s : set(s, 'good', region, turns || undefined));
-function withBuilt(s: CampaignState, p: Place, to: Partial<Record<Building, Level>>): CampaignState {
+export function withBuilt(s: CampaignState, p: Place, to: Partial<Record<Building, Level>>): CampaignState {
   const start = startOf(p), same = BUILDINGS.every(b => (to[b] ?? 0) === (start[b] ?? 0));
   return set(s, 'built', p.id, same ? undefined : Object.fromEntries(BUILDINGS.flatMap(b => (to[b] ? [[b, to[b]]] : []))) as Built);
 }

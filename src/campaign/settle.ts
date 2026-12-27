@@ -10,13 +10,22 @@ import { battleSite, siteKey } from './fields';
 import type { Land } from './land';
 import { asOne } from './places';
 import { roll } from './rng';
-import { FLED_BACK_PERCENT, SETTLE_BLEEDS, SETTLE_GATE_HORSE, SETTLE_GENERAL, SETTLE_GENERAL_FALLS, SETTLE_GROUND, SETTLE_HOLDS, SETTLE_KILLED, SETTLE_LUCK, SETTLE_MOST, SETTLE_POWER, SETTLE_PRICE, SETTLE_SHOOTERS, SETTLE_SURE, SETTLE_WORN, SETTLE_WORTH } from './rules';
+import type { Shut } from './sieges';
+import { FLED_BACK_PERCENT, SETTLE_BLEEDS, SETTLE_GATE_HORSE, SETTLE_GENERAL, SETTLE_GENERAL_FALLS, SETTLE_GROUND, SETTLE_HOLDS, SETTLE_KILLED, SETTLE_LUCK, SETTLE_MOST, SETTLE_POWER, SETTLE_PRICE, SETTLE_SHOOTERS, SETTLE_SHUT, SETTLE_SURE, SETTLE_WORN, SETTLE_WORTH } from './rules';
 
-export type Circumstance = 'open' | 'stand' | 'gate';
+/** `gate`: a city whose gate stands open. Behind a wall of stone it is shut, and what the attacker breaks it with decides (#373). */
+export type Circumstance = Fair | Shut;
+export type Fair = 'open' | 'stand' | 'gate';
+/** A shut gate is a gate in everything that was measured there, but for what it is worth to hold and what winning costs. */
+const shut = (how: Circumstance): how is Shut => how in SETTLE_SHUT;
+const like = (how: Circumstance): Fair => (shut(how) ? 'gate' : how);
+const holds = (how: Circumstance): number => (shut(how) ? SETTLE_SHUT[how].holds : SETTLE_HOLDS[how]);
+/** How the pending battle is fought. */
+export const howFought = (s: CampaignState, stand: boolean): Circumstance => { const { place, siege } = s.battle!; return siege ? (siege.ram ? 'ram' : siege.roof ? 'roof' : 'axes') : place !== undefined ? 'gate' : stand ? 'stand' : 'open'; };
 type Units = readonly CampaignUnit[];
 
 /** What a unit is worth in battle: its men, and a little for those it lacks, each by what a man of its type is worth with the arms and armor it has. In ten thousandths of a plain man. */
-const worth = (u: CampaignUnit, how: Circumstance): number => (u.men * 100 + (typeOf(u.t).men - u.men) * (how === 'gate' ? SETTLE_WORN.gate : SETTLE_WORN.field)) * Math.round((typeOf(u.t).val * (SETTLE_WORTH[u.t] ?? 100) * kitPercent(u)) / 100);
+const worth = (u: CampaignUnit, how: Circumstance): number => (u.men * 100 + (typeOf(u.t).men - u.men) * (like(how) === 'gate' ? SETTLE_WORN.gate : SETTLE_WORN.field)) * Math.round((typeOf(u.t).val * (SETTLE_WORTH[u.t] ?? 100) * kitPercent(u)) / 100);
 const shoots = (u: CampaignUnit): boolean => typeOf(u.t).cls === 'archer' || typeOf(u.t).cls === 'skirm';
 /** How much of the worth of its shooters a side keeps, 0 to 1: less than all when they have too few others in front of them. */
 export function covered(shooters: number, others: number, rest: number = SETTLE_SHOOTERS.rest): number {
@@ -28,14 +37,14 @@ export function covered(shooters: number, others: number, rest: number = SETTLE_
  * counted besides, unless it is all there is. At a gate horse is worth less.
  */
 export function strength(units: Units, how: Circumstance = 'open'): number {
-  const all = (us: Units): number => us.reduce((n, u) => n + (how === 'gate' && typeOf(u.t).cls === 'cav' ? (worth(u, how) * SETTLE_GATE_HORSE) / 100 : worth(u, how)), 0), rank = units.filter(u => !isGeneral(u)), line = rank.filter(u => !shoots(u)), shooters = rank.filter(shoots);
+  const all = (us: Units): number => us.reduce((n, u) => n + (like(how) === 'gate' && typeOf(u.t).cls === 'cav' ? (worth(u, how) * SETTLE_GATE_HORSE) / 100 : worth(u, how)), 0), rank = units.filter(u => !isGeneral(u)), line = rank.filter(u => !shoots(u)), shooters = rank.filter(shoots);
   const force = rank.length ? all(line) + all(shooters) * covered(menOf({ units: shooters }), menOf({ units: line })) : all(units);
   return Math.round(rank.length === units.length ? force : (force * SETTLE_GENERAL) / 100);
 }
 
 /** How the chances stand, the defenders being worth `ground` for 100 on the open field: attackers' strength for 100 of the defenders', and the attackers' chance in ten thousand. All or nothing where one side cannot win. */
 export function chances(a: Units, d: Units, how: Circumstance, ground = 100): { readonly ratio: number; readonly chance: number } {
-  const mine = strength(a, how), his = (strength(d, how) * SETTLE_HOLDS[how] * ground) / 10000, ratio = (mine * 100) / his;
+  const mine = strength(a, how), his = (strength(d, how) * holds(how) * ground) / 10000, ratio = (mine * 100) / his;
   if (ratio >= SETTLE_SURE) return { ratio, chance: 10000 };
   if (ratio * SETTLE_SURE <= 10000) return { ratio, chance: 0 };
   let odds = 1;
@@ -62,14 +71,14 @@ function spread(units: Units, dead: number, how: 'winner' | 'beaten', most: (u: 
 export function settling(l: Land, s: CampaignState): SettleOffer | null {
   const f = fighters(l, s);
   if (!f || !s.battle) return null;
-  const sides = f.map(asOne) as [CampaignArmy, CampaignArmy], how = s.battle.place !== undefined ? 'gate' : sides[1].stand ? 'stand' : 'open';
+  const sides = f.map(asOne) as [CampaignArmy, CampaignArmy], how = howFought(s, !!sides[1].stand);
   const force = sides.map(x => strength(x.units, how)) as [number, number], men = sides.map(menOf) as [number, number], site = battleSite(l.world, s), { chance } = chances(sides[0].units, sides[1].units, how, (site && SETTLE_GROUND[siteKey(site)]) ?? 100);
 
   // What it costs if side `w` wins. The winner pays a share of as many of his own men as are worth what the beaten side is worth, and of the beaten a share is killed. The rest run.
   const cost = (w: Side) => {
     const b = (1 - w) as Side, equal = (force[b] * men[w]) / force[w], top = Math.min(share(men[w], SETTLE_MOST), men[w] - Math.max(1, sides[w].units.filter(isGeneral).length));
     const paid = (percent: number): number => Math.min(top, share(equal, percent)), fallen = (percent: number): number => share(men[b], percent);
-    return { b, paid, fallen, price: SETTLE_PRICE[how][w], killed: SETTLE_KILLED[how][w] };
+    return { b, paid, fallen, price: (shut(how) ? SETTLE_SHUT[how].price : SETTLE_PRICE[like(how)])[w], killed: SETTLE_KILLED[like(how)][w] };
   };
   // Of those who run, FLED_BACK_PERCENT come back, rounded down for each unit.
   const gone = (b: Side, dead: number): number => men[b] - Math.floor(((men[b] - dead) * FLED_BACK_PERCENT) / 100);
