@@ -28,7 +28,7 @@ describe('the news of the campaign', () => {
     }
     expect(had.length).toBeGreaterThan(0);
   });
-  it('has every line he was told, his own marches and orders too, and leaves out only the new season', () => {
+  it('has every line he was told, his own marches and orders and the new season too', () => {
     let s = fresh();
     const mine = s.armies.find(a => a.faction === 'basin')!, place = [...api.places(s).values()].find(p => p.faction === 'basin' && p.kind === 'capital' && p.hex !== mine.hex)!;
     const go = api.apply(s, { kind: 'march', army: mine.id, to: place.hex });
@@ -39,9 +39,18 @@ describe('the news of the campaign', () => {
     s = go.state;
     for (let i = 0; i < 12 && !s.battle; i++) {
       const r = next(s), has = new Set(r.state.log!.map(x => x.text));
-      for (const e of r.events) if (e.kind !== 'turn' && e.text) expect(has).toContain(e.text);
+      for (const e of r.events) if (e.text) expect(has).toContain(e.text);
       s = r.state;
     }
+  });
+  it('keeps why an order was refused, once a turn, and nothing else changes', () => {
+    const s = fresh(), a = s.armies.find(x => x.faction === 'basin')!, o = { kind: 'march', army: a.id, to: a.hex } as const, r = api.apply(s, o);
+    if (r.ok) throw new Error('he may not march to where he stands');
+    const now = api.refused!(s, o, r.reason);
+    expect(now.log).toEqual([{ turn: s.turn, about: 'move', refused: true, by: 'basin', text: r.reason, hex: a.hex }]);
+    expect({ ...now, log: undefined }).toEqual({ ...s, log: undefined });
+    expect(api.refused!(now, o, r.reason)).toBe(now);
+    expect(api.refused!(s, { kind: 'trade', to: 'valley', open: true }, 'No.').log![0]!.about).toBe('trade');
   });
   it('knows a movement from what happens in a city', () => {
     const s = fresh(), foe = s.armies.find(a => a.faction === 'valley')!;
@@ -54,7 +63,7 @@ describe('the news of the campaign', () => {
   });
   it('puts what came before the new turn into the old one, and says nothing twice in a turn', () => {
     const was = fresh(), s = { ...was, turn: was.turn + 1 }, fight: CampaignEvent = { kind: 'battle', text: 'A battle.' };
-    expect(add(s, [fight, fight, { kind: 'turn', text: 'Spring' }, fight], was).map(x => x.turn)).toEqual([was.turn, s.turn]);
+    expect(add(s, [fight, fight, { kind: 'turn', text: 'Spring' }, fight], was).map(x => [x.turn, x.text])).toEqual([[was.turn, 'A battle.'], [s.turn, 'Spring'], [s.turn, 'A battle.']]);
   });
   it('names the taker of a city, and otherwise whose army it is', () => {
     const s = fresh(), foe = s.armies.find(a => a.faction === 'valley')!, seat = [...api.places(s).values()].find(p => p.kind === 'capital' && s.regions[p.region] === 'southland')!;

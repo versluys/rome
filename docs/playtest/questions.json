@@ -2780,11 +2780,11 @@
     "389": {
       "changed": [
         "News, a button on the map's bar, opens all the news since the campaign began, season by season.",
-        "New since you last looked: every notice of the map is in it, your own marches, ships and orders too.",
+        "Everything the game tells you is in it: your own marches, ships and orders, each new season, and in red why an order was refused.",
         "You can narrow it to one kind, such as Movements, or to one faction."
       ],
       "watch": [
-        "March an army, end a few turns, open News, and look for your own army in it."
+        "March an army, try a march that is not allowed, end a few turns, open News, and look for all of it."
       ],
       "questions": [
         {

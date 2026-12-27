@@ -33,7 +33,7 @@ export function chroniclePage(i: ChronicleInput): Page {
   for (const x of lines) seasons.set(x.turn, [...(seasons.get(x.turn) ?? []), x]);
   const line = (x: LogLine): HTMLElement => {
     const { hex } = x, b = hex && i.show ? h('button', { type: 'button', class: 'said', 'data-tip': 'Shows it on the map.', text: x.text, onclick: () => i.show!(hex) }) : h('span', { text: x.text });
-    return h('li', {}, flag(x.by, true), b);
+    return h('li', x.refused ? { class: 'refused' } : {}, flag(x.by, true), b);
   };
   // Within a season in the order it happened, as he was told it.
   const body = [...seasons].map(([turn, xs]) => h('section', { class: 'season' }, h('h2', { text: seasonText(turn) }), h('ul', {}, ...xs.reverse().map(line))));

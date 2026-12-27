@@ -61,7 +61,7 @@ import { isOut, judge, standing } from './ending';
 import { answer, canOffer, envoyViews, offer, recall, relations, route, send } from './envoys';
 import { atPeace, declare, mayDeclare, stanceOf } from './peace';
 import { equip } from './kit';
-import { logged } from './log';
+import { logged, refused } from './log';
 import { readLand } from './land';
 import { holds, noWay, outnumbered, plan, reach, shorten, walk } from './marching';
 import { News } from './news';
@@ -225,6 +225,7 @@ export const createCampaign: CreateCampaign = world => {
     forces: s => forces(land(s), fitMen(s)),
     standing: s => standing(land(s), s),
     sites: s => sites(land(s), withEconomy(land(s), fitMen(s)), ground(land(s), s).known),
+    refused: (s, o, reason) => refused(land(s), s, o, reason),
     hash: hashState,
     sea: {
       fleets: s => fleets(land(s), s),

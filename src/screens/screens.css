@@ -475,6 +475,7 @@
 .sierra :is(.picks,.chronicle) .swatch{flex:none;width:12px;height:18px;border:1px solid var(--quiet);border-radius:3px;background:linear-gradient(90deg,var(--lead) 62%,var(--trim) 62%)}
 .sierra .chronicle .season+.season{margin-top:16px;padding-top:12px;border-top:1px solid var(--dusk)}
 .sierra .chronicle ul{margin-top:6px}
+.sierra .chronicle .refused>span,.sierra.sierra.sierra .chronicle .refused button.said{--ink:var(--ember);color:var(--ember)}
 .sierra .chronicle li{display:flex;align-items:flex-start;gap:10px;max-width:100ch}
 .sierra .chronicle li>:last-child{padding:4px 0}
 .sierra .chronicle li .swatch{margin-top:7px}
