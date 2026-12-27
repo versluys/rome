@@ -49,6 +49,35 @@ describe('the way round', () => {
   });
 });
 
+describe('the strike into the flank', () => {
+  // two hold, the third stands behind one of them and goes round the enemy who fights him
+  const NEW: ArmyOrder = { kind: 'round', foe: 0, hand: 'left' };
+  const stand = (seed: number) => {
+    SIM.init(config(seed, armies(0, [[-190, 110], [0, 110], [-190, 240]]))); SIM.setAI(0, false); SIM.setAI(1, true);
+    for (const i of [0, 1]) SIM.orderArmy!(0, i, { kind: 'hold', x: view(0, i).x, z: view(0, i).z }); SIM.orderArmy!(0, 2, { kind: 'support', friend: 0 }); SIM.start();
+    run(200, () => view(1, 0).foe !== null && ['even', 'winning', 'losing', 'help'].includes(view(1, 0).state));
+  };
+  const wants = () => (SIM.S as unknown as { generals: { side: number; i: number; wants: { kind: string }[] }[] }).generals.find(g => !g.side && g.i === 2)!.wants.map(w => w.kind);
+  it('comes, and about when he said', () => {
+    let struck = 0, asked = 0; const off: number[] = [];
+    for (const seed of [4, 5, 6, 7]) for (const late of [0, 20]) {
+      stand(seed); run(SIM.S.t + late); const p = SIM.previewArmy!(0, 2, NEW), t = SIM.S.t; expect(p.refused).toBeUndefined(); asked++; SIM.orderArmy!(0, 2, NEW);
+      run(t + 200, () => view(0, 2).order.kind !== 'round'); if (!wants().includes('done') && !said(0, 2, 'done').some(r => r.t >= t)) continue;
+      struck++; off.push(Math.abs(p.eta! - (SIM.S.t - t)) / (SIM.S.t - t));
+    }
+    expect(asked).toBe(8); expect(struck).toBeGreaterThanOrEqual(6); expect(off.sort((a, b) => a - b)[off.length >> 1]!).toBeLessThan(0.25);
+  });
+  it('is refused to a reserve whose men are on their way into the fight already', () => {
+    let seen = 0;
+    for (const seed of [4, 5]) {
+      stand(seed); const goes = () => foot(0, 2).filter(u => { const o = (u as unknown as { order: { kind: string; target?: Unit } }).order; return !engaged(u) && o.kind === 'attack' && !!o.target && Math.hypot(o.target.mx - u.mx, o.target.mz - u.mz) < 55; }).length;
+      run(SIM.S.t + 150, () => goes() > foot(0, 2).length * 0.3); if (goes() <= foot(0, 2).length * 0.3) continue;
+      seen++; expect(SIM.previewArmy!(0, 2, NEW).refused).toBe('busy');
+    }
+    expect(seen).toBeGreaterThan(0);
+  });
+});
+
 describe('what he is doing', () => {
   it('changes with the order, not a second later', () => {
     begin(config(1, armies(0, ABREAST, holding(0)), armies(1, ABREAST, holding(1)))); expect([0, 1, 2].some(i => view(0, i).state === 'waiting')).toBe(false);
