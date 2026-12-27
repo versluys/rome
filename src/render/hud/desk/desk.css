@@ -20,12 +20,12 @@ body.wide #battle :is(#top .pow,#top .clock,#roster,#deck,#mm,#setBar,#fpBar,#fm
 /* What he can press */
 body.wide #battle button:where(:not(#gb *)),body.wide #battle a.btn,body.wide #sndBtn{border:1px solid #0E1016;border-radius:3px;min-height:44px;min-width:44px;padding:0 12px;font:700 15px/1 "Alegreya Sans",sans-serif;color:var(--ink);background:linear-gradient(#141821,#1A1E29 70%,#33241F);box-shadow:inset 0 2px 3px rgb(0 0 0/.55),inset 0 -2px 0 rgb(238 106 44/.75),0 1px 0 rgb(255 245 224/.1)}
 body.wide #battle button.on:where(:not(#gb *)),body.wide #sndBtn[hidden]{background:var(--burn);color:var(--light);border-color:var(--gold)}
-body.wide #battle :is(.pri,#fpExit,#rpExit,#oWave){background:linear-gradient(var(--light),var(--gold) 45%,var(--ember));color:var(--coin);border-color:transparent;box-shadow:inset 0 1px 0 rgb(255 245 224/.6),0 2px 16px -2px rgb(238 106 44/.55)}
+body.wide #battle :is(.pri,#fpExit,#rpExit,#oWave):not(:disabled){background:linear-gradient(var(--light),var(--gold) 45%,var(--ember));color:var(--coin);border-color:transparent;box-shadow:inset 0 1px 0 rgb(255 245 224/.6),0 2px 16px -2px rgb(238 106 44/.55)}
 body.wide #battle button:disabled:where(:not(#gb *)){opacity:1;color:#8A92A8;background:#171B25;box-shadow:inset 0 2px 3px rgb(0 0 0/.55)}
 body.wide #battle button:active:where(:not(#gb *)){transform:translateY(1px)}
 body.wide #battle :is(button,a.btn,select,.card):focus-visible:where(:not(#gb *)){outline:2px solid var(--light);outline-offset:2px}
 @media(hover:hover){body.wide #battle :is(button,a.btn):not(:disabled):not(.on):hover:where(:not(#gb *)){background:linear-gradient(#1C1C26,#4A2B21 70%,#7A3A20)}
-body.wide #battle :is(.pri,#fpExit,#rpExit,#oWave):hover{background:linear-gradient(#FFE9B8,var(--light) 50%,#F28A3A)!important}}
+body.wide #battle :is(.pri,#fpExit,#rpExit,#oWave):not(:disabled):hover{background:linear-gradient(#FFE9B8,var(--light) 50%,#F28A3A)!important}}
 
 /* ---------- the top: strength, and the clock with the speeds ---------- */
 body.wide #top{left:var(--e);right:var(--e);top:12px;height:72px;gap:0;align-items:flex-start;justify-content:flex-end;flex-wrap:nowrap}
