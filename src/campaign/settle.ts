@@ -11,7 +11,7 @@ import type { Land } from './land';
 import { asOne } from './places';
 import { roll } from './rng';
 import type { Shut } from './sieges';
-import { FLED_BACK_PERCENT, SETTLE_BLEEDS, SETTLE_GATE_HORSE, SETTLE_GENERAL, SETTLE_GENERAL_FALLS, SETTLE_GROUND, SETTLE_HOLDS, SETTLE_KILLED, SETTLE_LUCK, SETTLE_MOST, SETTLE_POWER, SETTLE_PRICE, SETTLE_SHOOTERS, SETTLE_SHUT, SETTLE_SURE, SETTLE_WORN, SETTLE_WORTH } from './rules';
+import { FLED_BACK_PERCENT, SETTLE_BLEEDS, SETTLE_GATE, SETTLE_GATE_HORSE, SETTLE_GENERAL, SETTLE_GENERAL_FALLS, SETTLE_GROUND, SETTLE_HOLDS, SETTLE_KILLED, SETTLE_LUCK, SETTLE_MOST, SETTLE_POWER, SETTLE_PRICE, SETTLE_SHOOTERS, SETTLE_SHUT, SETTLE_SURE, SETTLE_WORN, SETTLE_WORTH } from './rules';
 
 /** `gate`: a city whose gate stands open. Behind a wall of stone it is shut, and what the attacker breaks it with decides (#373). */
 export type Circumstance = Fair | Shut;
@@ -19,7 +19,12 @@ export type Fair = 'open' | 'stand' | 'gate';
 /** A shut gate is a gate in everything that was measured there, but for what it is worth to hold and what winning costs. */
 const shut = (how: Circumstance): how is Shut => how in SETTLE_SHUT;
 const like = (how: Circumstance): Fair => (shut(how) ? 'gate' : how);
-const holds = (how: Circumstance): number => (shut(how) ? SETTLE_SHUT[how].holds : SETTLE_HOLDS[how]);
+/** What the defenders are worth for 100 of the attackers. At an open gate that goes by all the men in the battle, in a straight line from the first line of SETTLE_GATE to the second. */
+export function holds(how: Circumstance, men: number, gate: typeof SETTLE_GATE = SETTLE_GATE): number {
+  if (how !== 'gate') return shut(how) ? SETTLE_SHUT[how].holds : SETTLE_HOLDS[how];
+  const [[few, least], [many, most]] = gate;
+  return least + ((most - least) * (Math.min(many, Math.max(few, men)) - few)) / (many - few);
+}
 /** How the pending battle is fought. */
 export const howFought = (s: CampaignState, stand: boolean): Circumstance => { const { place, siege } = s.battle!; return siege ? (siege.ram ? 'ram' : siege.roof ? 'roof' : 'axes') : place !== undefined ? 'gate' : stand ? 'stand' : 'open'; };
 type Units = readonly CampaignUnit[];
@@ -44,7 +49,7 @@ export function strength(units: Units, how: Circumstance = 'open'): number {
 
 /** How the chances stand, the defenders being worth `ground` for 100 on the open field: attackers' strength for 100 of the defenders', and the attackers' chance in ten thousand. All or nothing where one side cannot win. */
 export function chances(a: Units, d: Units, how: Circumstance, ground = 100): { readonly ratio: number; readonly chance: number } {
-  const mine = strength(a, how), his = (strength(d, how) * holds(how) * ground) / 10000, ratio = (mine * 100) / his;
+  const mine = strength(a, how), his = (strength(d, how) * holds(how, menOf({ units: a }) + menOf({ units: d })) * ground) / 10000, ratio = (mine * 100) / his;
   if (ratio >= SETTLE_SURE) return { ratio, chance: 10000 };
   if (ratio * SETTLE_SURE <= 10000) return { ratio, chance: 0 };
   let odds = 1;

@@ -26,7 +26,7 @@ export const SLIP_LEAST = 8, SLIP_MOST = 10;
 
 // ---- Settling a battle without playing it (Eric, Dec 24; #326). ----
 // Read off battles in the real rules with the computer on both sides. tests/campaign/settling/run.ts fights them and prints what
-// these rest on. Only SETTLE_LUCK and SETTLE_SURE are set by eye. "Settling: the measured battles" in docs/campaign-spec.md says how
+// these rest on. Only SETTLE_LUCK, SETTLE_SURE and the second line of SETTLE_GATE are set by eye. "Settling: the measured battles" in docs/campaign-spec.md says how
 // to read them again after the units change.
 
 /** The chances of the two sides are as their strengths multiplied by themselves so many times over: at 10, a side a tenth stronger wins 72 in 100. */
@@ -56,8 +56,16 @@ export const SETTLE_GATE_HORSE = 58;
 /** An army with a general is worth so much, for 100 without one. His guard is not counted besides. */
 export const SETTLE_GENERAL = 114;
 type By<T> = Readonly<Record<'open' | 'stand' | 'gate', T>>;
-/** Defenders are worth so much, for 100 of the attackers: in the open, when they make a stand, and behind the gate of a city, where they make one too. */
-export const SETTLE_HOLDS: By<number> = { open: 99, stand: 115, gate: 116 };
+type Gate = readonly [men: number, worth: number];
+/** Defenders are worth so much, for 100 of the attackers: in the open, and when they make a stand. */
+export const SETTLE_HOLDS: Readonly<Record<'open' | 'stand', number>> = { open: 99, stand: 115 };
+/**
+ * And behind the open gate of a city, where they make a stand too: with so many men on the field, both sides counted, they are worth so much, with a
+ * straight line between, and the same beyond either end. Only so many can fight in it at once, so in a very large battle it is worth more. The first
+ * number is read off 980 battles. Those say no more of the last one than that it is higher. It is set so that an open gate is never harder than one
+ * that is shut against a ram (SETTLE_SHUT).
+ */
+export const SETTLE_GATE: readonly [Gate, Gate] = [[1000, 117], [2400, 132]];
 /**
  * What the defenders are worth on a piece of real ground, for 100 on the open field, give or take 2. By the name of the ground
  * (`siteKey` in fields.ts). Read off 96 battles on each by tests/campaign/settling/ground.ts, and kept near 100 as far as luck could explain them.
