@@ -86,7 +86,7 @@ const PUFFS = [[-0.34, 0.06, 0.2], [-0.2, 0.16, 0.24], [0, 0.2, 0.27], [0.2, 0.1
 /** A city wider than twice this on the screen is seen itself, and the light only lies round it. */
 const NEAR_PX = 26;
 
-interface Shown { readonly id: string; readonly el: HTMLElement; /** Its standard, over the names. */ readonly std: HTMLElement | null; readonly at: readonly [number, number, number]; readonly km: number; left: number }
+interface Shown { readonly id: string; readonly what: Moment; /** Show the same once more. */ readonly again: () => void; readonly el: HTMLElement; /** Its standard, over the names. */ readonly std: HTMLElement | null; readonly at: readonly [number, number, number]; readonly km: number; left: number }
 
 export class MomentLayer {
   /** The light and the dust lie under the names and signs of the map, the standards rise over them. */
@@ -102,9 +102,17 @@ export class MomentLayer {
     parent.insertBefore(this.root, names); parent.insertBefore(this.over, names?.nextSibling ?? null);
   }
 
+  /** A new name waits until the sign for what has just been built there has come down: he sees the one and then the other. */
+  private readonly after = new Map<string, () => void>();
+
   /** `km`: from the middle of the place to its edge, as drawn. */
   show(id: string, x: number, z: number, by: FactionCode, what: Moment, km: number): void {
-    for (const s of this.list) if (s.id === id) s.left = 0;
+    const on = this.list.find(s => s.id === id && s.left > 0);
+    if (on && (what === 'renamed') !== (on.what === 'renamed')) {
+      this.after.set(id, what === 'renamed' ? () => this.show(id, x, z, by, what, km) : on.again);
+      if (what === 'renamed') return;
+    }
+    if (on) on.left = 0;
     const el = document.createElement('div'), std = what === 'lost' ? null : document.createElement('div'), lit = '<i class="lit"></i><i class="ring"></i>';
     el.className = `mmoment${what === 'lost' ? ' lost' : ''}`; el.dataset.what = what;
     for (const e of [el, std]) { e?.style.setProperty('--fc', FACTION_COLORS[by]); e?.style.setProperty('--h', `${this.small ? 74 : 92}px`); }
@@ -112,13 +120,14 @@ export class MomentLayer {
     el.innerHTML = what === 'lost' ? `${lit}${puffs}` : `${lit}<i class="ring"></i>${puffs}`;
     if (std && what !== 'lost') { std.className = 'mmoment'; std.innerHTML = `<div class="std">${standard(SIGN[what])}</div>`; this.over.append(std); }
     this.root.append(el);
-    this.list.push({ id, el, std, at: [x, this.groundY(x, z), z], km, left: MOMENT_S });
+    this.list.push({ id, what, again: () => this.show(id, x, z, by, what, km), el, std, at: [x, this.groundY(x, z), z], km, left: MOMENT_S });
     this.update();
   }
   /** Time passes. The page moves it by itself, so nothing has to be drawn for it. */
   tick(dt: number): void {
     if (!this.list.length) return;
     this.list = this.list.filter(s => { s.left -= dt; if (s.left > 0) return true; s.el.remove(); s.std?.remove(); return false; });
+    for (const [id, then] of this.after) if (!this.list.some(s => s.id === id)) { this.after.delete(id); then(); }
   }
   /** The camera has moved. */
   update(): void {

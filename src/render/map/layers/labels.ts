@@ -45,6 +45,10 @@ const CSS = `
 #mapRoot .mlabels .gflag i{position:absolute;left:0;top:-1px;width:4px;border:1px solid #1d120a;background:#e9d8b0}
 #mapRoot .mlabels .cap.built{padding:3px 7px 3px 6px;border-left:5px solid var(--fc);border-radius:3px;background:rgba(24,16,8,.62)}
 #mapRoot .mlabels .cap.built::before{display:none}
+#mapRoot .mlabels .cap.built.walled{border-top:2px solid #f3e6c4;border-top-left-radius:0;border-top-right-radius:0}
+#mapRoot .mlabels .cap.built.walled::after{content:"";position:absolute;left:-5px;right:0;top:-7px;height:6px;background:repeating-linear-gradient(90deg,#f3e6c4 0 6px,transparent 6px 11px);filter:drop-shadow(0 0 1px #1b1209)}
+#mapRoot .mlabels .cap.built.walled.dot{border-top:0}
+#mapRoot .mlabels .cap.built.walled.dot::after{display:none}
 #mapRoot .mlabels .cap.built.dot{width:0;padding:3px 0;overflow:hidden;background:none}
 #mapRoot .mlabels .peak{font:700 13px/1.1 system-ui,sans-serif;color:#fff;text-align:center;text-shadow:0 0 2px #0b1a2a,0 0 4px #0b1a2a,0 1px 6px rgba(0,0,0,.9)}
 #mapRoot .mlabels .peak small{display:block;font:600 11px/1.1 system-ui,sans-serif;color:#d5e6f2}
@@ -81,7 +85,7 @@ const TOWN_NAME_PX = 5.2;
 type Kind = 'cap' | 'town' | 'peak' | 'pass' | 'range' | 'river' | 'xing';
 interface Placed { el: HTMLDivElement; x: number; y: number; z: number; minor: boolean; kind: Kind; w: number; h: number; /** Rivers: a point downstream that sets the slant, and how far out the name still shows (share of the farthest view). */ to?: [number, number, number]; upTo?: number; /** Capitals: their hex and region. */ hex?: string; region?: string; /** Towns: km from the middle to the edge as drawn, 0 when not drawn. */ edge?: () => number; town?: TownName; /** Whose it is and whether anybody guards it, as the name shows it now. */ mark?: string; /** The flag of the generals inside, and what it shows. */ flag?: { readonly el: HTMLDivElement; readonly key: string; readonly w: number; readonly h: number; at?: FlagSpot } }
 /** Whether anybody guards a place: a full shield, a dashed empty one, or none when he cannot see in from here (#297). */
-export interface PlaceMark { readonly faction: FactionCode; readonly guard?: 'in' | 'no'; /** How many generals he sees inside: each has a flag with a star over the place (#341). */ readonly generals?: number; /** It is his and can begin to grow now (#352). */ readonly grows?: true }
+export interface PlaceMark { readonly faction: FactionCode; readonly guard?: 'in' | 'no'; /** How many generals he sees inside: each has a flag with a star over the place (#341). */ readonly generals?: number; /** It has a wall of stone, which everybody sees (#202): its name wears a battlement. */ readonly walled?: true; /** It is his and can begin to grow now (#352). */ readonly grows?: true }
 export interface TownName { /** `town:<id>` */ id?: string; hex?: string; name: string; x: number; z: number; edge: () => number; /** Founded in this campaign (#316), so it lies right at its harbor, whose mark takes the place under it. */ founded?: true; /** It is the sign on a road that is being paved (#306), which everybody can see: a road is no secret. */ road?: true; /** Still being built (#316): its founder's color, and how long. It can be read from farther off, as long as the buildings are drawn. */ building?: { readonly color: string; readonly says: string } }
 /** A place that can grow: a crenel with a point upward, as small as the shield beside it. */
 const GROWS = '<svg class="up" viewBox="0 0 14 18"><path d="M7 2L13 9H9.5V16H4.5V9H1Z"/></svg>';
@@ -221,11 +225,12 @@ export class LabelLayer implements MapLayer {
   }
   /** Put the holder's color and the shield on a name. True when its size may have changed. */
   private dress(it: Placed): boolean {
-    const m = this.markOf(it), key = m ? `${m.faction}${m.guard ?? ''}${m.grows ? '+' : ''}` : '', el = it.el;
+    const m = this.markOf(it), key = m ? `${m.faction}${m.guard ?? ''}${m.grows ? '+' : ''}${m.walled ? 'w' : ''}` : '', el = it.el;
     if ((it.mark ?? '') === key) return false;
     it.mark = key;
     for (const old of ['svg.in', 'svg.no', 'svg.up']) el.querySelector(old)?.remove();
     el.classList.toggle('of', !!m && !!it.town);
+    el.classList.toggle('walled', !!m?.walled);
     el.classList.toggle('none', m?.guard === 'no');
     if (m) el.style.setProperty('--fc', FACTION_COLORS[m.faction]);
     if (m?.guard) el.insertAdjacentHTML('beforeend', `<svg class="${m.guard}" viewBox="0 0 16 18"><path d="M8 1L15 3.4V9C15 13 12 15.8 8 17.2C4 15.8 1 13 1 9V3.4Z"/></svg>`);

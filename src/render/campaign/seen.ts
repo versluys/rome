@@ -33,6 +33,7 @@ export type Force = Pick<SeenArmy, 'faction' | 'name' | 'size' | 'mine'> & { /**
 export interface SeenPlace {
   readonly id: PlaceId; readonly kind: 'capital' | 'town'; readonly name: string; readonly hex: string; readonly region: string;
   readonly faction: FactionCode; readonly mine: boolean;
+  /** It has a wall of stone. Everybody knows that, whoever holds it. */ readonly walled?: true;
   /** What he sees of the garrison: nothing from here, that nobody is inside, a size in words, or every unit. */
   readonly inside: 'unseen' | 'nobody' | 'rough' | 'full';
   /** The engine's words for its size, when he sees that there is one. */
@@ -73,7 +74,7 @@ export function lookPlaces(api: Pick<CampaignApi, 'places'>, s: CampaignState): 
     const g = p.garrison, units = g?.detail === 'full' ? unitsOf({ units: g.units ?? [] }) : [];
     // An empty place is empty at both details, and the contract's words for it are "nobody".
     const inside = !g ? 'unseen' : g.size === NOBODY || (g.detail === 'full' && !units.length) ? 'nobody' : g.detail;
-    return [id, { id, kind: p.kind, name: p.name, hex: p.hex, region: p.region, faction: p.faction, mine: p.faction === s.player, inside, size: g && inside !== 'nobody' ? g.size : '', units }];
+    return [id, { id, kind: p.kind, name: p.name, hex: p.hex, region: p.region, faction: p.faction, mine: p.faction === s.player, ...(p.walled && { walled: true as const }), inside, size: g && inside !== 'nobody' ? g.size : '', units }];
   }));
 }
 /** The generals inside, as far as he can see who is there. */

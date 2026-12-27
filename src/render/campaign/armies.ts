@@ -203,7 +203,7 @@ export class CampaignArmies implements MapArmies {
   /** Whose each place is, whether anybody guards it, and the flags of the generals inside. */
   private markPlaces(): void {
     this.sizes = new Map([...this.places.keys()].flatMap(id => { const w = sizeWords(this.api, this.base, id); return w ? [[id, w] as const] : []; }));
-    this.i.onPlaces?.(new Map([...this.places].map(([id, p]) => { const generals = generalsIn(p).length; return [id, { faction: p.faction, ...(p.inside !== 'unseen' && { guard: p.inside === 'nobody' ? 'no' as const : 'in' as const }), ...(generals && { generals }), ...(this.sizes.get(id)?.ready && { grows: true as const }) }]; })));
+    this.i.onPlaces?.(new Map([...this.places].map(([id, p]) => { const generals = generalsIn(p).length; return [id, { faction: p.faction, ...(p.inside !== 'unseen' && { guard: p.inside === 'nobody' ? 'no' as const : 'in' as const }), ...(generals && { generals }), ...(p.walled && { walled: true as const }), ...(this.sizes.get(id)?.ready && { grows: true as const }) }]; })));
   }
   /** A general of his who goes in, marches out or comes of age has his flag with the news of it, and not only when all have walked. */
   private manned(id: PlaceId): void {
@@ -870,6 +870,7 @@ export class CampaignArmies implements MapArmies {
     const region = this.i.network.regions.regions.find(r => r.id === p.region)?.name ?? p.name, out: PanelState = { ...inspectPlace(p, region), tabs: this.tabsOf(p.hex) }, size = this.sizes.get(p.id);
     // One line on a phone, beside up to three buttons: that his own city is his can be seen on its name.
     if (size) out.note = `${this.i.small && p.mine ? out.note?.replace(`, held by ${FACTION_NAMES[p.faction]}`, '') : out.note}. Size ${size.text}`;
+    if (p.walled) out.note = `${out.note}. Stone wall`;
     if (!p.mine) return out;
     const roads = this.tin?.cityRoads(p);
     if (roads) { out.facts = [...(out.facts ?? []), ...roads.facts]; out.lines.push(...roads.lines); }
@@ -1021,6 +1022,7 @@ export class CampaignArmies implements MapArmies {
     const size = p && this.sizes.get(p.id);
     return [
       ...(size ? [['Size', size.text, size.tip] as Row] : []),
+      ...(p?.walled ? [['Wall', 'Of stone', 'Its gate is shut to an enemy. He has to break in, or dig under the wall.'] as Row] : []),
       ...(p?.kind === 'town' && p.faction !== region?.faction ? [['Town held by', FACTION_NAMES[p.faction]] as Row] : []),
       ...(p ? [['Garrison', garrisonWords(p)] as Row] : []),
       ...siteRows(this.sites.get(hex)),
