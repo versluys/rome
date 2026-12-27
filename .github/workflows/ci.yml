@@ -16,7 +16,7 @@ concurrency:
 # Take it as far as you can"). Until then one line of jobs took up to 100 minutes: tests, preview, battles,
 # screenshots. The same tests and battles run now, shared over more machines, and the preview is up first.
 # Machines are free for a public repo, but only 20 run at a time for all PRs together: a PR that changes
-# battles uses 18 of them. (On Dec 17 the jobs were put in one line to save minutes that were billed then.)
+# battles uses up to 19 of them. (On Dec 17 the jobs were put in one line to save minutes that were billed then.)
 jobs:
   build:
     name: build and preview
@@ -123,21 +123,21 @@ jobs:
           # Fail the job when there is no link, so a broken preview never shows as green.
           if [ -n "$CLOUDFLARE_API_TOKEN" ] && [ -z "$URL" ]; then exit 1; fi
 
-  # The merge gates in tests/gates/ and all unit tests: vitest gives each machine a quarter of the files.
+  # The merge gates in tests/gates/ and all unit tests: vitest shares the files out.
   tests:
-    name: tests ${{ matrix.part }} of 4
+    name: tests ${{ matrix.part }} of 6
     runs-on: ubuntu-latest
     timeout-minutes: 30
     strategy:
       fail-fast: false
-      matrix: { part: [1, 2, 3, 4] }
+      matrix: { part: [1, 2, 3, 4, 5, 6] }
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-node@v5
         with: { node-version: 22, cache: npm }
       - run: npm ci
       - name: Gate tests (determinism, smoke battle, perf budget, gate rules) and unit tests
-        run: npm test -- --shard=${{ matrix.part }}/4
+        run: npm test -- --shard=${{ matrix.part }}/6
 
   pipeline:
     name: map pipeline tests
