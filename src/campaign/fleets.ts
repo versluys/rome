@@ -159,7 +159,7 @@ function goAboard(l: Land, s: CampaignState, a: CampaignArmy, f: CampaignFleet, 
     if (a.boards !== f.id || a.goal) news.add({ kind: 'ranks', hex: a.hex, army: a.id, text: `The ${a.name} waits beside the ${f.name} and goes aboard next turn.` });
     return withArmy(s, a.id, { goal: null, joins: null, boards: f.id });
   }
-  const { goal: _, joins: __, stand: ___, boards: ____, ...army } = a, on = f.army, general = (x: CampaignArmy): boolean => x.units.some(isGeneral);
+  const { goal: _, joins: __, stand: ___, boards: ____, camp: _____, ...army } = a, on = f.army, general = (x: CampaignArmy): boolean => x.units.some(isGeneral);
   // As when two armies join: the one with the general keeps its name, or else the one that was aboard first.
   const into = on && !(general(army) && !general(on)) ? on : army, units = on ? inOrder([...on.units, ...army.units]) : army.units;
   news.add({ kind: 'sailed', hex: f.hex, fleet: f.id, army: a.id, text: `The ${a.name} goes aboard the ${f.name} ${news.at(f.hex)}${on ? ` and joins the ${on.name}` : ''}.` });

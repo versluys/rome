@@ -4,6 +4,7 @@
 //   2. While an enemy too strong for it is near its post, an army stays at its post or goes back there.
 //   3. It marches at an enemy army in its faction's land that it can beat, or at a place somebody has taken from them,
 //      whichever is nearer by march. The place of the war aim it leaves alone until all have met. The guard of the seat goes only a turn's march while the others are away.
+//      Before a wall of stone it camps for a season, builds a ram and attacks the season after (#373, sieges.ts).
 //   4. With neither it goes where the armies meet for the war aim if it takes part, and else to its post.
 //   5. Two who trade metal never fight (`friends` in places.ts).
 //   6. Men who fled into a capital or were trained there come out again as an army when enough of them are there and nobody stops them.
@@ -14,13 +15,14 @@ import { aimOf, armiesOf, holdsOn, homeOf, howWith, odds, onward, scouts, threat
 import { inOrder, isGeneral, menOf, strongest, typeOf, whoMarches, withArmy, withoutArmy } from './armies';
 import type { Block } from './blocks';
 import type { Land, Place } from './land';
-import { walk } from './marching';
+import { beside, walk } from './marching';
 import type { News } from './news';
 import { asArmy, asOne, cityOf, friends, garrisonOf, holderOf, sideOf, withGarrison } from './places';
 import { fetch, isElite, ledOnly, misled } from './elites';
 import { newArmy } from './ranks';
 import { ARMY_UNITS, START_LIST, STEWARD_EVEN, STEWARD_SALLY, STEWARD_TURNS } from './rules';
 import type { Circumstance } from './settle';
+import { camp, gateOf, needsCamp } from './sieges';
 import { garrisonSize } from './start';
 
 type Men = Pick<CampaignArmy, 'units'>;
@@ -56,7 +58,7 @@ export function orders(l: Land, s: CampaignState, a: CampaignArmy): string[] {
   const strong = (hex: string): boolean => { const x = best(hex); return !!x && !beats(a, asOne(sideOf(l, s, x)), howWith(l, s, x)); };
   if (post && threats(l, s, f, post.hex).some(x => !beats(a, best(x.hex)!, 'open'))) return back;
 
-  const inside = new Set(foes.filter(x => homeOf(l, s, f, x.hex)).map(x => x.hex)), lost = l.places.filter(p => p.home === f && holderOf(s, p) !== f && !friends(l, s, f, holderOf(s, p)) && (p.kind === 'capital' || s.regions[p.region] === f) && beats(a, asArmy(s, p), 'gate')).map(p => p.hex);
+  const inside = new Set(foes.filter(x => homeOf(l, s, f, x.hex)).map(x => x.hex)), lost = l.places.filter(p => p.home === f && holderOf(s, p) !== f && !friends(l, s, f, holderOf(s, p)) && (p.kind === 'capital' || s.regions[p.region] === f) && beats(a, asArmy(s, p), gateOf(s, p))).map(p => p.hex);
   // Those who are to meet first do not go for the place of the war aim one by one.
   const wait = aim && l.placeById.get(aim.place)?.hex, aims = [...new Set([...inside, ...lost])].filter(h => h !== wait && !strong(h));
   if (aims.length) {
@@ -65,7 +67,7 @@ export function orders(l: Land, s: CampaignState, a: CampaignArmy): string[] {
     const wide = !alone && lost.some(h => aims.includes(h) && !close.has(h)) && (!aims.some(h => close.has(h)) || (!!a.goal && aims.includes(a.goal) && !close.has(a.goal))), cost = wide ? reach(l.map, a.hex, Infinity, who) : close, far = (h: string): number => cost.get(h) ?? Infinity;
     const near = aims.filter(h => far(h) < Infinity && ((lost.includes(h) && !alone) || far(h) <= most)).sort((x, y) => far(x) - far(y) || (x < y ? -1 : 1));
     // What it is already after comes first, so that it never turns to and fro between two of the same distance.
-    if (near.length) return [...new Set([...near.filter(h => h === a.goal), ...near, ...back])];
+    if (near.length) return [...new Set([...near.filter(h => h === (l.placeById.get(a.camp?.place ?? '')?.hex ?? a.goal)), ...near, ...back])];
   }
   // Where they meet may have been taken this turn, before it marches.
   const at = aim && l.placeAt.get(aim.muster), meets = !!at && holderOf(s, at) === f;
@@ -75,11 +77,20 @@ export function orders(l: Land, s: CampaignState, a: CampaignArmy): string[] {
 /** One army's turn. */
 export function steer(l: Land, start: CampaignState, was: CampaignArmy, news: News): CampaignState {
   const s = guard(l, start, was);
-  const a = s.armies.find(x => x.id === was.id)!, dares = (b: Block): boolean => !friends(l, s, a.faction, b.army.faction) && beats(a, asOne(b.side), b.place ? 'gate' : howWith(l, s, b.army));
-  for (const hex of orders(l, s, a)) { const next = walk(l, s, a, hex, news, dares); if (next) return next; }
+  const a = s.armies.find(x => x.id === was.id)!, dares = (b: Block): boolean => !friends(l, s, a.faction, b.army.faction) && beats(a, asOne(b.side), b.place ? gateOf(s, b.place) : howWith(l, s, b.army));
+  for (const hex of orders(l, s, a)) { const p = l.placeAt.get(hex), next = p && needsCamp(s, a, p) ? besiege(l, s, a, p, news, dares) : walk(l, s, a, hex, news, dares); if (next) return next; }
   // It no longer expects to win the war aim, or somebody bars the way whom it cannot beat, or snow does. It does not wait there: he gives it up, and the army has other orders.
   if (aimOf(s, a)?.stage === 'attack') return steer(l, withAim(s, a.faction, undefined), a, news);
   return a.goal ? withArmy(s, a.id, { goal: null }) : s;
+}
+
+/** Before a wall of stone a steward's army stops beside the city and builds a ram, and stays until it is ready. */
+function besiege(l: Land, s: CampaignState, a: CampaignArmy, p: Place, news: News, dares: (b: Block) => boolean): CampaignState | null {
+  if (a.camp?.place === p.id) return s;
+  const spot = beside(l, s, a, p.hex, dares), came = spot === a.hex ? s : spot && walk(l, s, a, spot, news, dares), now = came ? came.armies.find(x => x.id === a.id) : undefined;
+  if (!came || came.battle || !now || now.hex !== spot) return came || null;
+  const done = camp(l, came, now, p.id, 'ram', news);
+  return typeof done !== 'string' ? done : came === s ? null : came;
 }
 
 /** An army that has taken a capital which was never its faction's leaves a garrison there before it goes, as many units on foot as such a place has at the start. */

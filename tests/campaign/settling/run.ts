@@ -12,7 +12,7 @@
 import { spawn, spawnSync } from 'node:child_process';
 import { appendFileSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { chances, covered, strength, type Circumstance } from '../../../src/campaign/settle';
+import { chances, covered, strength, type Fair as Circumstance } from '../../../src/campaign/settle';
 import * as rules from '../../../src/campaign/rules';
 import type { UnitClass } from '../../../src/shared/battle';
 import { api, cases, clsOf, count, fight, groupOf, met, SETS, typeIn, type Fought } from './battles';

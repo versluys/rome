@@ -182,10 +182,25 @@ Eric, Dec 23: an army standing in a city and that city's garrison fight together
 - **They win or draw:** everybody stays where he was, and the garrison is still a garrison.
 - **They lose:** the city falls in that one battle. Each army runs by itself and the garrison after them, all by the rule below. At home they end in the garrison of the next capital.
 - **An army in its own city never runs before the battle,** also with nobody in the garrison and however few they are.
-- **The wall** (`battleWalls`). Six straight pieces make half a ring round the defenders. Its ends meet the northern edge of the field, so there is only one way in: a gate 30 m wide in the middle of the southern side, facing the attacker. The wall is 400 m across. It is the same for every place, a town with 20 men included. In the open there is none.
+- **The wall** (`battleWalls`). Its gate stands open, except behind a wall of stone: see "Sieges". Six straight pieces make half a ring round the defenders. Its ends meet the northern edge of the field, so there is only one way in: a gate 30 m wide in the middle of the southern side, facing the attacker. The wall is 400 m across. It is the same for every place, a town with 20 men included. In the open there is none.
 - **Inside it** rows are at most 240 m wide instead of 340, and the horse waits in rows behind the archers and not on the wings. The first row is 14 m behind the wall. 28 units fit. The attackers stand as in any battle.
 - **An army of another faction than the holder's** is outside the walls. It is fought in the open, and before the city.
 - **A save from before this rule** may wait at a battle with an army in its city. That one is fought as it was met: the army alone, in the open.
+
+## Sieges
+
+Issue #373. Eric, Dec 26, picked the gate, a trial hole and sappers, and "a season before the city to build". The rules are in `src/campaign/sieges.ts`. How such a battle goes is in `docs/sim-spec.md`.
+
+- **Only a place with a wall of stone has a gate that is shut** (see "Buildings"). That is every faction's seat at the start, and any capital whose holder builds one. Every other city is fought for as before, gate open.
+- **Camp.** An army that stands beside such a city and is at war with its holder can camp there. Its foot builds a ram, against the gate, or a roof under which sappers bring a piece of the wall down. That takes what is left of its march, costs nothing else, and is ready when the next turn begins. Both take one season (`SIEGE.turns`): in the measured battles the roof is no better than the ram, so nobody would wait longer for it.
+- **Then it attacks** from there like any army, by the order `march`, and has with it what it built (`PendingBattle.siege`). It goes straight at the city, also when another way would cost a little less. An army that attacks without having camped, or before the engine is ready, has only axes. The gate has a strength of 600, that of a capital in `src/shared/battle.ts`.
+- **One thing at a time.** To build the other one he begins anew.
+- **What ends a camp:** the army leaves its hex, however that comes about, goes aboard, or has fought a battle, or the city is no enemy's any more or has lost its wall. What it built stays behind and is gone. An army that joins the one in the camp changes nothing, and neither does an order to make a stand.
+- **An empty city** is simply taken, wall or not.
+- **A city that is taken loses its wall,** as every building there loses a level. So whoever takes a seat holds it behind an open gate until he has built a new wall.
+- **Refused** in words: not beside the city, no wall of stone there, at peace, no foot in the army, no march left, or it is built already. `camps` gives both engines with those words, and null for a place without such a wall or for one of his own.
+- **What he is told:** when an army camps before a city of his, and what it builds only when he can count it. When his own engine is ready, and when it is left behind. Of a camp before anybody else's city he hears nothing. Which cities have a wall everybody can see.
+- **The other factions** do the same, always with a ram: their army stops beside a walled city that somebody defends, camps, and attacks the turn after if it still expects to win. They reckon with the odds of a ram wherever they weigh a battle for a walled city, as attackers and as those who guard their seat.
 
 ## Whoever loses runs
 
@@ -409,7 +424,7 @@ He moves each army once, when the player ends his turn, in the order of their id
    - an enemy army in his faction's land (every region it holds or held at the start), at most 3 turns away, that this army can beat;
    - a capital somebody has taken from his faction, or a town in a region that is still its own, with nobody inside or a garrison this army can beat.
 
-   What it is already marching at comes first as long as it is on this list, so an army never turns to and fro between two. An army that is called to a war aim leaves the place of that aim alone until all have met, and still defends its land otherwise. While the main force is away, the army that guards the seat goes no farther than one turn for either.
+   Before a wall of stone it camps first, see "Sieges". What it is already marching at comes first as long as it is on this list, so an army never turns to and fro between two. An army that is called to a war aim leaves the place of that aim alone until all have met, and still defends its land otherwise. While the main force is away, the army that guards the seat goes no farther than one turn for either.
 4. **It is called to the war aim:** it goes to where the armies meet, unless somebody has taken that city this turn.
 5. **It goes back to its post.**
 
@@ -647,7 +662,7 @@ In this order:
 2. Winter storms strike ships at sea, and the stewards spend: see "How a steward keeps house".
 3. Good turns are counted for every region, and an enemy in a region holds up what grows there (see "How a city grows").
 4. The books are closed for everybody: coin and grain come in, everybody eats, men leave where there is no grain, men come of age, and whoever has trained long enough joins the garrison.
-5. The next season begins. Founded towns stand, places that are done have grown, and roads that are done are paved. New generals come of age. Fleets are rested and mended, and ships that are ready are afloat.
+5. The next season begins. Founded towns stand, places that are done have grown, and roads that are done are paved. A capital may take its new name. Engines that armies have built before a city are ready. New generals come of age. Fleets are rested and mended, and ships that are ready are afloat.
 6. If it is winter, every army standing on a closed pass loses 15% of each unit, rounded to the nearest man (`snowLoss` in the movement file; Eric, Dec 22). This happens once a winter, to every faction, and the army may then march out.
 7. Every army gets a full allowance back. Nothing is carried over.
 8. Men come out of the other factions' capitals (see "Stewards"), and each steward looks at his war aim (see "War aims").
@@ -935,6 +950,7 @@ Eric, Dec 24, wanted to settle hopeless battles without playing them. Since #326
   - **Shooters without cover.** Archers and skirmishers beyond two for every other man count for 58 in a hundred (`SETTLE_SHOOTERS`). An army of nothing but archers is weak.
   - **A general** makes an army count 14 in a hundred more (`SETTLE_GENERAL`). His guard is not counted besides, unless it is all there is.
   - **A stand** counts 15 in a hundred more, and the gate of a city 16 (`SETTLE_HOLDS`). In a city they make a stand too, so the wall itself hardly changes who wins: the computer's attackers know how to storm a gate. It makes them pay more.
+  - **A shut gate** (#373) counts 33 in a hundred more against a ram, 52 against sappers and 54 against axes alone, and what the winner pays is measured for each (`SETTLE_SHUT`): see "Settling: a shut gate". In everything else it counts as any gate.
   - **Horse at a gate** counts for 58 in a hundred of what it is worth elsewhere, on both sides (`SETTLE_GATE_HORSE`). There is no room to charge.
   - **The ground** (`SETTLE_GROUND`; Eric, Dec 25). On each piece of real ground the defenders count for a little more or less, from 97 to 103 for 100 on the open field. That moves an even battle by at most 7 in a hundred. A gate keeps the level field. The generals of the other factions do not look at the ground when they weigh a battle.
 - **The odds** of the two sides are as their strengths, multiplied by themselves 10 times over (`SETTLE_POWER`). With equal strengths each wins about half the battles. A side a tenth stronger wins 72 in a hundred, one half as strong again 98.
@@ -1025,6 +1041,7 @@ All in `src/campaign/rules.ts`, except the six hexes round an army, which are in
 | A granary | 150 and 350 more grain | As much as one and a half and three and a half capitals of size 4 store by themselves |
 | A shipyard | 1 squadron more at a time | |
 | A wall of stone | 800 coin, 4 turns | A third more than a second market, and about a fifth of a main army |
+| A camp before a walled city | 1 turn for the ram and for the roof, no coin | Eric picked a season. A sappers' roof has measured no better than the ram, so it takes no longer |
 | Paving a road | 3 coin a mile, a turn for 100 miles, at least 2 turns | The shortest costs 132 coin, the middle one 351, as much as a market, and the longest inside one people's land 972. All of Morivik's own 14 roads are 5,010 coin, a main army and a half, and Tallas's 27 are 14,448, so nobody paves everything |
 | Growing: men enough | 90 in a hundred of what the region holds at normal taxes, 60 at low ones | With 90 for both, low taxes brought a city only one or two turns sooner |
 | Growing: good turns | 4 in a row | The first capital of size 3 can have grown in turn 10 at low taxes, in turn 12 at normal ones |
@@ -1270,6 +1287,21 @@ A step is one size, so a capital that goes from 3 to 5 counts twice.
 - **So low taxes are a choice** for a player who has the coin and wants a certain city soon, or wants men from the region meanwhile. They are not a better way for the whole realm.
 - **A founded town** of size 1, 2 and 3 brings the realm 2 to 3, 5 to 6 and 14 to 15 coin a turn in land of his own, and 3 to 9, 6 to 12 and 15 to 21 in the land of others. With growing it has cost 850 coin, so size 3 pays that back in 40 to 60 turns, and without growing the 400 come back in 45 to 200. As a way to earn coin it is still weak. What is left is the harbor, a foothold, and a place that can train men once it has barracks.
 - **Time.** With nobody growing anything, 12 campaigns of 40 turns are the same state for state and word for word as before this rule, apart from the count. An end of turn takes as long as before (25 and 28 ms on average, at most 124 and 128), and `realm` too (2.0 and 2.3 ms). In the campaigns in which cities grow it takes 30 to 39 ms with all his battles, and the longest was 237.
+
+### What paving is worth
+
+Dec 26, on the real map. The stand-in player of "What buildings are worth" with one more plan, **roads**: he gives his cities their barracks and ranges back like **repair**, and paves his own roads that lead to the three capitals nearest to somebody else's, the shortest first, with at most half of his coin in a turn. Ten years, 10 seeds each. What the plan has more or less than repair with the same seed, with one standard error.
+
+| | Roads paved | Coin for them | Regions after 5 years | After 10 | Coin a turn |
+|---|---|---|---|---|---|
+| Aquilar | 20.7 | 5,400 | +0.7 ± 0.7 | +0.8 ± 1.0 | +97 ± 82 |
+| Tallas | 22.2 | 9,700 | -0.5 ± 0.5 | +0.6 ± 1.5 | +9 ± 148 |
+| Morivik | 12.7 | 3,900 | -1.1 ± 0.5 | -0.9 ± 0.5 | -81 ± 44 |
+
+- **The price is not too low:** nobody gains land by paving all he can, and Morivik, the smallest, is worse off. For Aquilar and Tallas the runs show no difference.
+- **What they do not show** is what a player does with it who paves the one road he is about to march on. The stand-in marches at whatever is near, and does not plan by his roads.
+- **What it saves in freight is little:** a load of tin on the desert road costs about 32 coin less when all of it is paved, and there are one or two loads a year.
+- **The other factions,** 96 campaigns of 15 years with an idle player, beside the same campaigns in which nobody paves: they pave 0 to 4 roads each, the first after about five years. Regions, seats held, places taken and tin are the same within the noise (places taken 22.4 and 23.5 from a war at the start, 17.3 and 17.4 from peace). So the rule stays: it makes nobody worse, and a full treasury has a use.
 
 ### What better arms are worth
 
@@ -1687,6 +1719,23 @@ Dec 26. The Sim measured armies that are equal but for their arms (`docs/sim-spe
 - **Almadena's armies out of late campaigns are settled too well,** with kits (39 in 100, where they win 8) and without. In two lots of 240 battles without kits they won 37 and 31 where the rule says 51 and 53. In 90 battles between starting armies made even they won 52 where it says 47. At least part of it is the fighting: a few strong units do badly against many small ones ("Settling: worn armies"). Nothing is changed for it. Whoever leads such an army had better not settle.
 - **Worn armies are settled too low, for every faction.** The side that is much fresher (its units 30 points fuller) won 34 in 100 of these 480 battles where the rule says 52. So in the field each man a unit lacks counts for 10 in place of 7 since then ("Settling: worn armies").
 - **To check again:** `npx tsx tests/campaign/settling/kits.ts <folder> [battles] [seconds]`.
+
+### Settling: a shut gate
+
+Dec 27 (#373). 85 random battles at a gate, armies of any size against garrisons and armies, 60 of them picked because the attackers are worth 90 to 190 in 100 of the defenders. Each was fought four times in the real rules with the computer on both sides: at an open gate, and at a gate of strength 600 against a ram, sappers under a roof, and axes alone. "Holds" is the number that fits best who won, with all others as they are, and in brackets what would fit almost as well.
+
+| The gate | Attackers win | Of 52 where they are worth 100 to 200 in 100 | Holds | The attackers pay when they win | The defenders pay when they win | Middle length |
+|---|---|---|---|---|---|---|
+| Open | 58 | 42 | 116 (107 to 125) | 37 to 87 | 19 to 58 | 364 s |
+| Shut, ram | 49 | 34 | 133 (124 to 143) | 42 to 92 | 15 to 53 | 555 s |
+| Shut, sappers | 39 | 26 | 152 (142 to 163) | 55 to 108 | 15 to 42 | 882 s |
+| Shut, axes | 38 | 24 | 154 (144 to 165) | 57 to 99 | 7 to 39 | 662 s |
+
+- **The open gate gives its old number again,** 116, though the rule has it from other battles. So the other three can stand beside it.
+- **By the rule** an even attack at an open gate wins 18 in 100, with a ram 5 and with axes 1. For an even chance the attackers need to be worth a third more than the defenders with a ram, and half as much again with axes.
+- **Sappers are no better than axes for the computer,** and take longest. Whether they are for a player who digs where nobody stands, these battles cannot say. In a settled battle the roof is a poor choice, so stewards always build a ram.
+- **How many of the beaten are killed** did not differ from an open gate, so that number is the same.
+- **To check again,** after any change to the battle AI: `npx tsx tests/campaign/settling/sieges.ts <folder> 60 3`, about 25 minutes.
 
 ### Chases
 

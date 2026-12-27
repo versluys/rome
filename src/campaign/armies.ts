@@ -38,15 +38,16 @@ export const strongest = (all: readonly CampaignArmy[]): CampaignArmy | undefine
 /** Until there are treaties, everybody outside a faction is its enemy. */
 export const enemies = (a: FactionCode, b: FactionCode): boolean => a !== b;
 
-export type ArmyChange = { [K in keyof CampaignArmy]?: K extends 'goal' ? string | null : K extends 'joins' | 'boards' ? number | null : CampaignArmy[K] };
+export type ArmyChange = { [K in keyof CampaignArmy]?: K extends 'goal' ? string | null : K extends 'joins' | 'boards' ? number | null : K extends 'camp' ? CampaignArmy['camp'] | null : CampaignArmy[K] };
 /**
  * The army with some fields changed. A null goal takes the goal out. Units with no men are gone. An army that
- * leaves its hex, whether it marches or runs, makes a stand no longer (#301): this is the only place that says so.
+ * leaves its hex, whether it marches or runs, makes a stand no longer (#301), and leaves behind what it has built
+ * before a city (#373): this is the only place that says so.
  * Whatever says whom it joins, or that it joins nobody, also ends its way aboard a fleet.
  */
 function changed(a: CampaignArmy, c: ArmyChange): CampaignArmy {
-  const { goal: g, stand: st, joins: j, boards: b, ...rest } = c, { goal: old, stand: was, joins: to, boards: on, ...base } = a, joins = j === undefined ? to : j, boards = b !== undefined ? b : j === undefined ? on : null, goal = g === undefined ? old : g, stand = st ?? (was && (c.hex ?? a.hex) === a.hex);
-  const next = { ...base, ...rest, ...(goal && { goal }), ...(stand && { stand }), ...(typeof joins === 'number' && { joins }), ...(typeof boards === 'number' && { boards }) };
+  const { goal: g, stand: st, joins: j, boards: b, camp: k, ...rest } = c, { goal: old, stand: was, joins: to, boards: on, camp: had, ...base } = a, stays = (c.hex ?? a.hex) === a.hex, camp = k === undefined ? (stays ? had : null) : k, joins = j === undefined ? to : j, boards = b !== undefined ? b : j === undefined ? on : null, goal = g === undefined ? old : g, stand = st ?? (was && stays);
+  const next = { ...base, ...rest, ...(goal && { goal }), ...(stand && { stand }), ...(typeof joins === 'number' && { joins }), ...(typeof boards === 'number' && { boards }), ...(camp && { camp }) };
   return c.units ? { ...next, units: c.units.filter(u => u.men > 0) } : next;
 }
 /** The state with one army changed. An army with no units left is gone. */

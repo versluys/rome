@@ -63,8 +63,8 @@ export function settle(l: Land, s: CampaignState, o: BattleOrder, news: News): C
   /** Whom somebody is after the battle: his units with the men they have left. A side's outcomes come one army after the other. */
   const after = f.map((side, i) => { let k = 0; return side.map((x): CampaignArmy => ({ ...x, units: x.units.map(u => { const r = o.units[i]![k++]!; return { ...u, men: r.left + Math.floor((r.fled * FLED_BACK_PERCENT) / 100) }; }).filter(u => u.men > 0) })); });
   const mine = after[0]![0]!, his = after[1]!, left = his.filter(x => x.units.length);
-  let state: CampaignState = withArmy(rest, a.id, { units: mine.units });
-  for (const x of his) state = x.id ? withArmy(state, x.id, { units: x.units }) : withGarrison(state, place!.id, x.units);
+  let state: CampaignState = withArmy(rest, a.id, { units: mine.units, camp: null });
+  for (const x of his) state = x.id ? withArmy(state, x.id, { units: x.units, camp: null }) : withGarrison(state, place!.id, x.units);
   const lost = f.map((x, i) => menOf(asOne(x)) - menOf(asOne(after[i]!))), side = f.findIndex(x => x[0]!.faction === s.player);
   if (side >= 0 && o.winner !== -1) state = o.winner === side ? { ...state, won: state.won + 1 } : { ...state, lost: state.lost + 1 };
 
