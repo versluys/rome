@@ -40,6 +40,8 @@ export interface PlayUi {
   armies(): void;
   /** The window with the other factions (#378). */
   treaties(): void;
+  /** The news of the whole campaign (#382). */
+  news(): void;
   /** The campaign was won or lost, and he has seen how on the map (#344). */
   ended(how: 'won' | 'lost'): void;
   /** Tell the player something without stopping him. */
@@ -108,6 +110,7 @@ export class Playing {
       city: place => { if (!t.closed) this.ui.city(place); },
       armies: () => { if (!t.closed) this.ui.armies(); },
       treaties: () => { if (!t.closed) this.ui.treaties(); },
+      news: () => { if (!t.closed) this.ui.news(); },
       ended: how => { if (!t.closed) this.ui.ended(how); },
       changed: s => this.moved(t, s), // A panel that is open gave the order itself, and draws itself anew.
     };

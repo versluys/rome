@@ -47,6 +47,16 @@ describe('the course of a campaign', () => {
     expect(t.changes.at(-1)).toBe(t.turns.state);
   });
 
+  it('keeps a refused order in the news, from the map and from a panel', async () => {
+    const t = open(fresh()), a = me(t.turns.state);
+    await t.turns.give({ kind: 'march', army: a.id, to: a.hex });
+    const why = t.log.find(x => x.startsWith('no: '))!.slice(4);
+    expect(t.turns.state.log!.at(-1)).toMatchObject({ text: why, refused: true });
+    const no = t.turns.keep({ kind: 'disband', units: [99999] });
+    expect(t.turns.state.log!.at(-1)).toMatchObject({ text: no, refused: true });
+    expect(t.changes.at(-1)).toBe(t.turns.state); // so it is saved
+  });
+
   it('waits for the save before the next order', async () => {
     const t = open(fresh());
     t.slow();
@@ -59,11 +69,11 @@ describe('the course of a campaign', () => {
     expect(t.turns.waiting).toBe(false);
   });
 
-  it('shows a refusal in the engine\'s words and changes nothing', async () => {
+  it('shows a refusal in the engine\'s words, and changes nothing but the news', async () => {
     const t = open(fresh()), before = t.turns.state;
     await t.turns.give({ kind: 'march', army: t.turns.state.armies.find(a => a.faction === 'valley')!.id, to: '4,0' });
-    expect(t.log).toEqual(['no: The Aquilar army of General Aurelio is not yours to command. You lead Tallas.']);
-    expect(t.turns.state).toBe(before);
+    expect(t.log).toEqual(['changed', 'no: The Aquilar army of General Aurelio is not yours to command. You lead Tallas.']);
+    expect({ ...t.turns.state, log: before.log }).toEqual({ ...before, log: before.log });
   });
 
   it('goes into a battle after a battle save and comes back with the losses', async () => {
@@ -163,6 +173,7 @@ describe('an order from a panel over the map', () => {
     expect(t.turns.waiting).toBe(false); // the next order goes through
     const seat = [...api.places(t.turns.state).values()].find(x => x.faction === 'basin' && x.kind === 'capital')!;
     expect(t.turns.keep({ kind: 'recruit', place: seat.id, t: 'nobody' })).toEqual(expect.any(String));
-    expect(t.changes).toHaveLength(1);
+    expect(t.changes).toHaveLength(2); // the news has the reason
+    expect({ ...t.changes[1], log: null }).toEqual({ ...t.changes[0], log: null });
   });
 });

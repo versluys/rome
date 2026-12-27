@@ -454,3 +454,6 @@ export const FIELD_EDGE = 290;
  * `again` turns at the soonest. In a turn one is sent with a chance of `sends` in a hundred, with no more than `purse` percent of their coin.
  */
 export const TREATY = { least: 4, most: 20, usual: 8, fresh: 3, long: 8, remembers: 12, stronger: 130, ends: 8, near: 5, unit: 150, bought: 12, leave: 2, waits: 3, again: 12, purse: 25, sends: 40 } as const;
+
+/** Lines of news a campaign keeps (#382), about 130 turns of them. A line takes about 145 bytes, so a full log has 290 KB. The largest save without one has 183, and a save may have 512. */
+export const LOG_MOST = 2000;

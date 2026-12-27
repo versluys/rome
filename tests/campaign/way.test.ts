@@ -123,7 +123,7 @@ describe('a goal several turns away', () => {
       const g = new Game(start.api, start.s).do({ kind: 'march', army: id, to: goal });
       expect(g.army('basin')).toMatchObject({ hex: '6,0', left: 0, goal: now });
       if (goal === now) expect(kinds(g)).toEqual(['marched', 'spotted', 'marched']);
-      else expect(g.events.at(-1)).toEqual({ kind: 'spotted', hex: '16,0', army: foe, text: 'The Morivik army of General Torvald is in the way of the army of General Theron, which will stop before it.' });
+      else expect(g.events.at(-1)).toEqual({ kind: 'spotted', faction: 'basin', hex: '16,0', army: foe, text: 'The Morivik army of General Torvald is in the way of the army of General Theron, which will stop before it.' });
       g.do({ kind: 'endTurn' }); // autumn
       expect(g.events.some(e => e.kind === 'spotted')).toBe(false); // said once is enough
       g.s = reload(g.s);

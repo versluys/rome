@@ -255,7 +255,7 @@ function sendFor(l: Land, s: CampaignState, d: Deal, news?: News): CampaignState
   const by = ship && news ? ` It goes by ship from ${harbor(l, news, ship[0]!)} to ${harbor(l, news, ship[1]!)}.` : '';
   const c: Caravan = { id: s.nextId, from: d.from, to: d.to, load, start: d.start.id, goal: d.goal.id, hex: d.start.hex, way, paid: d.price, ...(ship && { ship }) };
   if (d.to === s.player) news?.add({ kind: 'caravan', fate: 'sets out', hex: c.hex, caravan: c.id, text: `A caravan with ${loadText(load)} sets out from ${news.place(c.hex)} for ${d.goal.name}. It costs ${d.price} coin.${by}` });
-  else if (d.from === s.player) news?.add({ kind: 'caravan', fate: 'sets out', hex: c.hex, caravan: c.id, text: `${FACTION_NAMES[d.to]} buys ${loadText(load)} in ${d.start.name}. The caravan sets out for ${news.place(d.goal.hex)}.${by}` });
+  else if (d.from === s.player) news?.add({ kind: 'caravan', fate: 'sets out', faction: d.to, hex: c.hex, caravan: c.id, text: `${FACTION_NAMES[d.to]} buys ${loadText(load)} in ${d.start.name}. The caravan sets out for ${news.place(d.goal.hex)}.${by}` });
   return { ...setCaravans(stock(pay(s, d.to, -d.price), d.start.id, { [d.ware]: -load[d.ware]! }), [...caravansOf(s), c]), nextId: s.nextId + 1 };
 }
 
@@ -290,7 +290,7 @@ function goesThrough(l: Land, s: CampaignState, c: Caravan, open: (region: strin
 
 function moveOn(l: Land, start: CampaignState, c: Caravan, news?: News): { s: CampaignState; left?: Caravan } {
   let s = start;
-  const mine = c.from === s.player || c.to === s.player, text = loadText(c.load), tell = (fate: CampaignEvent['fate'] & string, hex: string, words: string): void => news?.add({ kind: 'caravan', fate, hex, caravan: c.id, text: words });
+  const mine = c.from === s.player || c.to === s.player, text = loadText(c.load), tell = (fate: CampaignEvent['fate'] & string, hex: string, words: string): void => news?.add({ kind: 'caravan', fate, faction: fate === 'raided' ? s.player : c.to, hex, caravan: c.id, text: words });
   const danger = dangers(l, s, c, false), waters = c.ship ? pirates(l, s, c, false) : new Map<string, CampaignFleet>(), next = wayOf(l, s, c), season = seasonOf(s.turn);
   /** Who would take it where it is after so many hexes of its way: an army on land, a fleet at sea. */
   const foe = (x: Caravan): CampaignArmy | CampaignFleet | undefined => (isAfloat(x) ? waters : danger).get(x.hex);
