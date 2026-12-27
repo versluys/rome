@@ -361,10 +361,11 @@ describe('what a player\'s units do by themselves', () => {
     begin([at('heavy', 0, -20)], [at('al_palm', 0, 130)]); break_(); SIM.orderAttack([units()[0]!], units()[1]!); run(25); expect(units()[0]!.mz).toBeGreaterThan(50);
   });
 
-  it('the garrison goes at an enemy who has come in, but not a unit that was placed far from him, told to halt or to guard', () => {
-    begin([at('heavy', 0, 40), at('heavy', 0, 10)], [at('al_palm', 0, 170), at('al_palm', -110, 190), at('al_palm', 110, 190), at('al_palm', -60, 250), at('heavy', 0, 290, 20)]); break_();
-    const [a, b, free, placed, halted, guards] = units(); SIM.orderMove([placed!], -108, 188, false); SIM.orderHalt([halted!]); SIM.setGuard([guards!], true); SIM.orderMove([a!, b!], 0, 100, true); run(20);
-    expect(free!.order.kind).toBe('attack'); for (const u of [placed!, halted!, guards!]) { expect(u.order.kind).toBe('hold'); expect(u.mz).toBeGreaterThan(180); }
+  it('the garrison goes at an enemy who has come in near it, but not a unit that is far off, told to halt or to guard', () => {
+    begin([at('heavy', 0, 40), at('heavy', 0, 10)], [at('al_palm', 0, 130), at('al_palm', -110, 190), at('al_palm', 34, 128), at('al_palm', -34, 128), at('heavy', 0, 290, 20)]); break_();
+    const [a, b, near, far, halted, guards] = units(); SIM.orderHalt([halted!]); SIM.setGuard([guards!], true); SIM.orderMove([a!, b!], 0, 90, true); let went = false;
+    run(14, () => { went ||= near!.order.kind === 'attack'; for (const u of [far!, halted!, guards!]) expect(u.order.kind).toBe('hold'); return false; });
+    expect(went).toBe(true); expect(far!.mz).toBeGreaterThan(180);
   });
 
   it('a sally waits behind the door while the ram is far out, and turns back when it is being cut down', () => {
