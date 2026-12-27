@@ -15,7 +15,7 @@ import type { Selection } from '../selection';
 import type { Session } from '../session';
 import type { UnitView } from '../sim-view';
 import type { SiegeScene } from './scene';
-import { engineRow, gateRow, helpFor, NO_FIRE, offer, said, staysWith, summed, whyNot, type Plan } from './words';
+import { engineRow, gateRow, helpFor, NO_FIRE, offer, said, summed, whyNot, type Plan } from './words';
 import { siegeStyles } from './css';
 
 /** Half of the 44 px a finger needs. */
@@ -86,7 +86,7 @@ export class SiegeOrders {
   /** What of the siege is there: an engine before the gate, because it stands before it, and the gate before the wall. */
   private hitAt(x: number, y: number): Hit | null {
     const Z = this.Z; if (!Z) return null; const reach = this.d.coarse() ? FINGER : 8;
-    if (this.dropping) { const w = this.wallHit(x, y, reach); return w && this.wallTarget(w); }
+    if (this.dropping) { if (this.gateHit(x, y, 0)) return null; const w = this.wallHit(x, y, reach); return w && this.wallTarget(w); }
     for (const r of [0, reach]) { for (const e of Z.engines) if (this.engineHit(e, x, y, r)) return { at: { kind: 'engine', id: e.id }, x: e.x, z: e.z }; if (this.gateHit(x, y, r)) return { at: { kind: 'gate' }, x: Z.gate.x, z: Z.gate.z }; }
     if (this.digger()) { const w = this.wallHit(x, y, reach); if (w) return this.wallTarget(w); }
     return null;
@@ -96,7 +96,7 @@ export class SiegeOrders {
   // ---------- what the units he picked would do ----------
   private plans(at: SiegeTarget): Plan[] {
     if (!this.live) return []; const all = this.d.sel.ready().flatMap(u => { const w = SIM.siegeWork!(u, at); return w ? [{ u, w }] : []; }), rest = all.filter(p => !(p.w.does === 'cut' && p.u.tow));
-    return rest.length ? rest : all; // with others at hand, those under the sappers' roof stay with it
+    return rest; // those under the sappers' roof stay with it until he says so
   }
   /** A unit he picked that has the sappers' roof and has not begun to dig. */
   private digger(): UnitView | undefined { return this.live ? this.d.sel.ready().find(u => u.tow?.kind === 'roof' && !u.tow.tunnel) : undefined; }
@@ -137,7 +137,7 @@ export class SiegeOrders {
     if (hit.piece) this.piece = hit.piece;
     if (this.give(hit)) return true;
     const e = hit.at.kind === 'engine' ? this.Z!.engines[hit.at.id] : undefined, why = u.u && u.u.side !== this.me ? null : whyNot(us, hit.at, e); if (why) this.d.hud.toast(why);
-    return false;
+    return !!why && us.every(k => k.tow?.kind === 'roof'); // for them the tap is not the ground either: a march would end the digging
   }
   /** Under the mouse: what the click would do, for the card beside it. */
   hover(x: number, y: number): readonly [string, string] | null {
@@ -170,14 +170,13 @@ export class SiegeOrders {
     /** Work that is over leaves the panel after a while. */
     const old = (key: string, over: boolean): boolean => { if (!over) { this.ended.delete(key); return false; } const t = this.ended.get(key) ?? S.t; this.ended.set(key, t); return S.t - t > 15; };
     const fill = (l: Line, r: { note: string; bar: number | null; mood: string }, hit: Hit | null, look: () => void): void => {
-      // Sappers do not leave their work for the gate by a slip.
       const p = hit ? this.plans(hit.at) : [], s = summed(p), o = hit && offer(p, hit.at.kind, this.kindOf(hit.at)), ordered = !!hit && !!s && this.d.sel.ready().every(u => this.busy(u, hit));
       put(l.note, r.note); l.el.dataset.mood = r.mood; hide(l.bar, r.bar === null); if (r.bar !== null) l.fill.style.width = `${Math.round(r.bar * 100)}%`;
-      const can = !!s && !ordered && !(s.does === 'cut' && this.d.sel.ready().every(u => u.tow)); l.el.classList.toggle('can', can); hide(l.act, !can); if (can) { put(l.act, o!.verb); l.act.dataset.t = o!.takes; }
+      const can = !!s && !ordered; l.el.classList.toggle('can', can); hide(l.act, !can); if (can) { put(l.act, o!.verb); l.act.dataset.t = o!.takes; l.act.dataset.s = s!.does === 'sally' || s!.does === 'wreck' || !o!.takes ? r.note : o!.takes; }
       l.press = can ? () => { this.give(hit!); } : look;
       l.main.setAttribute('aria-label', can ? `${l.act.textContent}. ${l.act.dataset.t}` : `${l.name.textContent}: ${r.note}`);
     };
-    const g = Z.gate, gl = this.line('gate', 'Gate'); fill(gl, gateRow(g, this.me), g.state === 'down' ? null : { at: { kind: 'gate' }, x: g.x, z: g.z }, () => { const us = this.d.sel.ready(), d = us[0]; if (g.state !== 'down' && d && this.live && us.every(u => u.tow?.kind === 'roof')) this.d.hud.toast(staysWith(d.name)); this.look(g.x, g.z); });
+    const g = Z.gate, gl = this.line('gate', 'Gate'); fill(gl, gateRow(g, this.me), g.state === 'down' ? null : { at: { kind: 'gate' }, x: g.x, z: g.z }, () => { const why = g.state !== 'down' && this.live ? whyNot(this.d.sel.ready(), { kind: 'gate' }) : null; if (why) this.d.hud.toast(why); this.look(g.x, g.z); });
     hide(gl.el, old('gate', g.state === 'down'));
     // fire is the holder's, and only while there is a gate to throw it from
     const fire = this.me === 1 && g.state !== 'down' && this.live; hide(gl.extra, !fire);

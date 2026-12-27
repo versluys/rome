@@ -9,7 +9,7 @@ describe('the address of a siege', () => {
   it('names what was built and the side', () => {
     expect(siegeAsked('?siege=ram,roof,trial&side=0')).toEqual({ side: 0, ram: true, roof: true, trial: true });
     expect(siegeAsked('?siege=axes&side=1')).toEqual({ side: 1, ram: false, roof: false, trial: false });
-    expect(siegeAsked('?siege')).toEqual({ side: 0, ram: false, roof: false, trial: false }); expect(siegeAsked('?seed=3')).toBeNull(); expect(siegeAsked('?siege=off')).toBeNull();
+    expect(siegeAsked('?siege')).toEqual({ side: 0, ram: false, roof: false, trial: false }); expect(siegeAsked('?seed=3')).toBeNull(); expect(siegeAsked('?siege=off')).toBeNull(); expect(siegeAsked('?siege=ram&map=river-crossing')).toBeNull();
   });
   it('comes back the same, and leaves the rest of the address alone', () => {
     for (let i = 0; i < 16; i++) { const c = { side: (i & 1) as 0 | 1, ram: !!(i & 2), roof: !!(i & 4), trial: !!(i & 8) }; expect(siegeAsked(siegeSearch('?seed=7&field=x', c))).toEqual(c); expect(siegeSearch('?seed=7&field=x', c)).toMatch(/^\?seed=7&siege=/); }

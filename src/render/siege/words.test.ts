@@ -42,12 +42,19 @@ describe('orders in words', () => {
   it('sum up several units by what most of them do, with the shortest time', () => {
     const all = [plan('Legion I', 'cut', 260), plan('Legion II', 'cut', 240), plan('Bowmen', 'shoot', null)];
     expect(summed(all)).toEqual({ does: 'cut', eta: 240, n: 2 }); expect(said(all.slice(0, 2), 'gate')).toBe('2 units cut the gate with axes'); expect(said(all, 'gate')).toBe('3 units go to work at the gate');
-    expect(offer(all, 'gate')).toEqual({ verb: 'At the gate with axes and arrows', takes: 'Gate falls in about 4:00' }); expect(offer(all.slice(0, 1), 'gate')).toEqual({ verb: 'Cut it with axes', takes: 'Gate falls in about 4:20' }); expect(said([all[2]!], 'gate')).toBe('Bowmen shoots at the men above the gate'); expect(summed([])).toBeNull();
+    expect(offer(all, 'gate')).toEqual({ verb: 'At the gate with axes and arrows', takes: 'Gate falls in about 4:00' }); expect(offer(all.slice(0, 1), 'gate')).toEqual({ verb: 'Cut the gate with axes', takes: 'Gate falls in about 4:20' }); expect(said([all[2]!], 'gate')).toBe('Bowmen shoots at the men above the gate'); expect(summed([])).toBeNull();
   });
   it('tell the ram from the roof', () => { expect(verb('bring', 'gate')).toBe('Bring the ram'); expect(verb('bring', 'wall')).toMatch(/Dig/); expect(verb('take', 'engine', 'roof')).toMatch(/digging/); });
   it('say why riders cannot', () => {
     const horse = { side: 0, T: { mounted: true } } as unknown as Unit, foot = { side: 0, T: {} } as unknown as Unit;
     expect(whyNot([horse], { kind: 'gate' })).toMatch(/Riders/); expect(whyNot([horse, foot], { kind: 'gate' })).toBeNull(); expect(whyNot([horse], { kind: 'engine', id: 0 }, engine({ unit: null, state: 'idle' }))).toMatch(/on foot/);
+  });
+  it('says on each line of the holder whom a sally goes for', () => {
+    const all = [verb('sally', 'gate'), verb('sally', 'engine', 'ram'), verb('sally', 'engine', 'roof'), verb('wreck', 'engine', 'ram'), verb('wreck', 'engine', 'roof')]; expect(new Set(all).size).toBe(5); for (const v of all) expect(v.length).toBeLessThan(25);
+  });
+  it('sends sappers to the gate only when he takes them from their roof', () => {
+    const foot = { side: 0, name: 'Legion I', T: { mounted: false } } as unknown as Unit, sappers = { ...foot, tow: { kind: 'roof' } } as unknown as Unit;
+    expect(whyNot([sappers], { kind: 'gate' })).toBe(staysWith('Legion I')); expect(whyNot([sappers, foot], { kind: 'gate' })).toBeNull();
   });
   it('tells him why sappers stay with their roof', () => { expect(staysWith('Legion I')).toBe('Legion I has the sappers\u2019 roof. Press Leave it first'); });
   it('are plain, without dashes', () => { expect(JSON.stringify([said([plan('X', 'sally', null)], 'gate'), verb('sally', 'gate')])).not.toMatch(/\u2014/); });

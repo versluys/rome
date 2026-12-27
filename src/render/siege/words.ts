@@ -48,12 +48,15 @@ export function engineRow(e: EngineView, me: Side, unitName: string | null): Row
   return row(unitName ? `${unitName} has ${e.kind === 'ram' ? 'it' : 'the roof'}` : 'Stands ready');
 }
 
-const VERB: Readonly<Record<Works, string>> = { bring: 'Take it to the gate', cut: 'Cut it with axes', shoot: 'Shoot at the men above', take: 'Take it up', wreck: 'Go and burn it', sally: 'Sally through the door' };
+const VERB: Readonly<Record<Works, string>> = { bring: 'Take it to the gate', cut: 'Cut the gate with axes', shoot: 'Shoot at the men above', take: 'Take it up', wreck: 'Go and burn it', sally: 'Sally through the door' };
 /** The button beside a line of the panel: the order in a few words. */
 export function verb(does: Works, at: SiegeTarget['kind'], kind?: EngineView['kind']): string {
   if (does === 'bring' && at === 'wall') return 'Dig under the marked wall';
   if (does === 'bring') return 'Bring the ram';
   if (does === 'take' && kind === 'roof') return 'Take over the digging';
+  // each line of the holder's panel says whom they go for: on a phone the verb is all there is room for
+  if (does === 'wreck') return kind === 'roof' ? 'Go and burn the roof' : 'Go and burn the ram';
+  if (does === 'sally') return at === 'gate' ? 'Sally to clear the gate' : kind === 'roof' ? 'Sally at the sappers' : 'Sally at the ram';
   return VERB[does];
 }
 /** What the time beside it means. Nothing when it cannot be said. */
@@ -96,15 +99,16 @@ export function said(plans: readonly Plan[], at: SiegeTarget['kind']): string {
 export const NO_FIRE: Readonly<Record<'none' | 'wait' | 'empty' | 'down', string>> = { none: 'No jars left', wait: 'The next jar is being lit', empty: 'Nobody stands under the gate', down: 'The gate is down' };
 
 /** Why none of the units he picked can work at what he pointed at. Null when there is nothing to say and the tap means the ground. */
-export function whyNot(units: readonly Pick<Unit, 'side' | 'T' | 'tow'>[], at: SiegeTarget, engine?: Pick<EngineView, 'state' | 'unit' | 'kind'>): string | null {
+export function whyNot(units: readonly Pick<Unit, 'side' | 'name' | 'T' | 'tow'>[], at: SiegeTarget, engine?: Pick<EngineView, 'state' | 'unit' | 'kind'>): string | null {
   const u = units[0]; if (!u) return null;
   const horse = units.every(k => k.T.mounted);
+  if (at.kind === 'gate' && units.every(k => k.tow?.kind === 'roof')) return staysWith(u.name);
   if (at.kind === 'gate') return u.side === 0 && horse ? 'Riders cannot open a gate. They wait before it until it falls' : null;
   if (at.kind === 'engine') return u.side === 0 && horse && engine && engine.unit === null && !['burned', 'done', 'lit'].includes(engine.state) ? 'Riders cannot work an engine. Send a unit on foot' : null;
   return null;
 }
 
-/** Sappers are not sent to the gate from the panel: they would leave their work by a slip. He is told how. */
+/** Sappers are not sent to the gate: they would leave their work by a slip. He is told how. */
 export const staysWith = (who: string): string => `${who} has the sappers\u2019 roof. Press Leave it first`;
 
 /** Behind the mark on the panel. */

@@ -185,7 +185,7 @@ export class BattleLog {
     if (this.evIdx > S.events.length) this.evIdx = 0;
     while (this.evIdx < S.events.length) {
       const e = S.events[this.evIdx++]!, line = classify(e, this.generalDown); // classify every event: it tracks the general's death
-      if (isFresh(e, S.t) && !(e.kind === 'heard' && this.me === 0)) this.add(line, now, cap);
+      if (isFresh(e, S.t) && !(e.kind === 'heard' && e.side !== this.me)) this.add(line, now, cap);
     }
     const wavering: [string[], string[]] = [[], []];
     for (const u of S.units) {

@@ -21,7 +21,7 @@ const AWAY = ['Torcbearers', 'Clan Archers II'];
 export interface SiegeChoice { readonly side: Side; readonly ram: boolean; readonly roof: boolean; readonly trial: boolean }
 
 export function siegeAsked(search: string): SiegeChoice | null {
-  const q = new URLSearchParams(search), v = q.get('siege'); if (v === null || v === 'off') return null;
+  const q = new URLSearchParams(search), v = q.get('siege'); if (v === null || v === 'off' || q.has('map') || q.has('field')) return null; // a named ground has no city
   const has = new Set(v.toLowerCase().split(/[\s,+]+/));
   return { side: q.get('side') === '1' ? 1 : 0, ram: has.has('ram'), roof: has.has('roof'), trial: has.has('trial') };
 }

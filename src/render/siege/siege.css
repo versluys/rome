@@ -1,5 +1,5 @@
 /* The siege panel (#373), under the clock at the right, where the field's middle stays free. */
-#siege{position:fixed;right:max(8px,env(safe-area-inset-right));top:calc(max(8px,env(safe-area-inset-top)) + 112px);z-index:1;width:300px;padding:6px}
+#siege{position:fixed;right:max(8px,env(safe-area-inset-right));top:calc(max(8px,env(safe-area-inset-top)) + 122px);z-index:1;width:300px;padding:6px}
 #siege[hidden],#siegeDrop[hidden],#siege [hidden]{display:none}
 #siege .shead{display:flex;align-items:center;justify-content:space-between;padding:0 6px 4px}
 #siege .shead b{font:700 15px/1 "Cinzel",serif;color:var(--bronze2)}
@@ -32,11 +32,12 @@ body.replaying #siege .can .smain{background:rgba(0,0,0,.2)}
 #siege{top:calc(max(6px,env(safe-area-inset-top)) + 66px);right:calc(max(8px,env(safe-area-inset-right)) + 122px);width:208px;padding:3px} /* left of the small map and the sound button, which take the right edge */
 #siege .shead{position:absolute;left:calc(100% + 10px);top:8px;padding:0}#siege .shead b{display:none}
 #siege .srows{gap:3px}#siege .smain{min-height:44px;padding:3px 7px 7px;gap:1px}
-#siege .top2 b,#siege .note{font-size:13px}#siege .act2{font-size:14px}#siege .act2::after{font-size:13px;margin-top:1px}#siege .can .top2{display:none}
+#siege .top2 b,#siege .note{font-size:13px}#siege .act2{font-size:14px}#siege .act2::after{content:attr(data-s);font-size:13px;margin-top:1px}#siege .can .top2{display:none}
 #siege .sextra{min-width:50px;min-height:44px;max-width:62px;padding:0 5px;font-size:13px}
 #battle .siegerow:has(+.where){float:left;margin-right:26px}#battle .where+.vs{clear:both}
 #battle:has(#siege:not([hidden])) #toast{left:auto;right:calc(max(8px,env(safe-area-inset-right)) + 338px);transform:none}
 #siegeDrop{bottom:124px;min-height:44px;font-size:14px}
+body:has(#siege:not([hidden])) #fpBar{left:auto;right:calc(max(8px,env(safe-area-inset-right)) + 338px);top:calc(max(6px,env(safe-area-inset-top)) + 66px);transform:none}
 body:has(#siege:not([hidden])) #oWave{bottom:-6px;min-height:50px} /* under the panel, beside the small map */
 body:has(#siege:not([hidden])):has(#fmenu:not(.hide)) #oWave{visibility:hidden}
 }
