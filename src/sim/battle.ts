@@ -317,6 +317,8 @@ export const RIDER_FOLD_R = 12, RIDER_FOLD_LEASH = 10;
  * the middle by 45 degree steps (CAV_SWING, in units of 45 degrees, tried in order) until they do.
  */
 export const CAV_EDGE = 50;
+/** Riders of the computer who wait stay this far out of range of enemies who shoot over a wall, and leave at a run once one has them within BOW_NEAR of his range (metres, #397). */
+export const BOW_CLEAR = 20, BOW_NEAR = 3;
 const CAV_SWING = [1, -1, 2, -2, 3, -3];
 const CAV_SWING_COS = [1, Math.SQRT1_2, 0, -Math.SQRT1_2], CAV_SWING_SIN = [0, Math.SQRT1_2, 1, Math.SQRT1_2];
 /**
@@ -2562,6 +2564,25 @@ export const SIM = (() => {
     return true;
   }
   function cavCharge(u, tg) { orderAttack([u], tg); }
+  /**
+   * With walls (#397): where riders who have nothing to do wait instead of at (x, z). Every enemy who can shoot over a wall or through a gate at that
+   * place counts. They fall back towards their own edge of the field until none of them reaches it. Without such an enemy it is (x, z) itself.
+   */
+  function outOfShot(u, bows, x, z) {
+    const dir = u.side === 0 ? 1 : -1; let to = z;
+    for (const f of bows) {
+      if (open(S.nav, x, z, f.mx, f.mz)) continue;
+      const R = rangeTo(f, u) + BOW_CLEAR, w = R * R - sq(f.mx - x);
+      if (w > 0 && (f.mz - to) * dir < Math.sqrt(w)) to = f.mz - dir * Math.sqrt(w);
+    }
+    return [x, (to - z) * dir < 0 ? clampXY(to) : z];
+  }
+  /** Does the way of u to (x, z) lead through a gate or a hole that the enemy holds? */
+  function heldWay(u, x, z) {
+    if (open(S.nav, u.mx, u.mz, x, z)) return false;
+    const h = route(S.nav, u.mx, u.mz, x, z), k = h ? h.gate : gateOnLine(S.nav, u.mx, u.mz, x, z);
+    return k >= 0 ? contested(u.side, k) : S.nav.gates.some((_, i) => contested(u.side, i));
+  }
   /** Fresh enough to charge again: flank pressure and recent losses cost under CAV_FRESH morale (#94). */
   function cavFresh(u) { return Math.min(4, u.flank * 0.2) + Math.min(5, u.recent * 0.15) < CAV_FRESH; }
   /**
@@ -2596,7 +2617,9 @@ export const SIM = (() => {
     const alone = !line.length; // no foot or missile troops left to fight beside
     const byD = list => list.sort((a, b) => udist(u, a) - udist(u, b))[0];
     const formedFoot = f => f.T.cls === 'inf' && f.mlabel !== 'Wavering';
+    let bows = [];
     if (S.nav) {
+      bows = foes.filter(f => f.T.mis && unitAmmo(f) > 0);
       // riders go for what they can ride at on their own side of a wall; with nothing else left, through the gate (#301)
       const all = foes; foes = foes.filter(f => open(S.nav, u.mx, u.mz, f.mx, f.mz));
       if (alone && A.engage && !foes.length && !u.engaged && o.kind !== 'attack') { const f = byWay(u, all); if (f) cavCharge(u, f); return; }
@@ -2656,7 +2679,7 @@ export const SIM = (() => {
     if (soft) { cavCharge(u, soft); return; }
     const guns = me.find(m => machine(m.T)), raider = guns && byD(foes.filter(f => !f.T.mis && !inIron(f.T) && f.form !== 'phalanx' && udist(f, guns) < BOLT_GUARD && udist(u, f) < 200)); // someone is at the machines (#359)
     if (raider) { if (!raider.T.mounted && rideRound(u, raider)) return; cavCharge(u, raider); return; }
-    const riders = byD(foes.filter(f => f.T.mounted && !f.engaged && udist(u, f) < 70
+    const riders = byD(foes.filter(f => f.T.mounted && !f.engaged && (udist(u, f) < 70 || (bows.length && udist(u, f) < 200 && line.some(m => udist(m, f) < 70))) // before a wall they wait further back, and come when he rides at the line (#397)
       && !(u.T.weight !== 'heavy' && f.T.weight === 'heavy')));
     if (riders) { cavCharge(u, riders); return; }
     const fleeing = byD(S.units.filter(f => f.side !== side && f.state === 'routing' && f.n >= 4 && udist(u, f) < (A.hold ? 60 : 150) && !(S.nav && !open(S.nav, u.mx, u.mz, f.mx, f.mz))));
@@ -2678,7 +2701,8 @@ export const SIM = (() => {
 
     // 6. Screen the flank of our line.
     if (A.wing) { A.wing(u); return; } // under a general it stands where he wants it (#369)
-    if (alone || o.kind === 'move') return;
+    const caught = bows.some(f => udist(u, f) < rangeTo(f, u) + BOW_NEAR && !open(S.nav, u.mx, u.mz, f.mx, f.mz)); // within shot of men behind a wall (#397)
+    if (alone || (o.kind === 'move' && !caught)) return;
     if (!u.flankSide) {
       let mx = 0; for (const m of me) mx += m.homeX; mx /= me.length;
       u.flankSide = u.homeX > mx + 1 ? 1 : u.homeX < mx - 1 ? -1 : (u.id % 2 ? 1 : -1);
@@ -2686,7 +2710,13 @@ export const SIM = (() => {
     let lo = 1e9, hi = -1e9, z = 0;
     for (const m of line) { const w = unitWidth(m) / 2; lo = Math.min(lo, m.mx - w); hi = Math.max(hi, m.mx + w); z += m.mz; }
     z /= line.length;
-    const tx = (u.flankSide > 0 ? hi : lo) + u.flankSide * (18 + unitWidth(u) / 2), tz = z - dir * 8;
+    let tx = (u.flankSide > 0 ? hi : lo) + u.flankSide * (18 + unitWidth(u) / 2), tz = z - dir * 8;
+    if (bows.length) {
+      if (heldWay(u, tx, tz)) { tx = u.mx; tz = u.mz; } // the way in is not free yet: they stay on this side of the wall
+      [tx, tz] = outOfShot(u, bows, tx, tz);
+      if (o.kind === 'move' && hypot(o.x - tx, o.z - tz) < 15) return; // on their way there
+      if (caught) { if (hypot(u.mx - tx, u.mz - tz) > 3) moveTo(u, tx, tz, dir > 0 ? 0 : PI, true); return; }
+    }
     if (hypot(u.mx - tx, u.mz - tz) > 15) moveTo(u, tx, tz, dir > 0 ? 0 : PI, false);
   }
 
@@ -3390,7 +3420,7 @@ export const SIM = (() => {
     return w.pts[w.i] || [tx, tz];
   }
   // The rules are in siege.ts, what the computer does in siege-ai.ts. This is all they get from here.
-  const lent = { S: () => S, half: () => HALF, rnd, H, event, kill, halt, told, moveAnchor, moveTo, holdLine, halfDepth, unitWidth, fitGate, unitAmmo, query, orderAttack, standing, giveCharge, clampXY, shotAt: u => autoTarget(u), shootAt: (u, tg) => { face(u, tg); u.fireTarget = tg; }, goAt: (u, target) => { u.order = { kind: 'attack', target }; u.volPost = null; u.pursueT = 0; u.charged = false; },
+  const lent = { S: () => S, half: () => HALF, rnd, H, event, kill, halt, told, moveAnchor, moveTo, holdLine, halfDepth, unitWidth, fitGate, unitAmmo, query, orderAttack, standing, giveCharge, clampXY, shotAt: u => autoTarget(u), shootAt: (u, tg) => { face(u, tg); u.fireTarget = tg; }, outOfShot, goAt: (u, target) => { u.order = { kind: 'attack', target }; u.volPost = null; u.pursueT = 0; u.charged = false; },
     ground: (x, z, dx, dz) => (S.land ? slopePace(gradeAt(S.land, x, z, dx, dz)) * (wetAt(S.land, x, z) ? FORD_PACE : 1) : 1), way: rollWay };
   const siege = siegeRules(lent), mind = siegeMind(lent, siege), { orderSiege, orderBreach, orderFire, orderDrop, orderLight } = siege;
 

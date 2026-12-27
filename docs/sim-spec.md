@@ -272,7 +272,7 @@ In `tests/sim/cavalry.test.ts` (test cavalry modelled on Citizen Horse, 40 rider
 3. Once the armies engage, the hammer: the nearest enemy unit locked in melee within 250 m. Ride first level with the end of its line (22 m beyond it), then to a point 25 m behind it, then charge into its side or rear.
 4. Ride clear, 45 m away and back towards our side, of formed enemy foot that is not engaged, faces us and is within 40 m, swinging away from the field edge if that point lies within 50 m of it. Cavalry that is alone charges that foot instead, once it is fresh (#94, below).
 5. Otherwise, in order: missile troops no enemy foot or cavalry is guarding (within 35 m), within 200 m once engaged (before that, within their range plus 30 m, or 200 m if they are shooting us); enemy riders within 70 m that are not heavy when we are light; routing units of 4 or more men within 150 m; wavering units within 160 m, from the side or rear.
-6. Screen the flank: stand 18 m beyond the end of our line, on the side the unit started on, 8 m back.
+6. Screen the flank: stand 18 m beyond the end of our line, on the side the unit started on, 8 m back. Before a wall they wait further back, see "Riders out of bowshot" in "Walls and gates".
 
 If the cavalry is the only kind of unit we have left (alone: no foot or missile troops on our side), it tries the flank for 30 s and then charges whatever is nearest, cycling charge and pull-out. A unit that is chasing it is charged at once instead of ridden round, once the riders are fresh (#94).
 
@@ -848,7 +848,15 @@ Waves have no price, because they do not beat a push. The attacker starts where 
 
 **Nothing reaches through a wall.** Men do not strike, charge, chase or ride down an enemy behind a wall. Skirmishers and the general do not run from an enemy who cannot get at them, and nobody falls back into a wall. Riders do not try to ride round a unit if a wall or a gate is in the way.
 
-**How the computer attacks.** Its foot picks the enemy it has the shortest walk to, which is the one at the gate. Missile troops come up to the wall and shoot over it; they do not go through the gate ahead of the foot while they have arrows. Riders wait outside until they are the last of their army or the fight comes out to them.
+**How the computer attacks.** Its foot picks the enemy it has the shortest walk to, which is the one at the gate. Missile troops come up to the wall and shoot over it; they do not go through the gate ahead of the foot while they have arrows. Riders wait outside, out of bowshot, until the gate is free, they are the last of their army or the fight comes out to them.
+
+**Riders out of bowshot** (#397, `outOfShot`, `heldWay`). When the line fights in a gate, the place beside it is just outside the wall, and the archers behind the wall reach it. Riders of the computer who have nothing to do do not stand there. This holds for either side, at an open gate, a shut one and a hole, and only in battles with walls.
+
+- **Where they wait.** Beside the line as ever, but so far back towards their own edge of the field that they are 20 m (`BOW_CLEAR`) out of range of every enemy who has arrows or javelins left and stands beyond a wall or a gate. Against bows of 150 m that is about 75 m before the wall. An enemy in the open does not count.
+- **When they leave.** At a run, once such an enemy has them within 3 m of his range (`BOW_NEAR`).
+- **When they go in.** When the line has moved inside, and no enemy foot or horse holds the gate or the hole on their way (`contested`).
+- **They still come when there is work,** by rules 1 to 5 of the cavalry AI: a fight outside the wall, shooters who come out, the broken, a sally. Enemy horse outside the wall within 70 m of our line counts as near, also when the riders themselves stand further off.
+- Until a shut gate falls they wait 85 m before it as before, and further back if somebody reaches that far.
 
 **How the computer holds a gate** (`setPosts`), when it makes a stand and a wall is between the armies:
 

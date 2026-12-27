@@ -163,7 +163,7 @@ export interface Host {
   moveTo(u: Sq, x: number, z: number, fa: number | undefined, run: boolean, extra?: object): void; unitWidth(u: Sq): number; orderAttack(us: readonly Sq[], target: Sq): void;
   /** The computer's standing army at one gate (battle.ts). */ standing(side: Side, me: readonly Sq[], foes: readonly Sq[], A: Plan): boolean; giveCharge(u: Sq, seconds: number): void; clampXY(v: number): number;
   /** What the ground leaves of a pace, on the way (dx, dz) from (x, z). */ ground(x: number, z: number, dx: number, dz: number): number; /** The next point on the way of something that rolls. */ way(e: object, x: number, z: number, tx: number, tz: number): [number, number];
-  /** The enemy that unit u would shoot at by itself, and the order to its men to do it. */ shotAt(u: Sq): Sq | null; shootAt(u: Sq, target: Sq): void; /** At him, without an order of the player. */ goAt(u: Sq, target: Sq): void;
+  /** The enemy that unit u would shoot at by itself, and the order to its men to do it. */ shotAt(u: Sq): Sq | null; shootAt(u: Sq, target: Sq): void; /** Where riders wait instead of at (x, z), out of reach of these enemies behind the wall. */ outOfShot(u: Sq, bows: readonly Sq[], x: number, z: number): [number, number]; /** At him, without an order of the player. */ goAt(u: Sq, target: Sq): void;
   halfDepth(u: Sq): number; fitGate(u: Sq, g: Gate): void; unitAmmo(u: Sq): number; query(x: number, z: number, r: number, fn: (o: Man) => void): void;
 }
 

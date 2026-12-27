@@ -133,7 +133,7 @@ export function siegeMind(B: Host, R: SiegeRules) {
     if (soon) { const [x, z] = R.before(-30, 0); for (const u of rest) if (!used.has(u)) go(u, x, z, true, undefined, 1); }
     else line(rest.filter(u => !used.has(u)), HOLD_OFF);
     line(me.filter(u => u.T.cls === 'skirm' && !used.has(u)), HOLD_OFF + 22);
-    me.filter(u => u.T.cls === 'cav' && free(u)).forEach((u, i) => { const [x, z] = R.before(HOLD_OFF + 5, (i % 2 ? -1 : 1) * 95); go(u, x, z, false, R.facing(true)); });
+    me.filter(u => u.T.cls === 'cav' && free(u)).forEach((u, i) => { const [x, z] = B.outOfShot(u, foes.filter(f => !melee(f)), ...R.before(HOLD_OFF + 5, (i % 2 ? -1 : 1) * 95)); go(u, x, z, false, R.facing(true)); });
     me.filter(u => u.T.cls === 'cap' && free(u)).forEach(u => { const [x, z] = R.before(HOLD_OFF + 45, 0); go(u, x, z, false, R.facing(true)); });
     return false;
   }
