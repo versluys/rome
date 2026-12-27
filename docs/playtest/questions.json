@@ -2718,6 +2718,64 @@
           ]
         }
       ]
+    },
+    "387": {
+      "changed": [
+        "An offer can now hold a truce, coin and passage at a river's mouth together. Either side can pay, at once or every turn.",
+        "When coin would change their mind they name a price. Take it, or make one more offer.",
+        "The others send envoys to you. The Treaties button shows how many wait for your answer."
+      ],
+      "watch": [
+        "Play Tallas, send an envoy to Morivik and buy passage through the mouth of the Columbia.",
+        "Play on for 10 turns or more and answer the envoys that come to you."
+      ],
+      "questions": [
+        {
+          "id": "price",
+          "type": "choice",
+          "ref": "watch.0",
+          "text": "How was the price they asked?",
+          "options": [
+            "Too low",
+            "Right",
+            "Too high",
+            "They named none"
+          ]
+        },
+        {
+          "id": "build",
+          "type": "choice",
+          "ref": "changed.0",
+          "text": "How easy was it to put an offer together?",
+          "options": [
+            "Easy",
+            "It took a while",
+            "I got lost"
+          ]
+        },
+        {
+          "id": "often",
+          "type": "choice",
+          "ref": "watch.1",
+          "text": "How often did envoys come to you?",
+          "options": [
+            "Too seldom",
+            "Right",
+            "Too often"
+          ]
+        },
+        {
+          "id": "same",
+          "type": "choice",
+          "ref": "watch.1",
+          "text": "Were their offers worth thinking about?",
+          "options": [
+            "Yes",
+            "Some of them",
+            "No, all the same"
+          ]
+        }
+      ]
     }
   }
 }
