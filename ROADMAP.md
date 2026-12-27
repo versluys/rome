@@ -426,7 +426,7 @@ Invented factions with Eric's backstories, campaign AI (including fleets), long-
 
 ### Diplomacy (Eric, Dec 26, #378)
 
-Eric asked for a diplomacy engine. The plan, from a truce to an alliance, is in #378. The first part is live since Dec 26 (#384): a new campaign begins at peace, war has to be declared, and envoys carry truces. The second part is ready to play (#387): coin, passage for ships, and envoys who come to you.
+Eric asked for a diplomacy engine. The plan is in #378: truces, coin, passage for ships, and metal trade opened or closed. The first part is live since Dec 26 (#384): a new campaign begins at peace, war has to be declared, and envoys carry truces. The second part is ready to play (#387): coin, passage for ships, and envoys who come to you. Still to build: metal trade in treaties, and trade that runs thinner in a war.
 
 Story direction (Eric, Dec 4): family succession inside the Valley, with the other three factions backing rival heirs. Eric picked the frame "The Fallen Empire" on Dec 10, and Basin's own goal is a sea port at the Columbia mouth. The heirs, leaders and history on his Notion pages are still Claude drafts. The Lore Keeper starts when Eric writes his own draft in `lore/`.
 
