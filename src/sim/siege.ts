@@ -657,14 +657,17 @@ export function siegeRules(B: Host) {
   }
 
   // ---------- the engines are in the way ----------
-  /** After all moving and pushing in a tick: nobody stands in an engine but its crew. A burned one is a heap that one walks over. */
+  /**
+   * After all moving and pushing in a tick: nobody stands in the ram but its crew, and no enemy in the sappers' roof. Its own side may walk through that one: it stands on
+   * the way of the units that come up from the side, and men who hung behind it slowed them all. A burned engine is a heap that one walks over.
+   */
   function block(): void {
     const long = ENGINE_LONG - ENGINE_WIDE;
     for (const e of the().engines) {
       if (e.state === 'burned') continue;
       const c = cos(e.facing), n = sin(e.facing);
       B.query(e.x, e.z, ENGINE_LONG + 1, s => {
-        if (!s.alive || s.job?.e === e) return;
+        if (!s.alive || s.job?.e === e || (e.kind === 'roof' && s.side === 0)) return;
         const dx = s.x - e.x, dz = s.z - e.z, lx = dx * c - dz * n, lz = dx * n + dz * c, k = Math.max(-long, Math.min(long, lz)), r = ENGINE_WIDE + s.rad, d = hypot(lx, lz - k);
         if (d >= r) return;
         const sd = lx < 0 || (lx === 0 && s.file % 2) ? -1 : 1, ux = d > 0.01 ? lx / d : sd, uz = d > 0.01 ? (lz - k) / d : 0, st = Math.min(ENGINE_PUSH, r - d);

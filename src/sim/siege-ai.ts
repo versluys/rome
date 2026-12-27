@@ -12,7 +12,7 @@ export const HOLD_OFF = 80, SOON = 22;
 export const SPENT = 30, SPENT_SHARE = 0.4;
 /** With sappers and no ram the attacker keeps the men with axes from the gate until it would fall together with the wall, at most this long (seconds). A ram goes at once: see docs/sim-spec.md. */
 export const TOGETHER = 500;
-/** He counts on this many seconds of delay from listeners for a whole tunnel, and on fewer the further it is dug. */
+/** He counts on this many seconds of delay from listeners. */
 export const HEARD_MARGIN = 70;
 /** How far the attacker's general stays behind his foot once there is a way in (metres). */
 export const GENERAL_BACK = 40;
@@ -95,7 +95,7 @@ export function siegeMind(B: Host, R: SiegeRules) {
     // The ram goes at once, while the sappers dig: the hole then opens in the middle of the fight for the gate. It waited for them once, and stood there for seven minutes, and
     // won no more often for it. Men with axes start when the gate will last as long as the wall, but not after TOGETHER seconds: they would stand under the stones for four minutes.
     const roof = engines.find(e => e.kind === 'roof'); if (roof) dig(roof, hands, foes, used, M);
-    if (!M.begun && (!!ram || t > TOGETHER || wallIn(roof, t) + (roof ? HEARD_MARGIN * (1 - (roof.tunnel?.dug ?? 0)) : 0) < gateIn(hands))) M.begun = true;
+    if (!M.begun && (!!ram || t > TOGETHER || wallIn(roof, t) + (roof ? HEARD_MARGIN : 0) < gateIn(hands))) M.begun = true;
     // the ram: somebody brings it, and a fresh unit takes over from one that is spent
     if (ram && g.state !== 'down' && M.begun) crew(ram, hands, used, true);
     else if (ram?.u) { used.add(ram.u); mark(ram.u); }
