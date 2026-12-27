@@ -9,7 +9,7 @@ import type { FactionCode, Season } from '../shared/hexmap';
 import { findPath, reach, SEASONS, stepCost, type March, type MarchMap } from '../shared/march';
 import { guarded } from './fleets';
 import type { Land } from './land';
-import { withPlayer } from './places';
+import { fights } from './places';
 import { SUMMER_WIND, TRADE_SHIP } from './rules';
 import { eyes } from './sight';
 import { chart, holds, mayEnter, price, type Port, type Sailor } from './water';
@@ -32,7 +32,7 @@ const leave = (l: Land, s: CampaignState, c: Pair, hex: string): boolean => mayE
  * and in a harbor of theirs it is safe. `known`: only the fleets the player sees.
  */
 export function pirates(l: Land, s: CampaignState, c: Pair, known: boolean): ReadonlyMap<string, CampaignFleet> {
-  const out = new Map<string, CampaignFleet>(), foes = (s.fleets ?? []).filter(f => !theirs(c, f.faction) && (withPlayer(s, f.faction, c.from) || withPlayer(s, f.faction, c.to)));
+  const out = new Map<string, CampaignFleet>(), foes = (s.fleets ?? []).filter(f => !theirs(c, f.faction) && (fights(s, f.faction, c.from) || fights(s, f.faction, c.to)));
   if (!foes.length) return out;
   const see = known ? eyes(l, s) : null, near = foes.filter(f => !see || see(f.hex));
   for (const f of near) for (const h of guarded(l, s, f)) if (!out.has(h)) out.set(h, f);

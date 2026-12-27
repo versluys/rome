@@ -8,6 +8,7 @@ import { ground } from './ground';
 import type { Land, Place } from './land';
 import { list, type News } from './news';
 import { trades } from './partners';
+import { atPeace } from './peace';
 import { eyes, sizeOf } from './sight';
 
 export const holderOf = (s: CampaignState, p: Place): FactionCode => (p.kind === 'capital' ? s.regions[p.key] : s.towns[p.key]) ?? p.home;
@@ -40,15 +41,19 @@ export const asOne = (side: readonly CampaignArmy[]): CampaignArmy => (side.leng
 /** A garrison fights on this side. It is named after its place, so nobody has to say where. */
 export const garrisoned = (side: readonly CampaignArmy[]): boolean => side.some(x => !x.id);
 
-/** The player against another faction. Only then do fleets fight and do armies take caravans: two others leave each other's ships and metal alone. */
+/** The player against another faction. */
 export const withPlayer = (s: CampaignState, a: FactionCode, b: FactionCode): boolean => a !== b && (a === s.player || b === s.player);
-/** Two factions the player does not run, one of which has its metal from the other. They never fight, or the tin road would die of it (#326). */
-export const friends = (l: Land, s: CampaignState, a: FactionCode, b: FactionCode): boolean => a !== b && !withPlayer(s, a, b) && s.out?.[a] === undefined && s.out?.[b] === undefined && trades(l, a, b);
+/** The player at war with another faction. Only then do fleets fight and do armies take caravans: two others leave each other's ships and metal alone. */
+export const fights = (s: CampaignState, a: FactionCode, b: FactionCode): boolean => withPlayer(s, a, b) && !atPeace(s, a, b);
+/** Two factions the player does not run, one of which has its metal from the other. They never go to war, or the tin road would die of it (#326). */
+export const allies = (l: Land, s: CampaignState, a: FactionCode, b: FactionCode): boolean => a !== b && !withPlayer(s, a, b) && s.out?.[a] === undefined && s.out?.[b] === undefined && trades(l, a, b);
+/** Two factions that do not fight: such partners, and all who are at peace or have a truce (#378). */
+export const friends = (l: Land, s: CampaignState, a: FactionCode, b: FactionCode): boolean => atPeace(s, a, b) || allies(l, s, a, b);
 /**
  * Whether a faction's army takes a place it walks into. The player takes every one. The others take what was theirs from
  * the start, and else only the one they set out for (`aim`), so nobody loses a town to an army that was passing.
  */
-export const mayTake = (l: Land, s: CampaignState, by: FactionCode, p: Place, aim?: string): boolean => { const now = holderOf(s, p); return now !== by && (by === s.player || ((p.home === by || p.hex === aim) && !friends(l, s, by, now))); };
+export const mayTake = (l: Land, s: CampaignState, by: FactionCode, p: Place, aim?: string): boolean => { const now = holderOf(s, p); return now !== by && !friends(l, s, by, now) && (by === s.player || p.home === by || p.hex === aim); };
 
 /**
  * A place with nobody inside changes hands. A capital takes its region with it, and every town there except one

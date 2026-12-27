@@ -19,7 +19,7 @@ const when = (c: CaravanView): string => (c.turns === undefined ? 'waits for the
 
 // ---- a city ----
 
-const fields = (c: CityView): boolean => c.offers.some(o => o.bronze);
+const fields = (c: CityView): boolean => c.offers.some(o => o.bronze && !o.lacks);
 
 /** What lies in a city, what the end of the turn adds, and what is on the road to it. Nothing for a city that has no metal and trains nobody who needs it. */
 export function storesOf(here: Holding, trade: TradeBook | undefined, arsenal?: () => void): HTMLElement | false {

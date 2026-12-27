@@ -233,7 +233,7 @@ Heavy cavalry drives 1.25 times as deep (`SURGE_HEAVY`).
 - The rider drives on along his own run (or straight at the man he hit, if he had nearly stopped) at 2 m/s plus half his run speed, slowing as the surge runs out. Each foot soldier in his path (bodies touching, ahead of him) is rolled once: knocked down costs 0.5 m of the surge (`SURGE_KNOCK_COST`), a man who keeps his feet stops the horse 1.5 m sooner (`SURGE_BLOCK_COST`). The man he struck is rolled too if the strike did not kill him.
 - While surging, the horse shoulders foot aside (they take 2.5 times the usual push, the horse 0.15) and rides over men on the ground.
 - The formation follows its first rider in: the cavalry unit's anchor moves on along its facing by that rider's surge depth, so the rear ranks ride into the gap and the riders' slots end up inside the target. Afterwards line cavalry holds where the charge carried it; it does not ease back out when crowded.
-- **Knocked down.** A man knocked down is thrown clear (pushed 3 m/s away from the horse, 3.6 for heavy cavalry, plus 1.5 m/s along the rider's run), lies on the ground for 1.2 to 2.5 s (`SURGE_DOWN`, `SURGE_DOWN_RND`), cannot fight, and defends with half his armour only, like a man running away. He may be trampled: killed with the rider's charge strike chance against his armour alone (about 1 in 7 against Heavy Infantry). Each knock-down adds 0.5 flank pressure to his unit.
+- **Knocked down.** A man knocked down is thrown clear (pushed 3 m/s away from the horse, 3.6 for heavy cavalry, plus 1.5 m/s along the rider's run), lies on the ground for 1.2 to 2.5 s (`SURGE_DOWN`, `SURGE_DOWN_RND`; Sealed Men three times as long under heavy horse, see The elites), cannot fight, and defends with half his armour only, like a man running away. He may be trampled: killed with the rider's charge strike chance against his armour alone (about 1 in 7 against Heavy Infantry). Each knock-down adds 0.5 flank pressure to his unit.
 - A new order (a move, a pull-out) or a rout ends a surge.
 
 **Riders fold round a flank (#87).** A line cavalry rider with no enemy in reach, whose unit is engaged or attacking, rides at an enemy foot soldier within 12 m whose unit shows him its side or rear (`RIDER_FOLD_R`), up to 10 m from his slot (`RIDER_FOLD_LEASH`). Without this, a 40-rider unit 24 m wide that hit the 5 m deep side of a four-rank unit reached it with 2 or 3 files and the other riders sat idle. A formed front is not ridden at this way, so riders overlapping the front of the unit they charged stay out.
@@ -580,6 +580,159 @@ In the campaign's rule (`src/campaign/settle.ts`, strengths to the tenth power) 
 - One number for armor and the number by type fit these battles equally well, because every starting list has all sorts in it. That plate gains less rests on the battles of one type against itself.
 - The numbers are a little higher than the worth above (112 and 111), because a whole army in which every unit is a tenth stronger wins more often than one such unit does.
 - Not measured: armies with losses, a stand, a gate. The general's guard is not counted in that rule, so his kit is not either.
+
+## The elites (issue #359)
+
+Eric, Dec 26: "All four picks: A, D, G and J, one per general. Horse archers come last, they need a new rule." Four types carry `elite` in `src/data/units.ts`. What the design wants of them is in `docs/units/elite-options.md`. A battle without an elite is bit for bit what it was before: 112 battles compared by `SIM.hash` with the code before, 48 of all four armies in the open, 22 on the eleven real battlefields, 12 at a gate and 30 between single units.
+
+**No kit.** An elite wears the best there is, so better arms and armor on its slot change nothing, and `Unit.kit` stays empty.
+
+### Sealed Men: a fight with men in iron ends
+
+One against one with a Legion they fought for 9 to 12 minutes, and with each other as long. Left alone they won every one of these (24 of 24 against a Legion, Palm Shields and a Warband): the draws in the design are the ten-minute clock. The cause was the line that gives ground. The Legion stepped back all the time, the Sealed Men are too slow to press it, and only 5 of their 13 files were in contact. Two rules end it, and like the third below they are only about an elite of 14 points of armor or more (`inIron`, `IRON`):
+
+- **Foot gives no ground to them** before it wavers. So the whole front fights.
+- **Nobody moves in such a weight for ever.** After 60 s of fighting without a rest (`WEARY_FREE`) the Sealed Men lose defense, up to 6 points over the next 2 minutes (`WEARY_DEF`, `WEARY_GROW`). Rest brings it back twice as fast as it went (`WEARY_REST`). `weary` on a unit counts the seconds.
+
+| Sealed Men against | Before these rules (38 men, 8 duels): won, length | Now (45 men, 20 duels): won, length |
+|---|---|---|
+| Heavy Infantry | 8, 623 s | 15, 323 s |
+| Palm Shields | 8, 637 s | 20, 326 s |
+| Sealed Men | 604 s | 337 s |
+
+These lengths count the 50 s the computer waits before it attacks. They stay the hardest foot to kill. A Legion that holds them long enough wears them down in 5 duels of 20. With 39 men it was 11 of 20. An earlier version tired both sides. Then the Sealed Men's army won 76 battles in 100 with them, because every enemy near them tired too.
+
+**Heavy horse keeps them on the ground.** Whom Cornel Lances or Kiln Riders ride down in his iron lies there three times as long as another man, 3.6 to 7.5 s (`IRON_UP`), and light horse does not do this. The rule came with the tuning of all four against each other. Almadena needed 45 Sealed Men to hold its own against three other elites, and with 45 the plain answer to them was gone: heavy horse won 6 duels of 40. Fewer blows or a deeper unit gave it back and cost the army what the men had gained. With the rule heavy horse wins 27 of 40.
+
+**The computer.** Heavy horse rides at men in iron within 220 m before anybody else (`PREY`), and it charges them at once from whatever side. They carry no shield, so their front is no worse than their flank. Riding round, it was caught at the walk by men who only had to turn: Lances and Kiln Riders then won none of 20, and one rider and one Sealed Man circled each other for ever.
+
+**Every small fight ends.** Each elite against every type, 1, 2 and 5 men each, both ways round, with and without the penalty for the last unit on the field, 120 m apart for one man and 220 m for more: 2592 fights, the longest 505 s.
+
+### The Mourned: one charge
+
+They have no rule in a fight. What was missing was judgement (`oneCharge`: an elite on foot with a charge of 8 or more). The computer sent them in with the first line, bare under the arrows, and its army won less often with them than without. Now it does what a player would:
+
+- They stay 22 m behind the line (`RESERVE`) until it has met the enemy, for at most 60 s of the attack, or until an enemy who fights hand to hand is within 30 m.
+- Then they pick: foot that is in a fight already counts as 0.6 times as far away, foot with 5 points of armor or more as 0.7 times, a unit that can form a phalanx as 2.5 times.
+
+With the numbers of the design Morivik won 39 battles in 100 with them before this (51 battles) and 57 after (174 battles).
+
+### Long Bolts: a flat shot, and a machine that rests
+
+**How a bolt lands** (`boltHits`; kind 2 only). An arrow or a javelin is judged at the one place where it falls below 1.8 m. A fast, flat one is still up to 10 m short of its man there. A bolt is judged along its whole way instead: it strikes the first man it reaches below his height (1.8 m, a rider 2.4 m), friend or foe, but nobody of the unit that shot it, and is spent on him. It is aimed at the chest and not at the feet. A wall of 5 m stops one that flies lower.
+
+Nearly every bolt now finds somebody in a deep unit, so it needs a much lower chance to kill than the numbers of the design, which were set for bolts that mostly fell short.
+
+**Arrows and javelins have the same fault.** Archers who shoot at a unit 50 m away hit about 7 m short of the man they aimed at, which only counts because somebody of a deep unit stands there. Mending it would be right, and would change every battle of today, so it is left as it is. It would need all missile numbers set again.
+
+**The machine rests on the ground** (`rested`, 0 to 1). It takes 5 s to set up once the unit stands (`BOLT_SET`), and 3 s to pack up before it walks or turns (`BOLT_PACK`). On its rest it turns 35 degrees to either side, so the men keep their places while the target moves. It is wound also when there is nobody to shoot at. In a melee the men let go of it.
+
+**A clear line** (`lineClear`, `sees`). Nobody shoots through his friends. Where the bolt would fly lower than a rider no friend may stand within 0.9 m of its way, or 2.5 m on the second half, where it may stray. Neither may a rise in the ground or a wall. So from far off they shoot over the heads of their own line, and close by they cannot. By themselves they pick the nearest enemy unit that is in no fight and that most of them see clearly. `masked` is true while there are enemies in range and friends or the ground are in the way.
+
+**The computer with them** (`boltThink`). It keeps them 14 m or more behind the middle of its foot. When friends have been in their way for 6 s it looks for another place 25 to 80 m aside. It does not run from whoever comes: packing up takes too long. Its riders, and its foot when it picks an enemy, turn on whoever comes within 65 m of them (`BOLT_GUARD`).
+
+**The computer against them** (`underBolts`). Nobody stands still under bolts he cannot answer. 20 s after the first hit an army without machines of its own goes over to the attack (`BOLT_WAIT`), and an army that makes a stand in the open leaves its place after 40 s (`BOLT_STAND`). Behind a gate it stays. That is the guard against passive battles: to sit behind bolts is to be attacked at once.
+
+### Whistling Bows: horse archers
+
+`MissileStats.riding`. The rules are the same for the player and the computer, as long as skirmish mode is on, which it is from the start.
+
+- **They shoot while they ride,** also backward. Every 0.4 s the unit picks its next 28 m (`ridePlace`): round its enemy at three quarters of its range, 38 m clear of foot that fights hand to hand and 65 m of horse, out of the reach of archers it does not hunt and outside the enemy army rather than through the middle of it. Steep ground, water, walls and gates are closed, and it turns away 60 m before the edge of the field. With horse after it, it draws back toward its own foot. No rule reads woods yet, so it does not avoid them.
+- **Who shoots cannot gallop flat out:** 0.75 of the running speed (`RIDE_PACE`). Citizen Horse is faster than that and Kiln Riders are not.
+- **The captain's arrow** (`whistle`). At a new enemy he shoots alone, and the others when his arrow has landed. All shoot at that one until he is beaten, in a fight or out of range.
+- **The player points at one unit** with an attack order. They hunt it until it is beaten or their arrows are gone. Then they stop: nobody charges for a hunt. A second order sends them in hand to hand. On a march they shoot at whoever is in range. When they stand they draw away from whoever comes, and do not come back by themselves. With Guard on, or with Fire at will off, they keep their place like other troops, unless they are sent at an enemy.
+
+**What answers them.**
+
+| Counter | Why it works |
+|---|---|
+| Archers on foot | Shade Bows win 102 duels of 120. Plain Archers win 66 of 120, hardly more than half: before the riders got better armor and a better sword arm it was 89. They reach 150 m against 90, and aim ahead of a rider (`RIDE_LEAD`). They shoot at horse archers before others (`SHOOT_RIDERS`) |
+| Shields | Foot that stands and is in no fight turns its shields to them wherever they ride. A testudo hardly loses anybody |
+| Fast horse | It gains on them while they shoot. The computer's horse chases for 30 s at most and then leaves them alone for 20 s, unless nothing else is left. Horse that is too slow does not try |
+| Waiting | They have few arrows. Foot of the computer does not chase them (`kiting`), and their riding up does not pull its line into an early attack |
+
+**The computer with them** (`rideThink`). From the start it hunts one unit, slow foot with little shield at the end of the line if it can, never archers while there are others, and nobody who is in a fight. It looks again every 25 s, breaks off a melee after 2.5 s, and brings them home when nobody is worth an arrow.
+
+### How much an elite helps, and what beats it
+
+The numbers stand in `src/data/units.ts`. They were set in two steps on Dec 26: first with one elite on one side, then with one on both sides, because late in a campaign every faction has its own.
+
+| Elite | Now | After the first step | In the design |
+|---|---|---|---|
+| Long Bolts | `mis`: atk 1, reload 20, ammo 10, hs 60 | atk 3, ammo 9 | atk 15, reload 7, ammo 22, hs 30 |
+| Sealed Men | 45 men, 15 files | 39 men, 13 files | 38 men |
+| The Mourned | 48 men, 16 files, atk 18 | 57 men, 19 files, atk 19 | 54 men, 18 files, atk 18 |
+| Whistling Bows | atk 8, dsk 5, arm 4, chg 8; `mis`: atk 4, ammo 16 | atk 7, dsk 4, arm 3, chg 4; `mis`: atk 7, ammo 20 | the same in a melee; `mis`: atk 10, ammo 30 |
+
+The goals of the second step, in this order: with an elite on both sides each faction wins within about 8 in 100 of what it wins without elites; no pairing moves by more than about 15; an elite lifts its own army by 8 to 12 against armies without one; each keeps its character and its plain counter.
+
+**Wins in 100 against the three other factions**, computer on both sides, one elite in place of an ordinary unit (Archers, Sun Axes, Torcbearers, Dust Riders):
+
+| | Without elites | With one, against armies without | Both sides with theirs |
+|---|---|---|---|
+| Aquilar | 48 | 50 | 51 |
+| Tallas | 48 | 48 | 42 |
+| Almadena | 50 | 70 | 47 |
+| Morivik | 54 | 60 | 60 |
+| Margin | 4 | 7 | 6 |
+
+| First against second, won by the first | Without elites | Both with one | Change |
+|---|---|---|---|
+| Aquilar, Tallas | 51 | 72 | 21 |
+| Aquilar, Almadena | 43 | 43 | 0 |
+| Aquilar, Morivik | 49 | 38 | -11 |
+| Tallas, Almadena | 53 | 56 | 3 |
+| Tallas, Morivik | 42 | 42 | 0 |
+| Almadena, Morivik | 46 | 40 | -6 |
+
+The margin is 7 on a pairing without elites, 10 with, and 12 on the change.
+
+- **The first goal holds.** The largest moves are 6, for Tallas and Morivik.
+- **The second holds for five pairings of six.** Aquilar against Tallas moves by 21. Both elites push the same way there: Dust Riders are what Tallas has against Aquilar's archers and machines, and the Whistling Bows that take their place are shot by those archers. With them Tallas wins 28 of 100 against an Aquilar without any elite, and 49 without them.
+- **The third gives way.** The Sealed Men add 20 (margin 8), the Mourned 6, Long Bolts 2 and the Whistling Bows nothing (margin 8 each). Almadena is the slow army, which the three other elites are best against. To hold its own against them all, its elite must be worth more than theirs.
+
+| Elite | Against each of the others, without and with |
+|---|---|
+| Long Bolts (Aquilar) | Tallas 51, 47. Almadena 43, 52. Morivik 49, 52 |
+| Whistling Bows (Tallas) | Aquilar 49, 28. Almadena 53, 58. Morivik 42, 58 |
+| Sealed Men (Almadena) | Aquilar 57, 80. Tallas 47, 65. Morivik 46, 65 |
+| The Mourned (Morivik) | Aquilar 51, 57. Tallas 58, 62. Almadena 54, 62 |
+
+The battles: 100 for each pairing with both elites (seeds from 1300000, and from 1500000 for those with Aquilar), 60 with one (from 1400000), and 194 without (from 20000 and 700000). A dozen sets of numbers were tried on other seeds before. The last change, to the bolts, came after the three pairings without Aquilar had been fought. It does not touch them, but they are not quite blind. All battles ended, the longest after 1081 s. Half of those with an elite on both sides were over after 361 s.
+
+**What a tuner should know.** To see 10 points on one pairing takes about 200 battles before and after. The Mourned hardly answer to small changes of their numbers. When the computer's Whistling Bows hunted Long Bolts, they died behind the enemy's line, and Tallas won less often still.
+
+**One against one**, 20 battles each, places swapped every other battle: battles won by the elite.
+
+| Against | Long Bolts | Sealed Men | The Mourned | Whistling Bows |
+|---|---|---|---|---|
+| Heavy Infantry | 0 | 15 | 6 | 0 |
+| River Marines | 1 | 20 | 20 | 1 |
+| Citizen Horse | 0 | 17 | 15 | 6 |
+| Torcbearers | 0 | 14 | 15 | 0 |
+| Warband | 0 | 15 | 3 | 0 |
+| Clan Riders | 0 | 19 | 14 | 4 |
+| Ward Shields | 0 | 10 | 1 | 0 |
+| Cornel Lances | 0 | 6 | 11 | 5 |
+| Hinge Guards | 0 | 20 | 19 | 0 |
+| Hide Shields | 1 | 20 | 20 | 0 |
+| Dust Riders | 1 | 20 | 20 | 17 |
+| Sun Axes | 0 | 12 | 10 | 0 |
+| Palm Shields | 0 | 20 | 19 | 0 |
+| Quarry Swords | 4 | 20 | 19 | 0 |
+| Kiln Riders | 0 | 7 | 16 | 15 |
+| Archers | 20 | 20 | 20 | 8 |
+| Shade Bows | 20 | 20 | 20 | 1 |
+| Skirmishers | 20 | 20 | 20 | 20 |
+| Long Bolts |  | 20 | 7 | 2 |
+| Sealed Men | 0 |  | 10 | 0 |
+| The Mourned | 13 | 12 |  | 0 |
+| Whistling Bows | 17 | 20 | 20 |  |
+
+
+Against two units that work together (Legion and Citizen Horse, Legion and Archers, Palm Shields and Shade Bows, Clan Riders and Archers) no elite won more than 1 of 20.
+
+**The last men go straight at each other.** Once one side of a fight with an elite is down to 3 men, everybody on foot within 8 m leaves his rank (`lastFew`). The Mourned hardly ever run, and the last of them and a Legion walked round each other for ever. Every elite against all pairs of ordinary types, 684 fights without a clock: the longest took 1363 s, the Mourned against Shade Bows and Skirmishers.
 
 ## A last stand (issue #301)
 
@@ -1049,8 +1202,13 @@ Soldier fields the sim exposes beyond the contract (Render lists them in `src/re
 - `surge`: metres of charge surge a rider has left; above 0 means he is driving into the enemy formation (#87). His position already moves through the ranks; nothing extra is needed to show that.
 - `officer`: on a rider of the general's guard who has taken up the banner, his rank and name ("Captain Valerio"); empty for everyone else (#43). The banner holder is the guard unit's `capSoldier` (see The general's death and the banner).
 
+For the elites (#359), on a soldier: `mcd`, seconds until his next shot, with `T.mis.reload` for how far a machine is wound; `shotT` and `shotA`, when a horse archer last shot and in which direction (his own `a` stays the way he rides, so he turns in the saddle by the difference). On a missile in `S.proj`: `whistle` is true on the captain's arrow.
+
 Unit fields beyond the contract:
 
+- `rested` (#359): 1 while the machines of Long Bolts rest on the ground, 0 while they are carried, between the two while they are set up or packed. `masked`: true while friends or the ground keep them from shooting. The unit's card and the card under the mouse say it (`src/render/hud/elite-mark.ts`).
+- `mark` (#359): on horse archers, null or `{ target, t, by }`: the unit the captain's arrow called, when it flew and who shot it.
+- `weary` (#359): seconds the Sealed Men have fought without a rest, 0 to 180. Above 60 their guard sinks. 0 for everybody else.
 - `waverT` (#123): seconds the unit has been in its wavering stage, in half-second steps; 0 when it is not wavering. It is above 0 exactly while `mlabel` is `Wavering`.
 - `waverRun` and `waverMin` (#123): how far the stage's countdown has run and how long it is, in seconds. `waverRun / waverMin` goes from 0 to 1 over the stage (faster under a heavy flank attack); at 1 the unit routs unless a lift has ended the stage. A unit can also rout earlier (a friend routing beside it, morale at minus 6), so a cue should not promise the full countdown.
 - `gate` (#301): null, or the unit is on its way through a gate; `gate.on` is true while it goes through and false while it forms up or waits outside.
@@ -1069,11 +1227,16 @@ Events (`S.events`, `{ side, text, t, kind }`) Render may style by kind:
 
 - `cap`: the general or an officer is dead ("Legate Cassian is dead", "Captain Valerio is dead"). Rally calls also use `cap` ("Legate Cassian rallies 2 units!"), as before #43; a death message always ends in "is dead".
 - `handoff`: an officer takes the banner ("Captain Valerio takes command"), 3 s after the death message.
+- `whistle` (#359): the captain's arrow of horse archers flies at a new enemy ("<unit>: the arrow calls <unit>").
 - `stand` (#301): half of a standing army are dead ("Half of <army> are dead. The rest may break now"), once per army.
 - No kind: a unit routs ("<unit> is routing!"), rallies on its own ("<unit> has rallied") or is destroyed ("<unit> has been destroyed"). Side 0's unit names take the singular verb and side 1's the plural ("Bear Warband are routing!"), except the general's guard, which is named for one man and takes the singular on both sides ("Chief Brannoc is routing!", then "Chief Brannoc's Guard is routing!") (#97).
 
 ## Open questions for Eric
 
+- Do the Whistling Bows annoy more than they please, on either side of the field (#359)?
+- Are Long Bolts worth guarding, and is the attack they provoke too quick at 20 s?
+- After three minutes the Sealed Men are tired, and now and then a Legion wears them down. Does the end of that fight look earned? Do they lie on the ground too long when heavy horse has ridden them down?
+- The Sealed Men are now worth more to their army than the three other elites are to theirs, and the Whistling Bows no more than the Dust Riders they replace, so that the four factions stay level when each has its own. Is that the right trade, or should every elite feel equally strong?
 - Is it right that an army with better arms and armor on every unit beats an equal one 93 times in a hundred (#359), or should a kit be worth less?
 - Are the zones the right size, and should an attacker be allowed to set up beside a city as well as in front of it?
 - Does a fight for a pass now feel like a push that goes somewhere, and is 7 to 12 minutes right for it?

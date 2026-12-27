@@ -1,6 +1,6 @@
 // Browser entry point. Vite bundles from here.
 // The root is the main menu, and the campaign opens from it (Phase 3, #248). `/battle` is the sandbox battle, `?view=map` the
-// campaign map (issue #151), `?view=field` the battlefield viewer (issue #218) and `?view=listen` the sound listening page (#242).
+// campaign map (issue #151), `?view=field` the battlefield viewer (issue #218), `/naval` the naval test battle (#379) and `?view=listen` the sound listening page (#242).
 // `pageAt` reads the address. Each page is
 // loaded with a dynamic import, so the map page never loads the sim or battle scene and the battle
 // never loads the map's code or data. The battle's buttons and panels are put on the page by src/render/page/.
@@ -17,6 +17,8 @@ if (page === 'menu') {
   import('./render/map').then(m => m.startMapView()).catch(e => console.error('map view failed to start', e));
 } else if (page === 'field') {
   import('./render/field').then(m => m.startFieldView()).catch(e => console.error('field view failed to start', e));
+} else if (page === 'naval') {
+  import('./render/naval').then(m => m.startNavalView()).catch(e => console.error('naval battle failed to start', e));
 } else if (page === 'listen') {
   import('./audio/listen').then(m => m.startListenView()).catch(e => console.error('listening page failed to start', e));
 } else {

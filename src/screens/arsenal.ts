@@ -1,11 +1,12 @@
 // The window with the whole supply chain of the realm (#359; Eric, Dec 25: "view the entire known supply chain and where I have
 // capabilities and gaps"). The picture of it is rivers.ts. Under it stand the gaps, the worst first, then what he has, step by step,
 // and what he knows of others. Every number and every sentence about a gap is the engine's.
-import { FACTION_NAMES, type Good, type PlaceId, type PlaceView, type SupplyGap, type SupplyMine, type SupplyView, type SupplyWorks } from '../shared/campaign';
+import { FACTION_NAMES, type ForceView, type Good, type PlaceId, type PlaceView, type SupplyGap, type SupplyMine, type SupplyView, type SupplyWorks } from '../shared/campaign';
 import type { FactionCode } from '../shared/hexmap';
 import { h } from '../ui/aar/dom';
+import { leadOf, metalOf, portrait, theElite, wreath, type nearest } from './elites';
 import { BUILDING_ICON, KIT_ICON, MINE } from './building-icons';
-import { heading, many, num } from './household';
+import { heading, many, num, unitLabel } from './household';
 import { button, explained, keyed, type Button, type Page } from './page';
 import { adds, chainPicture, pile, placeOf, totals, type Step } from './rivers';
 import { cap, goodsOf, goodsWords, listed } from './smiths';
@@ -21,6 +22,9 @@ export interface ArsenalInput {
   readonly trade?: TradeBook;
   /** Some of the types his cities train need bronze. */
   readonly bronzeMen: boolean;
+  /** The elite of his faction, and the city that comes closest to training one. Missing while it has none. */
+  readonly goal?: NonNullable<ReturnType<typeof nearest>>;
+  readonly forces?: readonly ForceView[];
   /** What he looks at more closely. Null: all of it. */
   readonly step: Step | null;
   pick(s: Step): void;
@@ -35,8 +39,10 @@ export interface ArsenalInput {
 }
 
 const see = (e: HTMLElement): void => { e.scrollIntoView({ block: 'start' }); e.focus({ preventScroll: true }); };
+/** Metal for an elite that lies ready names no unit of his. */
+const eliteGap = (g: SupplyGap): boolean => g.kind === 'men' && g.unit === undefined && / make one unit of /.test(g.text);
 /** The part of a city's page where a gap is mended. */
-const partOf = (g: SupplyGap): string | undefined => { const at = placeOf(g); return g.kind === 'men' ? (g.good === 'armor' ? 'arming:armor' : 'arming:arms') : g.kind !== 'works' && g.kind !== 'idle' ? undefined : at === 'foundry' || at === 'forge' ? `building:${at}` : 'building'; };
+const partOf = (g: SupplyGap): string | undefined => { const at = placeOf(g); return g.kind === 'men' ? (eliteGap(g) ? 'elite' : g.good === 'armor' ? 'arming:armor' : 'arming:arms') : g.kind !== 'works' && g.kind !== 'idle' ? undefined : at === 'foundry' || at === 'forge' ? `building:${at}` : 'building'; };
 /** The steps on the left half of the picture. */
 const LEFT: ReadonlySet<Step> = new Set(['copper', 'tin', 'iron', 'foundry']);
 const NAMES: Readonly<Record<Step, string>> = { copper: 'Copper', tin: 'Tin', iron: 'Iron', bronze: 'Bronze', arms: 'Arms', armor: 'Armor', foundry: 'Foundries', forge: 'Forges', men: 'Men' };
@@ -58,7 +64,7 @@ export function arsenalPage(i: ArsenalInput): Page {
     const sellers = (g.kind === 'source' || g.kind === 'idle') && !to && i.trade ? keyed(button('Trade', () => i.realm(key, 'trade'), 'go'), key) : false;
     return h('li', {}, h('i', { class: 'seal' }, h('span', { text: num(n) })), h('div', {}, h('p', { class: 'wrong', text: g.text }), h('p', { class: 'mend', text: g.mend })), to || sellers);
   };
-  const s = i.step, h2 = { gaps: heading(whole ? 'The chain is whole' : !gone ? 'Gaps' : waits.length ? 'On its way' : 'Not whole yet', 'gaps'), step: heading(s ? NAMES[s] : 'What you have', 'arsenal:step'), others: heading('What others have', 'others') };
+  const s = i.step, h2 = { gaps: heading(whole ? 'The chain is whole' : !gone ? 'Gaps' : waits.length ? 'On its way' : 'Not whole yet', 'gaps'), step: heading(s ? NAMES[s] : 'What you have', 'arsenal:step'), others: heading('What others have', 'others'), goal: heading('What it is for', 'goal') };
   const good = (g: string) => c.goods.find(x => x.good === g), at = (b: 'foundry' | 'forge') => c.works.filter(w => w.building === b);
   const { men } = c, carry = (p: 'arms' | 'armor'): string => `${num(men[p])} of ${many(men.units, 'unit')} ${p === 'arms' ? 'carry' : 'wear'} ${p}`;
   /** What a whole chain gives: the reward for closing the last gap. */
@@ -109,6 +115,15 @@ export function arsenalPage(i: ArsenalInput): Page {
   // On a phone one step lies over the picture, on the side away from it.
   const has = h('section', { class: `panel has${s ? ` one${LEFT.has(s) ? ' right' : ''}` : ''}` }, h('div', { class: 'headline' }, h2.step, s && keyed(button('Close', () => i.pick(s), 'way'), 'arsenal:close')), here.length > 0 && h('ol', {}, ...here), ...needs.map(text => h('p', { class: 'needs', text })), rows.length ? h('ul', { class: 'parts' }, ...rows) : h('p', { text: none }), ...market, theirs.length > 0 && h('ul', { class: 'parts' }, ...theirs), s === 'men' && armies);
 
+  // ---- what it is for: the elite of his faction ----
+  const goal = i.goal, elite = goal && ((): HTMLElement => {
+    const { t, ok } = goal.offer, need = metalOf(t), place = goal.at.at, room = (i.forces ?? []).reduce((n, f) => n + leadOf(f).room, 0);
+    return h('section', { class: `panel goal${ok === true ? ' ready' : ''}` }, h2.goal, h('div', { class: 'aim' }, portrait(t), h('div', { class: 'tells' }, h('h3', {}, wreath(), unitLabel(t)),
+      h('ul', { class: 'needs-of', 'aria-label': 'Metal for one unit' }, ...goodsOf(need).map(g => { const has = good(g)?.now ?? 0, part = Math.min(1, has / need[g]!); return h('li', { class: part < 1 ? 'short' : '' }, g === 'bronze' ? h('span', { class: 'pic site-pic', 'aria-hidden': 'true', style: BUILDING_ICON.foundry }) : h('span', { class: 'pic site-pic', 'aria-hidden': 'true', style: KIT_ICON[g as 'arms' | 'armor'] }), h('span', {}, h('b', { text: `${num(need[g]!)} ${g}` }), h('small', { text: ` ${num(has)} in store` })), h('span', { class: 'meter', 'aria-hidden': 'true' }, h('i', { style: `width:${Math.round(part * 100)}%` }))); })),
+      h('p', { class: ok === true ? 'good' : 'mend', text: ok === true ? `${place.name} can train ${theElite(t)} now.` : ok }), room > 0 && h('p', { class: 'mend', text: room === 1 ? 'One of your generals has room for them.' : `${num(room)} of your generals have room for one unit each.` })),
+    toCity(place.id, 'goal:city', 'elite', name(place.id))));
+  })();
+
   // ---- the others ----
   const same = partners.length > 1 && partners.every(p => p.why && p.why === partners[0]!.why) ? partners[0]!.why : undefined;
   const other = (f: FactionCode): HTMLElement | false => {
@@ -128,6 +143,6 @@ export function arsenalPage(i: ArsenalInput): Page {
     ...base, under: 'From the mine to the men',
     tools: [h('nav', { class: 'totals', 'aria-label': 'Parts of this window' }, gone ? (whole ? total('', 'Whole', 'No gaps', h2.gaps, 'gaps', 'fine') : waits.length ? total('', 'Waiting', waits[0]!.turns === undefined ? 'On its way' : many(waits[0]!.turns, 'turn'), h2.gaps, 'gaps') : total('', 'Not whole', 'No gaps', h2.gaps, 'gaps')) : total(num(c.gaps.length), c.gaps.length === 1 ? ' gap' : ' gaps', c.gaps.length === 1 ? 'To mend' : 'Worst first', h2.gaps, 'gaps', 'bad'), total(num(mines.length), mines.length === 1 ? ' mine' : ' mines', c.works.some(w => w.level) ? many(c.works.filter(w => w.level).length, 'smithy', 'smithies') : 'No smithy', h2.step, 'step'),
       others && total(num(foreign.length), ' seen', 'Of others', h2.others, 'others'))],
-    body: [chainPicture({ chain: c, step: s, pick: x => i.pick(x), bronzeMen: i.bronzeMen, ...(word && { word }) }), h('div', { class: 'under' }, gaps, has, others)],
+    body: [chainPicture({ chain: c, step: s, pick: x => i.pick(x), bronzeMen: i.bronzeMen, ...(word && { word }), ...(goal && { goal: { t: goal.offer.t, text: goal.offer.ok === true ? `Ready in ${goal.at.at.name}` : goodsWords(metalOf(goal.offer.t)), ready: goal.offer.ok === true, go: () => see(h2.goal) } }) }), h('div', { class: 'under' }, gaps, has, elite, others)],
   };
 }

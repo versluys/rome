@@ -441,3 +441,22 @@
 .sierra .save{flex-direction:column;align-items:flex-start}
 .sierra .player .row{justify-content:flex-start}
 }
+/* The other factions (#378). */
+.sierra .powers{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:14px;align-items:start}
+.sierra .power{border-top:5px solid var(--lead)}
+.sierra .power.war{border-color:var(--ember);border-top-color:var(--lead)}
+.sierra .power .headline{justify-content:flex-start;flex-wrap:wrap}
+.sierra .power .swatch{flex:none;width:20px;height:26px;border:1px solid var(--quiet);border-radius:3px;background:linear-gradient(90deg,var(--lead) 62%,var(--trim) 62%)}
+.sierra .power .stance{margin-left:auto}
+.sierra .power.war .stance{color:var(--ember)}
+.sierra .power .mood ul{margin:4px 0 0;padding:0;list-style:none;display:flex;flex-direction:column;gap:3px}
+.sierra .power .mood li{display:flex;gap:8px;align-items:baseline}
+.sierra .power .mood i{flex:none;width:14px;font-style:normal;font-weight:700;text-align:center}
+.sierra .power .mood .for i::before{content:"+";color:var(--light)}
+.sierra .power .mood .against i::before{content:"\2212";color:var(--ember)}
+.sierra .power .acts{display:flex;flex-wrap:wrap;gap:8px}
+.sierra .power .acts button{flex:1 1 auto}
+.sierra .power .acts small{display:block;font-weight:500}
+.sierra .power .acts.end{padding-top:10px;border-top:1px solid var(--dusk)}
+.sierra .power .said{padding:8px 10px;border-radius:6px;background:var(--coin);font-weight:700}
+.sierra .power .said.no{color:var(--ember)}

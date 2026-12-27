@@ -7,6 +7,7 @@ import { MOUSE_CONTROLS } from './desktop-profile';
 import { TOUCH_CONTROLS } from './default-profile';
 import { HOTKEYS, type HotkeySection } from './keyboard';
 import { deviceProfile, type InputPrefs } from './prefs';
+import { ELITE_RULE } from '../hud/elite-mark';
 import { signTips } from '../hud/kit-marks';
 
 const SECTIONS: readonly HotkeySection[] = ['Orders', 'Selection', 'Camera', 'Battle'];
@@ -18,6 +19,7 @@ export const RULES: readonly (readonly [string, string])[] = [
   ['Formations', 'Select two or more units for Formation, and for Group, which locks them together at the pace of the slowest.'],
   ['General', 'He rides with a mounted guard. Units within 70 m of him fight harder. If he falls, the whole army shakes. Rally brings back routing units near him, once every 50 seconds.'],
   ...signTips().split('\n').map(t => t.split('\t') as [string, string]),
+  ELITE_RULE,
   ['Men, Strength', 'The bars at the top: men alive on the field, and how much fight is left in each army.'],
 ];
 /** Every order button with its own words, without the key. */

@@ -31,6 +31,7 @@ import { loadTroops } from './style/troops/load';
 import { Banners } from './soldiers/banners';
 import { Hud } from './hud/hud';
 import { applySideCss, dressSides } from './hud/faction-colors';
+import { ELITE_FIGHTS } from './hud/elite-mark';
 import { Minimap } from './hud/minimap';
 import { offerKeepWatching, showEnd, showStart, type BattleEnd } from './hud/overlays';
 import { canSetUp, createActions } from './input/actions';
@@ -74,6 +75,7 @@ export async function startBattleView(setup: BattleSetup = sandboxSetup()): Prom
   const page = battlePage(), { me, campaign } = setup;
   if (campaign) dressForCampaign(setup);
   if (setup.grand) dressForGrand(setup);
+  if (setup.elites) dressForElites(setup);
   offerKeepWatching(!campaign);
   // The baked figures (#201) of the units that fight, and no others (#319). Without them the battle runs with the box figures.
   const [baked, asked] = await Promise.all([loadTroops(figuresOf(setup.config().armies ?? SIM.ARMIES, setup.factions, SIM.TYPES)), campaign || setup.grand ? setup.site ?? null : siteAsked()]);
@@ -282,6 +284,15 @@ function dressForGrand({ grand }: BattleSetup): void {
   box.querySelector('h1')!.textContent = 'Grand battle';
   box.querySelector('.sub')!.textContent = `A test: about ${men} men against ${men}`;
   box.querySelectorAll('.vs > div').forEach((d, k) => { d.lastChild!.textContent = `${k ? 'AI' : 'You'}. Three armies under ${GENERALS[k as 0 | 1].join(', ').replace(/, (?=[^,]*$)/, ' and ')}.`; });
+}
+
+/** The first card of the battle to try the elites in (#359): who leads which, and how they fight. */
+function dressForElites({ me, names, elites }: BattleSetup): void {
+  const { root } = battlePage(), box = root.querySelector('#startOv .box')!, types: Readonly<Record<string, { label: string }>> = SIM.TYPES;
+  box.querySelector('h1')!.textContent = 'Try the elites';
+  box.querySelector('.sub')!.textContent = 'A test battle. Each army has one elite unit, under the wreath';
+  box.querySelectorAll('.vs > div').forEach((d, k) => { const t = elites![k as 0 | 1]; d.replaceChildren(h('b', { text: `${names[k as 0 | 1]}: ${types[t]!.label}` }), h('br'), `${k === me ? 'You' : 'AI'}. ${ELITE_FIGHTS[t]!}`); });
+  root.querySelector('.legend .foe')!.textContent = names[me === 0 ? 1 : 0];
 }
 
 /** The page's words and buttons for a campaign battle. Everything else is the sandbox's. */

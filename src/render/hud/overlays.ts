@@ -6,6 +6,7 @@ import type { BattleSetup } from '../setup';
 import type { BattleStateView } from '../sim-view';
 import { fmtTime, tickSeconds } from './hud';
 import { SIDE } from './faction-colors';
+import { eliteHtml } from './elite-mark';
 import { kitHtml } from './kit-marks';
 
 export function showStart(): void { $('startOv').classList.remove('hide'); }
@@ -18,7 +19,7 @@ export function hideEnd(): void { $('endOv').classList.add('hide'); }
 export function endVisible(): boolean { return !$('endOv').classList.contains('hide'); }
 
 /** The numbers of a unit the results show. */
-export type UnitCount = Pick<Unit, 'side' | 'name' | 'start' | 'killed' | 'fled' | 'n' | 'kit'> & { readonly kills: number };
+export type UnitCount = Pick<Unit, 'side' | 'name' | 'start' | 'killed' | 'fled' | 'n' | 'kit'> & { readonly kills: number; readonly T?: { readonly elite?: true } };
 /** One line for every army of a side that fought under generals (#369), instead of one for each of its 25 units. */
 export function byArmy(units: readonly (UnitCount & { readonly army?: number })[], generals: readonly [readonly string[], readonly string[]]): UnitCount[] {
   return ([0, 1] as const).flatMap(side => generals[side].map((name, army) => {
@@ -43,7 +44,7 @@ function table(S: BattleEnd, side: Side, name: string, campaign: boolean, of = '
   const row = (n: string, a: number, b: number, c: number, d: number, e: number) => `<tr><td>${n}</td><td>${a}</td><td>${b}</td><td>${c}</td><td>${d}</td><td>${e}</td></tr>`;
   const sum = (k: 'start' | 'killed' | 'fled' | 'n' | 'kills') => us.reduce((a, u) => a + u[k], 0);
   return `<h2 style="color:${SIDE[side].light}">${name}</h2><table><thead><tr><th>${of}</th><th>Start</th><th>Killed</th><th>${termHtml('Fled', campaign ? FLED : undefined, true)}</th><th>Left</th><th>Kills</th></tr></thead><tbody>`
-    + us.map(u => row(u.name + kitHtml(u.kit, true), u.start, u.killed, u.fled, u.n, u.kills)).join('')
+    + us.map(u => row(u.name + eliteHtml(u.T ?? {}) + kitHtml(u.kit, true), u.start, u.killed, u.fled, u.n, u.kills)).join('')
     + `<tr class="tot"><td>Total</td><td>${sum('start')}</td><td>${sum('killed')}</td><td>${sum('fled')}</td><td>${sum('n')}</td><td>${sum('kills')}</td></tr></tbody></table>`;
 }
 
@@ -54,9 +55,9 @@ function table(S: BattleEnd, side: Side, name: string, campaign: boolean, of = '
 export function showEnd(S: BattleEnd & Pick<BattleState, 'commands'>, battleNo: number, o: BattleSetup): void {
   const of = S.commands?.[0].length ? 'Army' : 'Unit';
   if (S.commands?.[0].length) S = { units: byArmy(S.units, [S.commands[0].map(c => c.general), S.commands[1].map(c => c.general)]), winner: S.winner, tick: S.tick };
-  const { me, names, campaign } = o, foe: Side = me === 0 ? 1 : 0;
+  const { me, names, campaign, elites } = o, foe: Side = me === 0 ? 1 : 0;
   $('eTitle').textContent = verdict(S, me);
-  $('eSub').textContent = (S.winner === me ? campaign ? `The army of ${names[foe]} is broken and flees the field.` : 'The clans are broken and flee the field.' : S.winner === foe ? 'Your army has broken.' : 'Neither army holds the field.') + ' Battle time ' + fmtTime(tickSeconds(S.tick)) + '.';
+  $('eSub').textContent = (S.winner === me ? campaign || elites ? `The army of ${names[foe]} is broken and flees the field.` : 'The clans are broken and flee the field.' : S.winner === foe ? 'Your army has broken.' : 'Neither army holds the field.') + ' Battle time ' + fmtTime(tickSeconds(S.tick)) + '.';
   $('eTables').innerHTML = table(S, me, names[me], !!campaign, of) + table(S, foe, names[foe], !!campaign, of);
   const ov = $('endOv');
   ov.dataset.battle = String(battleNo);

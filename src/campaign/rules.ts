@@ -38,6 +38,8 @@ export const SETTLE_POWER = 10;
 export const SETTLE_WORTH: Readonly<Record<string, number>> = {
   al_axe: 109, al_kiln: 179, al_palm: 104, al_quarry: 71, al_shade: 126, archer: 104, cl_lance: 138, cl_ward: 101, hc_riders: 112,
   hc_torc: 112, heavy: 88, rr_horse: 112, rr_marine: 73, skirm: 152, ta_dust: 114, ta_hinge: 75, ta_levy: 76, warband: 74,
+  // The elites, from battles with one of them on one side (docs/sim-spec.md, #359).
+  al_sealed: 186, hc_mourned: 114, rr_bolts: 97, ta_whistle: 73,
 };
 /**
  * A worn unit fights better than the men it has left: of each man it lacks, so much still counts, in a hundred. In the field, a
@@ -169,7 +171,16 @@ export const START_COIN = 1000, START_GRAIN_PERCENT = 50, MEN_START_PERCENT = 50
 /** Units in training at a time, by size. */
 export const SLOTS: Readonly<Record<'capital' | 'town', Readonly<Record<SettlementSize, number>>>> = { capital: { 1: 0, 2: 0, 3: 1, 4: 2, 5: 3 }, town: { 1: 0, 2: 1, 3: 1, 4: 1, 5: 1 } };
 /** Turns of training: archers and skirmishers, other foot, and horse and the best foot. So a full treasury alone does not bring an army back at once. */
-export const TRAIN_TURNS = { light: 1, foot: 2, best: 3 } as const;
+export const TRAIN_TURNS = { light: 1, foot: 2, best: 3, elite: 4 } as const;
+
+// ---- The elites (#359). Who they are Eric picked, Dec 26. What they cost is in src/data/units.ts. ----
+
+/** The elite of each faction (docs/units/elite-options.md: A, D, G and J). */
+export const ELITES: Readonly<Record<FactionCode, string>> = { valley: 'rr_bolts', basin: 'ta_whistle', southland: 'al_sealed', cascadia: 'hc_mourned' };
+/** Whether elites that shoot while they ride can be trained. They waited for the Sim's rule (Eric, Dec 26: "Horse archers come last, they need a new rule"), which is there now. */
+export const HORSE_ARCHERS = true;
+/** Elites a city has room for besides one for each general in it: the one it trained, until a general fetches it. By Eric's rule of one for each general. */
+export const ELITE_CITY = 1;
 
 // ---- Buildings (#352). All first guesses, tried out with tests/campaign/plans/run.ts. See "Buildings" in docs/campaign-spec.md. ----
 
@@ -429,3 +440,11 @@ export const CITY_WALL: readonly (readonly [number, number])[] = [[15, 66], [130
 export const CITY_ROW = 240;
 /** Nobody stands farther out than this. The battle keeps its orders inside 290 m (src/sim/battle.ts). */
 export const FIELD_EDGE = 290;
+
+/**
+ * Treaties (#378), first guesses. Turns a truce can be for, at least and at most, and up to which length nobody minds. A war
+ * is `fresh` for so many turns, and tires after `long`. A broken word is remembered for three years (Eric). Whoever has
+ * `stronger` in a hundred of the other's strength counts as stronger. Two stewards without a war aim against each other end a war after `ends` turns.
+ * So many regions before he wins (`near`) nobody makes a new truce with the player.
+ */
+export const TREATY = { least: 4, most: 20, usual: 8, fresh: 3, long: 8, remembers: 12, stronger: 130, ends: 8, near: 5 } as const;

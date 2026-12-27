@@ -7,6 +7,7 @@ import type { Selection } from '../selection';
 import { bannerHolder, type BattleStateView, type UnitView } from '../sim-view';
 import { BattleLog } from './battle-log';
 import { ICONS } from './icons';
+import { eliteHtml, stateWord } from './elite-mark';
 import { kitHtml, piecesOf } from './kit-marks';
 import { waveCount, waveNames, waveOf } from './wave';
 
@@ -32,6 +33,8 @@ function fill(el: HTMLElement, share: number): void { if (shares.get(el) !== sha
 export class Hud {
   private cardUnits = new Map<Element, UnitView>();
   private toastT = 0;
+  /** The first picked unit, whose card the strip was last moved to. */
+  private shown: UnitView | null = null;
   private inside: UnitView | null = null;
   /** Battle events down the left side (#44). Command feedback stays in the toast. */
   private readonly log: BattleLog;
@@ -54,7 +57,7 @@ export class Hud {
   /** One card per unit of the player's army. */
   buildCards(): void {
     const cards = $('cards');
-    cards.innerHTML = !this.cards ? '' : this.mine().map(u => `<div class="card${piecesOf(u.kit).length ? ' kitted' : ''}" data-id="${u.id}" role="button" tabindex="0"><span class="gb"></span><div class="ic">${kitHtml(u.kit, true)}${ICONS[u.T.cls] ?? ''}</div><div class="nm"></div><div class="ct"></div><div class="ml"></div><div class="bar mo"><i></i></div>${u.T.mis ? '<div class="bar am"><i></i></div>' : ''}</div>`).join('');
+    cards.innerHTML = !this.cards ? '' : this.mine().map(u => `<div class="card${piecesOf(u.kit).length || u.T.elite ? ' kitted' : ''}" data-id="${u.id}" role="button" tabindex="0"><span class="gb"></span><div class="ic">${eliteHtml(u.T)}${kitHtml(u.kit, true)}${ICONS[u.T.cls] ?? ''}</div><div class="nm"></div><div class="ct"></div><div class="ml"></div><div class="bar mo"><i></i></div>${u.T.mis ? '<div class="bar am"><i></i></div>' : ''}</div>`).join('');
     this.cardUnits = new Map();
     const units = this.state().units;
     for (const el of cards.children) {
@@ -64,11 +67,19 @@ export class Hud {
     }
   }
 
+  /** Move the strip of cards so that the card of this unit is in it. On a phone the order buttons leave room for half of them. */
+  private toCard(u: UnitView | null): void {
+    const strip = $('cards'), el = u && [...strip.children].find(c => this.cardUnits.get(c) === u); if (!el) return;
+    const c = el.getBoundingClientRect(), s = strip.getBoundingClientRect();
+    if (c.left < s.left || c.right > s.right) strip.scrollBy({ left: c.left + c.width / 2 - s.left - s.width / 2 });
+  }
+
   /** Sync card highlights and order buttons with the selection. */
   refreshSel(): void {
     const sel = this.sel, S = this.state();
     sel.prune();
-    for (const el of $('cards').children) el.classList.toggle('sel', sel.has(this.cardUnits.get(el)!));
+    const strip = $('cards'), was = this.shown; this.shown = null;
+    for (const el of strip.children) { const u = this.cardUnits.get(el)!, on = sel.has(u); el.classList.toggle('sel', on); if (on) this.shown ??= u; }
     const us = sel.ready(), has = us.length > 0, mis = us.filter(u => u.T.mis), hv = us.filter(u => u.T.special === 'testudo'), wb = us.filter(u => u.T.special === 'wall'), px = us.filter(u => u.T.special === 'phalanx');
     const ln = us.filter(u => u.T.cls !== 'cap');
     for (const id of BASIC_ORDERS) show(id, has);
@@ -87,6 +98,7 @@ export class Hud {
     $('oSkirm').classList.toggle('on', mis.length > 0 && mis.every(u => u.skirmish));
     $('oAuto').classList.toggle('on', S.aiSides[this.me]);
     if (us.length < 2) this.closeFormationMenu();
+    if (this.shown !== was) this.toCard(this.shown);
     this.refreshRally();
   }
 
@@ -127,7 +139,7 @@ export class Hud {
     if (u === this.inside) return;
     this.inside = u;
     document.body.classList.toggle('fpv', !!u); show('fpBar', !!u); $('oFpv').classList.toggle('on', !!u);
-    if (u) { $('fpName').textContent = u.name; $('fpName').insertAdjacentHTML('beforeend', kitHtml(u.kit, true)); }
+    if (u) { $('fpName').textContent = u.name; $('fpName').insertAdjacentHTML('beforeend', eliteHtml(u.T) + kitHtml(u.kit, true)); }
   }
 
   /** Per frame: fade the toast out after its time; age and fade the battle log's lines. */
@@ -158,7 +170,7 @@ export class Hud {
     for (const el of $('cards').children) {
       const u = this.cardUnits.get(el)!, T = u.T, q = (s: string) => el.querySelector(s) as HTMLElement;
       say(q('.ct'), u.n + '/' + u.start);
-      say(q('.ml'), u.mlabel);
+      say(q('.ml'), stateWord(u));
       fill(q('.mo i'), u.state === 'ready' ? Math.max(4, Math.min(100, u.morale / T.mor * 100)) : u.state === 'routing' ? 100 : 0);
       if (T.mis) fill(q('.am i'), u.n ? SIM.unitAmmo(u) / (u.n * T.mis.ammo) * 100 : 0);
       say(q('.gb'), u.group ? 'G' + u.group : ''); el.classList.toggle('insp', !!u.inspired && u.state === 'ready');
