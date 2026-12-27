@@ -151,6 +151,23 @@ describe('the ram', () => {
     expect(ram().state).toBe('done'); expect(ram().unit).toBeNull();
   });
 
+  it('goes to a unit with men enough and not to the nearest one, at the start, for the computer and when several are sent', () => {
+    const them = [at('heavy', 0, 280, 20)], first = (us: ReturnType<typeof at>[], ai: [boolean, boolean] = [false, false]) => { begin(us, them, RAM, 1, ai); calm(); return units().findIndex(u => u.id === ram().unit); };
+    // the remnant stands in the middle, then shooters, then the unit it belongs to
+    expect(first([at('heavy', 0, -110, 24), at('archer', 25, -110), at('heavy', 90, -110)])).toBe(2);
+    expect(first([at('archer', 0, -110), at('heavy', 60, -110, 24)])).toBe(1);
+    expect(first([at('heavy', 0, -110, 12), at('heavy', 60, -110, 30)])).toBe(1);
+    // of two that are fit the nearest, as before
+    expect(first([at('heavy', 70, -110), at('heavy', 30, -110, 45)])).toBe(1);
+    // several are sent to take it up
+    first([at('heavy', 60, -46, 24), at('heavy', 60, -60), at('heavy', 200, -60)]); const [small, big, far] = units();
+    SIM.orderDrop!([big!]); SIM.orderSiege!([small!, big!, far!], { kind: 'engine', id: 0 }); expect([small, big, far].map(u => u!.order.does)).toEqual([undefined, 'take', undefined]);
+    // the computer's crew is worn down: the next is fit too, though the remnant stands nearer
+    first([at('heavy', 0, -110), at('heavy', 30, -110, 24), at('heavy', 110, -110)], [true, false]); run(5); const [a, b, c] = units(); expect(ram().unit).toBe(a!.id);
+    a!.soldiers.slice(0, 60).forEach(s => { (s as { alive: boolean }).alive = false; }); (a as unknown as { n: number }).n = 20;
+    run(60, () => ram().unit !== a!.id && ram().unit !== null); expect(ram().unit).toBe(c!.id); expect(b!.n).toBe(24);
+  });
+
   it('is left where it stands, taken up by another unit, and goes along when its unit walks', () => {
     begin([at('heavy', 0, -60), at('rr_marine', 50, -60)], FAR, RAM); calm();
     const [a, b] = units(), other = ram().unit === a!.id ? b! : a!, first = ram().unit === a!.id ? a! : b!;
