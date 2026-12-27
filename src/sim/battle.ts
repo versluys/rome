@@ -12,6 +12,8 @@ import { TYPES, ARMIES } from '../data/units';
 import { OFFICERS } from '../data/officers';
 import { FIT_FAR, layZones, reach, readPens, spot, stay } from './deploy';
 import { LATTICE, clear, clipLand, dryLand, findWay, gradeAt, heightAt, openSpot, overWater, pointAt, readGround, roomAlong, steepAt, stepLand, wetAt } from './ground';
+import { RUBBLE_PACE, siegeRules } from './siege';
+import { siegeMind } from './siege-ai';
 import { blocked, buildNav, clip, gateDepth, gateOnLine, gateSide, nearWall, open, route, slide, throughGate, walk, WALL_CLEAR } from './walls';
 
 /**
@@ -859,7 +861,7 @@ export const SIM = (() => {
       coh: cohesionCap(discipline(T)), closeT: 0, shake: 0, volN: 1, volT: 0, volPost: null, give: 0, surgeA: 0, surged: false, waverT: 0, waverRun: 0, waverMin: 0,
       high: H(d.x, d.z), slim: 0, way: null, pent: false, crowd: 0, room: 0, wade: 0, thinT: 0, firm: false, kept: false, opened: false, by: null, byT: 0, // real ground (#229)
       weary: 0, rested: machine(T) ? 1 : 0, packT: -1, aimT: 0, aimed: null, masked: false, maskT: 0, mark: null, shotBy: null, shotT: -99, rideTo: null, rideT: 0, rideX: 0, rideZ: 0, paced: false, preyT: 0, chaseT: 0, restT: 0, // a long fight with men in iron (#359)
-      told: 0, halted: false, nerve: 0, post: null, gate: null, wide: 0, stale: 0, stormT: -99, pressT: -99 }; // the stand and the walls (#301)
+      told: 0, halted: false, placed: false, nerve: 0, post: null, gate: null, wide: 0, stale: 0, stormT: -99, pressT: -99 }; // the stand and the walls (#301)
     u.F = formMods(u);
     for (let i = 0; i < men; i++) {
       const s = { u, side, alive: true, fled: false, state: 'form', x: 0, z: 0, vx: 0, vz: 0, a, file: -1, rank: i,
@@ -889,6 +891,7 @@ export const SIM = (() => {
     S.matchup = !!opts.matchup;
     S.walls = opts.walls ?? [];
     S.nav = buildNav(S.walls, HALF);
+    S.siege = siege.make(opts.siege); // a shut gate (#373), or undefined
     S.gateSeq = 0; S.waves = [];
     S.ground = opts.ground;
     S.land = readGround(opts.ground, HALF, S.armies.flatMap(A => A.units.map(d => [d.x, d.z])), S.nav);
@@ -898,6 +901,7 @@ export const SIM = (() => {
     S.armies.forEach((A, side) => { if (A.led === 'captain' && !S.captain[side]) captainLeads(side); });
     // an army that makes a stand, until half of the men it brought are dead (#301)
     S.stand = S.armies.map(A => !!A.stand);
+    if (S.siege) siege.engines();
     // where each side may set up before the start (#124)
     const placed = S.units.map(u => ({ side: u.side, x: u.cx, z: u.cz, deep: halfDepth(u) + u.T.rad }));
     S.pens = readPens(S.nav, placed, HALF); S.zones = layZones(placed, S.pens, HALF);
@@ -1011,7 +1015,7 @@ export const SIM = (() => {
   function told(us, halted) { for (const u of us) { u.told++; u.halted = halted; } }
   function orderMove(us, x, z, run, auto) {
     us = us.filter(ready); if (!us.length) return;
-    told(us, false);
+    told(us, false); for (const u of us) u.placed = true; // read in a siege only (#373)
     let gx = 0, gz = 0; for (const u of us) { gx += u.mx; gz += u.mz; } gx /= us.length; gz /= us.length;
     const far = hypot(x - gx, z - gz) > 4, fa = far ? atan2(x - gx, z - gz) : undefined;
     const grp = us.length > 1 && us.every(u => u.group && u.group === us[0].group);
@@ -1025,7 +1029,7 @@ export const SIM = (() => {
   }
   function orderAttack(us, target) {
     if (!target || !active(target)) return;
-    for (const u of us) { if (!ready(u) || u.side === target.side) continue; told([u], false); u.order = { kind: 'attack', target }; u.volPost = null; u.pursueT = 0; u.charged = false; }
+    for (const u of us) { if (!ready(u) || u.side === target.side) continue; told([u], false); u.placed = false; u.order = { kind: 'attack', target }; u.volPost = null; u.pursueT = 0; u.charged = false; }
   }
   function orderHalt(us) { told(us, true); for (const u of us) if (ready(u)) halt(u); }
 
@@ -1218,6 +1222,7 @@ export const SIM = (() => {
     } else u.high = H(x, z);
     u.way = null; u.moving = false; u.lineSet = false; u.volPost = null; u.post = null;
     if (S.land && S.land.wet) { let w = 0; for (const s of u.soldiers) if (wetAt(S.land, s.x, s.z) === 1) w++; u.wade = w / u.n; }
+    if (S.siege) siege.placed(u); // its engine stands before it (#373)
   }
   function wide(u, files) { u.files = files; u.slim = 0; u.kept = true; assignSlots(u, true); }
   function orderPlace(u, x, z, facing, files) {
@@ -1283,6 +1288,7 @@ export const SIM = (() => {
     let sp = (u.running && u.F.run ? u.T.run : u.T.walk) * u.F.speed;
     if (u.paced) sp *= RIDE_PACE; // he shoots as he rides (#359)
     if (u.order.maxSp) sp = Math.min(sp, u.order.maxSp);
+    if (S.siege) sp *= siege.pace(u);
     if (S.land) sp *= slopePace(gradeAt(S.land, u.cx, u.cz, dx / d, dz / d)) * (1 - (1 - FORD_PACE) * (wetAt(S.land, u.cx, u.cz) ? 1 : u.wade)); // as slow as its men who still wade
     if (u.lag > 3) sp *= 0.6; if (u.lag > 6) sp *= 0.4;
     const st = Math.min(d, sp * dt), ox = u.cx, oz = u.cz;
@@ -1724,10 +1730,11 @@ export const SIM = (() => {
     }
     // the first stop on the way: a corner, or a gate
     const h = route(N, u.cx, u.cz, x, z);
+    if (S.siege && ((!h && blocked(N, u.cx, u.cz, x, z)) || siege.barred(u, h ? h.gate : gateOnLine(N, u.cx, u.cz, x, z)))) { u.gate = null; return siege.wait(u); } // the gate is shut (#373): it stops before it
     const ax = aim ? aim.x : x, az = aim ? aim.z : z; // an enemy just inside a gate is behind it, even if the ranks that fight him stand outside
     let k = h ? h.gate : gateOnLine(N, u.cx, u.cz, ax, az);
     // an enemy whom a friend is fighting in the gateway itself: wait for the gate, whichever side of its line he stands on just now
-    if (k < 0 && aim && !h) k = N.gates.findIndex((G, i) => Math.abs(gateDepth(G, aim.x, aim.z)) < 8 && Math.abs(gateSide(G, aim.x, aim.z)) < G.width / 2 && gateDepth(G, u.cx, u.cz) * gateDepth(G, aim.x, aim.z) > 0 && gateFight(u, i));
+    if (k < 0 && aim && !h) k = N.gates.findIndex((G, i) => !G.shut && Math.abs(gateDepth(G, aim.x, aim.z)) < 8 && Math.abs(gateSide(G, aim.x, aim.z)) < G.width / 2 && gateDepth(G, u.cx, u.cz) * gateDepth(G, aim.x, aim.z) > 0 && gateFight(u, i));
     if (k < 0) {
       u.gate = null;
       if (!h) return null;
@@ -1946,7 +1953,7 @@ export const SIM = (() => {
         if (rides(T) && u.fireAtWill && !u.engaged && unitAmmo(u) > 0) { u.fireTarget = rideTarget(u); u.paced = !!u.fireTarget; } // also on the way (#359)
         moveAnchor(u, o.x, o.z, dt, false);
         if (S.nav) stormCharge(u);
-        if (S.nav && u.gate && !u.gate.on && !u.moving && T.mis && u.fireAtWill && !u.engaged && unitAmmo(u) > 0) { // he waits for the gate: he may as well shoot (#301)
+        if (S.nav && (u.gate ? !u.gate.on : u.wait && u.wait.tick === S.tick) && !u.moving && T.mis && u.fireAtWill && !u.engaged && unitAmmo(u) > 0) { // he waits for the gate: he may as well shoot (#301)
           const tg = autoTarget(u);
           if (tg) { face(u, tg); u.fireTarget = tg; }
         }
@@ -1999,7 +2006,8 @@ export const SIM = (() => {
           }
         }
       }
-    } else {
+    } else if (o.kind === 'siege') siege.work(u, dt); // at a gate or an engine (#373)
+    else {
       u.moving = false;
       if (u.engaged) holdLine(u, dt, u.guard ? 0.3 : 0.6);
       if (T.mis && u.fireAtWill && !u.engaged && unitAmmo(u) > 0) {
@@ -2044,7 +2052,7 @@ export const SIM = (() => {
     // judged unit to unit, from where the striker's unit stands (#87): foot that riders have charged
     // into are in front of them even when some of those men end up behind a rider.
     const dotU = E.mounted || (S.land && e.u.pent) ? unitDot(e.u, u.mx, u.mz) : (dx * sin(e.u.a) + dz * cos(e.u.a)) / d;
-    const charging = s.chg > 0 && !(S.land && wetAt(S.land, s.x, s.z)); // nobody charges through a ford (#229)
+    const charging = s.chg > 0 && !(S.land && wetAt(S.land, s.x, s.z)) && !(S.siege && siege.rubble(s.x, s.z)); // nobody charges through a ford (#229) or over rubble (#373)
     // a mounted charge lands by where it hits: harder in the flank and rear, blunted by a braced
     // front, heavy against light rider against rider (#18)
     const mc = charging && T.cls === 'cav' && e.state !== 'rout'
@@ -2152,10 +2160,11 @@ export const SIM = (() => {
     if (s.state === 'rout') {
       const tz = s.side === 0 ? -HALF - 20 : HALF + 20;
       let gx = s.fleeX, gz = tz;
+      if (S.siege) { const f = siege.flee(s, gx, gz); if (f) { gx = f.x; gz = f.z; } } // the gate to his home is shut (#373)
       if (S.nav && steer(s, gx, gz)) { gx = s.hx; gz = s.hz; }
       const dx = gx - s.x, dz = gz - s.z, d = hypot(dx, dz) || 1, sp = T.run * 0.92;
       dvx = dx / d * sp; dvz = dz / d * sp; faceA = atan2(dvx, dvz);
-      if (Math.abs(s.z) > HALF) { s.alive = false; s.fled = true; u.n--; u.fled++; S.dead.push(s); return; }
+      if (Math.abs(s.z) > HALF || (S.siege && Math.abs(s.x) > HALF)) { s.alive = false; s.fled = true; u.n--; u.fled++; S.dead.push(s); return; }
     } else if (s.down > 0) {
       // knocked down by a charging rider (#87): on the ground, not fighting, until he gets up
       s.down = Math.max(0, s.down - dt); s.state = 'form'; s.target = null;
@@ -2211,7 +2220,7 @@ export const SIM = (() => {
         if (e) { s.target = e; s.state = 'fight'; }
         else { s.state = 'form'; s.target = null; }
       }
-      const p = slotPos(u, s);
+      const p = s.job ? siege.place(s) : slotPos(u, s); // at the ram or in the ranks (#373)
       if (S.nav) { clip(S.nav, u.cx, u.cz, p[0], p[1]); p[0] = S.nav.x; p[1] = S.nav.z; } // no place in the ranks on the far side of a wall
       if (S.land) { clipLand(S.land, u.cx, u.cz, p[0], p[1]); p[0] = S.land.x; p[1] = S.land.z; } // nor on steep ground (#229)
       if (s.state === 'fight' && s.target && s.target.alive) {
@@ -2289,6 +2298,7 @@ export const SIM = (() => {
       const v = hypot(dvx, dvz); // slope changes speed (#229)
       if (v > 0.01) { const f = slopePace(gradeAt(S.land, s.x, s.z, dvx / v, dvz / v)) * footPace(s); dvx *= f; dvz *= f; }
     }
+    if (S.siege && siege.rubble(s.x, s.z)) { dvx *= RUBBLE_PACE; dvz *= RUBBLE_PACE; }
     const k = Math.min(1, dt * 7);
     s.vx += (dvx - s.vx) * k; s.vz += (dvz - s.vz) * k;
     s.x += s.vx * dt; s.z += s.vz * dt;
@@ -2327,7 +2337,7 @@ export const SIM = (() => {
     const front = dot > 0.2 && e.state !== 'rout';
     const def = (p.ap ? E.arm * 0.5 : E.arm) + (front ? E.shd + Fd.mFront : 0) + (e.state !== 'rout' ? Fd.mAll : 0);
     const pr = Math.max(0.04, Math.min(0.9, 0.55 + (p.atk - def) * 0.06)) * S.kMissile
-      * p.u.K.shot * (p.ap ? (1 + e.u.K.hurt) / 2 : e.u.K.hurt); // better arms and armor; a javelin goes through half of it (#359)
+      * (S.siege ? siege.lee(e) : 1) * p.u.K.shot * (p.ap ? (1 + e.u.K.hurt) / 2 : e.u.K.hurt); // better arms and armor; a javelin goes through half of it (#359)
     e.u.fire += 1;
     if (p.kind === 2 && !S.boltT[e.side]) S.boltT[e.side] = S.t;
     if (rnd() >= pr) return false;
@@ -2692,7 +2702,7 @@ export const SIM = (() => {
   }
   /** Where each unit of a standing army belongs: [x, z, facing]. Worked out again when a unit is lost or comes back. */
   function setPosts(side, me, foes, A) {
-    A.held = gateToHold(side, foes);
+    A.held = S.siege ? mind.held(side, A) : gateToHold(side, foes);
     const put = (u, x, z, fa, slack) => { u.post = { x: clampXY(x), z: clampXY(z), fa, slack }; };
     if (!A.held) {
       if (S.land && A.pass === undefined) A.pass = bankToHold(me, foes) || passToHold(side, me, foes);
@@ -2701,7 +2711,9 @@ export const SIM = (() => {
       for (const u of me) put(u, u.homeX + A.shift[0], u.homeZ + A.shift[1], undefined, 6);
       return;
     }
-    const G = S.nav.gates[A.held.k], dir = A.held.dir, out = atan2(-G.nx * dir, -G.nz * dir);
+    let G = S.nav.gates[A.held.k]; const dir = A.held.dir;
+    if (S.siege && !A.held.k) G = { ...G, width: S.siege.gate.width }; // while only the door in it stands open its men belong behind the whole gate, not in the doorway (#373)
+    const out = atan2(-G.nx * dir, -G.nz * dir);
     const at = (u, side, depth, fa, slack) => {
       const x0 = G.x + G.nx * dir * 4, z0 = G.z + G.nz * dir * 4; // inside whatever shape the wall has
       clip(S.nav, x0, z0, clampXY(G.x + G.tx * side + G.nx * dir * depth), clampXY(G.z + G.tz * side + G.nz * dir * depth), WALL_CLEAR + 4);
@@ -2738,12 +2750,12 @@ export const SIM = (() => {
    * attack), or it has gone over to the attack because the enemy is beaten or does not come.
    */
   function standing(side, me, foes, A) {
-    const stand = S.armies[side].stand;
+    const stand = S.armies[side].stand || !!S.siege; // whoever holds a shut gate lets him come (#373)
     if (S.armies[1 - side].stand || A.sally || !(stand || holdsBank(side, me, foes, A))) return false;
     const t = S.t;
     if (me.some(u => !u.T.mis && fighting(u))) A.meleeT = t;
     if (me.some(u => fighting(u) || u.fire > 0.5 || u.fireTarget)) A.hotT = t;
-    if ((!stand && bankOver(side, A)) || (S.aiSides[1 - side] && t - (A.hotT || 0) > STAND_QUIET && t > 2 * STAND_QUIET) || (S.aiSides[1 - side] && t > LAST_LEG && (t > 2 * LAST_LEG || S.str[side] >= S.str[1 - side])) || S.str[1 - side] < S.str[side] * STAND_SALLY || (underBolts(side, me, foes, BOLT_STAND) && !A.held && !me.some(u => !u.T.mis && fighting(u)))) {
+    if ((!stand && bankOver(side, A)) || (S.aiSides[1 - side] && t - (A.hotT || 0) > STAND_QUIET && t > 2 * STAND_QUIET) || (S.aiSides[1 - side] && t > LAST_LEG && (t > 2 * LAST_LEG || S.str[side] >= S.str[1 - side])) || S.str[1 - side] < S.str[side] * STAND_SALLY || (underBolts(side, me, foes, BOLT_STAND) && !A.held && !me.some(u => !u.T.mis && fighting(u))) || (S.siege && siege.stands(S.str[side] < S.str[1 - side]))) {
       A.sally = true; A.hold = false; A.engage = true; A.engageT = t;
       for (const u of me) { u.guard = false; u.post = null; if (u.T.cls === 'skirm') u.skirmish = true; else if (u.loose) { u.loose = false; refreshForm(u, false); } }
       return false;
@@ -3130,12 +3142,12 @@ export const SIM = (() => {
       if (S.units.some(u => u.side === side && u.state === 'routing' && u.n / u.start >= 0.25 && hypot(u.mx - bh.x, u.mz - bh.z) < rr)) captainRally(side);
     }
 
-    if (standing(side, me, foes, A)) return;
+    if (S.siege ? mind.think(side, me, foes, A) : standing(side, me, foes, A)) return;
     if (S.land && A.engage) watchFords(foes, A);
     if (S.land) groundPlan(side, me, foes, A);
 
     for (const u of me) {
-      if (u.order.kind === 'move' && u.order.auto) continue;
+      if ((u.order.kind === 'move' && u.order.auto) || (S.siege && u.minded === S.tick)) continue;
       const T = u.T;
       if (T.cls === 'cav') { cavThink(u, me, foes, A); continue; }
       if (rides(T) && unitAmmo(u) > 0) { rideThink(u, me, foes); continue; }
@@ -3299,10 +3311,12 @@ export const SIM = (() => {
     S.aT -= dt;
     if (S.aT <= 0) { S.aT = 1; for (let sd = 0; sd < 2; sd++) if (S.aiSides[sd] && !S.over) aiThink(sd); checkVictory(); }
     if (S.waves.length && S.tick % 10 === 0) waveStep();
+    if (S.siege) siege.step(dt);
     for (const u of S.units) { u.lagSum = 0; u.lagN = 0; if (active(u)) unitStep(u, dt); u.fightN = 0; u.contactN = 0; u.tgx = 0; u.tgz = 0; u.fN = 0; u.fL = 0; u.fR = 0; }
     if (S.nav || S.land) for (const s of S.soldiers) { s.ox = s.x; s.oz = s.z; }
     for (const s of S.soldiers) if (s.alive) soldierStep(s, dt);
     separate();
+    if (S.siege) siege.block(); // nobody walks through the ram (#373)
     if (S.nav) keepOut();
     if (S.land) keepOff();
     projStep(dt);
@@ -3336,11 +3350,25 @@ export const SIM = (() => {
   function start() { S.started = true; }
   function setAI(side, v) { S.aiSides[side] = !!v; }
 
+  // ---------- a shut gate (#373) ----------
+  /** The next point on the way of the ram or the roof: round the corners of the wall, and round steep ground and deep water. */
+  function rollWay(e, x, z, tx, tz) {
+    const h = route(S.nav, x, z, tx, tz); if (h) { tx = h.x; tz = h.z; }
+    const L = S.land; if (!L || (clear(L, x, z, tx, tz) && !(L.wet && overWater(L, x, z, tx, tz)))) return [tx, tz];
+    let w = e.path; if (!w || w.x !== tx || w.z !== tz) w = e.path = { x: tx, z: tz, i: 0, pts: findWay(L, x, z, tx, tz, WAY_CLIMB) };
+    while (w.i < w.pts.length - 1 && hypot(w.pts[w.i][0] - x, w.pts[w.i][1] - z) < 2) w.i++;
+    return w.pts[w.i] || [tx, tz];
+  }
+  // The rules are in siege.ts, what the computer does in siege-ai.ts. This is all they get from here.
+  const lent = { S: () => S, half: () => HALF, rnd, H, event, kill, halt, told, moveAnchor, moveTo, holdLine, halfDepth, unitWidth, fitGate, unitAmmo, query, orderAttack, standing, giveCharge, clampXY, shotAt: u => autoTarget(u), shootAt: (u, tg) => { face(u, tg); u.fireTarget = tg; }, goAt: (u, target) => { u.order = { kind: 'attack', target }; u.volPost = null; u.pursueT = 0; u.charged = false; },
+    ground: (x, z, dx, dz) => (S.land ? slopePace(gradeAt(S.land, x, z, dx, dz)) * (wetAt(S.land, x, z) ? FORD_PACE : 1) : 1), way: rollWay };
+  const siege = siegeRules(lent), mind = siegeMind(lent, siege), { orderSiege, orderBreach, orderFire, orderDrop, orderLight } = siege;
+
   // ---------- order log and replay ----------
   // Every order a player gives goes through issue(), which stamps it with the current tick.
   // Replaying the log from the same seed reproduces the battle exactly.
   const ORDER_FNS = { orderMove, orderAttack, orderHalt, orderNextWave, setRun, setFire, setSkirm, setGuard, setLoose,
-    setSpecial, setWidth, turnUnits, setGroup, applyPreset, captainRally, start, setAI, orderPlace };
+    setSpecial, setWidth, turnUnits, setGroup, applyPreset, captainRally, start, setAI, orderPlace, orderSiege, orderBreach, orderFire, orderDrop, orderLight };
   const isUnit = a => a && typeof a === 'object' && Array.isArray(a.soldiers);
   function encode(a) {
     if (Array.isArray(a)) return { units: a.map(u => u.id) };
@@ -3378,6 +3406,7 @@ export const SIM = (() => {
     num(S.t); num(S.tick); num(S.winner);
     for (const u of S.units) { str(u.state); num(u.n); num(u.morale); }
     for (const s of S.soldiers) { num(s.x); num(s.z); num(s.alive ? 1 : 0); }
+    if (S.siege) siege.sum(num);
     return (h >>> 0).toString(16).padStart(8, '0');
   }
 
@@ -3393,6 +3422,7 @@ export const SIM = (() => {
     turnUnits: wrap('turnUnits'), setGroup: wrap('setGroup'), applyPreset: wrap('applyPreset'),
     captainRally: wrap('captainRally'), start: wrap('start'), setAI: wrap('setAI'),
     placeAt, orderPlace: wrap('orderPlace'),
+    orderSiege: wrap('orderSiege'), orderBreach: wrap('orderBreach'), orderFire: wrap('orderFire'), orderDrop: wrap('orderDrop'), orderLight: wrap('orderLight'), siegeWork: siege.siegeWork, mayFire: siege.mayFire, wallPiece: siege.wallPiece,
     get S() { return S; },
   };
 })();
