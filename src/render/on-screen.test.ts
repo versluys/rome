@@ -340,7 +340,7 @@ it('the short messages in a battle say what happened', () => {
   expect([...new Set(said)].sort()).toEqual(['${inside.name} left the field', '${u.name}: ${u.n} men, ${now}', 'Attack ${target.name}', 'Charge ${target.name}', 'End of replay', 'End of replay. It differs from the battle: please report this.',
     'Group ${n} is empty', 'Grouped', 'No units selected to save', 'Saved as group ${n}', 'Select a unit first', 'Speed ${session.speed}x', 'The AI now commands your army', 'Turn to face', 'Ungrouped', 'Watching the AI fight', 'You have command',
     // a siege (#373); what an order does is said by siege/words.ts, which has its own test
-    "${u!.name} leaves the ${e.kind === 'ram' ? 'ram' : 'digging'}", '${this.tapWord} a piece of the wall, away from its corners and the gate', 'Tap it again to dig there', '${this.tapWord} the piece of wall that should fall', 'The props burn. The wall falls in a minute'].sort());
+    "${u!.name} ${plural(u!.name) ? 'leave' : 'leaves'} the ${e.kind === 'ram' ? 'ram' : 'digging'}", '${this.tapWord} a piece of the wall, away from its corners and the gate', 'Tap it again to dig there', '${this.tapWord} the piece of wall that should fall', 'The props burn. The wall falls in a minute'].sort());
 });
 
 it('the bar has coin and grain with what the turn brings, and where it comes from in the tooltip', async () => {
