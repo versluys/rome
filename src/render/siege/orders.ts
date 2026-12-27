@@ -15,7 +15,7 @@ import type { Selection } from '../selection';
 import type { Session } from '../session';
 import type { UnitView } from '../sim-view';
 import type { SiegeScene } from './scene';
-import { engineRow, gateRow, helpFor, NO_FIRE, offer, said, summed, whyNot, type Plan } from './words';
+import { engineRow, gateRow, helpFor, NO_FIRE, offer, said, staysWith, summed, whyNot, type Plan } from './words';
 import { siegeStyles } from './css';
 
 /** Half of the 44 px a finger needs. */
@@ -177,7 +177,7 @@ export class SiegeOrders {
       l.press = can ? () => { this.give(hit!); } : look;
       l.main.setAttribute('aria-label', can ? `${l.act.textContent}. ${l.act.dataset.t}` : `${l.name.textContent}: ${r.note}`);
     };
-    const g = Z.gate, gl = this.line('gate', 'Gate'); fill(gl, gateRow(g, this.me), g.state === 'down' ? null : { at: { kind: 'gate' }, x: g.x, z: g.z }, () => this.look(g.x, g.z));
+    const g = Z.gate, gl = this.line('gate', 'Gate'); fill(gl, gateRow(g, this.me), g.state === 'down' ? null : { at: { kind: 'gate' }, x: g.x, z: g.z }, () => { const us = this.d.sel.ready(), d = us[0]; if (g.state !== 'down' && d && this.live && us.every(u => u.tow?.kind === 'roof')) this.d.hud.toast(staysWith(d.name)); this.look(g.x, g.z); });
     hide(gl.el, old('gate', g.state === 'down'));
     // fire is the holder's, and only while there is a gate to throw it from
     const fire = this.me === 1 && g.state !== 'down' && this.live; hide(gl.extra, !fire);

@@ -104,11 +104,14 @@ export function whyNot(units: readonly Pick<Unit, 'side' | 'T' | 'tow'>[], at: S
   return null;
 }
 
+/** Sappers are not sent to the gate from the panel: they would leave their work by a slip. He is told how. */
+export const staysWith = (who: string): string => `${who} has the sappers\u2019 roof. Press Leave it first`;
+
 /** Behind the mark on the panel. */
 export const helpFor = (me: Side): string => me === 0 ? [
   'Your orders\tPick a unit, then tap the gate or an engine, or use the buttons here. Each button says what would happen and how long it takes.',
-  'The gate\tAxes, or the ram, wear it down until all of it falls at once. The men above it drop stones on whoever stands under it. Archers sent at the gate make them duck.',
-  'The ram\t24 men work it. Without enough men it stands. If it burns, twelve men beside it put the fire out.',
+  'The gate\tAxes, or the ram, wear it down until all of it falls at once. The men above it drop stones on whoever stands under it. Archers sent at the gate make them duck. When it falls, the units at work there run in together. A unit that is alone waits for you.',
+  'The ram\t24 men work it. Without enough men it stands. If it burns, twelve men beside it put the fire out. Nobody walks through it: men go round.',
   'Sappers\tTheir roof stops 40 m before the wall. They dig to the piece you chose and prop it up. When it is ready you light the props, and a minute later the wall falls. The enemy sees only the heap of earth, until his men hear the digging or see the smoke.',
 ].join('\n') : [
   'Your orders\tPick a unit, then tap the gate or an engine outside. It goes out through the small door, fights, and comes home by itself.',

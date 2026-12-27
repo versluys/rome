@@ -256,7 +256,7 @@ export interface Unit {
   /** The engine this unit has (#373). */ readonly tow?: EngineView | null;
 }
 
-/** Kinds a siege adds (#373): `gate` it is down, `wall` a piece came down, `fire` an engine burns, `engine` one is lost, `smoke` the props are lit, `heard` digging under the wall. */
+/** Kinds a siege adds (#373): `gate` it is down, `wall` a piece came down, `fire` an engine burns, `doused` the fire on it is out, `engine` one is lost, `smoke` the props are lit, `heard` digging under the wall. */
 export interface BattleEvent { readonly side: Side | -1; readonly text: string; readonly t: number; readonly kind: string; }
 
 /** An order stamped with the tick it takes effect. Replaying the log reproduces the battle. */

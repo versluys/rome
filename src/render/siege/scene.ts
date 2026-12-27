@@ -122,19 +122,13 @@ export class SiegeScene {
     const g = this.siege.gate, down = g.state === 'down', near = this.phone ? 0.6 : 1;
     if (down && this.fell === null) { this.fell = this.S.events.find(e => e.kind === 'gate')?.t ?? t; if (t - this.fell < 3) this.gateFalls(); }
     if (!down) this.fell = null;
-    this.open += Math.max(-step * 1.1, Math.min(step * 1.6, (g.state === 'door' && this.wayUsed() ? 1 : 0) - this.open));
+    this.open += Math.max(-step * 1.1, Math.min(step * 1.6, (g.state === 'door' ? 1 : 0) - this.open));
     const s = Math.max(0, (tick - this.hit) / 30), shake = s < 2 ? this.force * Math.exp(-s * 5) * Math.cos(s * 26) : 0;
     this.gate.show({ wear: 1 - g.strength / g.full, shake, open: this.open, fallen: this.fell === null ? null : t - this.fell });
     if (down) { const age = t - this.fell!; if (age < 40) for (let i = this.due('rest', 2.2 * near * (1 - age / 40), step); i > 0; i--) { const [x, z] = this.at((this.air.rand() - 0.5) * g.width * 0.8, this.air.rand() * 4); this.smoke(x, this.H(x, z) + 0.2, z, this.H(x, z), 0.8, DUST, 0.16); } return; }
     // axes: splinters fly where men stand at it
     const cutter = g.cutter, axes = cutter && g.eta !== null ? cutter.soldiers.filter(m => m.alive && (m as { lunge?: number }).lunge! > 0.8) : [];
     for (let i = this.due('axes', axes.length ? 16 : 0, step); i > 0 && axes.length; i--) { const m = axes[Math.floor(this.air.rand() * axes.length)]!, dx = m.x - g.x, dz = m.z - g.z, k = dx * Math.cos(this.inward) - dz * Math.sin(this.inward), [x, z] = this.at(k, -0.25); if (Math.hypot(x - m.x, z - m.z) < 3.6) { this.chip(x, this.H(x, z) + 1 + 0.8 * this.air.rand(), z, this.inward + Math.PI, 2, FRESH, 0.7); if (this.force < 0.05 || tick - this.hit > 14) { this.force = 0.035; this.hit = tick; } } }
-  }
-  /** The rules keep the door open as long as men of a sally are out. Under the ram it is pushed shut again while nobody goes through, so that the ram has something to strike. */
-  private wayUsed(): boolean {
-    const Z = this.siege, g = Z.gate; if (!Z.engines.some(e => e.kind === 'ram' && e.state === 'working' && e.crew >= 8)) return true;
-    for (const s of this.S.soldiers) if (s.alive && s.side === 1) { const dx = s.x - g.x, dz = s.z - g.z; if (dx * dx + dz * dz < 64) return true; }
-    return false;
   }
   private gateFalls(): void {
     const g = this.siege.gate, n = this.phone ? 70 : 170, A = this.air; this.shock(g.x, g.z, 1.35);

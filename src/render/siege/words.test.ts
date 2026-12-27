@@ -1,7 +1,7 @@
 // What the player is told in a siege (#373), and what the holder is not told.
 import { describe, expect, it } from 'vitest';
 import type { EngineView, GateView, Side, TunnelView, Unit } from '../../shared/battle';
-import { about, clock, engineRow, gateRow, offer, said, seesTunnel, summed, verb, whyNot, type Plan } from './words';
+import { about, clock, engineRow, gateRow, offer, said, seesTunnel, staysWith, summed, verb, whyNot, type Plan } from './words';
 
 const tunnel = (o: Partial<TunnelView> = {}): TunnelView => ({ x: 0, z: 26, tx: 47, tz: 66, dug: 0.5, heard: false, countered: false, falls: null, ...o });
 const engine = (o: Partial<EngineView> = {}): EngineView => ({ id: 1, kind: 'roof', x: 0, z: 26, facing: 0, state: 'working', unit: 3, crew: 24, strength: 500, full: 500, fire: 0, eta: 120, tunnel: tunnel(), ...o });
@@ -49,5 +49,6 @@ describe('orders in words', () => {
     const horse = { side: 0, T: { mounted: true } } as unknown as Unit, foot = { side: 0, T: {} } as unknown as Unit;
     expect(whyNot([horse], { kind: 'gate' })).toMatch(/Riders/); expect(whyNot([horse, foot], { kind: 'gate' })).toBeNull(); expect(whyNot([horse], { kind: 'engine', id: 0 }, engine({ unit: null, state: 'idle' }))).toMatch(/on foot/);
   });
+  it('tells him why sappers stay with their roof', () => { expect(staysWith('Legion I')).toBe('Legion I has the sappers\u2019 roof. Press Leave it first'); });
   it('are plain, without dashes', () => { expect(JSON.stringify([said([plan('X', 'sally', null)], 'gate'), verb('sally', 'gate')])).not.toMatch(/\u2014/); });
 });
