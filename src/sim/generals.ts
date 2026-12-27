@@ -38,10 +38,11 @@ export const THREAT = 130, STEP_BACK = 45, STEP_TIME = 26;
 /**
  * Going round he turns in on the enemy once he is past BESIDE of the way from the middle to the end of his line, and within 100 metres of a unit that is in a fight and shows its side.
  * His foot has TURN_IN seconds after the first of it has met somebody to find a side, and TURN_MOST in all. Then he has only found a front.
+ * An enemy unit that fights somebody else is hit in the side by anyone more than about 40 degrees off its front (CORNER, a cosine).
  * For the time (`arrives`): the column needs FORM seconds to form and goes at COLUMN of its pace, he turns in about TURN_AT metres from the end of the line, once that is not straight ahead of the enemy any more (TURN_SHUT, a cosine), and TURN_RUN seconds later they strike.
  * An enemy who is in a fight still comes on until his middle is PRESS metres from the middle of the army he fights, at PRESS_PACE metres a second.
  */
-export const BESIDE = 0.7, TURN_IN = 20, TURN_MOST = 60, FORM = 8, COLUMN = 0.85, TURN_AT = 170, TURN_SHUT = 0.9, TURN_RUN = 12, PRESS = 75, PRESS_PACE = 2.1;
+export const BESIDE = 0.7, TURN_IN = 20, TURN_MOST = 60, CORNER = 0.75, FORM = 8, COLUMN = 0.85, TURN_AT = 170, TURN_SHUT = 0.9, TURN_RUN = 12, PRESS = 75, PRESS_PACE = 2.1;
 /** When both of them come on, they strike this much sooner after the first javelins than when the enemy stands (seconds). */
 export const BOTH = 10;
 /** On his way round the men jog: this share of the pace of the slowest unit at a run. */
@@ -760,7 +761,7 @@ export function makeGenerals(E: Engine) {
   /** The army stands on its ground: units keep their places, go for an enemy who comes right up, and come back. */
   function standFast(C: Army, us: readonly Troop[], near: readonly [Troop, number][]): void {
     const P = places(C, us), g = C.plan!, to = new Map([...P].map(([u, p]) => [u, at(p, g)])), T = taken(C.side), first = new Set(C.lines[0]), foes = near.filter(([, d]) => d < 200).map(([f]) => f);
-    const left = foes.filter(f => gone(C.side, f.army ?? 0) && !E.kiting(f)), safe = left.length > 0 && worth(left) < worth(us) * CLEAR_IF && !near.some(([f, d]) => d < CLEAR_SAFE && !left.includes(f) && !E.kiting(f)), clear = safe ? left.filter(f => !f.T.mounted) : [], half = Math.ceil(us.filter(u => u.T.cls === 'inf').length / 2);
+    const left = foes.filter(f => gone(C.side, f.army ?? 0) && !E.kiting(f)), all = foeArmies(C.side), safe = left.length > 0 && [...new Set(left.map(f => f.army ?? 0))].reduce((n, k) => n + worth(all[k]!), 0) < worth(us) * CLEAR_IF && !near.some(([f, d]) => d < CLEAR_SAFE && !left.includes(f) && !E.kiting(f)), clear = safe ? left.filter(f => !f.T.mounted) : [], half = Math.ceil(us.filter(u => u.T.cls === 'inf').length / 2);
     let out = clear.length ? us.filter(u => u.T.cls === 'inf' && u.order.kind === 'attack').length : 0;
     for (const u of us) {
       const p = to.get(u); if (!p || u.T.mounted || (u.order.kind === 'move' && u.order.auto)) continue;
@@ -955,7 +956,8 @@ export function makeGenerals(E: Engine) {
           if (his && S.t - C.hotT > 12) { goOver(C, { kind: 'attack', foe: o.foe }, 'cannot'); C.charge = true; }
           fight(C, us, close(130), near); return;
         }
-        const hit = footOf(us).map(u => (u.engaged ? E.meleeFoe(u) : null)).find((f, i) => !!f && (f.army ?? 0) === o.foe && E.facingDot(f, footOf(us)[i]!.mx, footOf(us)[i]!.mz) < 0.3), struck = !!hit;
+        // a side is a side; and he who fights somebody else already is hit in it by anyone who does not come straight at him
+        const hit = footOf(us).map(u => (u.engaged ? E.meleeFoe(u) : null)).find((f, i) => { if (!f || (f.army ?? 0) !== o.foe) return false; const u = footOf(us)[i]!, on = E.meleeFoe(f), to = f.order.kind === 'attack' ? f.order.target : null; return E.facingDot(f, u.mx, u.mz) < ((on && on.host !== C.slot) || (to && to.host !== C.slot && to.engaged && dist(f, to) < 30) ? CORNER : 0.3); }), struck = !!hit;
         if (hit) strikes(C, o.foe, hit);
         if (!C.metT && inMelee(footOf(us)) > 0) C.metT = S.t;
         if (struck || (C.metT && S.t - C.metT > TURN_IN) || S.t - C.hotT > TURN_MOST) { goOver(C, { kind: 'attack', foe: o.foe }, struck ? 'done' : 'cannot'); C.charge = true; }

@@ -3,6 +3,10 @@
 // Nothing here runs without `big` in the address.
 import type { ArmySpec, BattleConfig, CommandSpec, UnitClass, UnitType } from '../shared/battle';
 
+/** Neither side's men are further off what the address asks for than this. */
+const NEAR = 0.048;
+/** The sandbox's second list, by name: whichever side it stands on, it gets EVEN. */
+const SECOND = 'Highland Clans';
 /** Armies on each side, side by side. */
 export const WINGS = 3;
 /** The generals of each side, from the west to the east. */
@@ -31,23 +35,27 @@ export function bigAsked(search: string): number {
 
 /** How far the mix of an army may be off its list to come nearer to its share of the coin: a unit too many or too few costs this much of its price. */
 const MIX = 0.3;
+/** What the second list gets for every coin of the first. The sandbox's lists are even at 3,780 to 3,640, which is 1.04; in a grand battle this much is even (docs/sim-spec.md). */
+const EVEN = 1.03;
 /**
  * What one army on each side is made of: as much of its list as `men` allows, without the general, every kind of unit in the list's own proportion.
- * The two lists are even as they stand, at nearly the same price, but the clans' has an eighth more men for it. With the same number of men on both
- * sides the Republic had a tenth more army than the clans and won every time (#369). So both sides get the same coin, and `men` between them on average.
+ * The two lists are even as they stand, but the clans' has an eighth more men. With the same number of men on both sides, dealt out from the top of the list,
+ * the Republic had three whole lists for the clans' two and two thirds, and won every time (#369). So the sides get even coin instead, and `men` between them on average.
  */
 function wings(lists: readonly ArmySpec[], men: number, types: Types): Units[number][][] {
   const sum = (us: Units, of: (t: Types[string]) => number): number => us.reduce((n, u) => n + of(types[u.t]!), 0), price = (t: Types[string]): number => t.cost?.coin ?? t.men;
-  const foot = lists.map(l => l.units.filter(u => types[u.t]!.cls !== 'cap')), rate = foot.map(us => sum(us, t => t.men) / sum(us, price)), purse = 2 * men / (rate[0]! + rate[1]!);
-  return foot.map(us => {
-    const kinds = [...new Set(us.map(u => u.t))].map(t => ({ from: us.filter(u => u.t === t), coin: price(types[t]!), want: 0 })), share = purse / sum(us, price);
+  const foot = lists.map(l => l.units.filter(u => types[u.t]!.cls !== 'cap')), rate = foot.map(us => sum(us, t => t.men) / sum(us, price)), swap = lists[0]!.name === SECOND, more = [swap ? EVEN : 1, swap ? 1 : EVEN];
+  const lead = lists.map(l => sum(l.units.filter(u => types[u.t]!.cls === 'cap'), t => t.men)), purse = (2 * men - lead[0]! - lead[1]!) / (rate[0]! * more[0]! + rate[1]! * more[1]!);
+  return foot.map((us, s) => {
+    const mine = purse * more[s]!, kinds = [...new Set(us.map(u => u.t))].map(t => ({ from: us.filter(u => u.t === t), coin: price(types[t]!), men: types[t]!.men, want: 0 })), share = mine / sum(us, price);
     for (const k of kinds) k.want = k.from.length * share;
-    // each kind is rounded up or down; the best of all the ways to do that
+    // of all the ways to round each kind down, up, or to one more, the one that comes nearest to its coin and its mix, with its men within NEAR
     let best: number[] = [], bs = Infinity;
-    for (let bits = 0; bits < 1 << kinds.length; bits++) {
-      const n = kinds.map((k, i) => Math.floor(k.want) + (bits >> i & 1)), spent = kinds.reduce((c, k, i) => c + n[i]! * k.coin, 0);
-      const off = Math.abs(spent - purse) + MIX * kinds.reduce((c, k, i) => c + Math.abs(n[i]! - k.want) * k.coin, 0);
-      if (spent > 0 && off < bs) { bs = off; best = n; }
+    for (let w = 0; w < 3 ** kinds.length; w++) {
+      const n = kinds.map((k, i) => Math.floor(k.want) + Math.floor(w / 3 ** i) % 3), all = (of: (k: typeof kinds[number], i: number) => number): number => kinds.reduce((c, k, i) => c + of(k, i), 0);
+      const far = Math.abs(all((k, i) => n[i]! * k.men) + lead[s]! - men) / men;
+      const off = Math.abs(all((k, i) => n[i]! * k.coin) - mine) + MIX * all((k, i) => Math.abs(n[i]! - k.want) * k.coin) + (far > NEAR ? (1 + far) * 10 * mine : 0);
+      if (off < bs) { bs = off; best = n; }
     }
     return kinds.flatMap((k, i) => Array.from({ length: best[i]! }, (_, j) => k.from[j % k.from.length]!));
   });
