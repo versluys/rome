@@ -329,6 +329,8 @@ export const BRONZE_AIM = 28;
 export const LOAD = [2, 4] as const;
 /** A faction that needs bronze itself sells from its large mines only, and keeps so many batches back there. So the small tin mine at Vegas does not feed Tallas when the road from Almadena's heart is cut. */
 export const SELL_KEEPS = 2;
+/** Between two who are at war only smugglers carry metal (Eric, Dec 26, #378: "at a much reduced rate"): a load every so many turns, and at so many hundredths of the price. */
+export const SMUGGLERS = { turns: 3, price: 150 } as const;
 /** Coin for the metal of one batch, before the freight. The seller gets it when the caravan is there. */
 export const BATCH_COIN = 12;
 /** What caravans are sent for (#359): how much is one batch, and the coin for it before the freight. Iron costs what copper does. Arms cost twice their iron, and armor its iron and bronze and as much again. */

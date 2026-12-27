@@ -145,10 +145,9 @@ describe('an envoy', () => {
     expect([ask('valley'), ask('basin')]).toEqual(['yes', 'no']);
     expect(g.events.at(-1)!.text).toMatch(/^Tallas refuses the truce\. Your truce with Aquilar leaves your armies free for them\. They would agree to this: A truce of 8 turns and you pay [\d,]+ coin\.$/);
   });
-  it('offers a truce of a fair length, and no metal trade yet', () => {
+  it('offers a truce of a fair length', () => {
     const g = fresh(), id = there(g, 'cascadia');
     expect(g.no({ kind: 'offer', envoy: id, terms: [{ t: 'truce', turns: 2 }] })).toBe('A truce is for 4 to 20 turns.');
-    expect(g.no({ kind: 'offer', envoy: id, terms: [{ t: 'metal', by: 'basin', open: true }] })).toBe('The metal trade is not part of a treaty yet.');
     expect(g.no({ kind: 'offer', envoy: id, terms: [] })).toBe('There is nothing in this offer.');
   });
   it('turns back when the city he goes to has another holder', () => {

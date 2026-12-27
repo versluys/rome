@@ -204,6 +204,13 @@ export class House {
       ...(view.showHex && { show: (hex: string) => { this.clear(); this.ui.leave(); view.showHex!(hex); } }),
     });
   }
+  /** Selling metal, or no longer. Against a promise he gave by treaty only after a question. */
+  private sell(o: Extract<HouseOrder, { kind: 'trade' }>): void {
+    const word = this.ui.view()?.books.trade?.partners().find(p => p.faction === o.to)?.word;
+    if (!word) return this.order(o);
+    const body = [word, 'That treaty is over at once, and a truce between you at the end of this turn. Everybody will remember it for three years.'];
+    void this.ui.ask({ title: 'Break your word?', body, buttons: [{ value: 'yes', label: 'Break your word', look: 'danger' }] }).then(x => (x === 'yes' ? this.order(o) : this.draw(`trade:${o.to}`)));
+  }
   private async war(r: RelationView): Promise<void> {
     const name = FACTION_NAMES[r.faction], body = ['It begins next turn.', ...(r.bound ? [`You break your word: the truce still holds for ${many(r.turns ?? 1, 'turn')}. Everybody will remember it for three years.`] : [])];
     if (await this.ui.ask({ title: `Declare war on ${name}?`, body, buttons: [{ value: 'yes', label: r.bound ? 'Break the truce' : 'Declare war', look: 'danger' }] }) === 'yes') this.order({ kind: 'declare', on: r.faction }, r.faction);
@@ -244,7 +251,7 @@ export class House {
   }
 
   private housePage(view: CampaignView): Page {
-    const { player } = view.state(), trade = tradeOf(view), all = holdings(view, player), here = this.at === null ? undefined : all.find(x => x.at.id === this.at), order = (o: HouseOrder) => this.order(o);
+    const { player } = view.state(), trade = tradeOf(view), all = holdings(view, player), here = this.at === null ? undefined : all.find(x => x.at.id === this.at), order = (o: HouseOrder) => (o.kind === 'trade' ? this.sell(o) : this.order(o));
     const chain = trade?.chain, arsenal = chain && ((from: string) => this.arsenal(from));
     const realm = view.books.realm(), go = (place: PlaceId | null, key?: string) => this.go(place, key);
     const standing = here ? undefined : view.books.standing?.();
