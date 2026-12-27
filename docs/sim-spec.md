@@ -1177,21 +1177,19 @@ What follows from it: an army that attacks an equal one that is set has the wors
 
 Only the order `round` strikes. An army that attacks, and laps round the end of an enemy's line on the way, does what it always did there. The one who strikes gets nothing himself, and he strikes once for each order. All three rules are the same for both sides and for an enemy without `commands`, who can be struck but is never set or backed.
 
-**Do orders decide a battle?** Measured with equal armies of 840 men a side against the computer's commander, sides swapped, on seeds 2101 to 2130, 60 battles for each kind of orders, played to their real end or 1,100 s. Margins are 95%.
+**Do orders decide a battle?** Measured with equal armies of 840 men a side against the computer's commander, sides swapped, on seeds 2401 to 2430 (2401 to 2415 for "all three only hold"), played to their real end or 1,100 s. Margins are 95%, open battles are not counted in the share won.
 
 | Orders | Won, lost, not over at 1,100 s | Won | Share of the strength left | A battle lasts |
 |---|---|---|---|---|
-| Two hold, the third stays in support of the one who needs it | 43, 16, 1 | 72% +-11 | 0.64 +-0.07 | 518 s |
-| Two hold, the third stands behind one and goes round its enemy once they fight | 41, 19, 0 | 68% +-11 | 0.62 +-0.07 | 566 s |
-| None | 26, 34, 0 | 43% +-13 | 0.46 +-0.09 | 564 s |
-| All three only hold | 9, 50, 1 | 15% +-9 | 0.30 +-0.06 | 605 s |
-| Bad: one attacks alone, the others go back and come one after another | 8, 52, 0 | 13% +-9 | 0.27 +-0.06 | 657 s |
+| Two hold, the third stands behind one and goes round its enemy once they fight | 40, 20, 0 | 67% +-12 | 0.60 +-0.08 | 588 s |
+| Two hold, the third stays in support of the one who needs it | 30, 30, 0 | 50% +-13 | 0.49 +-0.08 | 578 s |
+| None | 25, 33, 2 | 43% +-13 | 0.46 +-0.09 | 532 s |
+| All three only hold | 9, 21, 0 | 30% +-16 | 0.39 +-0.11 | 585 s |
+| Bad: one attacks alone, the others go back and come one after another | 17, 42, 1 | 29% +-12 | 0.37 +-0.08 | 578 s |
 
-The seeds were fresh for all of these but the last: the bad plan on 2101 to 2121 decided how patient the commander is in a stand-off (`CHIEF_SLOW`). On 42 battles with fresh seeds (2301 to 2321) it won 5 and lost 37, 12% +-10.
+So the reserve that strikes a flank beats no orders, and the bad plan is clearly behind both. The reserve that only stays in support is no longer measurably better than no orders. Before an army went by the share that fights, it won 43 of 59 (seeds 2101 to 2130), and 20 of 30 on seeds 2401 to 2415, where it wins 15 now. Most of that comes from the attack order: with the old rule for `attack` alone put back it won 36 of 60. The computer's armies do not get stuck on their way any more either, and a side that only stands gains nothing from that.
 
-Before the rules on how a battle ends (60 battles each on other seeds, stopped at 900 s) it was, won, lost and open: support 34, 15, 11; no orders 16, 21, 23; bad 6, 41, 13. The good plan won 69% of the decided ones then. So the order of the plans is the same, and nearly every battle now has a winner.
-
-At 5,000 a side, in the line-up of the test battle (both sides 140 m further back), seeds 701 to 705 and 709 to 712, equal armies, both sides, to the real end or 1,100 s:
+Not measured again since: at 5,000 a side, in the line-up of the test battle (both sides 140 m further back), seeds 701 to 705 and 709 to 712, equal armies, both sides, to the real end or 1,100 s:
 
 | Orders | Won, lost, not over at 1,100 s | Won of the decided | Share of the strength left | A battle that ends lasts |
 |---|---|---|---|---|
@@ -1199,7 +1197,7 @@ At 5,000 a side, in the line-up of the test battle (both sides 140 m further bac
 | None | 7, 8, 3 | 47% +-25 | 0.48 +-0.12 | 612 s |
 | Bad: one attacks alone, the others go back and come one after another | 1, 11, 4 | 8% +-16 | 0.32 +-0.08 | 898 s |
 
-A larger measurement on the rules before (40 battles each, seeds 701 to 720, stopped once one side was down to 30% of the other's strength, or at 1,100 s) gave support 23 won, 5 lost, 12 open, share 0.62 +-0.07, and no orders 8, 8 and 24, share 0.48 +-0.06. So good orders pay at 5,000 a side as they do at 840, and the new end of a battle has not changed that. The battles still open at 1,100 s that were looked at were fights still going on. In one of two played further the winner stood for minutes beside what was left of a broken army and sent one unit at a time. It was not over at 1,500 s.
+A larger measurement on the rules before (40 battles each, seeds 701 to 720, stopped once one side was down to 30% of the other's strength, or at 1,100 s) gave support 23 won, 5 lost, 12 open, share 0.62 +-0.07, and no orders 8, 8 and 24, share 0.48 +-0.06. So good orders paid at 5,000 a side as they did at 840, and the new end of a battle has not changed that. The battles still open at 1,100 s that were looked at were fights still going on. In one of two played further the winner stood for minutes beside what was left of a broken army and sent one unit at a time. It was not over at 1,500 s.
 
 **Are the two sides of the test battle even?** They are now, within what was measured. `bigArmies` (`src/render/big.ts`) builds both sides from the sandbox's two lists, which are even as they stand: 560 men of the Republic for 3,640 coin against 631 of the clans for 3,780, generals not counted. It used to give both sides the same number of men and deal each army out from the top of its list. That gave the Republic three whole lists and the clans two and two thirds, 12% more coin, and at 5,000 a side the Republic won 18 of 18 on either side of the field. Now both sides get nearly the same coin (1.03 for the clans, `EVEN`), each kind of unit in the list's proportion, with the men of each side within 5% of what was asked for. Computer against computer, on seeds not used for choosing the lists, and the sides swapped on every other seed:
 
