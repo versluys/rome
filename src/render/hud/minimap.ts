@@ -128,7 +128,8 @@ export class Minimap {
   toggleFull(): void { $('mmOv').classList.toggle('hide'); }
 
   /** Keep the minimap just above the bottom bar, whatever its height. */
-  place(): void { $('mm').style.bottom = ($('bottom').offsetHeight + 6) + 'px'; }
+  /** Over the bottom bar. On a large screen it has the corner to itself. */
+  place(): void { $('mm').style.bottom = document.body.classList.contains('wide') ? '' : ($('bottom').offsetHeight + 6) + 'px'; }
 
   /** Per frame: redraw about eight times a second. */
   frame(dt: number): void {

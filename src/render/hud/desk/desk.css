@@ -1,0 +1,203 @@
+/* The battle on a large screen (#63), in the look of docs/screens/design-guide.md: slabs of dusk-blue stone with fire below.
+   Everything here needs body.wide, which ./index.ts sets from the size of the window, so a phone and a small window keep the
+   styles of ../../page/battle.css as they are. Heat is the state: what he can press has a warm foot, what is picked burns. */
+body.wide #battle{--ember:#EE6A2C;--gold:#E0A93A;--light:#FFD373;--quiet:#C5BABC;--coin:#141318;--bronze2:#FFD373;--ink:#FFF5E0;--mute:#C5BABC;--e:14px;--rw:292px;--mw:244px;--ck:436px;--bw:clamp(520px,44vw,640px);
+ --hatch:repeating-linear-gradient(135deg,rgb(238 106 44/.25) 0 5px,transparent 5px 11px);--burn:radial-gradient(90% 120% at 50% 118%,rgb(238 106 44/.62),rgb(224 169 58/.14) 70%,transparent),#231C22;
+ --slab:linear-gradient(rgb(255 245 224/.2),rgb(255 245 224/.2)) 0 0/100% 1px no-repeat,linear-gradient(90deg,transparent,rgb(238 106 44/.9) 25% 75%,transparent) 0 100%/100% 2px no-repeat,radial-gradient(70% 60px at 50% 100%,rgb(238 106 44/.24),transparent),var(--grain),linear-gradient(#262C3A,#1C202B);
+ font:16px/1.3 "Alegreya Sans",system-ui,sans-serif;color:var(--ink)}
+@media(max-width:1379px){body.wide #battle{--rw:266px;--mw:206px}}
+@media(max-width:1239px){body.wide #battle{--rw:240px}}
+@media(min-width:1700px) and (min-height:950px){body.wide #battle{--mw:288px;--rw:312px}}
+body.wide.replaying #battle{--ck:590px}
+/* The roster reaches up to the top bar when there are many units, so the strength stands beside it. */
+body.wide #battle{--over:0px}body.wide #battle.beside{--over:calc(var(--rw) + 10px)}
+
+/* A slab: the stone lies behind the panel, so what hangs on a panel is not cut off with its corners. */
+body.wide #battle :is(#top .pow,#top .clock,#roster,#deck,#mm,#setBar,#fpBar,#fmenu,#siege,#hoverTip,#placeTip,#sndBox){--n:10px;isolation:isolate;border:0;border-radius:0;background:none;box-shadow:none}
+body.wide #battle :is(#top .pow,#top .clock,#roster,#deck,#mm,#setBar,#fpBar,#fmenu,#siege,#hoverTip,#placeTip,#sndBox)::before{content:'';position:absolute;inset:0;z-index:-1;background:var(--slab);clip-path:polygon(var(--n) 0,calc(100% - var(--n)) 0,100% var(--n),100% calc(100% - var(--n)),calc(100% - var(--n)) 100%,var(--n) 100%,0 calc(100% - var(--n)),0 var(--n))}
+body.wide #battle :is(#top .pow,#top .clock,#roster,#deck,#mm,#setBar,#fpBar,#fmenu,#siege,#hoverTip,#placeTip,#sndBox)::after{content:'';position:absolute;inset:9px;z-index:-2;box-shadow:0 0 0 7px rgb(12 11 16/.35),0 4px 20px 10px rgb(12 11 16/.5);border-radius:12px}
+
+/* What he can press */
+body.wide #battle button:where(:not(#gb *)),body.wide #battle a.btn,body.wide #sndBtn{border:1px solid #0E1016;border-radius:3px;min-height:44px;min-width:44px;padding:0 12px;font:700 15px/1 "Alegreya Sans",sans-serif;color:var(--ink);background:linear-gradient(#141821,#1A1E29 70%,#33241F);box-shadow:inset 0 2px 3px rgb(0 0 0/.55),inset 0 -2px 0 rgb(238 106 44/.75),0 1px 0 rgb(255 245 224/.1)}
+body.wide #battle button.on:where(:not(#gb *)),body.wide #sndBtn[hidden]{background:var(--burn);color:var(--light);border-color:var(--gold)}
+body.wide #battle :is(.pri,#fpExit,#rpExit,#oWave){background:linear-gradient(var(--light),var(--gold) 45%,var(--ember));color:var(--coin);border-color:transparent;box-shadow:inset 0 1px 0 rgb(255 245 224/.6),0 2px 16px -2px rgb(238 106 44/.55)}
+body.wide #battle button:disabled:where(:not(#gb *)){opacity:1;color:#8A92A8;background:#171B25;box-shadow:inset 0 2px 3px rgb(0 0 0/.55)}
+body.wide #battle button:active:where(:not(#gb *)){transform:translateY(1px)}
+body.wide #battle :is(button,a.btn,select,.card):focus-visible:where(:not(#gb *)){outline:2px solid var(--light);outline-offset:2px}
+@media(hover:hover){body.wide #battle :is(button,a.btn):not(:disabled):not(.on):hover:where(:not(#gb *)){background:linear-gradient(#1C1C26,#4A2B21 70%,#7A3A20)}
+body.wide #battle :is(.pri,#fpExit,#rpExit,#oWave):hover{background:linear-gradient(#FFE9B8,var(--light) 50%,#F28A3A)!important}}
+
+/* ---------- the top: strength, and the clock with the speeds ---------- */
+body.wide #top{left:var(--e);right:var(--e);top:12px;height:72px;gap:0;align-items:flex-start;justify-content:flex-end;flex-wrap:nowrap}
+body.wide #top .pow{position:absolute;left:max(var(--over),min(50% - var(--bw)/2,100% - var(--ck) - 12px - var(--bw)));top:0;width:min(var(--bw),100% - var(--ck) - 12px - var(--over));max-width:none;min-height:72px;flex:none;display:grid;grid-template-columns:minmax(104px,auto) 1fr minmax(104px,auto);gap:3px 12px;align-items:center;align-content:center;padding:7px 14px 9px}
+body.wide #top .pow .pr:not(.stands){display:contents}
+body.wide #top .pow .lb{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+body.wide #top .names{grid-column:2;display:flex;justify-content:space-between;gap:12px}
+body.wide #top .names b{font:700 14.5px/1.15 Cinzel,serif;min-width:0;white-space:nowrap}
+@media(max-width:1379px){body.wide.replaying .beside #top .names{display:none}}
+body.wide #top .pow .pr b{font:700 15px/1 "Alegreya Sans",sans-serif;min-width:0;white-space:nowrap;text-align:center}
+body.wide #top .pow :is(#bN,#rN){font:700 25px/1 Cinzel,serif;grid-row:1/3;align-self:end}
+body.wide #top .pow :is(#bN,#rN)::after{content:' men';font:500 15px/1 "Alegreya Sans",sans-serif;color:var(--quiet)}
+body.wide #top .pow :is(#bN,#bS){grid-column:1}body.wide #top .pow .track{grid-column:2}body.wide #top .pow :is(#rN,#rS){grid-column:3}
+body.wide #top .pow :is(#bS,#rS){grid-row:3;color:var(--ink)}body.wide #top .pow :is(#bS,#rS)::after{content:' strength';font-weight:500;color:var(--quiet)}
+body.wide #top .pow .track{grid-row:2;height:13px;border:0;border-radius:2px;overflow:visible;background:#101218;box-shadow:0 0 0 1px #0E1016}
+body.wide #top .pow .track.thin{grid-row:3;height:6px}
+body.wide #top .track .f0{background:linear-gradient(rgb(255 255 255/.24),transparent 60%),var(--s0-dot);border-radius:2px 0 0 2px;position:relative}body.wide #top .track .f1{background:linear-gradient(rgb(255 255 255/.24),transparent 60%),var(--s1-dot);border-radius:0 2px 2px 0}
+/* where the two armies meet, it burns */
+body.wide #bMen::after{content:'';position:absolute;right:-15px;top:-9px;width:30px;height:31px;z-index:1;background:radial-gradient(closest-side,#FFF5E0,var(--light) 28%,rgb(238 106 44/.85) 52%,transparent)}
+body.wide #top .pow .stands:not([hidden]){grid-column:1/4;display:flex;font:700 14px/1.1 "Alegreya Sans",sans-serif}
+body.wide #top .clock{gap:4px;padding:6px 8px;height:58px}
+body.wide #top .clock>span{font:700 20px/1 Cinzel,serif;min-width:64px;white-space:nowrap;padding:0 6px}
+body.wide #top .clock #spPause{letter-spacing:1px}
+body.wide #top .rptag{font-size:14px;letter-spacing:0;text-transform:none;color:var(--coin);background:var(--light);border-radius:2px;padding:6px 8px;margin-left:4px}
+body.wide .rpprog{left:12px;right:12px;bottom:2px;background:var(--light)}
+body.wide #top .clock #snd{position:relative;top:0!important;right:auto;width:44px;height:44px;flex:none;z-index:4}
+body.wide #top #sndBtn{width:44px;height:44px;padding:0}
+body.wide #battle #sndBtn[hidden]{display:flex!important;pointer-events:none}
+body.wide #battle #sndBox{top:calc(100% + 18px);right:-54px;padding:12px 14px 14px;width:320px}body.wide #battle #sndBox p,body.wide #battle #sndBox button{font-size:15px}
+body.wide #battle #sndBox::before{z-index:-1}
+body.wide #setBar,body.wide #fpBar{position:fixed;left:50%;top:98px;transform:translateX(-50%);padding:7px 8px 7px 18px;gap:10px;z-index:2}
+body.wide #setBar b,body.wide #fpBar b{font-size:18px;color:var(--light)}
+body.wide #setBar .pri{font-size:16px;padding:0 20px}
+body.wide #toast{top:100px;z-index:4;padding:9px 18px 10px;border-radius:2px;border-bottom:2px solid var(--ember);background:rgb(20 19 24/.92);font-weight:700;font-size:17px;color:var(--ink)}
+body.wide:is(.placing,.fpv) #toast{margin-top:66px}
+
+/* ---------- the news, over the roster ---------- */
+body.wide #blog{left:var(--e);top:100px;max-width:330px;gap:4px;margin-top:0!important}
+@media(min-width:1400px){body.wide:not(.replaying) #battle:not(.beside) #blog{top:14px}}
+body.wide .beside #blog{left:calc(var(--e) + var(--rw) + 12px)}
+body.wide #blog .ln{border-radius:2px;background:rgb(20 19 24/.86);color:var(--ink);padding:5px 12px 5px 10px}
+body.wide #blog .ln.end{color:var(--light);border-left-color:var(--light)}
+
+/* ---------- the roster ---------- */
+body.wide #bottom{inset:0;padding:0;display:block}
+body.wide #roster{position:absolute;left:var(--e);bottom:var(--e);width:var(--rw);padding:10px 9px 10px;pointer-events:auto}
+body.wide #cards{display:grid;gap:3px;padding:0;border:0;background:none;box-shadow:none;border-radius:0;overflow:hidden auto;scroll-snap-type:none;max-height:calc(100vh - 2*var(--e) - 72px);scrollbar-width:thin;scrollbar-color:var(--gold) #171B25}
+body.wide #roster .foot{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;margin-top:8px}
+body.wide #battle .foot button{padding:0 2px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;font-size:15px;white-space:nowrap}
+body.wide.desk #battle .foot button[data-key]::after{content:attr(data-key);position:static;padding:0;border:0;background:none;font:500 13px/1 "Alegreya Sans",sans-serif;color:var(--quiet)}
+body.wide.desk #battle .foot button.on[data-key]::after{color:var(--light)}
+body.wide #oAll{grid-column:1}body.wide #oNone{grid-column:2}body.wide #oRally{grid-column:3}body.wide #oAuto{grid-column:4}
+body.wide .card{position:relative;width:auto;height:var(--row,54px);padding:0 9px 0 0;display:grid;grid-template-columns:auto auto 1fr auto;grid-template-rows:1fr;column-gap:8px;align-items:center;border:0;border-radius:2px;overflow:hidden;background:linear-gradient(#171B25,#1B1F2A);box-shadow:0 1px 0 rgb(255 245 224/.07);animation:none}
+@media(hover:hover){body.wide:not(.replaying) .card:not(.dead):hover{background:linear-gradient(#1F2430,#33241F)}}
+body.wide .card .fc{align-self:stretch;width:calc(var(--row,40px)*1.02);background:#22304A 46% 4%/165% no-repeat}
+body.wide .card .ic,body.wide .card.kitted .ic{height:auto;margin:0;padding:0;gap:4px;background:none;border-radius:0;justify-content:flex-start;box-shadow:none}
+body.wide .card .ic svg{order:-1;width:22px;height:22px;padding:2px;border-radius:2px;background:linear-gradient(var(--s0),var(--s0-deep));stroke-width:2.6}
+body.wide .card .kt{background:none;padding:0;order:2}body.wide .card .kp{width:15px;height:17px}body.wide .card .kt.el .kp{width:20px;height:20px}
+body.wide .card .nm,body.wide .campaign .card .nm{display:block;height:auto;font:700 14.5px/1.1 Cinzel,serif;letter-spacing:-.01em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+body.wide .card .ct{font:700 15px/1 Cinzel,serif}
+body.wide .card .ml{display:none;font-size:14px;line-height:1;color:var(--quiet);white-space:nowrap}
+body.wide .bar,body.wide #siege .sbar{background:#101218;border-radius:1px;margin:0}
+body.wide .bar i,body.wide #siege .sbar i{background:linear-gradient(90deg,var(--gold),var(--light))}body.wide .bar.am i{background:#A9B6D6}
+body.wide .card .bar{position:absolute;left:calc(var(--row)*1.02 + 8px);right:9px;bottom:4px;height:3px}body.wide .card .bar.am{bottom:1px;height:2px}
+body.wide #roster:not(.tall) .card .nm{font-size:13.5px}body.wide #roster:not(.tall) .card{column-gap:7px}
+/* with room for a second line: how they feel, in words */
+body.wide .tall .card{grid-template-rows:1fr 1fr;row-gap:0;padding-block:5px 5px}
+body.wide .tall .card .fc{grid-row:1/3;margin-block:-5px}
+body.wide .tall .card .ml{display:block;grid-column:2/4;grid-row:2}
+body.wide .tall .card .bar{left:calc(var(--row)*1.02 + 92px);bottom:15px;height:5px}body.wide .tall .card .bar.am{bottom:9px;height:3px}
+/* on a narrower screen the men stand on the second line, so that a name shows to its end */
+@media(max-width:1379px){body.wide .tall .card .nm{grid-column:3/5}body.wide .tall .card .ct{grid-column:4;grid-row:2;font-size:14px}body.wide .tall .card .bar{left:calc(var(--row)*1.02 + 70px);right:72px}}
+@media(max-width:1239px){body.wide #battle .card .fc{width:44px}body.wide .tall .card .bar{left:122px;right:70px}body.wide .card .nm{font-size:13.5px}}
+body.wide .card .gb{top:1px;left:3px;right:auto;z-index:1;padding:1px 3px;font-size:13px;color:var(--light);background:rgb(16 18 24/.8);border-radius:2px;text-shadow:none}body.wide .card .gb:empty{display:none}
+body.wide .card[data-tow]::after{left:5px;top:auto;bottom:3px;font-size:13px;line-height:1;padding:2px 5px;background:var(--light);color:var(--coin);z-index:1}
+body.wide .card.insp .ic{box-shadow:none}body.wide .card.insp .ic svg{box-shadow:0 0 0 2px var(--light)}
+body.wide .card.sel{background:var(--burn);box-shadow:inset 3px 0 0 var(--light)}body.wide .card.sel .nm{color:var(--light)}body.wide .card.sel::before{content:'';position:absolute;z-index:1;left:0;top:0;bottom:0;width:3px;background:var(--light)}
+body.wide .card.wav{background:var(--hatch),#231a1c}body.wide .card.wav .ml{color:#FFB48C}body.wide .card.wav .bar.mo i{background:var(--ember)}
+body.wide .card.rout{background:var(--hatch),#3a1a14}body.wide .card.rout :is(.ml,.nm){color:#FFB48C}body.wide .card.rout .bar.mo i{background:var(--ember)}body.wide .card.rout .fc{filter:saturate(.35)}
+body.wide .card.dead{opacity:1;background:#171B25}body.wide .card.dead :is(.nm,.ct,.ml){color:#8A92A8}body.wide .card.dead .fc{filter:grayscale(1) brightness(.6)}body.wide .card.dead .ic svg{background:#3a4152}
+
+/* ---------- the units he has selected, and their orders ---------- */
+body.wide #deck{position:absolute;left:calc(var(--e) + var(--rw) + 10px);bottom:var(--e);width:min(860px,100% - 2*var(--e) - var(--rw) - var(--mw) - 20px);min-height:152px;display:flex;justify-content:space-between;gap:14px;padding:11px 13px 13px;pointer-events:auto}
+body.wide #deck[hidden]{display:none}
+body.wide #who{flex:1;min-width:0;display:flex;gap:14px;margin:-11px 0 -13px -13px}
+body.wide #who .pics{position:relative;flex:none;width:clamp(96px,9.4vw,138px);overflow:hidden;clip-path:polygon(10px 0,100% 0,100% 100%,10px 100%,0 calc(100% - 10px),0 10px);background:radial-gradient(90% 60% at 50% 108%,rgb(238 106 44/.9),transparent),linear-gradient(#26354F,#141318)}
+body.wide #who img{position:absolute;left:50%;top:6%;height:150%;min-height:200px;transform:translateX(-52%)}
+body.wide #who .pics[data-n="2"] img{left:32%;top:12%}body.wide #who .pics[data-n="2"] img+img{left:76%;top:16%}
+body.wide #who .pics[data-n="3"] img{left:20%;top:16%}body.wide #who .pics[data-n="3"] img+img{left:52%;top:9%}body.wide #who .pics[data-n="3"] img+img+img{left:86%;top:18%}
+body.wide #who .tx{flex:1;align-self:center;padding:8px 0;display:grid;gap:4px}
+body.wide #who h2{margin:0 0 -1px;font:700 clamp(18px,1.55vw,22px)/1.1 Cinzel,serif;color:var(--light);overflow:hidden;text-overflow:ellipsis;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+body.wide #who .kt{display:inline-flex;vertical-align:-4px;margin-left:8px;background:none;color:var(--light)}
+body.wide #who p{margin:0;font-size:15px;line-height:1.2;color:var(--quiet)}body.wide #who p:empty{display:none}
+body.wide #who .men{color:var(--ink)}body.wide #who .men b{font:700 19px/1 Cinzel,serif}
+body.wide #who .bar{position:relative;display:block;height:7px}body.wide #who .bar.am{height:4px}body.wide #who .bar[hidden]{display:none}
+body.wide #who .now{color:var(--ink);font-weight:700}body.wide #who.bad .now{color:#FFB48C}body.wide #who.bad .bar.mo i{background:var(--ember)}
+body.wide #orders{border:0;box-shadow:none;border-radius:0}
+body.wide:not(.grand) #orders{align-self:flex-end;flex:none;padding:0;background:none;display:grid;grid-template-columns:repeat(3,78px) 6px repeat(2,78px) 78px;grid-template-rows:auto 54px 54px;gap:4px;grid-template-areas:'a1 a2 a3 . a5 a6 a7' 'c1 c2 c3 . c5 c6 c7' 'b1 b2 b3 . b5 b6 b7'}
+body.wide #oFire{grid-area:a1}body.wide #oSkirm{grid-area:a2}body.wide #oForm{grid-area:a5}body.wide #oGroup{grid-area:a6}
+body.wide #oHalt{grid-area:c1}body.wide #oRun{grid-area:c2}body.wide #oGuard{grid-area:c3}body.wide #oWide{grid-area:c5}body.wide #oDeep{grid-area:c6}body.wide #oFocus{grid-area:c7}
+body.wide #oLoose{grid-area:b1}body.wide #oTL{grid-area:b5}body.wide #oTR{grid-area:b6}body.wide #oFpv{grid-area:b7}
+body.wide #battle #deck button{position:relative;height:54px;min-width:0;padding:25px 2px 0;display:block;font-size:14px;line-height:1.1;text-align:center;letter-spacing:-.01em}
+body.wide #battle :is(#deck button,#fmenu [data-pre])::before{content:'';background:currentColor;-webkit-mask:var(--sign) center/contain no-repeat;mask:var(--sign) center/contain no-repeat}
+body.wide #battle #deck button::before{position:absolute;left:50%;top:4px;width:21px;height:21px;margin-left:-10.5px}
+body.wide.desk #battle #deck button[data-key]::before{margin-left:-17px}
+body.wide.desk #battle #deck button[data-key]::after,body.wide.desk #battle #oWave::after,body.wide.desk #battle #fmenu button[data-key]::after{position:absolute;top:4px;right:4px;padding:2px 5px;font:700 13px/1 "Alegreya Sans",sans-serif;color:var(--light);background:#101218;border:1px solid rgb(224 169 58/.5);border-radius:2px}
+@media(max-width:1379px){body.wide:not(.grand) #orders{grid-template-columns:repeat(3,72px) 2px repeat(3,72px);gap:3px}}
+@media(max-width:1239px){body.wide #who .pics{display:none}body.wide #who{margin-left:0}}
+body.wide:not(.grand) #fmenu:not(.hide){position:absolute;left:calc(var(--e) + var(--rw) + 10px);bottom:calc(var(--e) + 220px);display:flex;flex-wrap:nowrap;padding:9px 11px 11px;gap:6px;pointer-events:auto}
+body.wide #fmenu span{font:700 16px Cinzel,serif;color:var(--gold);white-space:nowrap;padding:0 6px}
+body.wide #battle #fmenu button{position:relative;display:flex;align-items:center;gap:9px;min-height:48px;white-space:nowrap}
+body.wide #battle #fmenu [data-pre]::before{width:24px;height:24px;flex:none}
+body.wide.desk #battle #fmenu button[data-key]::after{position:static}
+
+/* ---------- the map in the corner, and what stands by it ---------- */
+body.wide #mm{right:var(--e);bottom:var(--e);width:var(--mw);height:var(--mw);padding:9px}
+body.wide #mm canvas{border-radius:0;outline:1px solid #0E1016}
+body.wide #battle #mmBig{top:12px;right:12px;min-width:44px;min-height:44px;width:44px;height:44px}body.wide #mmBig svg{width:20px;height:20px;stroke:var(--ink)}
+body.wide #battle #oWave{right:0;bottom:calc(100% + 12px);min-width:var(--mw);min-height:58px;color:var(--coin)}body.wide #oWave b{font-size:18px}
+body.wide.desk #battle #oWave::after{content:attr(data-key)}
+body.wide #siege{right:var(--e);top:84px;width:312px;padding:11px 11px 13px}
+body.wide #siege .shead b{font-size:18px;color:var(--gold)}body.wide #siege .shead{padding:0 4px 7px}
+body.wide #battle #siege .smain{min-height:48px;padding:6px 10px 10px;background:#171B25;box-shadow:0 1px 0 rgb(255 245 224/.07);border-color:transparent}
+body.wide #battle #siege .can .smain{background:linear-gradient(#141821,#1A1E29 60%,#5A2E1D);border-color:var(--gold);box-shadow:inset 0 -2px 0 var(--ember)}body.wide #battle #siege .can .act2{color:var(--light)}body.wide #siege .act2::after{color:var(--ink);font-size:15px}body.wide #siege .can .top2 :is(.note,b){font-size:14px;color:var(--quiet)}
+body.wide #siege [data-mood=bad] .note{color:#FFB48C}body.wide #siege [data-mood=good] .note{color:var(--light)}body.wide #siege [data-mood=bad] .sbar i{background:var(--ember)}
+body.wide #battle #siege .sextra{font-size:15px;min-height:48px;max-width:100px}
+body.wide #battle #siegeDrop{left:auto;right:calc(var(--e) + var(--mw) + 12px);bottom:var(--e);display:block}body.wide #battle #siegeDrop[hidden]{display:none}
+body.wide #battle:has(#deck:not([hidden])) #siegeDrop{bottom:calc(var(--e) + 220px)}
+body.wide #hoverTip{padding:9px 14px 11px;font-size:15px}body.wide #hoverTip b{font-size:17px}body.wide #placeTip{padding:9px 14px 11px;font-size:16px;color:#FFB48C}
+body.wide #selBox{border-color:var(--light);background:rgb(238 106 44/.14)}
+
+/* ---------- the cards over the field ---------- */
+body.wide .ov{background:radial-gradient(80% 70% at 50% 100%,rgb(238 106 44/.2),transparent),rgb(12 11 16/.62);padding:16px}
+body.wide.replaying #battle .foot{display:none}
+body.wide #battle .ov .box{--n:14px;border:0;border-radius:0;box-shadow:none;background:var(--slab);clip-path:polygon(var(--n) 0,calc(100% - var(--n)) 0,100% var(--n),100% calc(100% - var(--n)),calc(100% - var(--n)) 100%,var(--n) 100%,0 calc(100% - var(--n)),0 var(--n));padding:24px 30px 26px;max-width:calc(100vw - 32px)}
+body.wide .box h1{font-size:36px;color:var(--light)}body.wide .box h2{font:700 19px/1.2 Cinzel,serif;color:var(--gold)}
+body.wide .box .loss{color:#FFB48C}
+body.wide .act{gap:10px;padding:14px 30px 26px;margin:12px -30px -26px;bottom:-26px;background:linear-gradient(rgb(28 32 43/0),#1C202B 35%)}
+body.wide #battle .act :is(button,a.btn){min-height:52px;font-size:17px;padding:0 20px;margin:0}
+body.wide #battle .where select{min-height:46px;max-width:300px;font:700 16px "Alegreya Sans",sans-serif;color:var(--ink);background:#171B25;border:1px solid #0E1016;border-radius:3px;box-shadow:inset 0 2px 3px rgb(0 0 0/.55),inset 0 -2px 0 rgb(238 106 44/.75)}
+body.wide #battle :is(.brwatch,.brstrip){border-left:3px solid var(--ember);border-radius:0;background:rgb(16 18 24/.55)}
+/* the first card: the two armies face each other */
+body.wide #battle #startOv .box{width:1000px;padding:0 0 26px;display:flex;flex-wrap:wrap;align-items:center;column-gap:26px;align-content:flex-start}
+body.wide #startOv .box>*{margin-left:30px;margin-right:30px}
+body.wide #startOv .box>:is(h1,.sub,.vs,.act,.loss,.brstrip,.aarq){flex:1 1 calc(100% - 60px)}
+body.wide #battle #startOv h1{order:-2;margin:0;padding:min(12vh,96px) 30px 0;font-size:44px;text-shadow:0 2px 10px #141318;background:linear-gradient(transparent 20%,rgb(34 39 52/.55) 70%,#232936),var(--ridge) 50% 42%/cover;flex-basis:100%!important;box-shadow:inset 0 -1px 0 transparent}
+body.wide #startOv .sub{order:-1;margin-top:2px;margin-bottom:2px;font-size:17px}
+body.wide #startOv .brstrip{margin-top:12px;margin-bottom:0}body.wide .brstrip span{font-size:16px}
+body.wide #startOv .where{margin-top:8px;margin-bottom:0;flex:0 1 auto}
+body.wide #startOv .vs{margin-top:14px;margin-bottom:0;gap:12px}
+body.wide #startOv .vs>div{position:relative;min-height:178px;padding:16px 18px 16px 156px;border:0;border-radius:0;overflow:hidden;font-size:16.5px;line-height:1.35;background:radial-gradient(70% 60% at 14% 108%,rgb(238 106 44/.55),transparent),linear-gradient(90deg,#26354F,#171B25 60%)}
+body.wide #startOv .vs>div::before{content:'';position:absolute;left:2px;top:8px;width:152px;height:230px;background:var(--face) 50% 0/contain no-repeat;-webkit-mask:linear-gradient(90deg,#000 82%,transparent);mask:linear-gradient(90deg,#000 82%,transparent)}
+body.wide #startOv .vs>div::after{content:'';position:absolute;left:0;right:0;top:0;height:3px;background:var(--s0-dot)}body.wide #startOv .vs>.b1::after{background:var(--s1-dot)}
+body.wide #startOv .vs>.b1{padding:16px 156px 16px 18px;background:radial-gradient(70% 60% at 86% 108%,rgb(238 106 44/.55),transparent),linear-gradient(270deg,#46342a,#171B25 60%)}
+body.wide #startOv .vs>.b1::before{left:auto;right:2px;transform:scaleX(-1)}
+body.wide #startOv .vs b{font:700 20px/1.2 Cinzel,serif}body.wide #startOv .vs .b0 b{color:var(--s0-light)}body.wide #startOv .vs .b1 b{color:var(--s1-light)}
+body.wide #battle #startOv .act{margin:8px 0 -26px;flex-basis:100%}
+/* the briefing, the survey, the results, the controls and the full map */
+body.wide #battle .brbox{width:820px}body.wide .brbox li{font-size:17px!important}body.wide .kick{font-size:15px;letter-spacing:0;text-transform:none}
+body.wide #battle .aarbox{width:800px}body.wide #battle :is(.aqo.on,.aqs.on){background:var(--burn);color:var(--light)}
+body.wide #battle .aqs{min-height:60px;font:700 22px/1 Cinzel,serif}body.wide #battle .aqo{min-height:54px;padding:8px 16px;font-size:16.5px;line-height:1.2}body.wide #battle :is(.aqfoot,.aqcol) :is(button,.btn){min-height:50px;min-width:110px;font-size:16.5px}body.wide .aqq{font-size:21px}body.wide .aqends{font-size:15px}
+body.wide .aqtext{background:#171B25;border-color:#0E1016;border-radius:3px}
+body.wide #battle #endOv .box{width:1160px}body.wide #endOv h1{font-size:46px}body.wide #eSub{font-size:18px}
+body.wide #eTables{display:grid;grid-template-columns:1fr 1fr;grid-auto-flow:column;grid-template-rows:auto 1fr;column-gap:30px}
+body.wide #battle table{font-size:15.5px}body.wide #battle #eTables :is(th,td){padding:3px 6px;line-height:1.3}body.wide #battle :is(th,td){border-color:rgb(255 245 224/.1)}body.wide #battle th{color:var(--quiet)}body.wide #battle .tot td{border-top-color:var(--gold);color:var(--light)}
+body.wide #battle .keysbox{width:1180px}body.wide #battle table.keys td{font-size:16px}body.wide #battle kbd{font-size:14px;color:var(--light);background:#101218;border-color:rgb(224 169 58/.5);border-radius:2px}body.wide .kprof{font-size:15px}
+body.wide #battle .mmbox{width:auto;padding:18px 22px 20px}body.wide .mmbox h2{font-size:24px;color:var(--light)}body.wide #mmBigC{border-radius:0;width:min(84vw,76vh);height:min(84vw,76vh)}body.wide .legend{font-size:15px}
+body.wide #loading{background:linear-gradient(transparent,rgb(20 19 24/.55) 55%,#141318),var(--ridge) 50% 40%/cover;justify-content:flex-end;padding-bottom:14vh;color:var(--light);font-size:32px;text-shadow:0 2px 12px #000}body.wide #loading small{font-size:18px;color:var(--ink)}
+
+/* ---------- the generals of a grand battle have panels of their own (../../command/command.css) ---------- */
+body.wide.grand #bottom{inset:auto 0 calc(max(14px,env(safe-area-inset-bottom)) + 104px);display:flex}
+body.wide.grand #battle #orders button:not(#oMore){display:inline-flex;align-items:center;gap:7px;padding:0 9px 0 10px;box-shadow:inset 0 2px 3px rgb(0 0 0/.55),inset 0 -2px 0 rgb(238 106 44/.75),0 3px 10px rgb(0 0 0/.4)}
+body.wide.grand #battle #orders button[hidden]{display:none!important}
+body.wide.grand #battle #orders button::before{content:'';width:20px;height:20px;flex:none;background:currentColor;-webkit-mask:var(--sign) center/contain no-repeat;mask:var(--sign) center/contain no-repeat}
+body.wide.grand.desk #battle #orders button[data-key]::after{position:static;padding:2px 5px;font:700 13px/1 "Alegreya Sans",sans-serif;color:var(--light);background:#101218;border:1px solid rgb(224 169 58/.5);border-radius:2px}
