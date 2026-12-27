@@ -682,6 +682,59 @@
         }
       ]
     },
+    "399": {
+      "changed": [
+        "Every home capital has a stone wall and a shut gate. Camp before it for a season to build a ram or dig. Hunger thins the men inside.",
+        "A harbor builds its own people's ships, whoever holds it. Win at sea and you keep captured squadrons, in your colors.",
+        "Pave roads, build stone walls and supply islands by ship. Offers can include metal; in a war only smugglers carry it."
+      ],
+      "watch": [
+        "Take a rival's home capital: gather about 2,000 men, camp before it, then attack with the ram and fight the battle.",
+        "On a computer the battle has a new layout: your units on the left, their orders at the foot, the map at the bottom right."
+      ],
+      "questions": [
+        {
+          "id": "siege",
+          "type": "scale",
+          "ref": "changed.0",
+          "text": "How does a siege feel, from the camp to the fight at the gate?",
+          "low": "A chore",
+          "high": "The best part"
+        },
+        {
+          "id": "capital",
+          "type": "choice",
+          "ref": "watch.0",
+          "text": "How hard is it to take a rival's home capital?",
+          "options": [
+            "Just right",
+            "Too hard",
+            "Too easy",
+            "I did not get that far"
+          ]
+        },
+        {
+          "id": "prizes",
+          "type": "choice",
+          "ref": "changed.1",
+          "text": "A captured squadron is a wreck that needs two turns in your harbor. Is that right?",
+          "options": [
+            "Yes",
+            "Too generous",
+            "Too weak",
+            "I captured none"
+          ]
+        },
+        {
+          "id": "layout",
+          "type": "scale",
+          "ref": "watch.1",
+          "text": "How is the new battle layout on a computer?",
+          "low": "In my way",
+          "high": "All in its place"
+        }
+      ]
+    },
     "91": {
       "changed": [
         "The end screen has Watch replay: the battle plays again from the start, with pause, 1x, 2x and 4x, and a free camera. No orders can be given in a replay.",
