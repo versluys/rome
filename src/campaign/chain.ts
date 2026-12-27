@@ -8,7 +8,7 @@ import type { FactionCode } from '../shared/hexmap';
 import { aboard, costOf, isGeneral, men, menOf, typeOf } from './armies';
 import { levelOf, workAt } from './built';
 import { nextLevel } from './buildings';
-import { buysMetal, caravansOf, goalsFor, loadText, needsBronze, nextLoads, open, other, sells } from './caravans';
+import { buysMetal, caravansOf, goalsFor, loadText, needsBronze, nextLoads, open, other, sells, wellArmed } from './caravans';
 import { held } from './economy';
 import { eliteOf, elitesOf, isElite } from './elites';
 import { generalsOf } from './generals';
@@ -138,6 +138,8 @@ function gapsOf(l: Land, s: CampaignState, places: readonly Place[], mines: read
     if (metal !== 'iron' && !goalsFor(l, s, f, metal).length) return to ? { mend: `${again}.`, ...where } : seize(metal);
     const deals = partners(l, s).flatMap(x => (sellers.includes(x.faction) && x.prices[metal] ? [{ x: x.faction, coin: x.prices[metal]! }] : [])).sort((a, b) => a.coin - b.coin), best = deals[0];
     const when = metal === 'iron' ? `once fewer than ${KIT_AIM} arms${forges.some(w => w.level > 1) ? ' or armor' : ''} lie ready` : 'once their bronze runs low';
+    // His own mine sends too, over land or by ship, once something is wanted.
+    if (metal === 'iron' && own.length && wellArmed(l, s, dead[0]!) && open(l, s, { from: f, to: f }, [at(own[0]!.to!)], dead)) return { mend: `${at(own[0]!.to!).name} sends iron ${when}.`, ...where };
     if (best) return { mend: again ? `${again}, or buy from ${FACTION_NAMES[best.x]} for ${best.coin} coin a load: your cities send for it ${when}.` : `${FACTION_NAMES[best.x]} sells it for ${best.coin} coin a load, and your cities send for it ${when}.`, ...where };
     if (sellers.length) return { mend: `${again && `${again}. `}${list(sellers.map(x => FACTION_NAMES[x]))} ${sellers.length > 1 ? 'have' : 'has'} no load ready. Your cities send for one when there is.`, ...where };
     const mine = at(own[0]!.to!);

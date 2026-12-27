@@ -16,7 +16,7 @@ import { isAfloat, moved, pirates, shipping, stage, type Passage, type Shipping 
 import { levelOf } from './built';
 import { change, held, pay } from './economy';
 import { apart, type Land, type Place } from './land';
-import { amount, drawsOn, fieldsBronze, forgeMakes, GOODS, ironFor, keptBronze, lies, METALS, mined, PIECES, piecesFrom, stock, storeOf, workAll, type Metal, type Piece, type Shops } from './metal';
+import { amount, bordersOf, drawsOn, fieldsBronze, forgeMakes, GOODS, ironFor, keptBronze, lies, METALS, mined, PIECES, piecesFrom, stock, storeOf, workAll, type Metal, type Piece, type Shops } from './metal';
 import { atSea } from './fleets';
 import { list, type News } from './news';
 import { fights, garrisonOf, holderOf } from './places';
@@ -102,13 +102,33 @@ export function bronzeOf(l: Land, s: CampaignState, f: FactionCode): number {
   for (const c of caravansOf(s)) if (c.to === f) n += BATCH.bronze * ((c.load.tin ?? 0) / BATCH.tin + Math.floor((c.load.copper ?? 0) / BATCH.copper));
   return n;
 }
-/** So much of a good a faction has in all its stores and on the road to it. */
-const owned = (l: Land, s: CampaignState, f: FactionCode, g: Good): number => held(l, s, f).reduce((n, p) => n + (storeOf(s, p.id)[g] ?? 0), 0) + caravansOf(s).reduce((n, c) => n + (c.to === f ? c.load[g] ?? 0 : 0), 0);
+/** A piece of land with sea all around, by the regions on it. Undefined: all he has, as one. */
+type Shore = ReadonlySet<string> | undefined;
+const shoresOf = new WeakMap<object, readonly ReadonlySet<string>[]>();
+/** The mainland and the islands, the largest first. */
+function shores(l: Land): readonly ReadonlySet<string>[] {
+  const near = bordersOf(l);
+  let all = shoresOf.get(near);
+  if (!all) {
+    const found: Set<string>[] = [];
+    for (const r of [...near.keys()].sort()) if (!found.some(x => x.has(r))) { const on = new Set([r]); for (const a of on) for (const b of near.get(a)!) on.add(b); found.push(on); }
+    shoresOf.set(near, all = found.sort((a, b) => b.size - a.size));
+  }
+  return all;
+}
+const on = (at: Shore, p: Place | undefined): boolean => !at || (!!p && at.has(p.region));
+/** Where the forges of a faction count what lies ready. With one on an island each shore counts for itself, because nothing gets there from the stores of the mainland (#316). */
+function forgeShores(l: Land, s: CampaignState, f: FactionCode): readonly Shore[] {
+  const all = shores(l).filter(x => held(l, s, f).some(p => x.has(p.region) && forgeAt(s, p)));
+  return all.some(x => x !== shores(l)[0]) ? all : [undefined];
+}
+/** So much of a good a faction has in all its stores and on the road to it. `at`: only on that shore. */
+const owned = (l: Land, s: CampaignState, f: FactionCode, g: Good, at?: Shore): number => held(l, s, f).reduce((n, p) => n + (on(at, p) ? storeOf(s, p.id)[g] ?? 0 : 0), 0) + caravansOf(s).reduce((n, c) => n + (c.to === f && on(at, l.placeById.get(c.goal)) ? c.load[g] ?? 0 : 0), 0);
 
 export interface Deal extends Pair { readonly start: Place; readonly goal: Place; readonly ware: Ware; readonly batches: number; readonly price: number; /** Part of the way is by sea. */ readonly passage?: Passage }
 /** The cheapest way for a faction to get up to so many batches of a ware, for each one that sells it. By sea only when that costs less than every road. */
-export function offers(l: Land, s: CampaignState, to: FactionCode, ware: Ware, want: number): Deal[] {
-  const goals = goalsFor(l, s, to, ware), { batch, coin } = WARES[ware];
+export function offers(l: Land, s: CampaignState, to: FactionCode, ware: Ware, want: number, at?: Shore): Deal[] {
+  const goals = goalsFor(l, s, to, ware).filter(p => on(at, p)), { batch, coin } = WARES[ware];
   if (!goals.length) return [];
   return FACTIONS.flatMap((from): Deal[] => {
     if (from !== to && !sells(l, s, from, to)) return [];
@@ -138,6 +158,11 @@ export function offers(l: Land, s: CampaignState, to: FactionCode, ware: Ware, w
 }
 /** His own smiths want this metal too. Then he keeps some back, and sells copper and tin from his large mines only: the small ones are for himself. */
 const usesUp = (l: Land, s: CampaignState, f: FactionCode, metal: Metal | 'iron'): boolean => (metal === 'iron' ? hasForge(l, s, f) : needsBronze(l, s, f));
+/** Iron that ships have brought to the forge of an island without a mine of his. It stays there (#316). */
+const brought = (l: Land, s: CampaignState, f: FactionCode, p: Place): boolean => {
+  const at = shores(l).findIndex(x => x.has(p.region)), isle = shores(l)[at];
+  return at > 0 && held(l, s, f).some(x => isle!.has(x.region) && forgeAt(s, x)) && !held(l, s, f).some(x => isle!.has(x.region) && mined(l, s, x, 'iron'));
+};
 /**
  * Places that send a metal. A steward sells none of mines he has taken from others, nor what he finds in a store (#342). Else Tallas
  * would have tin from whoever holds a mine of Almadena's (Eric, Dec 22: it comes from Almadena).
@@ -145,7 +170,7 @@ const usesUp = (l: Land, s: CampaignState, f: FactionCode, metal: Metal | 'iron'
 function miners(l: Land, s: CampaignState, from: FactionCode, to: FactionCode, metal: Metal | 'iron'): Place[] {
   // Iron comes from every mine: his forges empty the nearest store first, and there the rest would pile up for nobody.
   const own = metal !== 'iron' && from !== to && usesUp(l, s, from, metal);
-  return held(l, s, from).filter(p => (from === to || from === s.player || (p.home === from && mined(l, s, p, metal) > 0)) && (own ? mined(l, s, p, metal) >= MINE_METAL[metal].major : storeOf(s, p.id)[metal]));
+  return held(l, s, from).filter(p => !(metal === 'iron' && brought(l, s, from, p)) && (from === to || from === s.player || (p.home === from && mined(l, s, p, metal) > 0)) && (own ? mined(l, s, p, metal) >= MINE_METAL[metal].major : storeOf(s, p.id)[metal]));
 }
 /** Places that send finished pieces, out of what they have over KIT_KEEPS. Armor has bronze in it, so only a city that can draw on a tin mine sells it: by the rule above, or Tallas would have Almadena's tin as armor from others. */
 const makers = (l: Land, s: CampaignState, from: FactionCode, piece: Piece): Place[] => held(l, s, from).filter(p => (storeOf(s, p.id)[piece] ?? 0) > KIT_KEEPS && (piece === 'arms' || drawsOn(l, s, p).some(x => (from === s.player || x.home === from) && mined(l, s, x, 'tin') > 0)));
@@ -168,13 +193,15 @@ function forBronze(l: Land, s: CampaignState, f: FactionCode): Deal | undefined 
   return want < LOAD[0] ? undefined : cheapestOf(s, f, METALS.flatMap(m => offers(l, s, f, m, want)), d => d.price / d.batches);
 }
 /** What the forges of a faction have fewer of than KIT_AIM, the scarcest first. */
-function lacks(l: Land, s: CampaignState, f: FactionCode): Piece[] {
-  const level = held(l, s, f).reduce((n, p) => Math.max(n, forgeAt(s, p)), 0), n = { arms: owned(l, s, f, 'arms'), armor: owned(l, s, f, 'armor') };
+function lacks(l: Land, s: CampaignState, f: FactionCode, at?: Shore): Piece[] {
+  const level = held(l, s, f).reduce((n, p) => Math.max(n, on(at, p) ? forgeAt(s, p) : 0), 0), n = { arms: owned(l, s, f, 'arms', at), armor: owned(l, s, f, 'armor', at) };
   return PIECES.filter((x, i) => level > i && n[x] < KIT_AIM).sort((a, b) => n[a] - n[b]);
 }
+/** Whether enough arms, and armor where it is made, lie ready for the forge in this place, so that nobody sends for it. */
+export const wellArmed = (l: Land, s: CampaignState, p: Place): boolean => { const f = holderOf(s, p); return !lacks(l, s, f, forgeShores(l, s, f).find(at => on(at, p))).length; };
 /** Batches of iron his forges would work up beyond what lies and is dug where one of them can draw on it, and what is on the road. */
-function ironWanted(l: Land, s: CampaignState, f: FactionCode): number {
-  const forges = held(l, s, f).filter(p => forgeAt(s, p)), near = new Set(forges.flatMap(p => drawsOn(l, s, p))), coming = caravansOf(s).reduce((n, c) => n + (c.to === f ? c.load.iron ?? 0 : 0), 0);
+function ironWanted(l: Land, s: CampaignState, f: FactionCode, at?: Shore): number {
+  const forges = held(l, s, f).filter(p => on(at, p) && forgeAt(s, p)), near = new Set(forges.flatMap(p => drawsOn(l, s, p))), coming = caravansOf(s).reduce((n, c) => n + (c.to === f && on(at, l.placeById.get(c.goal)) ? c.load.iron ?? 0 : 0), 0);
   let makes = 0, digs = 0, has = coming;
   for (const p of forges) makes += ironFor(f, forgeMakes(f, forgeAt(s, p)));
   for (const p of near) { digs += mined(l, s, p, 'iron'); has += storeOf(s, p.id).iron ?? 0; }
@@ -186,10 +213,14 @@ function ironWanted(l: Land, s: CampaignState, f: FactionCode): number {
  */
 function forForges(l: Land, s: CampaignState, f: FactionCode): Deal | undefined {
   if (!hasForge(l, s, f)) return undefined;
-  const iron = ironWanted(l, s, f), raw = iron < LOAD[0] ? [] : offers(l, s, f, 'iron', iron);
-  for (const piece of lacks(l, s, f)) {
-    const dry = piece === 'armor' && !goalsFor(l, s, f, piece).some(p => lies(l, s, p, 'bronze') > keptBronze(f)), short = Math.min(LOAD[1], Math.ceil((KIT_AIM - owned(l, s, f, piece)) / WARES[piece].batch));
-    const made = (iron < LOAD[0] && !dry) || short < LOAD[0] ? [] : offers(l, s, f, piece, short), best = cheapestOf(s, f, [...(dry ? [] : raw), ...made], d => d.price / (d.ware === 'iron' ? piecesFrom(f, d.batches * WARES.iron.batch) : d.batches * WARES[d.ware].batch));
+  for (const at of forgeShores(l, s, f)) { const d = forShore(l, s, f, at); if (d) return d; }
+  return undefined;
+}
+function forShore(l: Land, s: CampaignState, f: FactionCode, at: Shore): Deal | undefined {
+  const iron = ironWanted(l, s, f, at), raw = iron < LOAD[0] ? [] : offers(l, s, f, 'iron', iron, at);
+  for (const piece of lacks(l, s, f, at)) {
+    const dry = piece === 'armor' && !goalsFor(l, s, f, piece).some(p => on(at, p) && lies(l, s, p, 'bronze') > keptBronze(f)), short = Math.min(LOAD[1], Math.ceil((KIT_AIM - owned(l, s, f, piece, at)) / WARES[piece].batch));
+    const made = (iron < LOAD[0] && !dry) || short < LOAD[0] ? [] : offers(l, s, f, piece, short, at), best = cheapestOf(s, f, [...(dry ? [] : raw), ...made], d => d.price / (d.ware === 'iron' ? piecesFrom(f, d.batches * WARES.iron.batch) : d.batches * WARES[d.ware].batch));
     if (best) return best;
   }
   return undefined;
@@ -208,7 +239,7 @@ export function nextLoads(l: Land, s: CampaignState): readonly { readonly deal: 
 export function idle(l: Land, s: CampaignState): string | undefined {
   const f = s.player, bronze = needsBronze(l, s, f), forge = hasForge(l, s, f);
   if (!bronze && !forge) return undefined;
-  const best = forBronze(l, s, f) ?? forForges(l, s, f), full = wanted(l, s, f) < LOAD[0], iron = forge && lacks(l, s, f).length > 0 && ironWanted(l, s, f) >= LOAD[0];
+  const best = forBronze(l, s, f) ?? forForges(l, s, f), full = wanted(l, s, f) < LOAD[0], iron = forge && forgeShores(l, s, f).some(at => lacks(l, s, f, at).length > 0 && ironWanted(l, s, f, at) >= LOAD[0]);
   if (affordable(s, f, best)) return undefined;
   if (best) return `The next load costs ${best.price} coin. Your cities send for it once that leaves ${METAL_RESERVE} in your treasury.`;
   if (full && !iron) {
