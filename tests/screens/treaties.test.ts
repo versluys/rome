@@ -43,6 +43,16 @@ describe('the window with the other factions', () => {
     expect(t.text()).toContain('Aquilar agrees to a truce of 8 turns.');
     expect(t.text()).toContain('Truce, 8 turns left');
   });
+  it('puts metal into an offer: what they sell him, and what they sell a third no longer', () => {
+    const t = table(fresh()), d0 = t.state(), at = [...api.places(d0).values()].find(p => p.kind === 'capital' && p.faction === 'southland')!;
+    t.set({ ...d0, nextId: d0.nextId + 1, envoys: [{ id: d0.nextId, faction: 'basin', name: 'envoy', hex: at.hex, goal: at.id, to: 'southland', way: [] }] });
+    expect(t.labels().filter(x => /^(Metal|None) to /.test(x))).toEqual(['Metal to you', 'None to Aquilar', 'None to Morivik', 'Metal to them', 'None to Aquilar', 'None to Morivik']);
+    t.press(/^Metal to you$/);
+    expect(t.text()).toContain('What is promised about metal holds for 8 turns.');
+    t.press(/^Make this offer$/);
+    expect(t.given.at(-1)).toMatchObject({ kind: 'offer', terms: [{ t: 'truce', turns: 8 }, { t: 'metal', by: 'southland', turns: 8 }] });
+    expect(t.text()).toContain('They sell you metal, 8 turns left');
+  });
   it('puts an offer together, names the price they ask, and takes it with one press', () => {
     const t = table(fresh()), d0 = t.state(), at = [...api.places(d0).values()].find(p => p.kind === 'capital' && p.faction === 'cascadia')!;
     t.set({ ...d0, nextId: d0.nextId + 1, economy: { ...d0.economy!, treasury: { ...d0.economy!.treasury, basin: { coin: 9000, grain: 500 } } }, envoys: [{ id: d0.nextId, faction: 'basin', name: 'envoy', hex: at.hex, goal: at.id, to: 'cascadia', way: [] }] });

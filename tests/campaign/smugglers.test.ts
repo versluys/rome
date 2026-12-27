@@ -117,6 +117,11 @@ describe('trade in a war', () => {
     }
     expect(g.api.trade!.partners(g.s).every(p => p.smugglers === undefined)).toBe(true);
   });
+  it('is said in the metals window, and so is a promise', () => {
+    const g = fresh(), gap = (s: CampaignState) => g.api.trade!.chain!(s).gaps.map(x => `${x.text} ${x.mend ?? ''}`).join(' | ');
+    expect(gap(war(g.s, 'southland', 'basin'))).toContain('All your tin comes from Almadena, and only by smugglers while you are at war. Make a truce, and the caravans come again.');
+    expect(gap({ ...g.s, pacts: [{ by: 'southland', to: 'basin', metal: true, until: g.s.turn + 7 }] })).toContain('Almadena promised it to you for 8 more turns.');
+  });
   it('brings about a third of the metal over six years', () => {
     const metalOf = (at: boolean): number => {
       let s = fresh().s, all = 0; const seen = new Set<number>();

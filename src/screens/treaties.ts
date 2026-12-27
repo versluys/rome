@@ -93,7 +93,8 @@ export function treatiesPage(i: TreatiesInput): Page {
         d.coin !== 0 && h('div', { class: 'chips sub sums' }, ...COINS.map(n => chip(`coin${n}`, num(n), much === n, { coin: side * n }))),
         d.coin !== 0 && h('div', { class: 'chips sub' }, chip('once', 'At once', !d.every, { every: false }), chip('every', `Every turn, for ${many(FOR_TURNS, 'turn')}`, d.every, { every: true })),
         !!r.mouths?.length && row('Passage', ...r.mouths.map(m => { const on = d.open.includes(m.harbor); return chip(`open-${m.harbor}`, `${m.mine ? 'Their' : 'Your'} ships through ${m.name}, ${many(FOR_TURNS, 'turn')}`, on, { open: on ? d.open.filter(x => x !== m.harbor) : [...d.open, m.harbor] }); })),
-        !!r.metal?.length && row('Metal', ...r.metal.map(m => { const k = metalKey(m), on = d.metal.includes(k); return chip(`metal-${k}`, `${m.mine ? 'You' : 'They'} sell ${m.not ? `${FACTION_NAMES[m.not]} no` : m.mine ? 'them' : 'you'} metal, ${many(FOR_TURNS, 'turn')}`, on, { metal: on ? d.metal.filter(x => x !== k) : [...d.metal, k] }); })),
+        ...[false, true].map(mine => { const all = (r.metal ?? []).filter(m => m.mine === mine); return all.length > 0 && row(mine ? 'You sell' : 'They sell', ...all.map(m => { const k = metalKey(m), on = d.metal.includes(k); return chip(`metal-${k}`, m.not ? `None to ${FACTION_NAMES[m.not]}` : `Metal to ${mine ? 'them' : 'you'}`, on, { metal: on ? d.metal.filter(x => x !== k) : [...d.metal, k] }); })); }),
+        d.metal.length > 0 && line(`What is promised about metal holds for ${many(FOR_TURNS, 'turn')}.`, 'quiet'),
         ok !== true && line(ok, 'quiet')),
       h('div', { class: 'acts' }, make), h('div', { class: 'acts' }, on, back)];
   };
