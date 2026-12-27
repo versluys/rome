@@ -18,7 +18,9 @@ import { $, $canvas } from './dom';
 import { createEngine, createLights, createScene } from './scene/scene';
 import { buildTerrain, buildTrees, drawnGround, groundMaterial } from './scene/terrain';
 import { createMeshKit } from './scene/mesh-kit';
-import { buildCity } from './scene/walls';
+import { buildCity, type City } from './scene/walls';
+import { siegeOf, type Siege } from './siege';
+import { offerSiege } from './siege/setup';
 import { OrderMarker } from './scene/marker';
 import { ZoneMark } from './scene/zone';
 import { BattleCamera } from './camera/camera';
@@ -88,7 +90,9 @@ export async function startBattleView(setup: BattleSetup = sandboxSetup()): Prom
   const session = new Session(setup, ground?.ground);
   /** The ground as it is drawn. The open field is the sim's own height. */
   let land: LandScene | null = null;
-  const field = setup.grand ? gridded(SIM.H, SIM.HALF) : SIM.H, H = (x: number, z: number): number => (land ? land.H(x, z) : field(x, z));
+  /** What a siege adds: gate, engines, rubble, orders (#373). Null in any other battle. */
+  let siege: Siege | null = null, city: City | null = null;
+  const field = setup.grand ? gridded(SIM.H, SIM.HALF) : SIM.H, H = (x: number, z: number): number => (land ? land.H(x, z) : siege ? field(x, z) + siege.lift(x, z) : field(x, z));
   const state = () => session.S;
 
   const canvas = $canvas('c');
@@ -105,7 +109,7 @@ export async function startBattleView(setup: BattleSetup = sandboxSetup()): Prom
     if (ground) land = drawLand(scene, gm, ground, session.S.units, small);
     else open.push(buildTerrain(scene, SIM.H, gm, SIM.HALF / FIELD));
     kit ??= createMeshKit(scene);
-    if (!ground) open.push(buildTrees(kit, SIM.H, buildCity(kit, session.S, SIM.H), SIM.HALF / FIELD));
+    if (!ground) open.push(buildTrees(kit, SIM.H, (city = buildCity(kit, session.S, SIM.H)).taken, SIM.HALF / FIELD));
     camera.setLand(ground && session.S.units);
   };
   layGround();
@@ -141,8 +145,9 @@ export async function startBattleView(setup: BattleSetup = sandboxSetup()): Prom
   } }), session), session, () => general);
   const replay = new ReplayMode({ session, sel, hud, camera, armies, banners }, actions);
   const placer = new Placer(actions, { canvas, scene, camera, session, sel, minimap, H, closed });
-  const touch = installDefaultProfile(actions, { canvas, scene, camera, session, sel, hud, minimap, prefs, placer, generals: () => general });
-  const desk = installDesktopProfile(actions, { canvas, scene, camera, session, sel, prefs, placer, H, closed, generals: () => general });
+  const touch = installDefaultProfile(actions, { canvas, scene, camera, session, sel, hud, minimap, prefs, placer, generals: () => general, siege: () => siege });
+  const desk = installDesktopProfile(actions, { canvas, scene, camera, session, sel, prefs, placer, H, closed, generals: () => general, siege: () => siege });
+  if (city) siege = siegeOf({ scene, kit, camera, session, sel, hud, minimap, city, H: field, baked, phone: small, select: actions.select, coarse: () => !prefs.desktop });
   const help = new HelpOverlay(prefs);
   const visible = (id: string): boolean => { const el = document.getElementById(id); return !!el && !el.classList.contains('hide'); };
   const keyboard = installKeyboard({
@@ -205,6 +210,7 @@ export async function startBattleView(setup: BattleSetup = sandboxSetup()): Prom
     const eye = camera.eye;
     armies.clear = eye ? eye.mounted ? CLEAR_SADDLE : CLEAR_FOOT : 0;
     sound.frame(dt); // before armies.frame, which empties S.dead and S.newStuck
+    siege?.frame(dt, S.started && !session.replaying && session.atLiveEnd ? acc / SIM.DT : 0);
     armies.frame(S);
     general?.frame(dt);
     banners.frame(H, active, eye ? EYE_BANNERS : camera.radius, S.t, eye?.unit);
@@ -224,14 +230,14 @@ export async function startBattleView(setup: BattleSetup = sandboxSetup()): Prom
 
   armies.rebuild(session.S, banners); hud.buildCards(); hud.refreshSel(); hud.update();
   if (campaign) sayGround(setup.site ? ground ? groundWords(ground.site) : LOST_GROUND : null);
-  else if (!setup.grand) offerGrounds(asked && !ground ? null : asked, async (site: BattleSite | null) => {
+  else if (!setup.grand) { offerSiege(actions.restart); if (!siege) offerGrounds(asked && !ground ? null : asked, async (site: BattleSite | null) => {
     const next = site && await openGround(site);
     if (page.gone.aborted || (site && !next)) return !site;
     ground = next; session.ground = next?.ground;
     actions.restart(); // the sim starts again on the new ground, so it can be drawn
     layGround(); readGround();
     return true;
-  });
+  }); }
   const draw = (): void => scene.render(), fit = (): void => { engine.resize(); camera.fitFov(); minimap.place(); };
   engine.runRenderLoop(draw);
   // The minimap stands on the bottom bar, whose height goes with what is selected.
@@ -242,7 +248,7 @@ export async function startBattleView(setup: BattleSetup = sandboxSetup()): Prom
 
   // Hook for QA scripts (scripts/qa/visual.ts) and debugging in the browser console.
   (window as unknown as { __battle: unknown }).__battle = {
-    get S() { return session.S; }, scene, cam: camera.cam, armies, SIM, setSpeed: actions.setSpeed, begin: actions.begin, get general() { return general; }, get placing() { return session.placing; }, selected: () => sel.all().map(u => u.id),
+    get S() { return session.S; }, scene, cam: camera.cam, armies, SIM, setSpeed: actions.setSpeed, begin: actions.begin, get general() { return general; }, get siege() { return siege?.count; }, get placing() { return session.placing; }, selected: () => sel.all().map(u => u.id),
     get land() { return ground && { id: ground.site.field, map: ground.site.map, H, closed }; },
     profile: () => prefs.profile, project: (x: number, y: number, z: number) => camera.project(x, y, z),
     get inside() { return camera.riding; }, get ground() { const e = camera.eye; return e && [e.x, e.z, e.yaw]; },

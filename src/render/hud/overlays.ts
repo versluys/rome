@@ -63,7 +63,7 @@ export function showEnd(S: BattleEnd & Pick<BattleState, 'commands'>, battleNo: 
   if (S.commands?.[0].length) S = { units: byArmy(S.units, [S.commands[0].map(c => c.general), S.commands[1].map(c => c.general)]), winner: S.winner, tick: S.tick };
   const { me, names, campaign, elites } = o, foe: Side = me === 0 ? 1 : 0;
   $('eTitle').textContent = of === 'Army' ? verdictOfArmies(S, me) : verdict(S, me);
-  $('eSub').textContent = (S.winner === me ? campaign || elites ? `The army of ${names[foe]} is broken and flees the field.` : 'The clans are broken and flee the field.' : S.winner === foe ? 'Your army has broken.' : 'Neither army holds the field.') + ' Battle time ' + fmtTime(tickSeconds(S.tick)) + '.';
+  $('eSub').textContent = (S.winner === me ? campaign || elites ? `The army of ${names[foe]} is broken and flees the field.` : me === 0 ? 'The clans are broken and flee the field.' : `The army of the ${names[foe]} is broken and flees the field.` : S.winner === foe ? 'Your army has broken.' : 'Neither army holds the field.') + ' Battle time ' + fmtTime(tickSeconds(S.tick)) + '.';
   $('eTables').innerHTML = table(S, me, names[me], !!campaign, of) + table(S, foe, names[foe], !!campaign, of);
   const ov = $('endOv');
   ov.dataset.battle = String(battleNo);

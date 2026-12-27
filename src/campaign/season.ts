@@ -12,7 +12,8 @@ import { lieOut } from './weather';
 import { comeOfAge } from './generals';
 import { passName, type Land } from './land';
 import { growUp, prosper } from './growth';
-import { travel } from './envoys';
+import { approach, travel } from './envoys';
+import { pactsOver, payDues } from './terms';
 import { goOn, leave } from './marching';
 import { trespasses, turnOf } from './peace';
 import type { News } from './news';
@@ -28,10 +29,10 @@ export function nextTurn(was: Land, s: CampaignState, news: News): CampaignState
   const season = seasonOf(s.turn + 1), name = season.charAt(0).toUpperCase() + season.slice(1), seen = sight(l, s);
   news.add({ kind: 'turn', text: `${name} of year ${yearOf(s.turn + 1)} begins.` });
   // The old turn ends first: caravans go their way, the stewards spend, good turns are counted, and then everybody's books are closed.
-  let state: CampaignState = { ...closeBooks(l, prosper(l, keepHouse(l, lieOut(l, tradeTurn(l, s, news).s, news))), news), turn: s.turn + 1 };
+  let state: CampaignState = { ...payDues(closeBooks(l, prosper(l, keepHouse(l, lieOut(l, tradeTurn(l, s, news).s, news))), news), s.turn, news), turn: s.turn + 1 };
   ({ l, s: state } = rise(l, state, news));
   ({ l, s: state } = growUp(l, state, news));
-  state = travel(l, turnOf(putToSea(l, comeOfAge(l, state, news), news), news), news);
+  state = travel(l, pactsOver(l, turnOf(putToSea(l, comeOfAge(l, state, news), news), news), news), news);
   const percent = Math.round((l.map.rules.snowLoss ?? 0) * 100);
   for (const a of state.armies) {
     state = withArmy(state, a.id, { left: l.full });
@@ -44,7 +45,7 @@ export function nextTurn(was: Land, s: CampaignState, news: News): CampaignState
     if (detail) news.add({ kind: 'snow', hex: a.hex, army: a.id, text: `Winter catches the ${a.name} on ${passName(pass)}. It loses ${detail === 'full' ? men(lost) : 'men'}${now ? ' and can still march out' : ' and is no more'}.` });
   }
   // Ships first: their battles are settled at once, and nobody has to wait for them.
-  return walkOn(l, sendOut(l, setAims(l, gather(l, comeOut(l, state)), news), news), news, true);
+  return walkOn(l, sendOut(l, approach(l, setAims(l, gather(l, comeOut(l, state)), news)), news), news, true);
 }
 
 /** A battle neither side of which is the player's is settled inside the turn by the rule that settles any battle (#326), and what follows is the same. */

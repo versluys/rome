@@ -2,6 +2,7 @@ import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import type { Plugin } from "vite";
 import { defineConfig } from "vitest/config";
+import Shares from "./tests/shares";
 import { devApi } from "./worker/dev";
 
 // The playtest briefing and questions (docs/playtest/questions.json) are served at
@@ -51,6 +52,7 @@ export default defineConfig({
     environment: "node",
     // Gate tests run whole battles (thousands of ticks).
     testTimeout: 180_000,
+    sequence: { sequencer: Shares },
     // Files that measure time run one at a time, after all the others, so that they measure the game
     // and not test workers in each other's way. The rest run two at a time on GitHub's machines. With
     // four at a time each took 1.7 times as long, and tests ran into limits set for a file that runs

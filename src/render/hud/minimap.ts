@@ -36,6 +36,9 @@ export class Minimap {
   /** Where the units he is dragging will stand: on a small screen the spot itself can lie behind a panel. */
   ghosts: readonly Placement[] = [];
 
+  /** What a siege draws over the walls and under the men (#373). */
+  overlay: ((g: CanvasRenderingContext2D, W: number, to: (x: number, z: number) => [number, number]) => void) | null = null;
+
   private terrainImg(n: number): HTMLCanvasElement {
     const hit = this.tCache.get(n); if (hit) return hit;
     const H = SIM.H, paint = this.paint, c = document.createElement('canvas'); c.width = c.height = n;
@@ -69,6 +72,7 @@ export class Minimap {
       g.beginPath(); for (const w of S.walls) { g.moveTo(...toMap(w.x1, w.z1, W)); g.lineTo(...toMap(w.x2, w.z2, W)); }
       g.lineCap = 'butt'; g.strokeStyle = 'rgba(20,16,10,.85)'; g.lineWidth = Math.max(3.4, W / 58); g.stroke(); g.strokeStyle = '#d08a4e'; g.lineWidth = Math.max(1.7, W / 115); g.stroke();
     }
+    this.overlay?.(g, W, (x, z) => toMap(x, z, W));
     const k = Math.max(1.2, W / 170); let ink = '';
     for (const s of S.soldiers) {
       if (!s.alive) continue;
