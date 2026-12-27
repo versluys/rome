@@ -34,6 +34,7 @@ import { availableParallelism } from 'node:os';
 import { fileURLToPath } from 'node:url';
 import type { ArmySpec, UnitType } from '../../src/shared/battle';
 import { SIM } from '../../tests/gates/harness';
+import { pool, PIECES } from './pool';
 
 const args = process.argv.slice(2);
 const pos = args.filter((a) => !a.startsWith('--'));
@@ -297,7 +298,7 @@ const run = JSON.stringify({ N, MAX_SECONDS, mode, budget, cells: cellKeys });
 if (part) {
   // Part i of n on this machine: its share of the cells, dealt out over its cores.
   const [i, n] = part;
-  const shares = await Promise.all(Array.from({ length: workers }, (_, w) => runWorker(i - 1 + w * n, workers * n)));
+  const pieces = workers * PIECES, shares = await pool(pieces, workers, (w) => runWorker(i - 1 + w * n, pieces * n));
   mkdirSync('reports/matchups', { recursive: true });
   const cells: Record<string, Cell> = Object.assign({}, ...shares.map((s) => s.cells));
   writeFileSync(`reports/matchups/${label}.part-${i}.json`, JSON.stringify({ run, cells, longest: Math.max(0, ...shares.map((s) => s.longest)) }));
@@ -316,7 +317,7 @@ if (joinDir !== undefined) {
   if (missing.length) throw new Error(`${missing.length} of ${cellKeys.length} cells are missing: a part did not finish.`);
 } else if (workers > 1) {
   done = {};
-  const parts = await Promise.all(Array.from({ length: workers }, (_, i) => runWorker(i, workers)));
+  const pieces = workers * PIECES, parts = await pool(pieces, workers, (i) => runWorker(i, pieces));
   for (const part of parts) { Object.assign(done, part.cells); longest = Math.max(longest, part.longest); }
 }
 

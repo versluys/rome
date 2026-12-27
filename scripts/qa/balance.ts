@@ -17,6 +17,7 @@ import { availableParallelism } from 'node:os';
 import { fileURLToPath } from 'node:url';
 import type { Side } from '../../src/shared/battle';
 import { runBattle, SIM } from '../../tests/gates/harness';
+import { pool, PIECES } from './pool';
 
 const flag = (name: string) => process.argv.find((a) => a.startsWith(`--${name}=`))?.slice(name.length + 3);
 const unknown = process.argv.slice(2).filter((a) => a.startsWith('--') && !/^--(seeds|part|join)=/.test(a));
@@ -67,7 +68,7 @@ function runWorker(i: number, n: number): Promise<Row[]> {
 
 let workers = Math.max(1, Math.min(N, Number(process.env.QA_WORKERS) || availableParallelism()));
 /** Part i of n of the seeds, dealt out over the cores of this machine. */
-const fightPart = async (i: number, n: number): Promise<Row[]> => (await Promise.all(Array.from({ length: workers }, (_, w) => runWorker(i + w * n, workers * n)))).flat();
+const fightPart = async (i: number, n: number): Promise<Row[]> => { const pieces = workers * PIECES; return (await pool(pieces, workers, (w) => runWorker(i + w * n, pieces * n))).flat(); };
 let rows: Row[];
 if (partArg) {
   const [i, n] = partArg.split('/').map(Number) as [number, number];
