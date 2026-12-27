@@ -33,7 +33,7 @@ export class Desk {
   private readonly pics = h('div', { class: 'pics' }); private readonly name = h('h2'); private readonly kind = h('p', { class: 'kind' }); private readonly men = h('b'); private readonly of = h('span'); private readonly mood = h('i'); private readonly shots = h('i'); private readonly shotBar = h('span', { class: 'bar am' }, this.shots);
   private readonly now = h('p', { class: 'now' }); private readonly facts = h('p', { class: 'facts' });
   private readonly who = h('div', { id: 'who' }, this.pics, h('div', { class: 'tx' }, this.name, this.kind, h('p', { class: 'men' }, this.men, this.of), h('span', { class: 'bar mo' }, this.mood), this.shotBar, this.now, this.facts));
-  private readonly deck = h('div', { id: 'deck', hidden: true }, this.who);
+  private readonly deck = h('div', { id: 'deck', hidden: true, 'data-tip-clear': true }, this.who);
   private seen = '';
 
   constructor(private readonly d: DeskDeps) {

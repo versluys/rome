@@ -1,7 +1,7 @@
 /* The battle on a large screen (#63), in the look of docs/screens/design-guide.md: slabs of dusk-blue stone with fire below.
    Everything here needs body.wide, which ./index.ts sets from the size of the window, so a phone and a small window keep the
    styles of ../../page/battle.css as they are. Heat is the state: what he can press has a warm foot, what is picked burns. */
-body.wide #battle{--ember:#EE6A2C;--gold:#E0A93A;--light:#FFD373;--quiet:#C5BABC;--coin:#141318;--bronze2:#FFD373;--ink:#FFF5E0;--mute:#C5BABC;--e:14px;--rw:292px;--mw:244px;--ck:436px;--bw:clamp(520px,44vw,640px);
+body.wide #battle{--ember:#EE6A2C;--gold:#E0A93A;--light:#FFD373;--quiet:#C5BABC;--coin:#141318;--bronze2:#FFD373;--ink:#FFF5E0;--mute:#C5BABC;--e:14px;--rw:292px;--mw:244px;--ck:436px;--dh:204px;--bw:clamp(520px,44vw,640px);
  --hatch:repeating-linear-gradient(135deg,rgb(238 106 44/.25) 0 5px,transparent 5px 11px);--burn:radial-gradient(90% 120% at 50% 118%,rgb(238 106 44/.62),rgb(224 169 58/.14) 70%,transparent),#231C22;
  --slab:linear-gradient(rgb(255 245 224/.2),rgb(255 245 224/.2)) 0 0/100% 1px no-repeat,linear-gradient(90deg,transparent,rgb(238 106 44/.9) 25% 75%,transparent) 0 100%/100% 2px no-repeat,radial-gradient(70% 60px at 50% 100%,rgb(238 106 44/.24),transparent),var(--grain),linear-gradient(#262C3A,#1C202B);
  font:16px/1.3 "Alegreya Sans",system-ui,sans-serif;color:var(--ink)}
@@ -133,8 +133,10 @@ body.wide #battle #deck button::before{position:absolute;left:50%;top:4px;width:
 body.wide.desk #battle #deck button[data-key]::before{margin-left:-17px}
 body.wide.desk #battle #deck button[data-key]::after,body.wide.desk #battle #oWave::after,body.wide.desk #battle #fmenu button[data-key]::after{position:absolute;top:4px;right:4px;padding:2px 5px;font:700 13px/1 "Alegreya Sans",sans-serif;color:var(--light);background:#101218;border:1px solid rgb(224 169 58/.5);border-radius:2px}
 @media(max-width:1379px){body.wide:not(.grand) #orders{grid-template-columns:repeat(3,72px) 2px repeat(3,72px);gap:3px}}
+/* a low window: flatter buttons, so that more of the field is free */
+@media(max-height:780px){body.wide #battle{--dh:173px}body.wide:not(.grand) #orders{grid-template-rows:auto 46px 46px;grid-auto-rows:46px}body.wide #battle #deck button{height:46px;padding-top:23px;font-size:13.5px}body.wide #battle #deck button::before{top:3px;width:18px;height:18px}body.wide #battle #deck{min-height:118px;padding-block:9px 11px}body.wide #who{margin-block:-9px -11px}body.wide #who .tx{gap:2px;padding:4px 0}body.wide.desk #battle #deck button[data-key]::after{top:3px;padding:1px 4px}}
 @media(max-width:1239px){body.wide #who .pics{display:none}body.wide #who{margin-left:0}}
-body.wide:not(.grand) #fmenu:not(.hide){position:absolute;left:calc(var(--e) + var(--rw) + 10px);bottom:calc(var(--e) + 220px);display:flex;flex-wrap:nowrap;padding:9px 11px 11px;gap:6px;pointer-events:auto}
+body.wide:not(.grand) #fmenu:not(.hide){position:absolute;left:calc(var(--e) + var(--rw) + 10px);bottom:calc(var(--e) + var(--dh));display:flex;flex-wrap:nowrap;padding:9px 11px 11px;gap:6px;pointer-events:auto}
 body.wide #fmenu span{font:700 16px Cinzel,serif;color:var(--gold);white-space:nowrap;padding:0 6px}
 body.wide #battle #fmenu button{position:relative;display:flex;align-items:center;gap:9px;min-height:48px;white-space:nowrap}
 body.wide #battle #fmenu [data-pre]::before{width:24px;height:24px;flex:none}
@@ -153,8 +155,8 @@ body.wide #battle #siege .can .smain{background:linear-gradient(#141821,#1A1E29 
 body.wide #siege [data-mood=bad] .note{color:#FFB48C}body.wide #siege [data-mood=good] .note{color:var(--light)}body.wide #siege [data-mood=bad] .sbar i{background:var(--ember)}
 body.wide #battle #siege .sextra{font-size:15px;min-height:48px;max-width:100px}
 body.wide #battle #siegeDrop{left:auto;right:calc(var(--e) + var(--mw) + 12px);bottom:var(--e);display:block}body.wide #battle #siegeDrop[hidden]{display:none}
-body.wide #battle:has(#deck:not([hidden])) #siegeDrop{bottom:calc(var(--e) + 220px)}
-body.wide #hoverTip{padding:9px 14px 11px;font-size:15px}body.wide #hoverTip b{font-size:17px}body.wide #placeTip{padding:9px 14px 11px;font-size:16px;color:#FFB48C}
+body.wide #battle:has(#deck:not([hidden])) #siegeDrop{bottom:calc(var(--e) + var(--dh))}
+body.wide #hoverTip{z-index:5;padding:9px 14px 11px;font-size:15px}body.wide #hoverTip b{font-size:17px}body.wide #placeTip{padding:9px 14px 11px;font-size:16px;color:#FFB48C}
 body.wide #selBox{border-color:var(--light);background:rgb(238 106 44/.14)}
 
 /* ---------- the cards over the field ---------- */
