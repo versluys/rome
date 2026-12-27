@@ -1089,6 +1089,58 @@
         }
       ]
     },
+    "398": {
+      "changed": [
+        "A test battle of 5,000 against 5,000: add /battle?big=5000 to the address. You command three armies, each led by its own general.",
+        "Tap an army, then its target: an enemy, a friend, or the ground. The card says what he will do and how long it takes.",
+        "An army struck in the flank while it fights another is shaken, and part of it runs."
+      ],
+      "watch": [
+        "Let one army hold an enemy in a fight, then send another round into that enemy's flank.",
+        "Tap Lead him, order a few units yourself, then go back up to the other armies."
+      ],
+      "questions": [
+        {
+          "id": "tap",
+          "type": "scale",
+          "ref": "changed.1",
+          "text": "Tap an army, then its target: how does it feel?",
+          "low": "I fight the controls",
+          "high": "I am the commander"
+        },
+        {
+          "id": "flank",
+          "type": "choice",
+          "ref": "watch.0",
+          "text": "How strong is the blow into the flank?",
+          "options": [
+            "Just right",
+            "Too weak",
+            "Too strong",
+            "I never got one"
+          ]
+        },
+        {
+          "id": "length",
+          "type": "choice",
+          "ref": "changed.0",
+          "text": "How was the length of the battle?",
+          "options": [
+            "Right",
+            "Too long",
+            "Too short"
+          ]
+        },
+        {
+          "id": "rout",
+          "type": "scale",
+          "ref": "changed.0",
+          "text": "How impressive is the end, when a whole side runs?",
+          "low": "Nothing special",
+          "high": "I want to see it again"
+        }
+      ]
+    },
     "138": {
       "changed": [
         "The generals' guard cavalry hits less hard. It should now lose a head-on fight with full-strength line cavalry (Citizen Horse, Clan Riders), as the counter chart intends.",
