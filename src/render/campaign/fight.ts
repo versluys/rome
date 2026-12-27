@@ -1,12 +1,13 @@
 // The pending battle as the battle view wants it (#253): the engine's two armies, walls and seed, the player on
 // his own side whether he attacks or defends, and each side in its faction's name and colors. The defender may
 // be the garrison of a capital or a town (#297), or everybody inside it together, armies and garrison (#301).
-import type { ArmySpec, Side } from '../../shared/battle';
+import type { ArmySpec, Side, SiegeSpec } from '../../shared/battle';
 import { FACTION_NAMES, type CampaignApi, type CampaignState, type SettleLoss, type SettleLosses, type SettleOffer } from '../../shared/campaign';
 import { joinTips } from '../../ui/tip';
 import { compassWord } from '../hud/rose';
 import type { BattleSetup, BattleSideWords, CampaignBattle } from '../setup';
 import { upper } from './roster';
+import { gateWords } from './siege';
 import { count, inCity, look, lookPlaces, strengthOf, type Force, type SeenPlace } from './seen';
 
 /** What Fight does beyond its name. */
@@ -60,17 +61,17 @@ export const prize = (m: Meeting): string => (m.place && m.me === 0 ? `Beat ${al
 /** What he is about to lose. That is a warning, so it stands on the screen. */
 export const loss = (m: Meeting): string => (m.place && m.me === 1 ? `If ${alone(m) ? 'the garrison loses' : 'they lose'}, ${whole(m.place)} lost.` : '');
 /** What the battle decides and how it is fought, for the mark of its card. */
-export const battleHelp = (m: Meeting): string => joinTips(prize(m), m.stand && `${m.me ? 'Your men make' : 'The defenders make'} a stand\t${STAND}`, m.place && 'The gate\tIt is the only way through the wall. Arrows and javelins fly over.', NO_RETREAT);
+export const battleHelp = (m: Meeting, siege?: SiegeSpec): string => joinTips(prize(m), m.stand && `${m.me ? 'Your men make' : 'The defenders make'} a stand\t${STAND}`, m.place && (siege ? `The gate\t${gateWords(siege, m.me === 0).tip.replace(/\n/g, ' ').replace(/\t/g, ': ')}` : 'The gate\tIt is the only way through the wall. Arrows and javelins fly over.'), NO_RETREAT);
 
 export function setupOf(api: CampaignApi, s: CampaignState, place: string, on: Pick<CampaignBattle, 'menu' | 'decided' | 'leave'>): BattleSetup {
   const m = meeting(api, s), specs = api.battleArmies(s);
   if (!m || !specs || !s.battle) throw new Error('there is no battle to fight');
-  const seed = s.battle.seed, [a, d] = m.armies, side = (k: Side): BattleSideWords => ({ who: partsOf(m.armies[k]).map(f => ({ name: upper(f.name), men: upper(strengthOf(f)) })), stand: standsAt(m, k) });
+  const { seed, siege } = s.battle, [a, d] = m.armies, side = (k: Side): BattleSideWords => ({ who: partsOf(m.armies[k]).map(f => ({ name: upper(f.name), men: upper(strengthOf(f)) })), stand: standsAt(m, k) });
   const armies = specs as readonly [ArmySpec, ArmySpec], walls = api.battleWalls(s), site = api.battleSite?.(s) ?? null;
   return {
     me: m.me, factions: [a.faction, d.faction], names: [FACTION_NAMES[a.faction], FACTION_NAMES[d.faction]],
     ...(site && { site }),
-    config: () => ({ seed, armies, ...(walls.length && { walls }) }),
-    campaign: { ...on, title: battleTitle(place), sides: [side(0), side(1)], warning: loss(m), help: battleHelp(m) },
+    config: () => ({ seed, armies, ...(walls.length && { walls }), ...(siege && { siege }) }),
+    campaign: { ...on, title: battleTitle(place), sides: [side(0), side(1)], warning: loss(m), help: battleHelp(m, siege) },
   };
 }

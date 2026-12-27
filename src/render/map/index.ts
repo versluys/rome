@@ -56,6 +56,7 @@ import { surveyRows } from './surveys';
 import { riverNames } from './rivers';
 import { clearKm, RADIUS, settle, type Place } from './settlements/layout';
 import type { City } from './settlements/grown';
+import { campSpot, type MapCamp } from './settlements/camp';
 import { townSpot, type NewTown } from './settlements/works';
 import { ALL, capitalNear, holderOf, holdingRows, type Known } from './holdings';
 import { mineRadius, minesOf } from './settlements/mines';
@@ -110,6 +111,7 @@ export interface MapOptions {
   files: MapFiles;
   /** The regions, each with the faction that holds it now. */ regions: RegionsFile;
   /** Who holds each town now, by town id. */ towns: Readonly<Record<string, FactionCode>>;
+  /** The camps before walled cities that he sees. */ camps?: readonly MapCamp[];
   /** The towns founded in this campaign and those being built, that the player knows of. */ founded?: readonly NewTown[];
   /** The capitals and towns that are not as their files have them: grown, building, or with something built. */ cities?: readonly City[];
   /** The roads that are paved, and those he is having paved (#306). */ roads?: Roads;
@@ -125,6 +127,7 @@ export interface MapView {
   readonly camera: MapCamera;
   /** Draw again. */ redraw(): void;
   /** Regions or towns have changed hands: borders, names and buildings follow. */ setHolders(f: RegionsFile, towns: Readonly<Record<string, FactionCode>>): void;
+  /** The camps before walled cities that he sees (#373): these and no others. */ setCamps(list: readonly MapCamp[]): void;
   /** Towns founded in this campaign, and those being built (#316): these and no others. */ setFounded(list: readonly NewTown[]): void;
   /** The places that have grown or built something, or are at it (#352): these and no others. Each changes before his eyes once it is on the screen. */ setCities(list: readonly City[]): void;
   /** Which roads are paved now, and which he is having paved: these and no others. One that has just been paved shows it. */ setRoads(r: Roads): void;
@@ -263,7 +266,7 @@ export async function openMap(o?: MapOptions): Promise<MapView> {
   let known: Known = o ? () => false : ALL;
   const showKnown = () => {
     towns?.setKnown(known); trees?.setKnown(known); if (o) survey.setKnown(known);
-    labels.setTowns([...newNames, ...roadNotes, ...townNames].filter(t => t.road || known(t.hex!)));
+    labels.setTowns([...newNames, ...roadNotes, ...campNotes, ...townNames].filter(t => t.road || known(t.hex!)));
     const { ports, mines } = towns!.sites();
     quays = [...ports.map(p => [p.at.x + p.at.dx, p.at.z + p.at.dz] as const), ...mines.flatMap(m => [-0.6, 0, 0.6].map(k => [m.x + k * mineRadius(m), m.z] as const))];
   };
@@ -286,6 +289,7 @@ export async function openMap(o?: MapOptions): Promise<MapView> {
     }
     return s;
   };
+  let camps: readonly MapCamp[] = [], campNotes: readonly TownName[] = [];
   let cities: readonly City[] = [];
   const cleared = new Map<string, readonly [number, number, number]>();
   const clearTrees = (): void => { for (const c of towns?.cuts() ?? []) cleared.set(c.map(v => v.toFixed(1)).join(), c); trees?.setCut([...felled.values(), ...cleared.values()]); };
@@ -327,9 +331,33 @@ export async function openMap(o?: MapOptions): Promise<MapView> {
       const q = towns!.ports.filter(p => all.includes(p.h.id)).sort((a, b) => far(a) - far(b))[0];
       if (q) one(`slip:${q.h.id}`, [yard, by], () => ({ id: `slip:${q.h.id}`, slip: q.h.id, x: q.at.x, z: q.at.z, size: 1, style: by, ...(q.h.hex && { hex: q.h.hex }), city: yard }));
     }
+    for (const c of camps) {
+      const { post, city } = campEnds(c), id = campId(c);
+      one(id, c, () => { const [x, z] = campAt(c); return { id, x, z, size: 1, style: c.by, hex: c.hex, color: FACTION_COLORS[c.by], post, camp: { face: [city[0] - x, city[1] - z], ...(c.works && { works: c.works }) } }; });
+    }
     towns?.setOwn(list, live);
     towns?.setLit(new Map(cities.flatMap(c => (c.lit ? [[c.id, c.lit] as const] : []))));
     clearTrees();
+    moved = dirty = true;
+  };
+  const middleKm = (hex: string): readonly [number, number] => { const [x, z] = hexCenter(...(hex.split(',').map(Number) as [number, number]), networkGrid.meta.radiusM); return [x / 1000, z / 1000]; };
+  const campId = (c: MapCamp): string => `camp:${c.id}@${c.hex}`;
+  const campEnds = (c: MapCamp) => { const post = middleKm(c.hex), at = towns?.drawnAt(c.place); return { post, city: at ? [at.x, at.z] as const : [post[0], post[1] + 1] as const }; };
+  const campSpots = new Map<string, [number, number]>();
+  /** The same spot for as long as it lies there. */
+  const campAt = (c: MapCamp): [number, number] => {
+    const key = `${campId(c)}|${c.place}`, have = campSpots.get(key); if (have) return have;
+    const { post, city } = campEnds(c), at = campSpot(post, city, towns?.drawnAt(c.place)?.km ?? 6, site, (x, z) => hexAt(x * 1000, z * 1000, networkGrid.meta.radiusM).join() === c.hex);
+    campSpots.set(key, at); return at;
+  };
+  const setCamps = (list: readonly MapCamp[], live = true): void => {
+    camps = list;
+    campNotes = list.map((c): TownName => {
+      const [x, z] = campAt(c), w = c.works, at: Place = { id: campId(c), x, z, size: 1, style: c.by };
+      return { camp: true, hex: c.hex, name: !w ? 'Camp' : w.builds === 'ram' ? 'Ram' : 'Digging roof', x, z, edge: () => (size === NETWORK_SIZE ? towns?.radius(at) ?? 0 : 0), ...(w && { building: { color: FACTION_COLORS[c.by], says: !w.turns ? 'ready' : w.turns === 1 ? '1 turn' : `${w.turns} turns`, ...(!w.turns && { ready: true as const }) } }) };
+    });
+    showOwn(live);
+    showKnown();
     moved = dirty = true;
   };
   const setCities = (list: readonly City[], live = true): void => { cities = list; showOwn(live); };
@@ -369,6 +397,7 @@ export async function openMap(o?: MapOptions): Promise<MapView> {
   };
   const holder = (): FactionCode => o?.roads?.by ?? 'valley';
   if (o?.roads?.list.length) setRoads(o.roads, false);
+  if (o?.camps?.length) setCamps(o.camps, false);
   let seen: ReadonlySet<string> = new Set();
   let armies: MapArmies | null = null;
   // Regions and roads are built on the campaign's hexes, so other sizes hide them.
@@ -560,7 +589,7 @@ export async function openMap(o?: MapOptions): Promise<MapView> {
 
   // For QA scripts: the camera and current state, read-only by convention. The page of a campaign is public, so
   // what holds places the player has not found is there only on the open map, in the dev server and in a QA build.
-  const all = !o || import.meta.env.MODE !== 'production' ? { towns, places, trees, labels, setFounded, setCities, setRoads, moments } : {};
+  const all = !o || import.meta.env.MODE !== 'production' ? { towns, places, trees, labels, setFounded, setCities, setRoads, setCamps, moments } : {};
   (window as unknown as { __map: unknown }).__map = { ...all, camera, pick: (px: number, py: number) => camera.pickAt(px, py, hf), armies: armies.qa, survey: (id: Parameters<SurveyLayer['show']>[0]) => survey.show(id), exaggeration, toWorld, get size() { return size; }, get pinned() { return pinned; }, get pinnedLake() { return pinnedLake?.rec.id; }, lakeTriangles: lakes.triangles, /** Ground in the window within 300 km that lacks its close-up picture, by picking a grid of screen points. */
     unsharp: () => {
       const out = { n: 0, bad: 0, near: Infinity }, w = ui.canvas.clientWidth, h = ui.canvas.clientHeight, e = camera.cam.position;
@@ -586,6 +615,7 @@ export async function openMap(o?: MapOptions): Promise<MapView> {
     setFounded(list) { setFounded(list); refreshInfo(); },
     setCities(list) { setCities(list); refreshInfo(); },
     setRoads(r) { setRoads(r); refreshInfo(); },
+    setCamps(list) { setCamps(list); refreshInfo(); },
     visitRoad(id, paved) {
       const at = roads!.middle(id);
       if (!at) return;

@@ -1,5 +1,6 @@
 // Where each building of a settlement stands (issue #232). Everything comes from a repeatable hash of
 // the settlement's id, so nothing moves between visits. No Babylon here, so tests can run it.
+import type { CampWorks } from './camp';
 import type { FactionCode, SettlementSize } from '../../../shared/hexmap';
 import { ROOM, type AnyPart, type Part } from './kit';
 import type { CityLife } from './grown';
@@ -17,7 +18,7 @@ export interface Site {
   /** Ground that must stay outside a wall: a mine. */
   outside?: (x: number, z: number) => boolean;
 }
-export interface Place { id: string; x: number; z: number; size: SettlementSize; style: FactionCode; /** A village: drawn only, and always smaller than a town. */ village?: true; /** Its hex. In a campaign it shows only once the player has seen that hex (#287). */ hex?: string; /** Founded in this campaign (works.ts). */ founded?: true; /** The middle of its hex: an army that stands there stands beside it, however far off it is drawn. */ post?: readonly [number, number]; /** Not built yet: the turns until it stands, or that it has been burnt down. */ works?: { readonly turns: number; readonly burnt?: true }; /** Its founder's color, for the flag over the building site. */ color?: string; /** The size it began the campaign with, when it has grown since (grown.ts). */ born?: SettlementSize; /** What goes on in it, and what has been built there in this campaign, as far as he can see (grown.ts). */ city?: CityLife; /** A shipyard's slip at the harbor of this id, not a settlement (harbor.ts). */ slip?: string }
+export interface Place { id: string; x: number; z: number; size: SettlementSize; style: FactionCode; /** A village: drawn only, and always smaller than a town. */ village?: true; /** Its hex. In a campaign it shows only once the player has seen that hex (#287). */ hex?: string; /** Founded in this campaign (works.ts). */ founded?: true; /** The middle of its hex: an army that stands there stands beside it, however far off it is drawn. */ post?: readonly [number, number]; /** Not built yet: the turns until it stands, or that it has been burnt down. */ works?: { readonly turns: number; readonly burnt?: true }; /** Its founder's color, for the flag over the building site. */ color?: string; /** The size it began the campaign with, when it has grown since (grown.ts). */ born?: SettlementSize; /** What goes on in it, and what has been built there in this campaign, as far as he can see (grown.ts). */ city?: CityLife; /** A shipyard's slip at the harbor of this id, not a settlement (harbor.ts). */ slip?: string; /** An army's camp before a walled city, not a settlement (camp.ts). `face`: toward the city. */ camp?: { readonly face: readonly [number, number]; readonly works?: CampWorks } }
 /** How a settlement is drawn at one range of zoom: `grow` its buildings' size, `room` its radius, `homes` the share of its homes that show. */
 export interface View { grow: number; room: number; homes: number }
 /** Close in, middle and far zoom. As the camera pulls out, a settlement shows fewer and larger buildings on somewhat more ground. */

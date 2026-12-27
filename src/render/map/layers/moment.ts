@@ -18,6 +18,7 @@ export function momentOf(was: Place | undefined, now: Place): Moment | null {
   if (burnt(now)) return was && burnt(was) ? null : 'lost';
   if (!was) return null;
   if (was.style !== now.style) return null; // its new holder has built nothing here
+  if (now.camp) return was.camp?.works?.turns && now.camp.works?.turns === 0 ? 'ready' : null;
   if (was.works && !now.works) return 'founded';
   if (now.slip) return was.city?.work && !now.city?.work ? 'shipyard' : null;
   if (now.size > was.size) return 'grown';

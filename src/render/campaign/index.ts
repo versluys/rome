@@ -42,6 +42,8 @@ import { meeting, setupOf } from './fight';
 import { CampaignHud } from './hud';
 import type { BattleResult } from './outcome';
 import { roadsOf, roadTold } from './roads';
+import { campsOf } from './siege';
+import type { MapCamp } from '../map/settlements/camp';
 import { look } from './seen';
 import { Turns, type Choice, type PlayerOrder, type Table } from './turns';
 
@@ -87,6 +89,8 @@ class OpenGame implements CampaignView, Table {
   private readonly first: First;
   /** The roads that are paved or being paved, as they are on the map (#306). */
   private roads: Roads | null = null;
+  /** The camps before walled cities that he sees (#373). */
+  private camps: readonly MapCamp[] = [];
   /** What the news of this order has told, and what of it is to be told again after the battle that follows (#352). */
   private told: CampaignEvent[] = []; private unread: readonly CampaignEvent[] = [];
   /** The cities whose change he had not seen when the map was closed for a battle. */
@@ -180,7 +184,7 @@ class OpenGame implements CampaignView, Table {
     // What changed out of his sight before a battle is on the map as it was, and changes when he comes there.
     if (late.size) this.cities = [...now.filter(c => !late.has(c.id)), ...[...late].flatMap(id => this.was.get(id) ?? [])];
     const map = await openMap({
-      host: this.root, files: this.files, regions: heldBy(this.files.network.regions, this.regions, this.names(s)), towns: this.towns, founded: this.founded, cities: this.cities, roads: this.roads = roadsOf(this.api, s),
+      host: this.root, files: this.files, regions: heldBy(this.files.network.regions, this.regions, this.names(s)), towns: this.towns, founded: this.founded, cities: this.cities, roads: this.roads = roadsOf(this.api, s), camps: this.camps = campsOf(look(this.api, s)),
       armies: i => {
         const treaties = this.host.treaties && this.books.diplomacy && (() => { if (!this.turns.waiting) { this.hud?.stay(); this.host.treaties!(); } });
         const armies = this.armies = new CampaignArmies(i, this.api, {
@@ -215,7 +219,7 @@ class OpenGame implements CampaignView, Table {
     const id = e.place ?? (e.kind === 'town' ? this.founded.find(t => t.hex === e.hex) : undefined), place = typeof id === 'object' ? `town:${id.id}` : id;
     const road = roadTold(this.api, this.state(), e, this.files.network.roads.roads);
     if (road && this.map) this.map.visitRoad(road, true);
-    else if (place && this.map && (e.kind === 'renamed' || e.kind === 'works' || e.kind === 'town' || e.kind === 'taken')) this.map.visit(place, e.hex, this.momentOf(e, place)); else this.pan(e.hex);
+    else if (place && this.map && (e.kind === 'renamed' || e.kind === 'works' || e.kind === 'town' || e.kind === 'taken')) this.map.visit(place, e.hex, this.momentOf(e, place)); else if (e.kind === 'camp') this.map?.visit('', e.hex); else this.pan(e.hex);
   }
   private momentOf(e: CampaignEvent, place: string): Moment | undefined {
     if (e.kind === 'renamed') return 'renamed';
@@ -247,6 +251,12 @@ class OpenGame implements CampaignView, Table {
   }
   /** What every region and its capital are called now. */
   private names(s: CampaignState): ReadonlyMap<string, string> { return new Map([...this.api.places(s).values()].flatMap(p => (p.kind === 'capital' ? [[p.region, p.name] as const] : []))); }
+  private showCamps(): void {
+    const now = campsOf(look(this.api, this.state()));
+    if (JSON.stringify(now) === JSON.stringify(this.camps)) return;
+    this.camps = now;
+    this.map?.setCamps(now);
+  }
   private showRoads(): void {
     const now = roadsOf(this.api, this.state());
     if (JSON.stringify(now) === JSON.stringify(this.roads)) return;
@@ -299,7 +309,7 @@ class OpenGame implements CampaignView, Table {
     this.showTowns([...newTowns(this.api, after), ...this.founded.filter(t => t.burnt)]);
     const fires = new Map(this.cities.flatMap(c => (c.burnt ? [[c.id, c] as const] : []))), left = citiesOf(this.api, after, this.first);
     this.showCities([...left.map(c => { const f = fires.get(c.id); return f ? { ...c, burnt: f.burnt! } : c; }), ...[...fires.values()].filter(f => !left.some(c => c.id === f.id))]);
-    this.showRoads();
+    this.showRoads(); this.showCamps();
     this.map.setNames(this.names(after));
     // One click to go on after a battle: to chase whom he has beaten, or to march on.
     const id = this.fought;
@@ -315,7 +325,7 @@ class OpenGame implements CampaignView, Table {
     this.armies.select(null);
     this.pan(s.battle.hex);
     this.map?.cover(true);
-    const choice = await this.hud.meet(m, this.armies.ground.words.place(s.battle.hex), this.api.settling?.(s) ?? null, s.battle.place === undefined ? groundWords(this.api.battleSite?.(s) ?? null) : null);
+    const choice = await this.hud.meet(m, this.armies.ground.words.place(s.battle.hex), this.api.settling?.(s) ?? null, s.battle.place === undefined ? groundWords(this.api.battleSite?.(s) ?? null) : null, s.battle.siege);
     this.map?.cover(false);
     this.fought = this.his(s);
     return choice;

@@ -34,6 +34,8 @@ const CSS = `
 #mapRoot .mlabels .town.works{border:1px dashed #ffe9b0;border-left:4px solid var(--fc);padding:3px 6px 3px 4px;background:rgba(24,16,8,.74)}
 #mapRoot .mlabels .town.works b{margin-left:6px;font:700 1em/1 "Alegreya Sans",system-ui,sans-serif;color:#ffd970}
 #mapRoot .mlabels .town.works .ham{margin:0 5px 0 0;height:.95em;width:.95em;stroke-width:2.4}
+#mapRoot .mlabels .town.works.ready{border:1px solid #ffb43c;border-left:4px solid var(--fc);box-shadow:0 0 0 1px rgba(255,180,60,.35),0 0 12px 2px rgba(238,106,44,.6)}
+#mapRoot .mlabels .town.works.ready b{color:#ffb43c}
 #mapRoot .mlabels .cap.none::before{background:rgba(24,16,8,.55);border-color:var(--fc)}
 #mapRoot .mlabels svg{width:.92em;height:1.05em;margin:0 0 0 6px;vertical-align:-.12em;overflow:visible;fill:none;stroke:#ffe9b0;stroke-width:2.2;stroke-linejoin:round}
 #mapRoot .mlabels svg.in{fill:#ffe9b0}
@@ -49,6 +51,9 @@ const CSS = `
 #mapRoot .mlabels .cap.built.walled::after{content:"";position:absolute;left:-5px;right:0;top:-7px;height:6px;background:repeating-linear-gradient(90deg,#f3e6c4 0 6px,transparent 6px 11px);filter:drop-shadow(0 0 1px #1b1209)}
 #mapRoot .mlabels .cap.built.walled.dot{border-top:0}
 #mapRoot .mlabels .cap.built.walled.dot::after{display:none}
+#mapRoot .mlabels .cap.sieged{color:#ffd0a0}
+#mapRoot .mlabels .cap.built.sieged{outline:2px solid #ee6a2c;outline-offset:1px;background:repeating-linear-gradient(135deg,rgba(238,106,44,.42) 0 5px,rgba(24,16,8,.8) 5px 10px)}
+#mapRoot .mlabels .cap.built.sieged.dot{outline:0}
 #mapRoot .mlabels .cap.built.dot{width:0;padding:3px 0;overflow:hidden;background:none}
 #mapRoot .mlabels .peak{font:700 13px/1.1 system-ui,sans-serif;color:#fff;text-align:center;text-shadow:0 0 2px #0b1a2a,0 0 4px #0b1a2a,0 1px 6px rgba(0,0,0,.9)}
 #mapRoot .mlabels .peak small{display:block;font:600 11px/1.1 system-ui,sans-serif;color:#d5e6f2}
@@ -85,8 +90,8 @@ const TOWN_NAME_PX = 5.2;
 type Kind = 'cap' | 'town' | 'peak' | 'pass' | 'range' | 'river' | 'xing';
 interface Placed { el: HTMLDivElement; x: number; y: number; z: number; minor: boolean; kind: Kind; w: number; h: number; /** Rivers: a point downstream that sets the slant, and how far out the name still shows (share of the farthest view). */ to?: [number, number, number]; upTo?: number; /** Capitals: their hex and region. */ hex?: string; region?: string; /** Towns: km from the middle to the edge as drawn, 0 when not drawn. */ edge?: () => number; town?: TownName; /** Whose it is and whether anybody guards it, as the name shows it now. */ mark?: string; /** The flag of the generals inside, and what it shows. */ flag?: { readonly el: HTMLDivElement; readonly key: string; readonly w: number; readonly h: number; at?: FlagSpot } }
 /** Whether anybody guards a place: a full shield, a dashed empty one, or none when he cannot see in from here (#297). */
-export interface PlaceMark { readonly faction: FactionCode; readonly guard?: 'in' | 'no'; /** How many generals he sees inside: each has a flag with a star over the place (#341). */ readonly generals?: number; /** It has a wall of stone, which everybody sees (#202): its name wears a battlement. */ readonly walled?: true; /** It is his and can begin to grow now (#352). */ readonly grows?: true }
-export interface TownName { /** `town:<id>` */ id?: string; hex?: string; name: string; x: number; z: number; edge: () => number; /** Founded in this campaign (#316), so it lies right at its harbor, whose mark takes the place under it. */ founded?: true; /** It is the sign on a road that is being paved (#306), which everybody can see: a road is no secret. */ road?: true; /** Still being built (#316): its founder's color, and how long. It can be read from farther off, as long as the buildings are drawn. */ building?: { readonly color: string; readonly says: string } }
+export interface PlaceMark { readonly faction: FactionCode; readonly guard?: 'in' | 'no'; /** How many generals he sees inside: each has a flag with a star over the place (#341). */ readonly generals?: number; /** It has a wall of stone, which everybody sees (#202): its name wears a battlement. */ readonly walled?: true; /** An enemy is camped before it and builds what he will break in with (#373). */ readonly sieged?: true; /** It is his and can begin to grow now (#352). */ readonly grows?: true }
+export interface TownName { /** `town:<id>` */ id?: string; hex?: string; name: string; x: number; z: number; edge: () => number; /** Founded in this campaign (#316), so it lies right at its harbor, whose mark takes the place under it. */ founded?: true; /** It is the sign on a road that is being paved (#306), which everybody can see: a road is no secret. */ road?: true; /** A camp before a walled city (#373). */ camp?: true; /** Still being built (#316): its founder's color, and how long. It can be read from farther off, as long as the buildings are drawn. */ building?: { readonly color: string; readonly says: string; /** Done: it waits for him. */ readonly ready?: true } }
 /** A place that can grow: a crenel with a point upward, as small as the shield beside it. */
 const GROWS = '<svg class="up" viewBox="0 0 14 18"><path d="M7 2L13 9H9.5V16H4.5V9H1Z"/></svg>';
 const HAMMER = '<svg class="ham" viewBox="0 0 18 18"><path d="M10.2 7.8L3.4 14.6M6.4 4.6L9 2L15.6 8.6L13 11.2Z"/></svg>';
@@ -165,7 +170,7 @@ export class LabelLayer implements MapLayer {
       if (have) { this.items.push(have); old.delete(t); continue; }
       const el = this.add(t.name, [t.x, t.z], 'town', 'town', false), it = this.items[this.items.length - 1]!;
       it.town = t; it.edge = t.edge;
-      if (t.building) { el.classList.add('works', 'of'); el.style.setProperty('--fc', t.building.color); el.insertAdjacentHTML('afterbegin', HAMMER); const b = document.createElement('b'); b.textContent = t.building.says; el.append(b); }
+      if (t.building) { el.classList.add('works', 'of'); if (t.building.ready) el.classList.add('ready'); el.style.setProperty('--fc', t.building.color); el.insertAdjacentHTML('afterbegin', HAMMER); const b = document.createElement('b'); b.textContent = t.building.says; el.append(b); }
       this.dress(it); this.fly(it);
       it.w = el.offsetWidth; it.h = el.offsetHeight;
     }
@@ -225,12 +230,13 @@ export class LabelLayer implements MapLayer {
   }
   /** Put the holder's color and the shield on a name. True when its size may have changed. */
   private dress(it: Placed): boolean {
-    const m = this.markOf(it), key = m ? `${m.faction}${m.guard ?? ''}${m.grows ? '+' : ''}${m.walled ? 'w' : ''}` : '', el = it.el;
+    const m = this.markOf(it), key = m ? `${m.faction}${m.guard ?? ''}${m.grows ? '+' : ''}${m.walled ? 'w' : ''}${m.sieged ? '!' : ''}` : '', el = it.el;
     if ((it.mark ?? '') === key) return false;
     it.mark = key;
     for (const old of ['svg.in', 'svg.no', 'svg.up']) el.querySelector(old)?.remove();
     el.classList.toggle('of', !!m && !!it.town);
     el.classList.toggle('walled', !!m?.walled);
+    el.classList.toggle('sieged', !!m?.sieged);
     el.classList.toggle('none', m?.guard === 'no');
     if (m) el.style.setProperty('--fc', FACTION_COLORS[m.faction]);
     if (m?.guard) el.insertAdjacentHTML('beforeend', `<svg class="${m.guard}" viewBox="0 0 16 18"><path d="M8 1L15 3.4V9C15 13 12 15.8 8 17.2C4 15.8 1 13 1 9V3.4Z"/></svg>`);
@@ -264,6 +270,8 @@ export class LabelLayer implements MapLayer {
         const e = (kmPx > TOWN_NAME_PX || it.town?.building) && this.capitals ? it.edge() : 0, f = e ? this.camera.toScreen(it.x, this.ctx.groundY(it.x, it.z - e), it.z - e) : null, n = e ? this.camera.toScreen(it.x, this.ctx.groundY(it.x, it.z + e), it.z + e) : null;
         const under = f && n && f.x > -60 && f.x < w + 60 && f.y > 0 && f.y < h + 20 ? [[f.x - it.w / 2, f.y + 3], [f.x - it.w / 2, n.y - it.h - 8]] as [number, number][] : [];
         // Under a new town is its harbor, and over it an army or the flag of a general inside. Its name then goes beside it.
+        // A camp has its army on one side and the city on the other, and how long it still takes has to be read all the same.
+        if (under.length && it.town?.camp) for (const y of [f!.y + 34, n!.y - it.h - 40, f!.y + 62]) under.push([f!.x - it.w / 2, y], [f!.x - it.w - 12, y], [f!.x + 12, y]);
         if (under.length && it.town?.founded) { const r = this.camera.toScreen(it.x + e, it.y, it.z), c = this.camera.toScreen(it.x, it.y, it.z); if (r && c) { const right = r.x + 6, left = 2 * c.x - right - it.w; for (const top of [r.y - it.h / 2, n!.y - it.h - 8, f!.y + 3]) under.push([right, top], [left, top], [left - 24, top]); } } // the last is past its own harbor's mark
         const open = under.filter(([l, t]) => !hits([l, t, l + it.w, t + it.h]));
         const spot = open.find(([l, t]) => !quays.some(q => q.x > l - 12 && q.x < l + it.w + 12 && q.y > t - 6 && q.y < t + it.h + 14)) ?? open[0];
