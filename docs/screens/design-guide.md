@@ -144,6 +144,20 @@ The pictures are `arsenal-*.jpg` and `arming-phone.jpg`. `arsenal-whole-*`, `ars
 - **Plain training stays one tap.** Arms and armor are two switches over the table and stay as they are from city to city.
 - **Buildings are eight tiles** on a phone, four in a row, with the name under the picture.
 
+## Proposed for the elites (#359)
+
+The pictures are `elite-*.jpg`, all from the engine. `elite-horse-archers-phone.jpg` was taken with `HORSE_ARCHERS` on; in the game nothing shows them yet.
+
+- **The elite has a card of its own,** first in a capital and apart from the table: the men themselves before a fire, their name in capitals with the wreath, one sentence on what they are and one on what beats them, their saying in italics, and the price in a line.
+- **The picture is the figure of the battle,** posed and lit for the card, on an empty background: `src/screens/elites/*.webp`, 520 by 520, below 40 KB each. When Art changes a figure, its picture is taken anew.
+- **The card folds.** It is whole when they can be trained, and small when something is missing. His own press decides from then on, in every city.
+- **What is missing is one line and one press:** the engine's sentence in ember, which leads to the forge, the arsenal, his generals, the men, the coin or the training. In a town one line leads to the capital of the region.
+- **The wreath means elite.** Struck in last light where there is one, in cold stone `#737C95` for room that is empty. It stands where the sword and the breastplate stand, and before them.
+- **Beside each general** stands the elite he leads, or "Room for an elite". One that no general leads is told in ember.
+- **An elite that waits in a city** has a strip over the men inside, and one button: to the general at the gate, or to the list of his generals.
+- **A refusal stands where he pressed,** under that button, and not in the bar.
+- **The chain has an end:** a small picture of the elite in the corner of the rivers, and "What it is for" below, with how much of each metal lies in store.
+
 ## The look: firelight (Eric, Dec 25, #327)
 
 Eric picked C out of three looks. The screens are slabs of dusk-blue stone with a fire burning below them. The rules are in `src/screens/firelight.css`, and the pictures in `docs/screens/looks/`.

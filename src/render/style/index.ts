@@ -20,5 +20,6 @@ export type { SoldierMeshOptions } from './build';
 export { groundColor, applySceneStyle, color3 } from './scene';
 export { drawBanner, drawUnitIcon } from './banner';
 export type { BannerState } from './banner';
+export { drawEliteSign, ELITE_ICON, ELITE_WORDS } from './elite-sign';
 export { checkStyle, simulate, deltaE, CVD_MATRIX } from './colorblind';
 export type * from './types';

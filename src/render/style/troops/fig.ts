@@ -8,8 +8,12 @@ import type { Geo, Xf } from '../hero/geom';
 /** Body parts of a man and a horse. `prop1` and `prop2` are things that can leave the hand (rig.ts). */
 export type Part =
   | 'torso' | 'chest' | 'pelvis' | 'neck' | 'head' | 'armR' | 'armL' | 'handR' | 'handL' | 'legR' | 'legL' | 'footR' | 'footL'
-  | 'skirt' | 'cloak' | 'pelt' | 'prop1' | 'prop2'
-  | 'hBody' | 'hNeck' | 'hHead' | 'hReins' | 'hTail' | 'hLeg0' | 'hLeg1' | 'hLeg2' | 'hLeg3';
+  // the bolt shooter of the Long Bolts: frame, bow arms, string, bolt, post and windlass; and the short sword they draw when it is no use any more
+  | 'mFrame' | 'mArms' | 'mString' | 'mBolt' | 'mPost' | 'mCrank' | 'mSword'
+  // a horn bow that bends, and its string
+  | 'hornBow' | 'hornString'
+  | 'skirt' | /** Hoops of iron round the legs: they rock with the thighs but do not fold. */ 'bell' | 'cloak' | 'pelt' | 'prop1' | 'prop2'
+  | 'hBody' | 'hNeck' | 'hHead' | 'hReins' | 'hTail' | 'hHair' | 'hLeg0' | 'hLeg1' | 'hLeg2' | 'hLeg3';
 
 export class Fig extends Model {
   /** The body part being built. rig.ts turns each part into bone weights, so the figure can move. */

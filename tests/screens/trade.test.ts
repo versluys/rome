@@ -1,6 +1,7 @@
 // The tin road in the panels (#257), on the real engine: stores, bronze as a cost, and trade in the realm.
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { createCampaign } from '../../src/campaign';
+import { typeOf } from '../../src/campaign/armies';
 import { House } from '../../src/screens/house';
 import { num } from '../../src/screens/household';
 import { pageNodes, type Page } from '../../src/screens/page';
@@ -44,7 +45,9 @@ describe('a city and its metal', () => {
     g.house.open(SEAT);
     const rows = cells(g.panel('train')!), c = api.city(g.state(), SEAT)!;
     expect(rows[0]!.slice(1, 6)).toEqual(['Coin', 'Bronze', 'Men', 'Grain', 'Turns']);
-    for (const o of c.offers) expect(rows.find(r => r[1] === num(o.coin))![2]).toBe(o.bronze ? num(o.bronze) : '');
+    const plain = c.offers.filter(o => !typeOf(o.t).elite); // the elite stands on its own card, with its bronze (elites.test.ts)
+    expect(plain).toHaveLength(c.offers.length - 1);
+    for (const o of plain) expect(rows.find(r => r[1] === num(o.coin))![2]).toBe(o.bronze ? num(o.bronze) : '');
     const none = table('valley');
     none.house.open('capital:gabriel');
     expect(cells(none.panel('train')!)[0]).not.toContain('Bronze');

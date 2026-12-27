@@ -4,7 +4,7 @@ import { TYPES } from '../../src/data/units';
 import { createCampaign } from '../../src/campaign';
 import { drawn, eats, granary, priced } from '../../src/campaign/economy';
 import { readLand } from '../../src/campaign/land';
-import { roster } from '../../src/campaign/recruit';
+import { roster, trained } from '../../src/campaign/recruit';
 import { COURT_PERCENT, HOARD, START_COIN, TAKEN_MEN_PERCENT } from '../../src/campaign/rules';
 import { FACTIONS, type AccountLine, type CampaignState, type CityView, type Economy } from '../../src/shared/campaign';
 import type { FactionCode } from '../../src/shared/hexmap';
@@ -123,7 +123,7 @@ describe('recruiting', () => {
     for (const f of FACTIONS) {
       const g = game(f), cities = land.places.filter(p => p.home === f).map(p => ({ p, c: api.city(g.s, p.id)! }));
       for (const { p, c } of cities) {
-        expect(c.offers.map(o => o.t)).toEqual(roster(f));
+        expect(c.offers.map(o => o.t)).toEqual(trained(f)); // its elite last (#359)
         for (const o of c.offers) expect(o.ok === true || o.ok.length > 10).toBe(true);
         const can = new Set(c.offers.filter(o => o.ok === true).map(o => o.t));
         // Barracks in a town train all plain foot (#352). Who trains what is in buildings.test.ts.

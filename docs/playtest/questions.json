@@ -797,6 +797,56 @@
         }
       ]
     },
+    "386": {
+      "changed": [
+        "Four elite units. Try them at /battle?elite=aquilar,tallas or /battle?elite=almadena,morivik. The first is yours.",
+        "In a campaign, a city with a level 2 forge trains one, and each general leads one at most."
+      ],
+      "watch": [
+        "Send your elite in by hand. Its card says when it sets up, has no clear shot, or tires.",
+        "Try each of the four once: does it feel different from every other unit?"
+      ],
+      "questions": [
+        {
+          "id": "whistle",
+          "type": "scale",
+          "ref": "watch.0",
+          "text": "Whistling Bows cost the most coin, 565. Worth it when you command them?",
+          "low": "Not worth it",
+          "high": "Worth every coin"
+        },
+        {
+          "id": "sealed",
+          "type": "choice",
+          "ref": "watch.0",
+          "text": "Sealed Men are the strongest of the four. How do they feel?",
+          "options": [
+            "Too strong",
+            "Right",
+            "Too weak"
+          ]
+        },
+        {
+          "id": "mourned",
+          "type": "choice",
+          "ref": "watch.0",
+          "text": "A Legion usually beats the Mourned. Do they still feel like line breakers?",
+          "options": [
+            "Yes",
+            "Make the charge stronger",
+            "I am not sure"
+          ]
+        },
+        {
+          "id": "special",
+          "type": "scale",
+          "ref": "watch.1",
+          "text": "Do they feel like elites?",
+          "low": "Like any other unit",
+          "high": "Like legends"
+        }
+      ]
+    },
     "103": {
       "changed": [
         "After a general falls, his guard is renamed, for example \"Legate Cassian's Guard\", in the log and on its card, so the log no longer reads as if he were alive.",
@@ -2605,6 +2655,66 @@
             "No",
             "A little",
             "Yes, too much"
+          ]
+        }
+      ]
+    },
+    "385": {
+      "changed": [
+        "The first naval battle. Add /naval to the address of the preview to open it. You choose both fleets and the wind.",
+        "Press a squadron and draw its course. Green stretches run with the wind, red ones against it.",
+        "End the line on an enemy to ram him. Into the side sinks and smashes oars, bow to bow does little."
+      ],
+      "watch": [
+        "Row out to the side of an enemy squadron and turn in on it. The line says what it aims at, and shortly before the ram what that will do.",
+        "Sail Span Galleys against Span Galleys to see ships lose their oars. A dashed ring marks one that has none left."
+      ],
+      "questions": [
+        {
+          "id": "steer",
+          "type": "choice",
+          "ref": "changed.1",
+          "text": "How does it feel to steer by drawing a course?",
+          "options": [
+            "Good",
+            "Good, but too fiddly",
+            "I would rather only tap",
+            "Bad"
+          ]
+        },
+        {
+          "id": "wind",
+          "type": "choice",
+          "ref": "changed.1",
+          "text": "How much does the wind matter?",
+          "options": [
+            "Too little",
+            "Right",
+            "Too much",
+            "I did not notice it"
+          ]
+        },
+        {
+          "id": "together",
+          "type": "choice",
+          "ref": "watch.0",
+          "text": "Do your squadrons now do what the line shows, and stay together?",
+          "options": [
+            "Yes",
+            "Mostly",
+            "They still wander",
+            "They still scatter"
+          ]
+        },
+        {
+          "id": "pace",
+          "type": "choice",
+          "ref": "changed.0",
+          "text": "How fast is the battle?",
+          "options": [
+            "Too slow",
+            "Right",
+            "Too fast"
           ]
         }
       ]

@@ -11,6 +11,10 @@ describe('which page an address opens', () => {
     for (const s of ['', '?seed=7', '?big=5000', '?field=x&map=1']) expect(pageAt('/battle', s)).toBe('battle');
     expect(pageAt('/battle/', '')).toBe('battle');
   });
+  it('opens the naval test battle at /naval', () => {
+    for (const s of ['', '?seed=7', '?mine=fin&theirs=span']) expect(pageAt('/naval', s)).toBe('naval');
+    expect(pageAt('/naval/', '')).toBe('naval');
+  });
   it('keeps links to a battle from before', () => {
     for (const s of ['?seed=123', '?big=5000', '?field=x', '?input=touch', '?style=a']) expect(pageAt('/', s)).toBe('battle');
   });

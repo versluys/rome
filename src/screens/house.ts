@@ -7,6 +7,7 @@ import { arsenalPage, type Step } from './arsenal';
 import { chroniclePage, LINES, type About } from './chronicle';
 import { cityPage } from './city';
 import type { FactionCode } from '../shared/hexmap';
+import { eliteOf, nearest } from './elites';
 import type { Question } from './dialog';
 import { holding, holdings, many, num } from './household';
 import type { Page } from './page';
@@ -32,7 +33,7 @@ function lost(bronze: boolean, kit: Kit | undefined): string {
   return `The ${listed(all)} ${all.length > 1 ? 'do' : 'does'} not.`;
 }
 /** A way that leads to a part of a page, and not to its top. */
-const WAYS: ReadonlySet<string> = new Set(['building', 'growth', 'tax', 'arming', 'trade']);
+const WAYS: ReadonlySet<string> = new Set(['building', 'growth', 'tax', 'arming', 'trade', 'elite', 'men', 'training', 'generals']);
 /** A window of its own beside the pages of the cities and the realm: all his armies (#341), the supply chain (#359), the other factions (#378), or the news (#382). */
 type Window = 'armies' | 'arsenal' | 'treaties' | 'news';
 /** A page he came from. `key`: the button that led on, where the keyboard goes when he is back. */
@@ -56,6 +57,10 @@ export class House {
   /** The piece a gap sent him here for, and what the last tap on arms or armor did. */
   private armFirst: Piece | null = null;
   private armed = '';
+  /** Where the last order was given, when its refusal belongs there. */
+  private wrongAt: 'elite' | 'sendout' | null = null;
+  /** Whether he wants to see all of the elite's card. Null until he says so. */
+  private eliteOpen: boolean | null = null;
   /** What he looks at in the supply chain. */
   private step: Step | null = null;
   /** What they answered to the offer he made just now. */
@@ -77,6 +82,8 @@ export class House {
     this.clear();
     this.toWindow('armies');
   }
+  /** The same window over the page he is on, at his generals. */
+  private toGenerals(from: string): void { this.behind.push({ win: this.win, at: this.at, key: from }); this.toWindow('armies', 'generals'); }
   /** The window with the whole supply chain (#359), over the page he is on. `key`: the button that led here. When it lies behind this page already, he goes back to it. */
   arsenal(key?: string): void {
     const at = this.behind.findIndex(b => b.win === 'arsenal');
@@ -109,6 +116,7 @@ export class House {
     if (!view) return;
     this.at = place;
     this.wrong = '';
+    this.wrongAt = null;
     this.picked = new Set();
     // From the arsenal straight to the foundry or forge there.
     this.building = BUILDINGS.find(b => key === `building:${b}`) ?? null;
@@ -120,11 +128,12 @@ export class House {
     this.ui.show(this.page(view), first === undefined ? key : `${key}:${first}`, key !== undefined && (back || piece !== null || this.building !== null || WAYS.has(key)));
   }
 
-  private order(o: HouseOrder, see?: string): void {
+  private order(o: HouseOrder, see?: string, from: 'elite' | null = null): void {
     const view = this.ui.view();
     if (!view) return;
     const done = view.keep(o);
     this.wrong = done === true ? '' : done;
+    this.wrongAt = from;
     this.answer = o.kind === 'offer' && done === true ? view.answered?.().find(e => e.treaty === 'yes' || e.treaty === 'no') ?? null : null;
     this.ui.again(this.page(view), see);
   }
@@ -141,6 +150,7 @@ export class House {
     const { equip } = view.books.city(place) ?? {}, who = this.present(view, place), need = units.reduce((n, id) => n + (equip?.[id]?.find(k => k.piece === piece)?.need ?? 0), 0), names = units.flatMap(id => who.find(u => u.id === id)?.name ?? []);
     const done = view.keep({ kind: 'equip', place, units, kit: kitOf([piece]) });
     this.wrong = done === true ? '' : done;
+    this.wrongAt = null;
     this.armed = done === true ? `${num(need)} ${piece} went to ${names.length > 3 ? `${names.slice(0, 2).join(', ')} and ${num(names.length - 2)} more` : listed(names)}.` : '';
     this.ui.again(this.page(view));
   }
@@ -149,6 +159,7 @@ export class House {
   private pick(units: readonly number[]): void {
     const view = this.ui.view();
     this.picked = new Set(units);
+    if (this.wrongAt === 'sendout') this.wrong = '';
     if (view) this.ui.again(this.page(view));
   }
   private look(b: Building, jump = false): void {
@@ -157,7 +168,9 @@ export class House {
     if (view) if (jump) this.ui.show(this.page(view), `building:${b}`, true); else this.ui.again(this.page(view), `building:${b}`);
   }
   /** Down to how it grows, on the page that is open. */
-  private toGrowth(): void { const view = this.ui.view(); if (view) this.ui.show(this.page(view), 'growth', true); }
+  private toGrowth(): void { this.jump('growth'); }
+  /** Down to a part of the page that is open. */
+  private jump(key: string): void { const view = this.ui.view(); if (view) this.ui.show(this.page(view), key, true); }
   /** What goes up then stands on top, so the one he looked at folds away. */
   private erect(building: Building): void {
     if (this.at === null) return;
@@ -166,13 +179,15 @@ export class House {
   }
   /** It grows where a building would go up, so that comes into sight. */
   private grow(): void { if (this.at !== null) { this.building = null; this.order({ kind: 'grow', place: this.at }, 'building'); } }
+  private trainElite(t: string): void { if (this.at !== null) this.order({ kind: 'recruit', place: this.at, t }, undefined, 'elite'); }
   /** The map picks the new army by itself when it hears of it. */
-  private sendOut(): void {
+  private sendOut(units: readonly number[] = [...this.picked]): void {
     const view = this.ui.view(), place = this.at;
     if (!view || place === null) return;
-    const done = view.keep({ kind: 'muster', place, units: [...this.picked] });
+    const done = view.keep({ kind: 'muster', place, units });
     if (done === true) { this.picked = new Set(); this.clear(); this.ui.leave(); return; }
     this.wrong = done;
+    this.wrongAt = 'sendout';
     this.ui.again(this.page(view));
   }
 
@@ -202,9 +217,9 @@ export class House {
   }
 
   private armiesPage(view: CampaignView): Page {
-    const s = view.state(), forces = view.books.forces?.(), draw = () => this.draw();
+    const s = view.state(), forces = view.books.forces?.(), draw = () => this.draw(), elite = eliteOf(holdings(view, s.player));
     return armiesPage({
-      player: s.player, places: view.books.places(), open: this.unfolded, empty: this.empty, ...(forces && { forces }), ...(view.showForce && { show: (f: ForceView) => this.toForce(f) }),
+      player: s.player, places: view.books.places(), open: this.unfolded, empty: this.empty, ...(forces && { forces }), ...(elite !== undefined && { elite }), ...(view.showForce && { show: (f: ForceView) => this.toForce(f) }),
       fold: key => { const open = new Set(this.unfolded); if (!open.delete(key)) open.add(key); this.unfolded = open; draw(); },
       pickEmpty: place => { this.empty = this.empty === place ? null : place; draw(); },
       city: (place, key) => this.into(place, key),
@@ -219,8 +234,9 @@ export class House {
 
   private arsenalPage(view: CampaignView): Page {
     const { player } = view.state(), trade = tradeOf(view), chain = trade?.chain?.(), places = view.books.places(), at = new Set([...places.values()].map(p => p.hex)), forces = view.books.forces, army = (hex: string) => forces?.().find(f => f.kind === 'army' && f.hex === hex);
+    const all = holdings(view, player), goal = nearest(all);
     return arsenalPage({
-      player, places, ...(chain && { chain }), ...(trade && { trade }), bronzeMen: holdings(view, player).some(x => x.city.offers.some(o => o.bronze)), step: this.step, pick: step => { this.step = this.step === step ? null : step; this.draw('arsenal:step'); },
+      player, places, ...(goal && { goal }), ...(forces && { forces: forces() }), ...(chain && { chain }), ...(trade && { trade }), bronzeMen: all.some(x => x.city.offers.some(o => o.bronze && !o.lacks)), step: this.step, pick: step => { this.step = this.step === step ? null : step; this.draw('arsenal:step'); },
       city: (place, from, part) => this.into(place, from, part), realm: (from, part) => this.into(null, from, part),
       ...(forces && { armies: from => { this.behind.push({ win: 'arsenal', at: null, key: from }); this.toWindow('armies'); } }),
       // A hex with a place or an army of his on it can be shown today, any other one once the map offers it.
@@ -241,7 +257,7 @@ export class House {
     const standing = here ? undefined : view.books.standing?.();
     if (!here) { this.at = null; return realmPage({ player, realm, all, places: view.books.places(), ...(standing && { standing }), ...(trade && { trade }), wrong: this.wrong, order, go, ...(arsenal && { arsenal }), ...(view.books.forces && { armies: () => this.armies() }) }); }
     return cityPage({ here, all, realm, ...(trade && { trade }), wrong: this.wrong, order, go, picked: this.picked, pick: us => this.pick(us), sendOut: () => this.sendOut(), dismiss: u => void this.dismiss(u), cancel: (id, name) => void this.cancel(id, name),
-      building: this.building, look: (b, jump) => this.look(b, jump), erect: b => this.erect(b), grow: () => this.grow(), toGrowth: () => this.toGrowth(), abandon: () => void this.abandon(),
+      building: this.building, look: (b, jump) => this.look(b, jump), jump: k => this.jump(k), wrongAt: this.wrongAt, trainElite: t => this.trainElite(t), eliteOpen: this.eliteOpen, foldElite: open => { this.eliteOpen = open; this.draw(); }, fetch: us => this.sendOut(us), ...(view.books.forces && { forces: view.books.forces(), armies: (from: string) => this.toGenerals(from) }), erect: b => this.erect(b), grow: () => this.grow(), toGrowth: () => this.toGrowth(), abandon: () => void this.abandon(),
       kit: this.kit, pickKit: k => { this.kit = k; this.draw(); }, present: this.present(view, here.at.id), equip: (us, p) => this.equip(us, p), armed: this.armed, ...(this.armFirst && { armFirst: this.armFirst }), allArmed: this.allArmed, unfoldArming: () => { this.allArmed = true; this.draw(); }, ...(arsenal && { arsenal }) });
   }
 
