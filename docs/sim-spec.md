@@ -272,7 +272,7 @@ In `tests/sim/cavalry.test.ts` (test cavalry modelled on Citizen Horse, 40 rider
 3. Once the armies engage, the hammer: the nearest enemy unit locked in melee within 250 m. Ride first level with the end of its line (22 m beyond it), then to a point 25 m behind it, then charge into its side or rear.
 4. Ride clear, 45 m away and back towards our side, of formed enemy foot that is not engaged, faces us and is within 40 m, swinging away from the field edge if that point lies within 50 m of it. Cavalry that is alone charges that foot instead, once it is fresh (#94, below).
 5. Otherwise, in order: missile troops no enemy foot or cavalry is guarding (within 35 m), within 200 m once engaged (before that, within their range plus 30 m, or 200 m if they are shooting us); enemy riders within 70 m that are not heavy when we are light; routing units of 4 or more men within 150 m; wavering units within 160 m, from the side or rear.
-6. Screen the flank: stand 18 m beyond the end of our line, on the side the unit started on, 8 m back.
+6. Screen the flank: stand 18 m beyond the end of our line, on the side the unit started on, 8 m back. Before a wall they wait further back, see "Riders out of bowshot" in "Walls and gates".
 
 If the cavalry is the only kind of unit we have left (alone: no foot or missile troops on our side), it tries the flank for 30 s and then charges whatever is nearest, cycling charge and pull-out. A unit that is chasing it is charged at once instead of ridden round, once the riders are fresh (#94).
 
@@ -848,7 +848,35 @@ Waves have no price, because they do not beat a push. The attacker starts where 
 
 **Nothing reaches through a wall.** Men do not strike, charge, chase or ride down an enemy behind a wall. Skirmishers and the general do not run from an enemy who cannot get at them, and nobody falls back into a wall. Riders do not try to ride round a unit if a wall or a gate is in the way.
 
-**How the computer attacks.** Its foot picks the enemy it has the shortest walk to, which is the one at the gate. Missile troops come up to the wall and shoot over it; they do not go through the gate ahead of the foot while they have arrows. Riders wait outside until they are the last of their army or the fight comes out to them.
+**How the computer attacks.** Its foot picks the enemy it has the shortest walk to, which is the one at the gate. Missile troops come up to the wall and shoot over it; they do not go through the gate ahead of the foot while they have arrows. Riders wait outside, out of bowshot, until the gate is free, they are the last of their army or the fight comes out to them.
+
+**Riders out of bowshot** (#397, `outOfShot`, `heldWay`). When the line fights in a gate, the place beside it is just outside the wall, and the archers behind the wall reach it. Riders of the computer who have nothing to do do not stand there. This holds for either side, at an open gate, a shut one and a hole, and only in battles with walls.
+
+- **Where they wait.** Beside the line as ever, but so far back towards their own edge of the field that they are 20 m (`BOW_CLEAR`) out of range of every enemy who has arrows or javelins left and stands beyond a wall or a gate. Against bows of 150 m that is about 75 m before the wall. An enemy in the open does not count.
+- **When they leave.** At a run, once such an enemy has them within 3 m of his range (`BOW_NEAR`).
+- **When they go in.** When the line has moved inside, and no enemy foot or horse holds the gate or the hole on their way (`contested`).
+- **They still come when there is work,** by rules 1 to 5 of the cavalry AI: a fight outside the wall, shooters who come out, the broken, a sally. Enemy horse outside the wall within 70 m of our line counts as near, also when the riders themselves stand further off.
+- Until a shut gate falls they wait 85 m before it as before, and further back if somebody reaches that far.
+
+Measured on Dec 27, the same battles with the same seeds before and after, the computer on both sides, the campaign's city wall. The ranges are 95%. "Turned" is how many battles were won that were lost before, and lost that were won, with the chance (p) of a split that uneven if the rule did nothing. The riders' dead include those who died in a fight.
+
+| Attack | Battles | Attacker wins before | Wins now | Turned | Riders brought | Riders dead before, now | Of them shot before, now | Longest before, now |
+|---|---|---|---|---|---|---|---|---|
+| Tallas's starting army, Almadena's second army and garrison, open gate | 48 | 33 (55 to 80%) | 40 (70 to 91%) | 9 and 2, p = 0.07 | 69 | 33, 15 | 32, 1 | 1129 s, 1344 s |
+| the same army, Morivik's starting army at 70%, open gate | 48 | 24 (36 to 64%) | 38 (66 to 88%) | 18 and 4, p = 0.004 | 69 | 29, 20 | 22, 3 | 1075 s, 874 s |
+| all four starting armies, each other's second army and garrison, open gate | 96 | 84 (79 to 93%) | 87 (83 to 95%) | 5 and 2, p = 0.45 | 46 | 8, 5 | 6, 0 | 1016 s, 1088 s |
+| the same, shut gate, ram | 48 | 38 (66 to 88%) | 36 (61 to 85%) | 1 and 3, p = 0.63 | 46 | 13, 14 | 1, 1 | 953 s, 935 s |
+| the same, shut gate, axes | 48 | 39 (68 to 90%) | 39 (68 to 90%) | none | 46 | 13, 13 | 1, 1 | 1175 s, 1175 s |
+| the same, shut gate, roof (a hole) and axes | 48 | 36 (61 to 85%) | 34 (57 to 82%) | 0 and 2, p = 0.5 | 46 | 16, 17 | 2, 3 | 1504 s, 1504 s |
+| random armies, open gate | 88 | 61 (59 to 78%) | 59 (57 to 76%) | 0 and 2, p = 0.5 | 45 | 11, 7 | 8, 2 | 1097 s, 1097 s |
+
+- **Only Tallas's battles are won more often,** and only those against Morivik by clearly more than chance. Of the four factions Tallas alone lost many riders this way: 24 of 69 were shot in the third line, and now 1. The others lost 1 at most, because their fight in the gate is short.
+- **At a shut gate little changes.** Riders were hardly shot there before: they wait 85 m out, and the line that waits is so wide that the place beside it is out of bowshot too. 47 of 48 battles with axes and 45 of 48 with the roof are the same to the last bit.
+- **No battle stalls.** All of these ended, and so did 26 more of lopsided armies with riders.
+- **The arrows go to others now.** At Almadena's city 20 skirmishers are shot in a battle, and 13 before.
+- **Skirmishers do not do the same.** In a trial those with nobody to throw at also fell back out of bowshot. Tallas then won 25 of 43 at Almadena's city, and 37 without it (12 lost that were won, none the other way). The arrows they had drawn hit the foot: 184 were shot in a battle, and 126 without it.
+- **Foot that waits for room in the gate** is shot as well, about 30 men in a battle. It has to stand close to take the next place, so it stays. The general is not touched either: 1 or 2 of his guard are shot in a battle.
+- The open field is the same: 27 battles (21 in the open or against a stand, 4 on real ground, 2 grand ones) have the hashes of before.
 
 **How the computer holds a gate** (`setPosts`), when it makes a stand and a wall is between the armies:
 
