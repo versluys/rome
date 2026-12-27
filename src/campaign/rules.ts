@@ -190,7 +190,7 @@ export const STARTS: Readonly<Record<'capital' | 'town', readonly (readonly [Set
 };
 /** Coin and turns of each building, for level 1 and level 2. */
 export const BUILD: Readonly<Record<Building, readonly (readonly [coin: number, turns: number])[]>> = {
-  barracks: [[250, 2], [500, 3]], range: [[200, 2]], stables: [[300, 2], [500, 3]], market: [[350, 3], [600, 4]], granary: [[250, 2], [450, 3]], shipyard: [[400, 3]], foundry: [[300, 2], [450, 3]], forge: [[400, 3], [600, 3]],
+  barracks: [[250, 2], [500, 3]], range: [[200, 2]], stables: [[300, 2], [500, 3]], market: [[350, 3], [600, 4]], granary: [[250, 2], [450, 3]], shipyard: [[400, 3]], foundry: [[300, 2], [450, 3]], forge: [[400, 3], [600, 3]], wall: [],
 };
 /** Levels a place has room for, by its size. */
 export const ROOM: Readonly<Record<'capital' | 'town', Readonly<Record<SettlementSize, number>>>> = { capital: { 1: 2, 2: 3, 3: 5, 4: 8, 5: 10 }, town: { 1: 2, 2: 3, 3: 4, 4: 5, 5: 6 } };
@@ -454,3 +454,14 @@ export const TREATY = { least: 4, most: 20, usual: 8, fresh: 3, long: 8, remembe
 
 /** Lines of news a campaign keeps (#382), about 130 turns of them. A line takes about 145 bytes, so a full log has 290 KB. The largest save without one has 183, and a save may have 512. */
 export const LOG_MOST = 2000;
+
+// ---- Paved roads (#306; Eric, Dec 21: "dirt to paved"). First guesses. What a paved road costs to march is in data/hex/movement-10mi.json. ----
+
+/**
+ * Coin for each mile, a turn of work for so many miles, and at least so many turns. Of the 98 roads the shortest is then 132 coin,
+ * the middle one 351, as much as a market, and the longest inside one people's land 972. All of Morivik's own roads are 5,010 coin,
+ * a main army and a half. So nobody paves everything, and the road to the front stands beside a building or half a dozen units.
+ */
+export const PAVE = { coin: 3, miles: 100, least: 2 } as const;
+/** Whether stewards pave. They do it only when STEWARD_COIN.plenty and their bread are left after the price. Off only in tests and measurements. */
+export const STEWARD_PAVES = { on: true };

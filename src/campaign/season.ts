@@ -15,6 +15,7 @@ import { growUp, prosper } from './growth';
 import { approach, travel } from './envoys';
 import { pactsOver, payDues } from './terms';
 import { goOn, leave } from './marching';
+import { layRoads } from './paving';
 import { trespasses, turnOf } from './peace';
 import type { News } from './news';
 import { sight } from './sight';
@@ -32,6 +33,7 @@ export function nextTurn(was: Land, s: CampaignState, news: News): CampaignState
   let state: CampaignState = { ...payDues(closeBooks(l, prosper(l, keepHouse(l, lieOut(l, tradeTurn(l, s, news).s, news))), news), s.turn, news), turn: s.turn + 1 };
   ({ l, s: state } = rise(l, state, news));
   ({ l, s: state } = growUp(l, state, news));
+  ({ l, s: state } = layRoads(l, state, news));
   state = travel(l, pactsOver(l, turnOf(putToSea(l, comeOfAge(l, state, news), news), news), news), news);
   const percent = Math.round((l.map.rules.snowLoss ?? 0) * 100);
   for (const a of state.armies) {

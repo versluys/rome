@@ -3,7 +3,7 @@
 import type { CampaignState, CampaignWorld, PlaceId } from '../shared/campaign';
 import { FACTIONS, MARCH_UNIT } from '../shared/campaign';
 import type { FactionCode, Ore, OreSite, SettlementSize, Yield } from '../shared/hexmap';
-import { marchHexes, marchMap, neighbours, type MarchMap } from '../shared/march';
+import { marchHexes, marchMap, neighbours, stepKey, type MarchMap } from '../shared/march';
 import { FOUND, SIGHT_LAND } from './rules';
 import { readWaters, type Port, type Waters } from './water';
 
@@ -44,9 +44,12 @@ export interface Place {
   readonly founded?: true;
 }
 
+/** A road between two capitals, by the ids of their regions. */
+export interface Road { readonly id: string; readonly ends: readonly [string, string]; readonly hexes: readonly string[]; readonly miles: number }
+
 /**
  * It never changes. A state in which founded towns stand or places have grown has a Land of its own (`of`), with those towns among
- * the places and every place of the size it has now, so no rule has to ask whether a town was founded or a city grew. The engine asks for it once for each state (index.ts), and again where a turn begins (season.ts).
+ * the places, every place of the size it has now and the roads that are paved, so no rule has to ask whether a town was founded or a city grew. The engine asks for it once for each state (index.ts), and again where a turn begins (season.ts).
  */
 export interface Land {
   /** This land with the towns that were founded and stand in a state, and with the sizes places have in it. The same object as long as those are the same, unless many others were asked for since. */
@@ -55,7 +58,13 @@ export interface Land {
   readonly ground: object;
   /** What the hexes are like and the ground battles are fought on (fields.ts). */
   readonly world: Pick<CampaignWorld, 'tags' | 'fields'>;
+  /** With the roads that are paved in this state. Everybody who marches or sends a caravan asks this one. */
   readonly map: MarchMap;
+  /** The same with every road as the files have it, for what is read once and must not change with a road (partners.ts). */
+  readonly unpaved: MarchMap;
+  readonly roads: readonly Road[];
+  /** The ids of the roads that are paved. */
+  readonly paved: ReadonlySet<string>;
   readonly regionIds: readonly string[];
   /** Every hex of the map, row by row, each row from the smallest q. */
   readonly spots: readonly Spot[];
@@ -93,8 +102,11 @@ export interface Land {
   noGround(hex: string): string | null;
 }
 
-/** So many lands with founded towns or grown cities are kept at a time. Each campaign that is open uses two or three. */
+/** So many lands with founded towns, paved roads or grown cities are kept at a time. Each campaign that is open uses a handful. */
 const LANDS = 24;
+
+/** The roads somebody has paved by now, in a fixed order. */
+const pavedIn = (s: CampaignState): string[] => Object.entries(s.paving ?? {}).flatMap(([id, p]) => (p.ready <= s.turn ? [id] : [])).sort();
 
 /** Harbors where a town could be founded: none holds it, none stands there, and an army can. */
 export const sitesOf = (l: Land): Port[] => l.water.ports.filter(p => !p.town && !l.placeAt.has(p.hex) && !l.noGround(p.hex));
@@ -119,6 +131,12 @@ export function resized(l: Land, sizes: Readonly<Record<PlaceId, SettlementSize>
     ...l, places, placeById: byId, placeAt: new Map(places.map(p => [p.hex, p])), water: withTowns(l.water, p => p.town && same(p.town)),
     posts: Object.fromEntries(Object.entries(l.posts).map(([f, all]) => [f, all.map(same)])) as unknown as Land['posts'],
   };
+}
+/** The land with these roads paved. The hexes, the rivers and the steps with a road on them stay the same, so what is kept by `ground` stays true. */
+function surfaced(l: Land, ids: readonly string[]): Land {
+  const paved = new Set([...l.paved, ...ids]), road = new Map(l.map.road);
+  for (const r of l.roads) if (paved.has(r.id)) r.hexes.forEach((h, i) => { if (i) road.set(stepKey(r.hexes[i - 1]!, h), 'paved'); });
+  return { ...l, paved, map: { ...l.map, road } };
 }
 /** `l` is the land of the files. Nothing that only the ground decides changes. */
 function grown(l: Land, up: readonly { readonly port: Port; readonly by: FactionCode }[]): Land {
@@ -175,13 +193,14 @@ export function readLand(w: CampaignWorld): Land {
   };
   const land: Land = {
     of(s) {
-      const sizes = Object.entries(s.economy?.sizes ?? {});
-      if (!s.founded && !sizes.length) return land;
+      const sizes = Object.entries(s.economy?.sizes ?? {}), laid = pavedIn(s).filter(id => land.roads.some(r => r.id === id));
+      if (!s.founded && !sizes.length && !laid.length) return land;
       const up = !s.founded ? [] : sitesOf(land).flatMap(port => { const f = s.founded![port.id]; return f && s.towns[port.id] !== undefined ? [{ port, by: f.by }] : []; }), key = up.map(x => `${x.port.id}:${x.by}`).join();
-      const l = key ? kept(key, () => grown(land, up)) : land;
-      return sizes.length ? kept(`${key}/${sizes.map(([id, n]) => `${id}:${n}`).sort().join()}`, () => resized(l, s.economy!.sizes!)) : l;
+      let l = key ? kept(key, () => grown(land, up)) : land, id = key;
+      if (laid.length) { const bare = l; id += `#${laid.join()}`; l = kept(id, () => surfaced(bare, laid)); }
+      return sizes.length ? kept(`${id}/${sizes.map(([id, n]) => `${id}:${n}`).sort().join()}`, () => resized(l, s.economy!.sizes!)) : l;
     },
-    ground: {},
+    ground: {}, unpaved: map, roads: w.roads.roads.map(r => ({ id: r.id, ends: [r.from, r.to], hexes: r.hexes, miles: r.miles })), paved: new Set(w.roads.roads.filter(r => r.surface === 'paved').map(r => r.id)),
     world: w,
     regionOf, regionIds: regions.map(r => r.id), spots, rows, spot: hex => { const i = placeOf.get(hex); return i === undefined ? spot(hex) : spots[i]!; },
     goods: {

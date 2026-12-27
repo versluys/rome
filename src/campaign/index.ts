@@ -22,6 +22,7 @@
 //   caravans.ts  who sends for metal, by which road, what it costs, and what becomes of the caravan
 //   cargo.ts     metal by ship: harbor to harbor, what a voyage costs, who takes a ship, winter
 //   roads.ts     the roads caravans can use
+//   paving.ts    paving a road between two capitals
 //   partners.ts  which two factions live on each other's metal
 //   trade.ts     what the player sees of all that, and whom he sells to
 //   season.ts    end of turn
@@ -65,6 +66,7 @@ import { logged, refused } from './log';
 import { readLand } from './land';
 import { holds, noWay, outnumbered, plan, reach, shorten, walk } from './marching';
 import { News } from './news';
+import { broken, pave } from './paving';
 import { asArmy, asOne, garrisonOf, holderOf, places, sideOf } from './places';
 import { misled } from './elites';
 import { meetUp, ranks, tooMany } from './ranks';
@@ -100,7 +102,7 @@ export const createCampaign: CreateCampaign = world => {
     const yes = (done: CampaignState): OrderResult => {
       const l = land(done), after = led(takeOn(l, meetUp(l, shorten(l, done, news), own, news), news)); // a town may stand now that did not before
       news.tidings();
-      const state = judge(l, s, after, news), over = isOut(state, state.player);
+      const state = broken(l, judge(l, s, after, news), news), over = isOut(state, state.player);
       sighted(l, s, state, news);
       if (!state.battle && !over) warn(l, s, state, o.kind === 'endTurn', news);
       // An older save starts from what he saw when he gave the order.
@@ -127,6 +129,7 @@ export const createCampaign: CreateCampaign = world => {
     if (o.kind === 'equip') { const done = equip(land(s), s, o, news); return typeof done === 'string' ? no(done) : yes(done); }
     if (o.kind === 'grow') { const done = grow(land(s), s, o.place, news); return typeof done === 'string' ? no(done) : yes(done); }
     if (o.kind === 'erect' || o.kind === 'abandon') { const done = construct(land(s), s, o, news); return typeof done === 'string' ? no(done) : yes(done); }
+    if (o.kind === 'pave') { const done = pave(land(s), s, o.road, !!o.stop); return typeof done === 'string' ? no(done) : yes(done); }
     if (o.kind === 'build' || o.kind === 'embark' || o.kind === 'land' || o.kind === 'detach') {
       const done = shipwork(land(s), s, o, id => own(s, id), news);
       return typeof done === 'string' ? no(done) : yes(done);
@@ -211,6 +214,7 @@ export const createCampaign: CreateCampaign = world => {
       return !side || !farBigger(asOne(side), a) || outnumbered(land(s), s, a, side);
     },
     places: s => places(land(s), fitMen(s)),
+    paved: s => new Set(land(s).paved),
     holds: (s, army) => holds(land(s), fitMen(s), army),
     reach: (s, army) => reach(land(s), fitMen(s), army),
     plan: (s, army, to) => plan(land(s), fitMen(s), army, to),
