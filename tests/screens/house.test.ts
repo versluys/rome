@@ -516,7 +516,7 @@ describe('how a city grows (#352)', () => {
     expect(growth(g, TOWN)).toMatchObject({ good: { turns: 0, of: 0 }, next: { ok: true } });
     expect(g.game.page.under).toBe('Town, size 2');
     expect(panel(g).textContent).not.toMatch(/of 0|good turns|men/);
-    expect(panel(g).textContent).toContain('All are fedAt peace');
+    expect(panel(g).textContent).toContain('All are fedNo enemy near');
     expect(flames(g)).toEqual([]);
     await g.press('growth:grow');
     expect(growth(g, TOWN).now).toMatchObject({ size: 3 });
@@ -652,7 +652,7 @@ describe('what explains is in a tooltip (#300)', () => {
       // The wall (#202), which has no levels, and the roads (#306): how far, whether paved, and what a march on it takes.
       /^Stone wall$/, /^ ?Shuts its gate to an enemy, who has to break in\.$/, /^Roads$/, /^ of \d+ paved$/, /^\d+ miles?$/, /^\d+%$/, /^\d+% of a march$/, /^Pave$/, /^Paved( in \d+ turns?)?$/, /^Both ends have to be yours, and [A-Z]\w+ holds [A-Z][\w ]+\.$/,
       // Growing (#352): how big, the good turns, what goes well or not, and what a size brings, in the engine's sentences.
-      /^(Growth|Grow|Build and grow|Can grow|Taxes)$/, /^(Size \d|Growing to size \d(, \d+ turns?)?)$/, /^ of \d+ good turns in a row$/, /^(Enough men|All are fed|At peace)$/, /^(\d+ can grow, )?\d+ can build$/, /^No (city|town) grows larger than this\.$/, /^If the turn ends like this, the count starts again\.$/,
+      /^(Growth|Grow|Build and grow|Can grow|Taxes)$/, /^(Size \d|Growing to size \d(, \d+ turns?)?)$/, /^ of \d+ good turns in a row$/, /^(Enough men|All are fed|No enemy near)$/, /^(\d+ can grow, )?\d+ can build$/, /^No (city|town) grows larger than this\.$/, /^If the turn ends like this, the count starts again\.$/,
       /^The region has \d+ men to recruit, and it takes \d+\.( At low taxes \d+ are enough\.| At high taxes it holds no more than \d+\.)?$/, /^Your people are \d+ grain short this turn\.$/, /^The region holds \d+ more men\.$/, /^Trains \d units at a time\.$/, /^Has room for \d more levels? of buildings\.$/,
       /^\w+ is growing, and nothing else goes up there meanwhile\.$/, /^\w+ is at work on its [a-z]+\. It can grow after that\.$/,
       // Foundry and forge (#359): what they make, and why they stand still.

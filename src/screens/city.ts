@@ -3,6 +3,7 @@ import type { Kit } from '../shared/battle';
 import type { Building, CampaignUnit, ForceView, HouseOrder, PlaceId, RealmView, RecruitOffer } from '../shared/campaign';
 import { TYPES } from '../data/units';
 import { h } from '../ui/aar/dom';
+import { apart } from '../ui/names';
 import { term } from '../ui/tip';
 import { accounts, around, fullMen, heading, many, num, purse, signed, unitLabel, type Holding } from './household';
 import { buildingsOf, picture } from './buildings';
@@ -166,12 +167,12 @@ export function cityPage(i: CityInput): Page {
   send.disabled = !picked.length;
   const inside = h('section', { class: 'panel' }, explained(heading('Inside', 'inside'), 'They guard the place and eat every turn.\nSend out\tThe units you pick stand on the map as an army of their own. Rested men can march at once. Men who came in this turn march next turn. Without a general a captain leads them, and his rally in battle reaches less far and lifts less.\nSend home\tThe unit is gone for good and eats no more. In your own land its men can be recruited again.'),
     fetched(), units.length > 0 && h('div', { class: 'send' }, send, units.length > 1 && everybody), i.wrongAt === 'sendout' && i.wrong !== '' && h('p', { class: 'why refused', role: 'alert', text: i.wrong }),
-    units.length ? h('ul', { class: 'units' }, ...units.map(u => {
-      const b = keyed(button('Send home', () => i.dismiss(u)), `inside:${u.id}`), full = fullMen(u.t);
-      b.setAttribute('aria-label', `Send the ${u.name} home`);
+    units.length ? h('ul', { class: 'units' }, ...units.map((u, n) => {
+      const name = apart(units.map(o => o.name))[n]!, b = keyed(button('Send home', () => i.dismiss(u)), `inside:${u.id}`), full = fullMen(u.t);
+      b.setAttribute('aria-label', `Send the ${name} home`);
       const on = i.picked.has(u.id), who = keyed(button('', () => i.pick(on ? picked.filter(x => x !== u).map(x => x.id) : [...picked, u].map(x => x.id)), `who${on ? ' on' : ''}`), `pick:${u.id}`);
       who.setAttribute('aria-pressed', String(on));
-      who.append(h('span', {}, u.name, h('small', { text: `${u.name.includes(unitLabel(u.t)) ? '' : `${unitLabel(u.t)}, `}${u.men < full ? `${num(u.men)} of ${num(full)} men` : many(u.men, 'man', 'men')}` })), ...[eliteMark([u]), kitMarks([u])].filter((x): x is HTMLElement => !!x));
+      who.append(h('span', {}, name, h('small', { text: `${u.name.includes(unitLabel(u.t)) ? '' : `${unitLabel(u.t)}, `}${u.men < full ? `${num(u.men)} of ${num(full)} men` : many(u.men, 'man', 'men')}` })), ...[eliteMark([u]), kitMarks([u])].filter((x): x is HTMLElement => !!x));
       return h('li', { class: isElite(u) ? 'best' : '' }, who, b);
     })) : h('p', { text: 'Nobody guards it.' }));
   const brings = accounts(c.coin, c.grain);

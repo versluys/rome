@@ -42,7 +42,7 @@ describe('orders in words', () => {
   it('sum up several units by what most of them do, with the shortest time', () => {
     const all = [plan('Legion I', 'cut', 260), plan('Legion II', 'cut', 240), plan('Bowmen', 'shoot', null)];
     expect(summed(all)).toEqual({ does: 'cut', eta: 240, n: 2 }); expect(said(all.slice(0, 2), 'gate')).toBe('2 units cut the gate with axes'); expect(said(all, 'gate')).toBe('3 units go to work at the gate');
-    expect(offer(all, 'gate')).toEqual({ verb: 'At the gate with axes and arrows', takes: 'Gate falls in about 4:00' }); expect(offer(all.slice(0, 1), 'gate')).toEqual({ verb: 'Cut the gate with axes', takes: 'Gate falls in about 4:20' }); expect(said([all[2]!], 'gate')).toBe('Bowmen shoots at the men above the gate'); expect(summed([])).toBeNull();
+    expect(offer(all, 'gate')).toEqual({ verb: 'At the gate with axes and arrows', takes: 'Gate falls in about 4:00' }); expect(offer(all.slice(0, 1), 'gate')).toEqual({ verb: 'Cut the gate with axes', takes: 'Gate falls in about 4:20' }); expect(said([all[2]!], 'gate')).toBe('Bowmen shoot at the men above the gate'); expect(summed([])).toBeNull();
   });
   it('tell the ram from the roof', () => { expect(verb('bring', 'gate')).toBe('Bring the ram'); expect(verb('bring', 'wall')).toMatch(/Dig/); expect(verb('take', 'engine', 'roof')).toMatch(/digging/); });
   it('say why riders cannot', () => {
@@ -62,6 +62,6 @@ describe('orders in words', () => {
     expect(offer([far], 'engine', 'ram')!.takes).toMatch(/wait at the door/); expect(offer([near], 'engine', 'ram')!.takes).toBe('Out, fight, and home again'); expect(offer([far, near], 'engine', 'ram')!.takes).toBe('Out, fight, and home again');
     expect(said([far], 'engine')).toBe('Warband I waits at the door until it is near'); expect(engineRow(engine({ kind: 'ram', state: 'rolling', tunnel: undefined }), 1, null, 'Warband I').note).toBe('Warband I waits for it at the door');
   });
-  it('say who raises the shield wall', () => { expect(raised(['Wolf Warband'])).toBe('Wolf Warband raises the shield wall'); expect(raised(['A', 'B', 'C'])).toBe('3 units raise the shield wall'); });
+  it('say who raises the shield wall', () => { expect(raised(['Wolf Warband'])).toBe('Wolf Warband raises the shield wall'); expect(raised(['Hide Shields'])).toBe('Hide Shields raise the shield wall'); expect(raised(['A', 'B', 'C'])).toBe('3 units raise the shield wall'); });
   it('are plain, without dashes', () => { expect(JSON.stringify([said([plan('X', 'sally', null)], 'gate'), verb('sally', 'gate')])).not.toMatch(/\u2014/); });
 });

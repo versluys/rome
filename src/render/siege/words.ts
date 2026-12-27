@@ -1,6 +1,7 @@
 // What a siege says to the player, in words (#373): what stands on the panel, what an order would do before he gives it, and why
 // something is not possible. No page and no drawing in here. What the holder of the walls may know about a tunnel is decided in
 // here as well (`seesTunnel`), for the words, the field and the small map alike.
+import { plural } from '../../sim';
 import type { EngineView, GateView, Side, SiegeTarget, SiegeWork, Unit } from '../../shared/battle';
 
 export type Works = SiegeWork['does'];
@@ -36,7 +37,7 @@ export function engineRow(e: EngineView, me: Side, unitName: string | null, wait
   if (e.tunnel?.falls != null) return row(`Wall falls in ${clock(e.tunnel.falls)}`, null, me === 0 ? 'good' : 'bad');
   if (e.fire > 0) return row(`On fire, lost in ${clock(e.fire)}`, hurt, me === 0 ? 'bad' : 'good');
   if (me === 1) {
-    if (waiter) return row(`${waiter} wait${waiter.endsWith('s') ? '' : 's'} for ${e.kind === 'ram' ? 'it' : 'them'} at the door`);
+    if (waiter) return row(`${waiter} wait${plural(waiter) ? '' : 's'} for ${e.kind === 'ram' ? 'it' : 'them'} at the door`);
     if (e.tunnel) return e.tunnel.heard ? row(e.tunnel.countered ? 'Heard. You dig against them' : 'Heard. The place is marked', null, 'bad') : row(heap(e.tunnel.dug), null);
     if (e.state === 'idle') return row(e.unit === null ? 'Left standing' : 'Stands');
     return e.crew < CREW_LEAST ? row('Stands still, its men are not in their places') : row(e.state === 'rolling' ? 'Rolls toward you' : 'Strikes the gate', undefined, e.state === 'working' ? 'bad' : 'plain');
@@ -47,7 +48,7 @@ export function engineRow(e: EngineView, me: Side, unitName: string | null, wait
   if (e.tunnel) return row(e.eta === null ? 'Digging stands still' : `Digging, ${clock(e.eta)} left`, e.tunnel.dug);
   if (e.state === 'working') return row('Strikes the gate', undefined, 'good');
   if (e.state === 'rolling') return row(e.eta === null ? 'Turns' : `Rolls, ${clock(e.eta)} left`);
-  return row(unitName ? `${unitName} has ${e.kind === 'ram' ? 'it' : 'the roof'}` : 'Stands ready');
+  return row(unitName ? `${unitName} ${plural(unitName) ? 'have' : 'has'} ${e.kind === 'ram' ? 'it' : 'the roof'}` : 'Stands ready');
 }
 
 const VERB: Readonly<Record<Works, string>> = { bring: 'Take it to the gate', cut: 'Cut the gate with axes', shoot: 'Shoot at the men above', take: 'Take it up', wreck: 'Go and burn it', sally: 'Sally through the door' };
@@ -94,7 +95,7 @@ const SAYS: Readonly<Record<Works, (who: string, s: string) => string>> = {
 export function said(plans: readonly Plan[], at: SiegeTarget['kind']): string {
   const s = summed(plans); if (!s) return '';
   if (at === 'gate' && plans.some(p => p.w.does !== s.does)) return `${plans.length} units go to work at the gate`;
-  const who = s.n === 1 ? plans.find(p => p.w.does === s.does)!.u.name : `${s.n} units`, one = s.n === 1 ? 's' : '';
+  const who = s.n === 1 ? plans.find(p => p.w.does === s.does)!.u.name : `${s.n} units`, one = s.n === 1 && !plural(who) ? 's' : '';
   if (s.waits) return `${who} wait${one} at the door until it is near`;
   return at === 'wall' && s.does === 'bring' ? `${who} roll${one} the roof up and dig${one}` : SAYS[s.does](who, one);
 }
@@ -104,7 +105,7 @@ export const SOON = 45, STILL = 40;
 /** What that is: the holder raises his shields, the attacker keeps the man who can call them back. */
 export const SHIELDS = { name: 'Shields', note: 'Raised', verb: 'Raise the shield wall', takes: 'It holds them in the gateway' } as const;
 /** What he is told once he pressed it. */
-export const raised = (names: readonly string[]): string => (names.length === 1 ? `${names[0]} raises the shield wall` : `${names.length} units raise the shield wall`);
+export const raised = (names: readonly string[]): string => (names.length === 1 ? `${names[0]} raise${plural(names[0]!) ? '' : 's'} the shield wall` : `${names.length} units raise the shield wall`);
 export const GENERAL = { name: 'General', note: 'Keep him back. Rally brings men back' } as const;
 
 /** Why a jar of fire does not fly now, or nothing when it does. */
@@ -121,7 +122,7 @@ export function whyNot(units: readonly Pick<Unit, 'side' | 'name' | 'T' | 'tow'>
 }
 
 /** Sappers are not sent to the gate: they would leave their work by a slip. He is told how. */
-export const staysWith = (who: string): string => `${who} has the sappers\u2019 roof. Press Leave it first`;
+export const staysWith = (who: string): string => `${who} ${plural(who) ? 'have' : 'has'} the sappers\u2019 roof. Press Leave it first`;
 
 /** Behind the mark on the panel. */
 export const helpFor = (me: Side, tap = 'tap'): string => me === 0 ? [

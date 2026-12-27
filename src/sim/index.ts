@@ -9,3 +9,5 @@ export const SIM = impl as unknown as SimApi;
 /** Cuts `BattleConfig.ground` out of a battlefield file. The battle's field is 2 * SIM.HALF metres across. */
 export { cutGround } from './ground';
 export type { FieldBox, FieldGrid } from './ground';
+/** Whether a unit's name is a plural, for the verb after it. */
+export { plural } from './names';
