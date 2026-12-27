@@ -23,7 +23,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     outputs:
-      battle: ${{ steps.paths.outputs.battle }}
+      battle: ${{ steps.battle.outputs.battle }}
       visual: ${{ steps.paths.outputs.visual }}
       built: ${{ steps.built.outputs.ok }}
     env:
@@ -34,26 +34,18 @@ jobs:
     steps:
       - uses: actions/checkout@v5
         with: { fetch-depth: 0 }
-      # Decides which QA work a PR needs, so docs, reports and config PRs do not run 100 battles.
-      # battle: anything that can change a battle's outcome (sim rules, unit data, the contract,
-      #   the QA scripts themselves, dependencies). Runs the balance batch and matchup matrix.
+      # Decides which QA work a PR needs, so docs, campaign, reports and config PRs do not run the battles.
+      # battle (further down): anything that can change a battle. Runs the balance batch and matchup matrix.
       # visual: anything that can change what the game draws. Runs the screenshots.
       - id: paths
         name: Classify changed paths
         run: |
           git diff --name-only "$BASE_SHA...$HEAD_SHA" > changed.txt
           cat changed.txt
-          battle=false; visual=false
-          grep -qE '^(src/sim/|src/data/|src/shared/|scripts/qa/|package\.json$|package-lock\.json$)' changed.txt && battle=true
+          visual=false
           grep -qE '^(src/|index\.html$|assets/|public/|vite\.config\.ts$|scripts/qa/|package\.json$|package-lock\.json$)' changed.txt && visual=true
-          echo "battle=$battle" >> "$GITHUB_OUTPUT"
           echo "visual=$visual" >> "$GITHUB_OUTPUT"
-          echo "battle=$battle visual=$visual"
-      - name: Say QA was skipped
-        if: steps.paths.outputs.battle == 'false' && steps.paths.outputs.visual == 'false'
-        run: |
-          echo "QA skipped: this PR changes no battle code, unit data, contract, drawing or page files, so no balance batch, matchup matrix or screenshots were run." > qa.md
-          scripts/ci/upsert-comment.sh "$PR" qa-report qa.md
+          echo "visual=$visual"
       - name: Ownership check
         env:
           BRANCH: ${{ github.head_ref }}
@@ -61,6 +53,19 @@ jobs:
       - uses: actions/setup-node@v5
         with: { node-version: 22, cache: npm }
       - run: npm ci
+      # The checkout is the PR merged into main, so its first parent is main without the PR. When this cannot tell, the battles run.
+      - id: battle
+        name: Can this PR change a battle?
+        run: |
+          git worktree add -q "$RUNNER_TEMP/main" HEAD^1 || true
+          battle=$(node scripts/ci/battle.mjs "$RUNNER_TEMP/main" . || true)
+          [ "$battle" = false ] || battle=true
+          echo "battle=$battle" | tee -a "$GITHUB_OUTPUT"
+      - name: Say QA was skipped
+        if: steps.battle.outputs.battle == 'false' && steps.paths.outputs.visual == 'false'
+        run: |
+          echo "QA skipped: this PR can change no battle and nothing the game draws, so no balance batch, matchup matrix or screenshots were run." > qa.md
+          scripts/ci/upsert-comment.sh "$PR" qa-report qa.md
       - run: npm run typecheck
       - name: Build (PR number and commit baked in for the playtest survey)
         env:
@@ -263,7 +268,7 @@ jobs:
               echo
               echo "Baseline for comparison: \`reports/balance/baseline.md\` on main."
             else
-              echo "Balance batch and matchup matrix skipped: this PR changes no sim rules, unit data or contract."
+              echo "Balance batch and matchup matrix skipped: the code that battles run is the same as on main."
             fi
             echo
             if [ "$VISUAL" = true ]; then
