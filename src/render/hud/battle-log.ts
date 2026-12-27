@@ -62,6 +62,7 @@ export function classify(e: BattleEvent, generalDown: [boolean, boolean]): LogLi
     return { text: e.text, side, tone: 'order', icon: generalDown[sd] ? 'eagle' : 'star' };
   }
   if (e.kind === 'stand') return { text: e.text, side, tone: 'order', icon: null }; // a last stand is over (#301)
+  if (e.kind === 'gate' || e.kind === 'wall') return { text: e.text, side: -1, tone: 'end', icon: null }; // the gate or a piece of wall is down (#373)
   if (/army is broken/.test(e.text)) return { text: e.text, side, tone: 'end', icon: null };
   return { text: e.text, side, tone: 'routine', icon: null };
 }
@@ -184,7 +185,7 @@ export class BattleLog {
     if (this.evIdx > S.events.length) this.evIdx = 0;
     while (this.evIdx < S.events.length) {
       const e = S.events[this.evIdx++]!, line = classify(e, this.generalDown); // classify every event: it tracks the general's death
-      if (isFresh(e, S.t)) this.add(line, now, cap);
+      if (isFresh(e, S.t) && !(e.kind === 'heard' && e.side !== this.me)) this.add(line, now, cap);
     }
     const wavering: [string[], string[]] = [[], []];
     for (const u of S.units) {

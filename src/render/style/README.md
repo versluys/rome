@@ -148,3 +148,20 @@ Damage (#319). `hurt.ts` has the tools: cloth cut along a ragged line, holes, sc
 /src/render/style/ships/index.html?hull=35                   # also sink=, strike=, flag=valley, lean=-1
 /src/render/style/ships/index.html?act=board&on=sunbeak       # a blow, playing; also act=ram, act=turn, side=-1, p=0.5, steps=6
 ```
+
+## The siege (`siege/`, #373)
+
+The ram, the sappers' roof, their heap of earth and the shut gate, built and painted in code. Nothing is downloaded. `src/render/siege/props.ts` says how they move, burn, break and fall; this folder says what they look like.
+
+- `solid.ts` builds the shapes: timbers with cut edges, planks with splintered ends, ropes, studs, sheets. Every corner carries the number of the **piece** it belongs to.
+- `pieces.ts` draws one `Solid` as one mesh. A small table on the graphics chip holds each piece's place and turn, and how burnt, battered and hot it is. So the ram with its wheels, trunk and ropes is one draw call, and so is the gate with its 269 timbers. The shine is that of the soldiers' metal.
+- `paint.ts` paints the nine materials: wood, cut wood, two hides, hammered metal, rope, wicker, clay and cloth. A new one needs its name in `MAT`.
+- `ram.ts`, `roof.ts`, `spoil.ts` and `gate.ts` are the models. Sizes come from `ENGINE` and `GATE` in `props.ts`, because the rules of the battle depend on them.
+
+```
+/src/render/style/siege/index.html?show=ram&play=1          # also roof, gate, or several: show=ram,roof
+/src/render/style/siege/index.html?show=ram&char=0.5&hot=1  # burning; heap=1 is what is left
+/src/render/style/siege/index.html?show=gate&wear=0.7       # also shake=, open=, fallen= (seconds)
+```
+
+The ram has about 25,000 triangles, the roof 10,000, the gate 19,000, the heap 2,000.

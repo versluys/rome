@@ -931,6 +931,62 @@
         }
       ]
     },
+    "395": {
+      "changed": [
+        "Sieges, as a test battle: Storm a city or Hold a city on the first card. Nothing of it reaches the campaign yet.",
+        "The gate is shut. Break it with the ram or with axes, or dig under the wall with sappers.",
+        "The holder drops stones, throws fire and sallies through the small door."
+      ],
+      "watch": [
+        "Send the ram's unit and one more to the gate, and read the panel shortly before it falls: it names what helps.",
+        "Press Test hole on the first card, then Drop a wall in the battle. Does a hole change your plan?"
+      ],
+      "questions": [
+        {
+          "id": "fall",
+          "type": "scale",
+          "ref": "watch.0",
+          "text": "When the gate falls and your men run in: how does it feel?",
+          "low": "Flat",
+          "high": "I want to do it again"
+        },
+        {
+          "id": "hard",
+          "type": "choice",
+          "ref": "changed.0",
+          "text": "How hard was your siege?",
+          "options": [
+            "Too easy",
+            "Hard but fair",
+            "Too hard",
+            "I could not tell why I lost"
+          ]
+        },
+        {
+          "id": "hole",
+          "type": "choice",
+          "ref": "watch.1",
+          "text": "Is a hole in the wall worth a trebuchet later?",
+          "options": [
+            "Yes, build one",
+            "Only if the hole helps more",
+            "No"
+          ]
+        },
+        {
+          "id": "dig",
+          "type": "choice",
+          "ref": "changed.1",
+          "text": "Sappers need about eight minutes. How is the wait?",
+          "options": [
+            "Tense",
+            "Too long",
+            "I sped it up",
+            "I did not try them"
+          ]
+        }
+      ]
+    },
     "130": {
       "changed": [
         "When cavalry charges home, men it knocks over fall to the ground, then get up a second or two later.",

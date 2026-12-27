@@ -7,6 +7,7 @@
 // the window, on lost pointer capture, when its button is no longer held (a chord released in the
 // wrong order, or a release outside the window), and when a new press starts. So a lost pointerup
 // can never leave the profile stuck in a drag (the same class of bug as issue #81 on touch).
+import type { Siege } from '../siege';
 import { stateWords } from '../hud/elite-mark';
 import type { Scene } from '@babylonjs/core/scene';
 import type { BattleCamera } from '../camera/camera';
@@ -45,6 +46,7 @@ export interface DesktopDeps {
   readonly canvas: HTMLCanvasElement; readonly scene: Scene; readonly camera: BattleCamera;
   readonly session: Session; readonly sel: Selection; readonly prefs: InputPrefs; readonly placer: Placer; readonly H: (x: number, z: number) => number;
   /** Why no unit in ranks can go to a spot, as a name and a sentence, or null when it can (#229). */ readonly closed: (x: number, z: number) => readonly [string, string] | null;
+  /** The siege of this battle, if it has one (#373). */ readonly siege: () => Siege | null;
 }
 
 export interface DesktopProfile {
@@ -91,6 +93,7 @@ export function installDesktopProfile(act: BattleActions, d: DesktopDeps): Deskt
   };
   const click = (button: number, e: { clientX: number; clientY: number; shiftKey: boolean; ctrlKey: boolean; metaKey: boolean }): void => {
     if (!live()) return;
+    if (button === 0 && !e.shiftKey && !e.ctrlKey && !e.metaKey && d.siege()?.tap(e.clientX, e.clientY)) return;
     lastClick = nextClick(lastClick, button, e.clientX, e.clientY, performance.now(), hitAt(e.clientX, e.clientY));
     const it = clickIntent(lastClick, { add: e.shiftKey || e.ctrlKey || e.metaKey, canOrder: sel.ready().length > 0 });
     const unit = (id: number): UnitView | undefined => session.S.units[id];
@@ -206,9 +209,9 @@ export function installDesktopProfile(act: BattleActions, d: DesktopDeps): Deskt
   // ---------- hover card ----------
   const hover = (): void => {
     overClosed = false;
-    if (!mouse.overCanvas || !mouse.inWindow || press || !live()) { tip.hidden = true; return; }
-    const at = pick(mouse.x, mouse.y), u = at.unit, shut = !u && at.point && sel.ready().length ? d.closed(at.point.x, at.point.z) : null;
-    overClosed = !!shut;
+    if (!mouse.overCanvas || !mouse.inWindow || press || !live()) { tip.hidden = true; d.siege()?.leave(); return; }
+    const at = pick(mouse.x, mouse.y), work = d.siege()?.hover(mouse.x, mouse.y) ?? null, u = work ? null : at.unit, shut = work ?? (!u && at.point && sel.ready().length ? d.closed(at.point.x, at.point.z) : null);
+    overClosed = !!shut && !work;
     if (!u && !shut) { tip.hidden = true; return; }
     const name = document.createElement('b'), line = document.createElement('span');
     if (u) {

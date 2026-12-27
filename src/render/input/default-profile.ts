@@ -8,6 +8,7 @@
 // Touch gestures work whichever profile is on, so a touch laptop or an iPad with a keyboard keeps
 // them. The mouse follows this profile only when the touch profile is chosen: left-drag pans,
 // other buttons rotate, wheel zooms (Babylon's own wheel input), click selects and orders.
+import type { Siege } from '../siege';
 import type { Scene } from '@babylonjs/core/scene';
 import { PointerEventTypes } from '@babylonjs/core/Events/pointerEvents';
 import type { IMouseEvent } from '@babylonjs/core/Events/deviceInputEvents';
@@ -50,6 +51,7 @@ export interface ProfileDeps {
   readonly canvas: HTMLCanvasElement; readonly scene: Scene; readonly camera: BattleCamera;
   readonly session: Session; readonly sel: Selection; readonly hud: Hud; readonly minimap: Minimap;
   readonly prefs: InputPrefs; readonly placer: Placer;
+  /** The siege of this battle, if it has one (#373). */ readonly siege: () => Siege | null;
 }
 
 /** Pixels a finger may move on a unit before it drags it: the engine's own limit for a tap. */
@@ -140,6 +142,7 @@ export function installDefaultProfile(act: BattleActions, d: ProfileDeps): Input
   // ---------- battlefield taps: selection and orders ----------
   const handleTap = (evt: IMouseEvent, dbl: boolean): void => {
     if (!session.commanding || startShown()) return;
+    if (evt.button !== 2 && !dbl && d.siege()?.tap(evt.clientX, evt.clientY)) return;
     const r = pickAt(scene, camera.cam, session.S, scene.pointerX, scene.pointerY, camera.eyeLevel), right = evt.button === 2;
     const u = r.unit;
     const mine = u?.side === session.me;

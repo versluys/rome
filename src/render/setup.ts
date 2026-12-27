@@ -6,6 +6,7 @@ import type { BattleSite } from '../shared/campaign';
 import type { BattleResult } from './campaign/outcome';
 import { ARMY_FACTION } from './style/palettes';
 import type { FactionId } from './style';
+import { siegeSetup } from './siege/setup';
 import { bigArmies, bigAsked, type BigConfig } from './big';
 import { ELITE, eliteArmies, elitesAsked } from './elite-trial';
 
@@ -61,7 +62,7 @@ export const SANDBOX: BattleSetup = {
 export function sandboxSetup(): BattleSetup {
   const men = bigAsked(location.search);
   if (!men) {
-    const who = elitesAsked(location.search); if (!who) return SANDBOX;
+    const who = elitesAsked(location.search); if (!who) return siegeSetup(SANDBOX, location.search);
     const armies = eliteArmies(who);
     return { ...SANDBOX, factions: who, names: [armies[0].name, armies[1].name], elites: [ELITE[who[0]][0], ELITE[who[1]][0]], config: () => ({ ...SANDBOX.config(), armies }) };
   }
