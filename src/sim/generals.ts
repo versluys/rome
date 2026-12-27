@@ -36,8 +36,8 @@ export const JOG = 0.9;
 export const COMMIT = 40, LOOM = 260;
 /** The computer's commander (setAI): see `chief`. He counts an enemy army within CHIEF_NEAR metres as coming for him, and sends nobody round a flank who needs more than CHIEF_ROUND seconds, or CHIEF_WIDE before the fight has begun. */
 export const CHIEF_EVERY = 90, CHIEF_WAIT = 30, CHIEF_NEAR = 170, CHIEF_ROUND = 110, CHIEF_WIDE = 240;
-/** Two armies that both hold can stand so close that each counts as fighting while nobody strikes. After CHIEF_QUIET seconds without a blow of its foot he counts his as idle and sends it. */
-export const CHIEF_QUIET = 15;
+/** Two armies that both hold can stand so close that each counts as fighting, while nobody strikes or only one unit at a time. Once no more than CHIEF_BUSY of its foot has fought for CHIEF_QUIET seconds he counts his as idle and sends it. */
+export const CHIEF_QUIET = 15, CHIEF_BUSY = 0.2;
 /** An army that asks for help and is down to SAVE of its men goes SAVE_BACK metres back by itself, once in a battle. */
 export const SAVE = 0.5, SAVE_BACK = 140;
 /**
@@ -64,8 +64,9 @@ export const BROKEN = 0.25, BROKEN_TIME = 45, RALLIED = 0.4;
 /**
  * The end (`finish`): every army of a side is broken, and what is left of it has less than LAST_SHARE of the enemy's strength. Then it gives up the field: its units turn
  * and run one after another, first those near the army that broke last, for the news runs along the line at NEWS metres a second. With more than that left it goes for the enemy once more.
+ * If that has not turned the battle after LAST_TIME seconds, it gives up the field with less than the enemy's whole strength too.
  */
-export const LAST_SHARE = 0.5, NEWS = 25;
+export const LAST_SHARE = 0.5, LAST_TIME = 120, NEWS = 25;
 /** A general speaks at most every SAY_GAP seconds; only a cry for help, a broken army, a blow into his side and a retreat of his own break in. The same cry waits SAY_AGAIN seconds. What he could not say for SAY_OLD seconds he does not say any more. */
 export const SAY_GAP = 15, SAY_AGAIN = 60, SAY_OLD = 30;
 /** The way of an army is looked up on squares of this size (metres). It costs more near the enemy, and through an army of its own side. */
@@ -127,7 +128,7 @@ interface Army {
   lowT: number; mop: boolean;
   /** On his way round: since when he has passed enemies without turning on them. */
   awayT: number;
-  /** When its foot was last in a fight. */
+  /** When more than CHIEF_BUSY of its foot was last in a fight. */
   blowT: number;
   /** When it broke. */
   brokenT: number;
@@ -792,13 +793,14 @@ export function makeGenerals(E: Engine) {
     const S = E.S, mine = S.generals.filter(C => C.side === side), units = S.units.filter(u => u.side === side && ready(u));
     if (!mine.length || !units.length || mine.some(C => C.state !== 'broken')) return;
     if (flight[side]) { for (const u of units) if (S.t >= u.leaveT!) E.rout(u); return; }
-    if (S.str[side] < S.str[1 - side]! * LAST_SHARE) {
-      flight[side] = true; const from = mine.reduce((a, b) => (b.brokenT > a.brokenT ? b : a));
+    const from = mine.reduce((a, b) => (b.brokenT > a.brokenT ? b : a));
+    if (S.str[side] < S.str[1 - side]! * (S.t - from.brokenT > LAST_TIME ? 1 : LAST_SHARE)) {
+      flight[side] = true;
       for (const u of units) u.leaveT = S.t + 1 + hypot(u.mx - from.x, u.mz - from.z) / NEWS;
       E.event(side, `What is left of ${S.armies[side]!.name} leaves the field`, 'flight'); return;
     }
     for (const C of mine) {
-      if (!led(C).length || C.hot || C.order.kind === 'attack') continue;
+      if (!led(C).length || C.order.kind === 'attack') continue;
       const near = foeArmies(side).map((us, k) => ({ k, m: middle(us) })).filter(f => f.m).sort((a, b) => hypot(a.m![0] - C.x, a.m![1] - C.z) - hypot(b.m![0] - C.x, b.m![1] - C.z))[0]; if (!near) continue;
       const o: ArmyOrder = { kind: 'attack', foe: near.k }, p = planFor(C, o, undefined, true); if (!p.refused) { give(C, o, p); C.mop = true; }
     }
@@ -837,7 +839,7 @@ export function makeGenerals(E: Engine) {
     } else if (C.hot) {
       if (touch || gap < MEET_OVER) C.calm = 0; else if (++C.calm >= MEET_CALM) { C.hot = false; C.charge = false; C.volleyT = 0; if (C.state !== 'broken') C.state = 'marching'; C.planT = -99; C.placed = false; }
     }
-    if (!C.hot || foot.some(u => u.engaged)) C.blowT = S.t;
+    if (!C.hot || inMelee(foot) > CHIEF_BUSY) C.blowT = S.t;
     judge(C, near); C.helper = helper(C); change(C);
     if (E.bannerHolder(C.slot) && S.rallyCd[C.slot]! <= 0) {
       const b = E.bannerHolder(C.slot)!, r = E.command(C.slot)[2]!;

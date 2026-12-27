@@ -1038,7 +1038,7 @@ Until Dec 26 he said it after 20 s. But men who run from a blow into the side ru
 
 **The end** (`finish`). When every army of a side is broken and what still stands has less than half of the enemy's strength (`LAST_SHARE`), that side gives up the field. Its units turn and run one after another, first those near the army that broke last: the news runs along the line at 25 m a second (`NEWS`). The enemy's riders hunt them. An event of kind `flight` says "What is left of <army> leaves the field". The battle is over 3 s after the last unit has turned, at 5,000 a side about 20 to 30 s after the last army broke. Why so: such a side takes no orders any more, so what is left only stood there until somebody had run down every man. Before the rule a won battle (the same seed) went on for more than 18 minutes.
 
-Nobody loses by this rule who is not beaten. A side with one army that is not broken keeps fighting. And a side whose armies are all broken but still have half of the enemy's strength, because he has bled as much, does not run: what is left goes for the nearest enemy army once more, and that fight decides. The rule is the same for both sides, for the player and for the computer. It does not touch a side without `commands`.
+Nobody loses by this rule who is not beaten. A side with one army that is not broken keeps fighting. And a side whose armies are all broken but still have half of the enemy's strength, because he has bled as much, does not run at once: what is left goes for the nearest enemy army once more. If it is still the weaker side two minutes after its last army broke (`LAST_TIME`), it gives up the field too. As long as it is the stronger side it never does. The rule is the same for both sides, for the player and for the computer. It does not touch a side without `commands`.
 
 **He saves what is left.** An army that asks for help with less than half of its men goes 140 m back by itself, once in a battle, and says `fellBack`. An army that makes a last stand does not.
 
@@ -1053,7 +1053,7 @@ With `setAI` on, a side with `commands` has a commander who gives the same six o
 2. An army that is through with its order helps the friend who has it worst: round the enemy's flank if he can strike within 110 s, else straight on.
 3. Once every enemy army is in a fight, the reserve strikes the flank of the one that presses a friend hardest.
 
-An army of his that holds, with an enemy so close that it counts as fighting, but whose foot has struck nobody for 15 s (`CHIEF_QUIET`), counts as idle too, and point 2 sends it. Before, two armies that both held could stand 70 to 90 m apart until the end of time.
+An army of his that holds, with an enemy so close that it counts as fighting, counts as idle too once no more than a fifth of its foot has fought for 15 s (`CHIEF_BUSY`, `CHIEF_QUIET`), and point 2 sends it. Before, two armies that both held could stand 70 to 150 m apart until the end of time, or wear each other down one unit at a time.
 
 With `setAI` off, armies without an order from the player still do something sensible: an army behind a friend supports him, the others attack the enemy opposite.
 

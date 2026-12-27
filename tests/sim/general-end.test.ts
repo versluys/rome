@@ -2,9 +2,10 @@
 import { describe, expect, it } from 'vitest';
 import type { ArmyOrder, Unit } from '../../src/shared/battle';
 import { SIM } from '../../src/sim';
+import { LAST_TIME } from '../../src/sim/generals';
 import { ABREAST, armies, begin, config, holding, run, said, unitsOf, view } from './generals-kit';
 
-interface General { side: number; i: number; state: string; hot: boolean }
+interface General { side: number; i: number; state: string; hot: boolean; brokenT: number }
 const generals = () => (SIM.S as unknown as { generals: General[] }).generals;
 const state = (u: Unit) => u as unknown as { state: string; leaveT?: number };
 const at = (foe: number): ArmyOrder[] => ABREAST.map(() => ({ kind: 'attack', foe }));
@@ -57,9 +58,18 @@ describe('the end of the battle', () => {
     for (const G of generals()) if (G.side === 1 && G.i) G.state = 'broken';
     run(40); expect(flight()).toEqual([]); expect(SIM.S.units.some(u => state(u).leaveT !== undefined)).toBe(false);
     // the last one breaks too, but they are as strong as he is: they go for him once more
-    for (const G of generals()) if (G.side === 1) G.state = 'broken';
+    for (const G of generals()) if (G.side === 1) { G.state = 'broken'; G.brokenT = SIM.S.t; }
     run(45); expect(flight()).toEqual([]); expect([0, 1, 2].map(i => view(1, i).order.kind)).toEqual(['attack', 'attack', 'attack']); expect([0, 1, 2].map(i => view(1, i).state)).toEqual(['broken', 'broken', 'broken']);
-    run(160); expect(SIM.S.units.some(u => u.side === 1 && (u as unknown as { engaged: boolean }).engaged)).toBe(true);
+    let met = false; run(200, () => (met ||= SIM.S.units.some(u => u.side === 1 && (u as unknown as { engaged: boolean }).engaged))); expect(met).toBe(true);
+  });
+  it('and when its last effort has not turned the battle, the weaker side goes, and never the stronger one', () => {
+    for (const weaker of [true, false]) {
+      begin(config(1, armies(0, ABREAST, holding(0)), armies(1, ABREAST, holding(1)))); run(2); const t = SIM.S.t;
+      for (const G of generals()) if (G.side === 1) { G.state = 'broken'; G.brokenT = t; }
+      const few = unitsOf(weaker ? 1 : 0, 0).find(u => u.T.cls === 'inf')! as unknown as { soldiers: { alive: boolean }[]; n: number }; for (const s of few.soldiers) if (s.alive) { s.alive = false; few.n--; }
+      run(t + 2); let least = 1e9; run(t + LAST_TIME - 3, () => { least = Math.min(least, SIM.S.str[0] - SIM.S.str[1]); }); expect(flight()).toEqual([]);
+      if (weaker) { expect(least).toBeGreaterThan(0); run(t + LAST_TIME + 4); expect(flight().length).toBe(1); } else { run(t + LAST_TIME + 4, () => SIM.S.str[1] < SIM.S.str[0]); if (SIM.S.str[1] >= SIM.S.str[0]) expect(flight()).toEqual([]); }
+    }
   });
   it('a general who goes back while the last enemies run does not stop the battle', () => {
     begin(config(1, armies(0, [[0, 110]]), armies(1, [[0, 110]]))); run(120, () => view(0, 0).foe === 0 && generals()[0]!.hot); SIM.orderArmy!(0, 0, { kind: 'fallBack', x: 0, z: -300 });
