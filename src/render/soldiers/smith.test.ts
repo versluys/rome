@@ -13,18 +13,20 @@ import { CrowdView, DESKTOP_LOD, TroopCrowd } from './crowd';
 import { HANDS, smithWork } from './smith';
 import { kitCode, MARK, marks } from './smithed';
 
+/** The elites come in arms and armor of their own, and no smith adds to them. */
+const SMITHED = FIGURES.filter(id => !troop(id).levels);
 const data = readBaked();
-const tris = (id: (typeof FIGURES)[number], lod: number, piece: 0 | 1): number => { const e = smithWork(id, lod); let n = 0; for (let i = 0; i < e.idx.length; i += 3) if (e.piece[e.idx[i]!] === piece) n++; return n; };
+const tris = (id: (typeof SMITHED)[number], lod: number, piece: 0 | 1): number => { const e = smithWork(id, lod); let n = 0; for (let i = 0; i < e.idx.length; i += 3) if (e.piece[e.idx[i]!] === piece) n++; return n; };
 
 describe('what a smith adds to a man (#359)', () => {
   it('gives every figure better arms and better armor to be seen, far off too', () => {
-    for (const id of FIGURES) for (const lod of [0, 1, 2]) for (const piece of [0, 1] as const) expect(tris(id, lod, piece), `${id} level ${lod} ${piece ? 'armor' : 'arms'}`).toBeGreaterThanOrEqual(12); // far off, two plates of eight
+    for (const id of SMITHED) for (const lod of [0, 1, 2]) for (const piece of [0, 1] as const) expect(tris(id, lod, piece), `${id} level ${lod} ${piece ? 'armor' : 'arms'}`).toBeGreaterThanOrEqual(12); // far off, two plates of eight
   });
   it('costs no more than a third of what the man costs already', () => {
-    for (const id of FIGURES) for (const lod of [0, 1, 2]) expect(smithWork(id, lod).idx.length / 3, `${id} level ${lod}`).toBeLessThan((troop(id).horse ? RIDER_TRIS : FOOT_TRIS)[lod]! / 3);
+    for (const id of SMITHED) for (const lod of [0, 1, 2]) expect(smithWork(id, lod).idx.length / 3, `${id} level ${lod}`).toBeLessThan((troop(id).horse ? RIDER_TRIS : FOOT_TRIS)[lod]! / 3);
   });
   it('hangs on the bones of the man, near him, and has no holes in its numbers', () => {
-    for (const id of FIGURES) {
+    for (const id of SMITHED) {
       const e = smithWork(id, 1), n = e.piece.length, base = data[id]![0]!.pos;
       expect([...e.pos, ...e.nrm, ...e.col, ...e.wgt].every(Number.isFinite), id).toBe(true);
       expect(Math.max(...e.bone)).toBeLessThan(troop(id).horse ? RIDER_BONES : MAN_BONES); expect(Math.max(...e.idx)).toBeLessThan(n);
@@ -36,7 +38,7 @@ describe('what a smith adds to a man (#359)', () => {
     const h = Object.values(HANDS).map(x => `${x.edge} ${x.fine} ${x.plate}`); expect(new Set(h).size).toBe(4); expect(new Set(Object.values(HANDS).map(x => x.plume)).size).toBe(4);
   });
   it('finds the blade in every armed hand, and metal to polish on every armored man, but not in a face or on a horse', () => {
-    for (const id of FIGURES) {
+    for (const id of SMITHED) {
       const m = data[id]![0]!, k = marks(id, m.col, m.bone), n = (x: number) => k.reduce((a, b) => a + (b === x ? 1 : 0), 0), man = troop(id).man;
       expect(n(MARK.blade), id).toBeGreaterThan(8);
       if (man.armour === 'mail' || man.armour === 'scale' || man.armour === 'lamellar') expect(n(MARK.worn), id).toBeGreaterThan(300);

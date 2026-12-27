@@ -14,6 +14,7 @@ export interface SeenUnit {
   readonly men: number; readonly full: number;
   readonly general: boolean;
   /** Better arms and armor, for whoever can count him (#359). */ readonly kit?: Kit;
+  /** One of the four elites. It wears a wreath where others have arms and armor. */ readonly elite?: true;
 }
 interface Known {
   readonly id: number; readonly faction: FactionCode; readonly name: string; readonly hex: string;
@@ -40,11 +41,11 @@ export interface SeenPlace {
   readonly units: readonly SeenUnit[];
 }
 
-const types = TYPES as Readonly<Record<string, { readonly label: string; readonly cls: UnitClass; readonly men: number } | undefined>>;
+const types = TYPES as Readonly<Record<string, { readonly label: string; readonly cls: UnitClass; readonly men: number; readonly elite?: true } | undefined>>;
 /** An old save may hold more men than the type has today. The engine cuts them to fit, so they are shown so (#265). */
 export const unitsOf = (a: { readonly units: readonly CampaignUnit[] }): SeenUnit[] => a.units.map(u => {
   const t = types[u.t], full = t?.men ?? u.men;
-  return { id: u.id, name: u.name, kind: t?.label ?? '', cls: t?.cls ?? 'inf', men: Math.min(u.men, full), full, general: t?.cls === 'cap', ...(u.kit && { kit: u.kit }) };
+  return { id: u.id, name: u.name, kind: t?.label ?? '', cls: t?.cls ?? 'inf', men: Math.min(u.men, full), full, general: t?.cls === 'cap', ...(u.kit && { kit: u.kit }), ...(t?.elite && { elite: true as const }) };
 });
 
 /** "Captain Serrano" for "army of Captain Serrano" (#321). Anything else, such as "garrison of Hood" or two armies side by side, stays as it is, with "the" before it. */
