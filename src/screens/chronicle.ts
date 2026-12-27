@@ -22,8 +22,8 @@ export interface ChronicleInput {
 }
 
 /** So many lines at first, and with every press on Earlier news. */
-export const LINES = 60;
-const KINDS: readonly (readonly [About, string])[] = [['war', 'War'], ['treaty', 'Treaties'], ['realm', 'Cities'], ['trade', 'Trade']];
+export const LINES = 120;
+const KINDS: readonly (readonly [About, string])[] = [['war', 'War'], ['move', 'Movements'], ['treaty', 'Treaties'], ['realm', 'Cities'], ['trade', 'Trade']];
 const flag = (f: FactionCode, said: boolean): HTMLElement => h('i', { class: 'swatch', style: `--lead:${FACTION_COLORS[f].lead};--trim:${FACTION_COLORS[f].trim}`, ...(said ? { role: 'img', 'aria-label': FACTION_NAMES[f] } : { 'aria-hidden': 'true' }) });
 
 export function chroniclePage(i: ChronicleInput): Page {

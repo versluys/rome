@@ -944,9 +944,10 @@ Measured in 24 campaigns of 60 turns that begin at peace: 7 wars declared and 4 
 Eric, Dec 26 (#382): a continuous log of the game, with the season, the year and the colors of the faction.
 
 - `state.log` keeps the lines from the first turn on, so every save has them. `log.ts` makes them from the events of an order after the fog of war has been over them: **the log never says more than the player was told at the time.**
-- **What gets in:** battles, places taken, treaties and declared wars, caravans, buildings, towns, new units, ships, hunger, generals, eliminated factions. **What does not:** marches, armies coming into sight, flights and the player's own orders to units.
-- Each line has its turn, its kind (war, treaty, realm, trade), the faction it is about and, where there is one, the hex.
-- A log keeps at most `LOG_MOST` lines. When it is full, old lines about cities and trade go first, then the oldest of the rest. A campaign of 60 turns has about 200 to 230 lines, 35 KB of the 512 KB a save may have.
+- **What gets in: every line the map tells him** (Eric, Dec 27, on PR 389: "All the little notifications ... need to be on the news stream. Even (especially) mine."). So also marches, armies and fleets coming into sight, and what his own armies and ships did on his orders. Only the line of a new season is not a line of its own, because the seasons are the headings. An order that was refused changed nothing and is not news.
+- A line that is told again in the same turn stands once, and leads to where the army was last.
+- Each line has its turn, its kind (war, movements, treaty, realm, trade), the faction it is about and, where there is one, the hex.
+- A log keeps at most `LOG_MOST` lines. When it is full, the marches of long ago go first, then old lines about cities and trade, then the oldest of the rest. Measured in four campaigns with wars: about 15 lines a turn, 720 to 910 in 60 turns, 100 to 130 KB of the 512 KB a save may have. So the log is whole for about 130 turns.
 - A save from before this begins its log with the next news.
 - **The window:** "News" on the bar of the map. The newest season is on top, and each season reads in the order it happened. It can be narrowed to a kind and to a faction, and a line with a place leads there on the map.
 

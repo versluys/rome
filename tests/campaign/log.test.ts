@@ -22,15 +22,35 @@ describe('the news of the campaign', () => {
     let s = fresh(), had: readonly LogLine[] = [];
     for (let i = 0; i < 12 && !s.battle; i++) {
       const r = next(s), log = r.state.log ?? [], said = new Set(r.events.map(e => e.text));
-      expect(log.slice(0, had.length)).toEqual(had);
+      expect(log.slice(0, had.length).map(x => x.text)).toEqual(had.map(x => x.text));
       for (const x of log.slice(had.length)) expect(said).toContain(x.text);
       s = r.state; had = log;
     }
     expect(had.length).toBeGreaterThan(0);
   });
-  it('leaves out marches, sightings and orders', () => {
-    const s = fresh();
-    expect(add(s, (['marched', 'spotted', 'ranks', 'sailed', 'met', 'turn', 'slipped', 'sheltered'] as const).map(kind => ({ kind, text: kind })))).toEqual([]);
+  it('has every line he was told, his own marches and orders too, and leaves out only the new season', () => {
+    let s = fresh();
+    const mine = s.armies.find(a => a.faction === 'basin')!, place = [...api.places(s).values()].find(p => p.faction === 'basin' && p.kind === 'capital' && p.hex !== mine.hex)!;
+    const go = api.apply(s, { kind: 'march', army: mine.id, to: place.hex });
+    if (!go.ok) throw new Error(go.reason);
+    expect(go.events.filter(e => e.kind === 'marched').length).toBeGreaterThan(0);
+    for (const e of go.events) expect(go.state.log).toContainEqual(expect.objectContaining({ text: e.text }));
+    expect(go.state.log!.find(x => x.about === 'move')).toMatchObject({ by: 'basin', turn: s.turn });
+    s = go.state;
+    for (let i = 0; i < 12 && !s.battle; i++) {
+      const r = next(s), has = new Set(r.state.log!.map(x => x.text));
+      for (const e of r.events) if (e.kind !== 'turn' && e.text) expect(has).toContain(e.text);
+      s = r.state;
+    }
+  });
+  it('knows a movement from what happens in a city', () => {
+    const s = fresh(), foe = s.armies.find(a => a.faction === 'valley')!;
+    const of = (e: Partial<CampaignEvent> & Pick<CampaignEvent, 'kind'>): string => add(s, [{ text: 'x', ...e }])[0]!.about;
+    expect([of({ kind: 'spotted', army: foe.id }), of({ kind: 'ranks', army: foe.id }), of({ kind: 'ranks' }), of({ kind: 'sailed' }), of({ kind: 'ships' }), of({ kind: 'met' })]).toEqual(['move', 'move', 'realm', 'move', 'realm', 'war']);
+  });
+  it('says a march that is told again once, and leads to where the army was last', () => {
+    const s = fresh(), a = s.armies.find(x => x.faction === 'valley')!, walk = (hex: string): CampaignEvent => ({ kind: 'marched', text: 'On the march.', army: a.id, hex });
+    expect(add(s, [walk('1,1'), { kind: 'battle', text: 'b' }, walk('1,2')])).toEqual([{ turn: s.turn, about: 'move', by: 'valley', text: 'On the march.', hex: '1,2' }, { turn: s.turn, about: 'war', by: 'basin', text: 'b' }]);
   });
   it('puts what came before the new turn into the old one, and says nothing twice in a turn', () => {
     const was = fresh(), s = { ...was, turn: was.turn + 1 }, fight: CampaignEvent = { kind: 'battle', text: 'A battle.' };
@@ -46,6 +66,12 @@ describe('the news of the campaign', () => {
     expect(log).toHaveLength(LOG_MOST);
     expect(log[0]!.text).toBe('line 1');
     expect(log[log.length - 1]!.text).toBe('new');
+  });
+  it('lets go of the marches of long ago before anything else', () => {
+    const line = (i: number): LogLine => ({ turn: i, about: i === 5 ? 'move' : 'trade', by: 'basin', text: `line ${i}` }), s = { ...fresh(), log: Array.from({ length: LOG_MOST }, (_, i) => line(i)) };
+    const log = add(s, [{ kind: 'battle', text: 'new' }]).map(x => x.text);
+    expect(log).toHaveLength(LOG_MOST);
+    expect(log).toContain('line 0'); expect(log).not.toContain('line 5');
   });
   it('comes through a save, and an older save without one plays on', () => {
     const r = api.apply(fresh(), { kind: 'declare', on: 'valley' });

@@ -2779,28 +2779,40 @@
     },
     "389": {
       "changed": [
-        "News, a new button on the map's bar, opens all the news since the campaign began, season by season.",
-        "Each line has the colors of the faction it is about. You can narrow it to one kind or one faction."
+        "News, a button on the map's bar, opens all the news since the campaign began, season by season.",
+        "New since you last looked: every notice of the map is in it, your own marches, ships and orders too.",
+        "You can narrow it to one kind, such as Movements, or to one faction."
       ],
       "watch": [
-        "Play 5 turns or more, open News, and press a line to see the place on the map."
+        "March an army, end a few turns, open News, and look for your own army in it."
       ],
       "questions": [
         {
           "id": "enough",
           "type": "choice",
-          "ref": "changed.0",
-          "text": "What do you think of what the log tells?",
+          "ref": "changed.1",
+          "text": "Is anything the map told you missing from the news?",
           "options": [
-            "Too little",
-            "Right",
-            "Too much"
+            "No, all is there",
+            "Yes, something is missing",
+            "I did not compare"
+          ]
+        },
+        {
+          "id": "noise",
+          "type": "choice",
+          "ref": "changed.1",
+          "text": "How does the news read with all the marches in it?",
+          "options": [
+            "Good",
+            "Too long, but I can narrow it",
+            "Too long"
           ]
         },
         {
           "id": "find",
           "type": "choice",
-          "ref": "changed.1",
+          "ref": "changed.2",
           "text": "How easy was it to find something that happened earlier?",
           "options": [
             "Easy",

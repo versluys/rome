@@ -412,7 +412,7 @@ export interface WarAim {
 }
 
 /** A line of the campaign's news (#382), as the player was told it. `by`: whom it is about. */
-export interface LogLine { readonly turn: number; readonly about: 'war' | 'treaty' | 'realm' | 'trade'; readonly by: FactionCode; readonly text: string; readonly hex?: string }
+export interface LogLine { readonly turn: number; readonly about: 'war' | 'move' | 'treaty' | 'realm' | 'trade'; readonly by: FactionCode; readonly text: string; readonly hex?: string }
 
 export interface CampaignState {
   /** All the news since the campaign began, the oldest first (#382). A screen may show it: nothing is in it that he was not told. A save from before it starts one with the next news. */
@@ -774,7 +774,7 @@ export interface CampaignEvent {
   readonly envoy?: number;
   /** For `end`. `won`, `lost`: the campaign. `out`: `faction` is eliminated. `seat`, `seatBack`: he lost his seat, or has it again. `lastArmy`: he holds no capital any more. */
   readonly end?: 'won' | 'lost' | 'out' | 'seat' | 'seatBack' | 'lastArmy';
-  /** Whom it is about, for `end` and `treaty`. For `caravan`: who bought the load, or he himself when he took it. */
+  /** Whom it is about, for `end` and `treaty`, and for `spotted` when his own army stops for another. For `caravan`: who bought the load, or he himself when he took it. */
   readonly faction?: FactionCode;
   readonly hex?: string;
   readonly army?: number;

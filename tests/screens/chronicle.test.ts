@@ -35,6 +35,12 @@ describe('the news window', () => {
     expect(open({ about: 'trade' }).text).toContain('No news of this kind.');
     expect(open({ log: [] }).text).toContain('No news yet.');
   });
+  it('has a kind of its own for movements, so that the rest can be read without them', () => {
+    const t = open({ log: [...LOG, { turn: 2, about: 'move', by: 'basin', text: 'An army marches.' }] });
+    expect(t.text).toContain('An army marches.');
+    t.press('Movements');
+    expect(t.picks).toEqual([['move', null]]);
+  });
   it('goes to the place of a line on the map', () => {
     const t = open();
     t.press('First battle.');
