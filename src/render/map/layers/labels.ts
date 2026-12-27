@@ -82,7 +82,7 @@ type Kind = 'cap' | 'town' | 'peak' | 'pass' | 'range' | 'river' | 'xing';
 interface Placed { el: HTMLDivElement; x: number; y: number; z: number; minor: boolean; kind: Kind; w: number; h: number; /** Rivers: a point downstream that sets the slant, and how far out the name still shows (share of the farthest view). */ to?: [number, number, number]; upTo?: number; /** Capitals: their hex and region. */ hex?: string; region?: string; /** Towns: km from the middle to the edge as drawn, 0 when not drawn. */ edge?: () => number; town?: TownName; /** Whose it is and whether anybody guards it, as the name shows it now. */ mark?: string; /** The flag of the generals inside, and what it shows. */ flag?: { readonly el: HTMLDivElement; readonly key: string; readonly w: number; readonly h: number; at?: FlagSpot } }
 /** Whether anybody guards a place: a full shield, a dashed empty one, or none when he cannot see in from here (#297). */
 export interface PlaceMark { readonly faction: FactionCode; readonly guard?: 'in' | 'no'; /** How many generals he sees inside: each has a flag with a star over the place (#341). */ readonly generals?: number; /** It is his and can begin to grow now (#352). */ readonly grows?: true }
-export interface TownName { /** `town:<id>` */ id?: string; hex?: string; name: string; x: number; z: number; edge: () => number; /** Founded in this campaign (#316), so it lies right at its harbor, whose mark takes the place under it. */ founded?: true; /** Still being built (#316): its founder's color, and how long. It can be read from farther off, as long as the buildings are drawn. */ building?: { readonly color: string; readonly says: string } }
+export interface TownName { /** `town:<id>` */ id?: string; hex?: string; name: string; x: number; z: number; edge: () => number; /** Founded in this campaign (#316), so it lies right at its harbor, whose mark takes the place under it. */ founded?: true; /** It is the sign on a road that is being paved (#306), which everybody can see: a road is no secret. */ road?: true; /** Still being built (#316): its founder's color, and how long. It can be read from farther off, as long as the buildings are drawn. */ building?: { readonly color: string; readonly says: string } }
 /** A place that can grow: a crenel with a point upward, as small as the shield beside it. */
 const GROWS = '<svg class="up" viewBox="0 0 14 18"><path d="M7 2L13 9H9.5V16H4.5V9H1Z"/></svg>';
 const HAMMER = '<svg class="ham" viewBox="0 0 18 18"><path d="M10.2 7.8L3.4 14.6M6.4 4.6L9 2L15.6 8.6L13 11.2Z"/></svg>';
@@ -327,6 +327,17 @@ export class LabelLayer implements MapLayer {
   setCapitals(on: boolean): void { this.capitals = on; this.refresh(); }
   /** Capitals in the colors of who holds them now. */
   setOwners(regions: readonly CapitalRecord[]): void { const by = new Map(regions.map(r => [r.id, r.faction])); for (const i of this.items) { const f = i.region && by.get(i.region); if (f) i.el.style.setProperty('--fc', FACTION_COLORS[f]); } }
+  /** What the capitals are called now, by region. */
+  setNames(names: ReadonlyMap<string, string>): void {
+    for (const i of this.items) {
+      const n = i.region && names.get(i.region), text = i.el.firstChild;
+      if (!n || !text || text.nodeValue === n) continue;
+      text.nodeValue = n;
+      const off = i.el.style.display, dot = i.el.classList.contains('dot'); i.el.style.display = ''; i.el.classList.remove('dot');
+      i.w = i.el.offsetWidth || i.w; i.el.style.display = off; i.el.classList.toggle('dot', dot);
+    }
+    this.update();
+  }
   /** Mark the passes that snow has closed. */
   setSnow(closed: ReadonlySet<string>): void { for (const i of this.items) if (i.kind === 'pass') { i.el.classList.toggle('shut', closed.has(i.el.textContent!)); i.w = i.el.offsetWidth || i.w; } this.update(); }
   /** River names, and the crossings, which belong to the campaign's hex size. */

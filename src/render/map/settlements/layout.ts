@@ -250,7 +250,7 @@ function plan(p: Place, site: Site, R: number, wanted: number, old: readonly Ite
 }
 
 /** Gates where roads come in, towers at even steps between them, wall pieces that lean with the ground. Nothing stands in water. */
-function raiseWall(p: Place, style: FactionCode, site: Site, line: readonly [number, number][], items: Item[], rnd: () => number): void {
+export function raiseWall(p: Place, style: FactionCode, site: Site, line: readonly [number, number][], items: Item[], rnd: () => number): void {
   const n = line.length, dry = line.map(([x, z]) => site.dry(x, z)), gates: number[] = [];
   const near = line.map(([x, z]) => site.road(x, z)), order = near.map((d, i) => ({ d, i })).sort((a, b) => a.d - b.d);
   const apart = (i: number, j: number) => Math.min((i - j + n) % n, (j - i + n) % n);

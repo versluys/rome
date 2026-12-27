@@ -1,7 +1,7 @@
 // The panels over the map (#306): which one is open, and what happens after an order. An order goes to the engine
 // at once, and the page is drawn anew in place from what the engine says then.
 import type { Kit } from '../shared/battle';
-import { BUILDINGS, FACTION_NAMES, type Building, type CampaignEvent, type CampaignUnit, type CampaignView, type ForceView, type HouseOrder, type PlaceId, type RelationView } from '../shared/campaign';
+import { BUILDINGS, FACTION_NAMES, type Building, type CampaignEvent, type CampaignUnit, type CampaignView, type ForceView, type HouseOrder, type PlaceId, type RelationView, type RoadView } from '../shared/campaign';
 import { armiesPage } from './armies';
 import { arsenalPage, type Step } from './arsenal';
 import { chroniclePage, LINES, type About } from './chronicle';
@@ -33,7 +33,7 @@ function lost(bronze: boolean, kit: Kit | undefined): string {
   return `The ${listed(all)} ${all.length > 1 ? 'do' : 'does'} not.`;
 }
 /** A way that leads to a part of a page, and not to its top. */
-const WAYS: ReadonlySet<string> = new Set(['building', 'growth', 'tax', 'arming', 'trade', 'elite', 'men', 'training', 'generals']);
+const WAYS: ReadonlySet<string> = new Set(['building', 'growth', 'tax', 'arming', 'trade', 'elite', 'men', 'training', 'generals', 'roads']);
 /** A window of its own beside the pages of the cities and the realm: all his armies (#341), the supply chain (#359), the other factions (#378), or the news (#382). */
 type Window = 'armies' | 'arsenal' | 'treaties' | 'news';
 /** A page he came from. `key`: the button that led on, where the keyboard goes when he is back. */
@@ -182,6 +182,16 @@ export class House {
   }
   /** It grows where a building would go up, so that comes into sight. */
   private grow(): void { if (this.at !== null) { this.building = null; this.order({ kind: 'grow', place: this.at }, 'building'); } }
+  /** The turn in which he had each road begun, as far as this window has seen it. Then its coin comes back. */
+  private readonly begun = new Map<string, number>();
+  private pave(road: string): void {
+    this.order({ kind: 'pave', road }, `roads:${road}`);
+    if (!this.wrong) this.begun.set(road, this.ui.view()!.state().turn);
+  }
+  /** The engine does not say when a road was begun. One he began this turn costs nothing to give up, and after any other he is asked. */
+  private async unpave(r: RoadView): Promise<void> {
+    if (this.begun.get(r.id) === this.ui.view()?.state().turn || await this.ui.ask({ title: `Stop paving the road to ${r.to}?`, body: ['The coin you paid does not come back, unless the work began this turn.'], buttons: [{ value: 'yes', label: 'Stop paving', look: 'danger' }] }) === 'yes') this.order({ kind: 'pave', road: r.id, stop: true }, `roads:${r.id}`);
+  }
   private trainElite(t: string): void { if (this.at !== null) this.order({ kind: 'recruit', place: this.at, t }, undefined, 'elite'); }
   /** The map picks the new army by itself when it hears of it. */
   private sendOut(units: readonly number[] = [...this.picked]): void {
@@ -268,7 +278,7 @@ export class House {
     const standing = here ? undefined : view.books.standing?.();
     if (!here) { this.at = null; return realmPage({ player, realm, all, places: view.books.places(), ...(standing && { standing }), ...(trade && { trade }), wrong: this.wrong, order, go, ...(arsenal && { arsenal }), ...(view.books.forces && { armies: () => this.armies() }) }); }
     return cityPage({ here, all, realm, ...(trade && { trade }), wrong: this.wrong, order, go, picked: this.picked, pick: us => this.pick(us), sendOut: () => this.sendOut(), dismiss: u => void this.dismiss(u), cancel: (id, name) => void this.cancel(id, name),
-      building: this.building, look: (b, jump) => this.look(b, jump), jump: k => this.jump(k), wrongAt: this.wrongAt, trainElite: t => this.trainElite(t), eliteOpen: this.eliteOpen, foldElite: open => { this.eliteOpen = open; this.draw(); }, fetch: us => this.sendOut(us), ...(view.books.forces && { forces: view.books.forces(), armies: (from: string) => this.toGenerals(from) }), erect: b => this.erect(b), grow: () => this.grow(), toGrowth: () => this.toGrowth(), abandon: () => void this.abandon(),
+      building: this.building, look: (b, jump) => this.look(b, jump), jump: k => this.jump(k), wrongAt: this.wrongAt, trainElite: t => this.trainElite(t), eliteOpen: this.eliteOpen, foldElite: open => { this.eliteOpen = open; this.draw(); }, fetch: us => this.sendOut(us), ...(view.books.forces && { forces: view.books.forces(), armies: (from: string) => this.toGenerals(from) }), erect: b => this.erect(b), grow: () => this.grow(), toGrowth: () => this.toGrowth(), abandon: () => void this.abandon(), paver: { pave: road => this.pave(road), stop: r => void this.unpave(r) },
       kit: this.kit, pickKit: k => { this.kit = k; this.draw(); }, present: this.present(view, here.at.id), equip: (us, p) => this.equip(us, p), armed: this.armed, ...(this.armFirst && { armFirst: this.armFirst }), allArmed: this.allArmed, unfoldArming: () => { this.allArmed = true; this.draw(); }, ...(arsenal && { arsenal }) });
   }
 

@@ -20,6 +20,7 @@ import { findMine, MINE_KIT, mineLayout, mineRadius, type MineLayout, type MineP
 import { floorOf, layout, matrix, RADIUS, stream, VIEWS, type Item, type Layout, type Place, type Site } from '../settlements/layout';
 import { findLanding, harborLayout, slipLayout, type HarborLayout, type HarborPlace, type HarborSite, type Landing } from '../settlements/harbor';
 import type { Rgb } from '../settlements/solid';
+import { isStone, stoneShape } from '../settlements/stone';
 import { WORK_KIT, worksLayout } from '../settlements/works';
 import { ALL, type Known } from '../holdings';
 import { momentOf, type Moment } from './moment';
@@ -41,7 +42,7 @@ const EARTH: Record<FactionCode, readonly [Rgb, Rgb]> = { valley: [[0.76, 0.69, 
 const MINE_EARTH: Rgb = [0.55, 0.49, 0.4];
 const CROPS: readonly Rgb[] = [[0.8, 0.67, 0.3], [0.45, 0.52, 0.24], [0.5, 0.38, 0.25]];
 /** Drawn height of each part's shadow caster, km. */
-const TALL: Partial<Record<AnyPart, number>> = { cut: 0.7, seam: 0, adit: 0.8, vein: 0, frame: 1.7, windlass: 0.6, heap: 0.35, sluice: 0.4, kiln: 0.9, bloom: 0.75, landmark: 1.9, second: 0.9, market: 0.45, hall: 0.8, tower: 1.2, gate: 1.1, plant: 0.6, beacon: 1.7, wall: 0.7, ship: 0.7, skiff: 0.1, hut: 0.45, plot: 0.12, bones: 0.5, shell: 0.6, cover: 0, tent: 0.45, band: 0, lumber: 0.35, hoist: 0.9, pole: 1.3, flag: 0, char: 0.25, smoke: 0, scaffold: 0.9, course: 0.35, limekiln: 0.55, dust: 0, barracks: 0.6, barracks2: 0.5, range: 0.4, stables: 0.5, stables2: 0.45, stalls: 0.45, stalls2: 0.6, granary: 0.95, granary2: 0.95, slip: 0.6, foundry: 1.4, foundry2: 1.7, forge: 1.1, forge2: 1.3 };
+const TALL: Partial<Record<AnyPart, number>> = { cut: 0.7, seam: 0, adit: 0.8, vein: 0, frame: 1.7, windlass: 0.6, heap: 0.35, sluice: 0.4, kiln: 0.9, bloom: 0.75, landmark: 1.9, second: 0.9, market: 0.45, hall: 0.8, tower: 1.2, gate: 1.1, rampart: 1.1, bastion: 1.7, portal: 1.9, plant: 0.6, beacon: 1.7, wall: 0.7, ship: 0.7, skiff: 0.1, hut: 0.45, plot: 0.12, bones: 0.5, shell: 0.6, cover: 0, tent: 0.45, band: 0, lumber: 0.35, hoist: 0.9, pole: 1.3, flag: 0, char: 0.25, smoke: 0, scaffold: 0.9, course: 0.35, limekiln: 0.55, dust: 0, barracks: 0.6, barracks2: 0.5, range: 0.4, stables: 0.5, stables2: 0.45, stalls: 0.45, stalls2: 0.6, granary: 0.95, granary2: 0.95, slip: 0.6, foundry: 1.4, foundry2: 1.7, forge: 1.1, forge2: 1.3 };
 
 /** Where an army stands beside a place, degrees from east toward north, the best first. Beside a small new town he stands to one side, for he is taller than all of it. */
 const FRONT = [-48, -70, -25, -95, -120, -140, 0, -165, 25, 180, 60, 120], SIDES = [-14, -166, 4, 176, -30, -150, 20, 160, -60, -120, -90];
@@ -380,7 +381,7 @@ export class SettlementLayer implements MapLayer {
     const [style, part, minor] = key.replace('~', '').split('/') as [FactionCode | 'mine' | 'works', string, string?];
     let m = this.protos.get(key);
     if (!m) {
-      const s = style === 'mine' ? MINE_KIT[part as MinePart]() : style === 'works' ? WORK_KIT[part as WorkPart]() : isCraft(part) ? craftShape(style, part) : KIT[style][part as Part](), vd = new VertexData();
+      const s = style === 'mine' ? MINE_KIT[part as MinePart]() : style === 'works' ? WORK_KIT[part as WorkPart]() : isCraft(part) ? craftShape(style, part) : isStone(part) ? stoneShape(style, part) : KIT[style][part as Part](), vd = new VertexData();
       vd.positions = s.positions; vd.normals = s.normals; vd.colors = s.colors; vd.indices = s.indices;
       m = new Mesh(`mapTown:${key}`, this.ctx.scene);
       vd.applyToMesh(m);

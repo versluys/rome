@@ -71,7 +71,7 @@ const CSS = `
 #mapRoot.play .news>button{position:sticky;top:0;z-index:2;background:var(--panel)}
 #mapRoot.play .news .no{color:var(--ember);font-weight:700}
 #mapRoot.play .news button{flex:none;min-width:46px;padding:0}
-#mapRoot.play .news .go{display:block;width:100%;min-height:0;padding:3px 0;border:0;border-radius:0;font:16px/1.35 "Alegreya Sans",system-ui,sans-serif;text-align:left;text-decoration:underline;text-decoration-color:var(--dusk);text-underline-offset:3px}
+#mapRoot.play .news .go{display:block;width:100%;max-width:none;min-height:0;padding:3px 0;border:0;border-radius:0;font:16px/1.35 "Alegreya Sans",system-ui,sans-serif;text-align:left;text-decoration:underline;text-decoration-color:var(--dusk);text-underline-offset:3px}
 #mapRoot.play .meet{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:min(620px,calc(100% - 32px));max-height:calc(100% - 16px);overflow-y:auto;touch-action:pan-y;padding:18px 20px;display:flex;flex-direction:column;gap:12px;border-color:var(--gold);background:var(--panel)}
 #mapRoot.play .meet header{display:flex;align-items:center;justify-content:space-between;gap:12px}
 #mapRoot.play .meet .loss{color:var(--ember);font-weight:700}

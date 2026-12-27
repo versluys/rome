@@ -8,11 +8,13 @@ import type { FactionCode, SettlementSize } from '../../../shared/hexmap';
 import { B, C, ROOM, S, V, type AnyPart, type CraftPart, type WorkPart } from './kit';
 import { box, clash, floorOf, layout, overlap, RADIUS, stream, veiled, VIEWS, type Item, type Layout, type Place, type Site, type View } from './layout';
 import { FOOT_KM, rgb, type Rgb } from './solid';
+import { onLine, ringRising, stoneRing, within } from './stone';
 
 /** The buildings the map can draw. */
 export type Craft = Building | 'foundry' | 'forge';
-/** What the player sees of a place besides its size. Of a city he cannot see into there is nothing of it. */
+/** What the player sees of a place besides its size. Of a city he cannot see into there is nothing of it but its stone wall. */
 export interface CityLife {
+  /** It has a wall of stone, which anybody can see. */ readonly walled?: true;
   /** What stands, by level. */ readonly stands?: Readonly<Partial<Record<Craft, 1 | 2>>>;
   /** What is going up, and the turns until it stands. */ readonly work?: { readonly building: Craft; readonly level: 1 | 2; readonly turns: number };
   /** The size it is growing to, and the turns until then. */ readonly grows?: { readonly size: SettlementSize; readonly turns: number };
@@ -39,7 +41,7 @@ const SCALE = 0.94;
 
 const HOMES: ReadonlySet<AnyPart> = new Set(['hut', 'house', 'house2']);
 const GREAT: ReadonlySet<AnyPart> = new Set(['landmark', 'second', 'hall', 'market']);
-const RING: ReadonlySet<AnyPart> = new Set(['wall', 'tower', 'gate']);
+const RING: ReadonlySet<AnyPart> = new Set(['wall', 'tower', 'gate', 'rampart', 'bastion', 'portal']);
 
 /** Whether a place needs more than `layout` gives. */
 export const altered = (p: Place): boolean => !!p.city || (p.born !== undefined && p.born < p.size);
@@ -151,14 +153,23 @@ function camp(p: Place, there: readonly Item[], l: Layout, site: Site, view: Vie
 export function cityLayout(p: Place, site: Site, view: View = VIEWS[0]!): Layout { const w = citySteps(p, site, view); for (;;) { const s = w.next(); if (s.done) return s.value; } }
 /** The same in small steps, so that the map can spread them over frames. */
 export function* citySteps(p: Place, site: Site, view: View): Generator<void, Layout> {
-  const base = yield* town(p, site, view), life = p.city;
+  let base = yield* town(p, site, view);
+  const life = p.city;
   if (!life) return base;
   const { stands = {}, work, grows, burnt } = life, rnd = stream(`${p.id}:works`), g = view.grow, yards: [number, number, number][] = [];
   const shown = ON_LAND.filter(c => stands[c] || work?.building === c || burnt?.includes(c));
   if (shown.length) yield;
-  const at = shown.length ? quarters(p, base, site, view) : new Map<Craft, Spot>();
-  let items = base.items, fields = base.fields;
+  const raising = work?.building === 'wall', stone = life.walled || raising, open = !base.wall.length;
+  // Where a wall is new round the whole city, it takes in the ground of everything that may be built there one day.
+  const at = shown.length || (stone && open) ? quarters(p, base, site, view) : new Map<Craft, Spot>();
   const extra: Item[] = [];
+  if (stone) {
+    yield;
+    const ring = stoneRing(p, base, [...base.items, ...at.values()], site, view), pieces = raising && !life.walled ? ringRising(p, ring.items, base.items.filter(i => RING.has(i.part)), work.turns) : ring.items;
+    base = { ...base, items: [...within(base.items, ring.items), ...pieces], wall: ring.line, radius: Math.max(base.radius, ...ring.items.map(i => Math.hypot(i.x - p.x, i.z - p.z) + 0.5 * g)), fields: open ? base.fields.filter(f => !onLine(ring.line, f.x, f.z, Math.hypot(f.w, f.d) + 0.4 * g)) : base.fields };
+    if (raising) extra.push(...camp(p, base.items, base, site, view, rnd, ['limekiln', 'lumber', 'hoist', 'lumber']));
+  }
+  let items = base.items, fields = base.fields;
   for (const c of shown) {
     const spot = at.get(c);
     if (!spot) continue; // no room for it anywhere
