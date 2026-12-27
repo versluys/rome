@@ -3360,7 +3360,7 @@ export const SIM = (() => {
     return w.pts[w.i] || [tx, tz];
   }
   // The rules are in siege.ts, what the computer does in siege-ai.ts. This is all they get from here.
-  const lent = { S: () => S, half: () => HALF, rnd, H, event, kill, halt, told, moveAnchor, moveTo, holdLine, halfDepth, unitWidth, fitGate, unitAmmo, query, orderAttack, standing, giveCharge, clampXY, shotAt: u => autoTarget(u), shootAt: (u, tg) => { face(u, tg); u.fireTarget = tg; }, special: u => setSpecial([u], true), goAt: (u, target) => { u.order = { kind: 'attack', target }; u.volPost = null; u.pursueT = 0; u.charged = false; },
+  const lent = { S: () => S, half: () => HALF, rnd, H, event, kill, halt, told, moveAnchor, moveTo, holdLine, halfDepth, unitWidth, fitGate, unitAmmo, query, orderAttack, standing, giveCharge, clampXY, shotAt: u => autoTarget(u), shootAt: (u, tg) => { face(u, tg); u.fireTarget = tg; }, goAt: (u, target) => { u.order = { kind: 'attack', target }; u.volPost = null; u.pursueT = 0; u.charged = false; },
     ground: (x, z, dx, dz) => (S.land ? slopePace(gradeAt(S.land, x, z, dx, dz)) * (wetAt(S.land, x, z) ? FORD_PACE : 1) : 1), way: rollWay };
   const siege = siegeRules(lent), mind = siegeMind(lent, siege), { orderSiege, orderBreach, orderFire, orderDrop, orderLight } = siege;
 

@@ -100,14 +100,11 @@ export const ENGINE_LONG = 4.2, ENGINE_WIDE = 2.1, ENGINE_PUSH = 0.25;
 /** When the gate falls, the units that worked at it go in, to this far behind it (metres), side by side with this much room. */
 export const GO_IN = 25, GO_IN_SIDE = 30;
 /**
- * Inside the walls a player's unit that has nothing to do goes at an enemy who is in there too: one that the player set in its place when he comes within ANSWER metres, any
- * other within ANSWER_FAR, as the computer's garrison does. Not one that was told to halt or to guard, and not the general.
+ * Inside the walls a player's unit that has nothing to do goes at an enemy who is in there too and within ANSWER metres. An attacker whom the player did not set in his place
+ * looks as far as ANSWER_FAR. Not one that was told to halt or to guard, and not the general. With ANSWER_FAR for the garrison too its riders came from everywhere into the
+ * crush in the gate, died there, and took the others with them when they fled.
  */
 export const ANSWER = 45, ANSWER_FAR = 140;
-/** Within this far from the gate a player's foot raises its shield wall by itself when it is about to fall (metres). */
-export const BRACE = 80;
-/** Skirmishers of the garrison whom nobody placed come to throw over the heads of the men who hold the broken gate, from this far behind it and to its side (metres). */
-export const THROW_BACK = 30, THROW_SIDE = 16;
 /** Once there is a way in, foot that is sent at an enemy inside runs from this far before the gate (metres). At a walk the units came to the gate one after the other. */
 export const RUSH = 110;
 /**
@@ -144,7 +141,7 @@ export interface Sq {
   readonly id: number; readonly side: Side; readonly name: string; readonly T: UnitType; readonly K: { readonly val: number }; state: string; mlabel: string; morale: number;
   n: number; readonly start: number; killed: number; cx: number; cz: number; mx: number; mz: number; a: number; ta: number; readonly soldiers: Man[];
   order: Order; engaged: boolean; /** Seconds of a fight in which nobody can reach anybody. */ stale: number; moving: boolean; running: boolean; charged: boolean; runToggle: boolean; waverT: number; files: number; curFiles: number; depth: number;
-  /** The player told it to keep its place (`guard`), or to halt. */ readonly guard: boolean; readonly halted: boolean; skirmish: boolean; /** The last order of the player set it in its place. */ readonly placed?: boolean; /** It has raised its shield wall by itself. */ braced?: boolean;
+  /** The player told it to keep its place (`guard`), or to halt. */ readonly guard: boolean; readonly halted: boolean; /** The last order of the player set it in its place. */ readonly placed?: boolean;
   homeX: number; homeZ: number; fire: number; form: string; readonly F: { readonly speed: number }; told: number; /** The engine it has. */ tow?: Engine | null; fireAtWill: boolean;
   /** Set by the computer (siege-ai.ts): the tick it dealt with this unit, the way into the city it uses or holds, and whether it saves its arrows for the watch. */ minded?: number; way?: number; saves?: boolean; gate: { k: number } | null; pContactN: number;
   /** Its place before a shut gate, while it waits there. */ wait?: { tick: number; col: number; row: number; sgn: number } | null;
@@ -164,7 +161,7 @@ export interface Host {
   moveTo(u: Sq, x: number, z: number, fa: number | undefined, run: boolean, extra?: object): void; unitWidth(u: Sq): number; orderAttack(us: readonly Sq[], target: Sq): void;
   /** The computer's standing army at one gate (battle.ts). */ standing(side: Side, me: readonly Sq[], foes: readonly Sq[], A: Plan): boolean; giveCharge(u: Sq, seconds: number): void; clampXY(v: number): number;
   /** What the ground leaves of a pace, on the way (dx, dz) from (x, z). */ ground(x: number, z: number, dx: number, dz: number): number; /** The next point on the way of something that rolls. */ way(e: object, x: number, z: number, tx: number, tz: number): [number, number];
-  /** The enemy that unit u would shoot at by itself, and the order to its men to do it. */ shotAt(u: Sq): Sq | null; shootAt(u: Sq, target: Sq): void; /** Into its special formation. */ special(u: Sq): void; /** At him, without an order of the player. */ goAt(u: Sq, target: Sq): void;
+  /** The enemy that unit u would shoot at by itself, and the order to its men to do it. */ shotAt(u: Sq): Sq | null; shootAt(u: Sq, target: Sq): void; /** At him, without an order of the player. */ goAt(u: Sq, target: Sq): void;
   halfDepth(u: Sq): number; fitGate(u: Sq, g: Gate): void; unitAmmo(u: Sq): number; query(x: number, z: number, r: number, fn: (o: Man) => void): void;
 }
 
@@ -752,14 +749,6 @@ export function siegeRules(B: Host) {
   }
 
   // ---------- an enemy inside the walls ----------
-  /**
-   * Foot of a player's garrison that knows the shield wall raises it by itself, once, when the enemy is about to come in, as the computer's does. Only a unit that stands in the
-   * city without anything to do, and never again: what the player does with it afterwards stays.
-   */
-  function brace(): void {
-    const S = B.S(); if (S.tick % 15 || S.aiSides[1] || !(soon() || the().breaches.length)) return;
-    for (const u of S.units) if (u.side === 1 && !u.braced && ready(u) && u.T.special === 'wall' && u.form === 'normal' && !u.engaged && u.order.kind === 'hold' && out(u.mx, u.mz) < 0 && hypot(u.mx - the().gate.x, u.mz - the().gate.z) < BRACE) { u.braced = true; B.special(u); }
-  }
   /** Twice a second, for the units of a player: the computer sees to its own. Those who are sent in run, and those who stand idle inside the walls go at the enemies in there. */
   function answer(): void {
     const S = B.S(), N = S.nav!; if (S.tick % 15 || (the().gate.state !== 'down' && !the().breaches.length)) return;
@@ -767,11 +756,8 @@ export function siegeRules(B: Host) {
       if (S.aiSides[u.side] || !ready(u) || u.engaged) continue;
       const d0 = out(u.mx, u.mz), o = u.order, shots = u.T.mis && B.unitAmmo(u) > 0;
       if (u.side === 0 && d0 > 0) { if (o.kind === 'attack' && !shots && !u.T.mounted && u.form === 'normal' && d0 < RUSH && out(o.target!.mx, o.target!.mz) < 0) u.running = true; continue; }
-      if (u.side === 1 && shots && u.T.cls === 'skirm' && the().gate.state === 'down' && o.kind === 'hold' && !u.placed && !u.halted && !u.guard && u.fireAtWill && hypot(u.mx - the().gate.x, u.mz - the().gate.z) > 55) {
-        const [x, z] = before(-THROW_BACK, (side(u.mx, u.mz) < 0 ? -1 : 1) * THROW_SIDE); u.skirmish = false; B.moveTo(u, x, z, facing(false), true); continue; // without running back, as the computer's do
-      }
       if (d0 > 0 || o.kind !== 'hold' || o.resume || u.guard || u.halted || u.gate || u.tow || u.T.cls === 'cap' || (shots ? !u.fireAtWill || B.shotAt(u) : u.T.cls === 'archer')) continue;
-      let f: Sq | null = null, fd = u.placed ? ANSWER : ANSWER_FAR;
+      let f: Sq | null = null, fd = u.side || u.placed ? ANSWER : ANSWER_FAR;
       for (const k of S.units) if (k.side !== u.side && ready(k) && !(shots && k.engaged) && out(k.mx, k.mz) < (k.engaged ? 4 : 0)) { const d = hypot(k.mx - u.mx, k.mz - u.mz); if (d < fd && !blocked(N, u.mx, u.mz, k.mx, k.mz)) { fd = d; f = k; } }
       if (f) B.goAt(u, f);
     }
@@ -790,7 +776,7 @@ export function siegeRules(B: Host) {
   const stands = (weaker: boolean): boolean => B.S().t - the().calm.t > (weaker ? CALM_WEAK : CALM_TIME);
 
   /** Every tick of a battle with a siege, before the units move. */
-  function step(dt: number): void { if (B.S().tick % 30 === 0) watchCalm(); for (const u of B.S().units) homeward(u); for (const e of the().engines) engineStep(e, dt); watchStep(dt); doorStep(); gateStep(dt); brace(); answer(); }
+  function step(dt: number): void { if (B.S().tick % 30 === 0) watchCalm(); for (const u of B.S().units) homeward(u); for (const e of the().engines) engineStep(e, dt); watchStep(dt); doorStep(); gateStep(dt); answer(); }
   /** What a replay has to get right as well. */
   function sum(num: (v: number) => void): void { const Z = the(); num(Z.gate.strength); num(Z.gate.jars); num(Z.gate.pin); num(Z.breaches.length); for (const b of Z.breaches) num(b.x); for (const e of Z.engines) { num(e.x); num(e.z); num(e.strength); num(e.unit ?? -1); num(e.tunnel?.dug ?? -1); } }
 
