@@ -55,4 +55,8 @@ describe('what is left of a broken army', () => {
     start([25, 25]); run(SIM.S.t + 240); const free = said(0, 0, 'free');
     expect(free.map(r => r.other)).toEqual([0]); expect(view(0, 0).order.kind).toBe('hold'); expect(view(0, 0).state).toBe('inPlace');
   });
+  it('does not make an army go back step by step: it walks there and stands', () => {
+    start([20]); SIM.orderArmy!(0, 0, { kind: 'fallBack', x: 150, z: -110 }); const t = SIM.S.t; run(t + 95, () => view(0, 0).order.kind === 'hold');
+    expect(view(0, 0).order.kind).toBe('hold'); expect(said(0, 0, 'done').length).toBe(1);
+  });
 });

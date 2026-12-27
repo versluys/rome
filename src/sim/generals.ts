@@ -986,7 +986,7 @@ export function makeGenerals(E: Engine) {
   }
   /** Back in steps while the enemy is near: true as long as that is what he does. */
   function stepBack(C: Army, us: readonly Troop[], near: readonly [Troop, number][]): boolean {
-    const S = E.S, g = C.plan!, foot = us.filter(u => u.T.cls === 'inf'), danger = near.some(([f, d]) => d < THREAT && melee(f)), P = places(C, us);
+    const S = E.S, g = C.plan!, foot = us.filter(u => u.T.cls === 'inf'), danger = worth(near.filter(([f, d]) => d < THREAT && melee(f)).map(([f]) => f)) >= worth(us) * SMALL, P = places(C, us);
     if (!foot.length || !near.length || (!danger && !C.hot)) { C.cover = null; return false; } // `near` is empty once no enemy is left who fights
     if (!C.cover) {
       // the line that covers is the one nearest to him; with one line, every other unit of it

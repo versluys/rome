@@ -1135,7 +1135,7 @@ Before, one unit was enough. In QA's battle (seed 11) Marcelo was ordered agains
 | `attack` | Goes to 78 m from that army, lets javelins and bows work for 12 s at most, then the whole line goes | That army is broken. Then he holds where he is |
 | `round` | Goes wide round the end of that army on the chosen hand and strikes from the side. After that it is an `attack` | See `attack` |
 | `support` | Stands 95 m behind the friend. Goes in when the friend is losing, asks for help or has a fifth of its units wavering, and also once the friend has fought for 30 s without winning and no free enemy army is within 260 m (`SUPPORT_IN`). Until then he only relieves tired units | Never, or the friend is broken |
-| `fallBack` | Turns and walks. With the enemy within 130 m, one line walks 45 m back while the other faces him, then they change | He is there. Then he holds |
+| `fallBack` | Turns and walks. With enemies within 130 m who are worth more than 15% of his army, one line walks 45 m back while the other faces him, then they change | He is there. Then he holds |
 
 **An attack never stands still.** If the line comes to a stop up to 40 m short of the 78 m, it goes in from there after the same 12 s. If the enemy goes away while the javelins fly, it follows him. Before Dec 26 an army could stand there with the order to attack until the battle ended, in both cases.
 
@@ -1200,6 +1200,16 @@ At 5,000 a side, in the line-up of the test battle (both sides 140 m further bac
 | Bad: one attacks alone, the others go back and come one after another | 1, 11, 4 | 8% +-16 | 0.32 +-0.08 | 898 s |
 
 A larger measurement on the rules before (40 battles each, seeds 701 to 720, stopped once one side was down to 30% of the other's strength, or at 1,100 s) gave support 23 won, 5 lost, 12 open, share 0.62 +-0.07, and no orders 8, 8 and 24, share 0.48 +-0.06. So good orders pay at 5,000 a side as they do at 840, and the new end of a battle has not changed that. The battles still open at 1,100 s that were looked at were fights still going on. In one of two played further the winner stood for minutes beside what was left of a broken army and sent one unit at a time. It was not over at 1,500 s.
+
+**Are the two sides of the test battle even?** They are now, within what was measured. `bigArmies` (`src/render/big.ts`) builds both sides from the sandbox's two lists, which are even as they stand: 560 men of the Republic for 3,640 coin against 631 of the clans for 3,780, generals not counted. It used to give both sides the same number of men and deal each army out from the top of its list. That gave the Republic three whole lists and the clans two and two thirds, 12% more coin, and at 5,000 a side the Republic won 18 of 18 on either side of the field. Now both sides get nearly the same coin (1.03 for the clans, `EVEN`), each kind of unit in the list's proportion, with the men of each side within 5% of what was asked for. Computer against computer, on seeds not used for choosing the lists, and the sides swapped on every other seed:
+
+| Men a side | Republic, clans | Republic won | 95% range |
+|---|---|---|---|
+| 5,000 | 4,788 men in 81 units, 5,217 in 78 | 10 of 24, 42% | 24 to 61% |
+| 2,000 | 1,968 in 36, 2,061 in 33 | 6 of 16, 38% | 18 to 61% |
+| 840 | 708 in 15, 822 in 15 | 20 of 30, 67% | 49 to 81% |
+
+One unit more or less in each army decides a battle: with 9 Marines and 18 Bowmen in place of 6 and 21 the Republic won 3 of 3. So the numbers have to be measured again when a price or a stat changes. At 840 an army is five units and cannot follow its list. There both sides get the same number of each kind.
 
 ### What he tells
 
