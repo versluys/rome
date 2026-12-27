@@ -960,6 +960,19 @@ All four factions attack each other's garrison, computer against computer, in th
 
 The two lines with a ram and no sappers use seeds 27 to 32, the others 21 to 26. The walk to the gate takes 90 to 160 s of these times. Axes then need about 4 minutes and the ram about 1. Without a sally 24 die before the ram is through.
 
+These lines were measured before the rules for waiting, saved arrows and the lee inside the wall came in on Dec 26. With them, on the same battles as without: ram 17 of 24 won by the attacker (15 before), axes on seeds 27 to 32 7 of 24 (10 before), sappers and axes 5 of 12 (4), sappers and ram 10 of 12 (9). None of it is more than chance.
+
+**A plain player** in the battle page's siege, as QA played him: he gives the obvious orders and then sends everybody at the nearest enemy. Before the new rules on seeds 101 to 112, with them on seeds 201 to 224. Those seeds are fresh except for one choice: that the shield wall is not raised by itself was decided on the line "holds against the ram".
+
+| | wins before | wins now |
+|---|---|---|
+| storms with the ram | 1 of 12 | 9 of 24 (21 to 57%) |
+| storms with axes | 0 of 12 | 1 of 24 (1 to 20%) |
+| holds against the ram | 0 of 12 | 4 of 24 (7 to 36%) |
+| holds against axes | 1 of 12 | 11 of 24 (28 to 65%) |
+
+The ram's line is less sure than its margin says: over seeds 101 to 124 the same rules gave 2 of 24. Both together are 11 of 48. What a careful player gains is much more than any of these rules. Holding against the ram he won 11 of 12 when he raised the shield wall as the gate fell. Storming with the ram he won 23 of 48 when his general stayed back and he called the rally. The attacker of a garrison starts at a disadvantage in morale: it ignores morale until half of it is dead, and he often breaks after an even fight.
+
 **Is a hole worth having?** Probably, and not much. On 48 pairs of the same battle with and without it, before the computer sallied, the attacker won 69% with it and 56% without: 8 losses became wins and 2 wins became losses (sign test, p = 0.11). 24 pairs played again on the final code gave 75% and 63%, 4 against 1. It was worth nothing as long as all the foot was already fighting in the gate and nobody went through. What helps is a unit that goes round and comes in at the defenders' side. A hole of 22 m with rubble at 0.8 of the pace won 69% too, so width and rubble are not what matters, and the design's 14 m and half pace stay. A shock to morale was not tried: a garrison that makes a stand ignores morale until half are dead, and Eric decided that.
 
 **The holder's answers**, 48 battles a line:
@@ -978,7 +991,7 @@ Over the whole battle a sally in every siege cost the attacker 30 more dead and 
 
 **The ram does not wait for the sappers.** Until Dec 26 it stood where it started until gate and wall would fall together, for up to 500 s. Over the same 24 battles the attacker won 17 with those rules and 16 with these, and the median battle is four minutes shorter. The other changes of Dec 26 are in that comparison too. It looked like sleeping and showed no gain.
 
-**Every battle ends.** None of the sieges above was open after 30 minutes. In the battle page's siege on seeds 5, 6, 8 and 11 a player who gives no order at all, or who only sends one unit with the ram, the axes or the roof and then waits, is attacked by the garrison in the end: those 20 battles lasted 767 to 1597 s. He won 4 of 8 without any order and 3 of 12 with the one unit. Nobody dies for up to 531 s in them, longest while only the sappers dig. A player who holds the walls and gives no order lost all 12, after 590 to 1076 s. 70 more with odd armies (only riders, only archers, one unit, a general alone, against five garrisons) all ended within 40 minutes. Two of them did not at first: riders waited for ever for a ram they cannot roll.
+**Every battle ends.** None of the sieges above was open after 30 minutes. In the battle page's siege on seeds 5, 6, 8 and 11 a player who gives no order at all, or who only sends one unit with the ram, the axes or the roof and then waits, is attacked by the garrison in the end: those 20 battles lasted 767 to 1597 s. He won 4 of 8 without any order and 4 of 12 with the one unit. Nobody dies for up to 531 s in them, longest while only the sappers dig. A player who holds the walls and gives no order lost 11 of 12, after 574 to 1504 s. 70 more with odd armies (only riders, only archers, one unit, a general alone, against five garrisons) all ended within 40 minutes. Two of them did not at first: riders waited for ever for a ram they cannot roll. With the newest rules 35 of the 70 were played again, and all ended within 745 s.
 
 **Old battles** are the same: 20 battles without a siege on seeds 1 to 4 (open field, a stand, an open gate, real ground, a player at the gate) have the hashes of `main` at 3389e66, before the elites came in. **Cost:** the siege code takes 2.3% of a step with all it calls. A siege's step costs more than that in its long fights at the gate, as any crowded fight does.
 
