@@ -5,6 +5,7 @@ import { armyById, enemies, farBigger, isGeneral, men, menOf, strongest, withArm
 import { leaderOf, led, officersOf } from './commanders';
 import { deploy } from './deploy';
 import { isElite, theElite, unled } from './elites';
+import { backAboard } from './fleets';
 import { abandon, run } from './flight';
 import type { Land } from './land';
 import type { News } from './news';
@@ -90,9 +91,11 @@ export function settle(l: Land, s: CampaignState, o: BattleOrder, news: News): C
   });
 
   // Whoever lost runs, if there is somebody to run from.
-  if (o.winner === 1 && mine.units.length && left.length) state = run(l, state, armyById(state, a.id)!, pending.hex, { ...asOne(left), hex: pending.hex }, true, news) ?? state;
+  const ships = pending.fleet;
+  if (ships === undefined && o.winner === 1 && mine.units.length && left.length) state = run(l, state, armyById(state, a.id)!, pending.hex, { ...asOne(left), hex: pending.hex }, true, news) ?? state;
   // Only an attacker who won and still has men drives anybody out.
   const won = o.winner === 0 ? armyById(state, a.id) : undefined;
+  let ashore = false;
   if (won) {
     // The garrison has left its place before anybody looks for a way out. Each army runs its own way, and the garrison last.
     if (place) state = withGarrison(state, place.id, []);
@@ -108,11 +111,15 @@ export function settle(l: Land, s: CampaignState, o: BattleOrder, news: News): C
     const at = l.placeAt.get(pending.hex), inside = at && enemies(a.faction, holderOf(state, at)) && garrisonOf(state, at.id).length > 0;
     if (!there().length && !inside) {
       state = withArmy(state, a.id, { hex: pending.hex });
-      news.walked(state, won, [a.hex, pending.hex], `The ${won.name} takes the ground ${news.at(pending.hex)}.`);
+      if (ships === undefined) news.walked(state, won, [a.hex, pending.hex], `The ${won.name} takes the ground ${news.at(pending.hex)}.`);
+      else if (a.faction === s.player) { news.trod.add(pending.hex); news.add({ kind: 'sailed', hex: pending.hex, fleet: ships, army: a.id, text: `The ${won.name} storms ashore ${news.at(pending.hex)}.` }); }
+      ashore = true;
       state = trample(l, state, won, [pending.hex], news);
       if (at && mayTake(l, state, a.faction, at, place?.hex)) state = take(l, state, at, won, news);
     }
   }
+  // Whoever stormed from ships and did not win the ground is aboard again. Without ships there is nowhere to go.
+  if (ships !== undefined && !ashore && armyById(state, a.id)) { const back = backAboard(state, a.id, ships, news); if (!back) gone(armyById(state, a.id)!, 'has no ships to go back to and scatters'); state = back ?? withoutArmy(state, a.id); }
   news.look(state);
   return state;
 }

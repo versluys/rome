@@ -2,20 +2,22 @@
 // ships at the start of a turn. Sailing is in sailing.ts, sea battles in seabattle.ts, the stewards' ships in admirals.ts.
 import { FACTION_NAMES, MARCH_UNIT, type CampaignArmy, type CampaignFleet, type CampaignState, type CampaignUnit, type HarborView, type SeaApi, type SeaOrder, type Ship, type ShipBuild, type ShipView, type Sighting } from '../shared/campaign';
 import type { FactionCode } from '../shared/hexmap';
-import { neighbours } from '../shared/march';
-import { armyById, enemies, inOrder, isGeneral, men, menOf, withArmy, withoutArmy } from './armies';
+import { neighbours, stepCost } from '../shared/march';
+import { armyById, enemies, farBigger, inOrder, isGeneral, men, menOf, strongest, withArmy, withoutArmy } from './armies';
 import { yardSlots } from './built';
 import { draw, pay } from './economy';
 import type { Land, Place } from './land';
-import { noWay, walk } from './marching';
+import { noWay, outnumbered, walk } from './marching';
 import { misled, unled } from './elites';
 import { arm, bronzeAt } from './metal';
 import type { News } from './news';
 import { closedBy, atPeace } from './peace';
-import { fights, garrisonOf, holderOf, mayTake, take } from './places';
+import { asArmy, asOne, cityOf, fights, garrisoned, garrisonOf, holderOf, mayTake, sideOf, take } from './places';
 import { newArmy, pick, tooMany } from './ranks';
+import { roll } from './rng';
 import { FLEET_SIZES, REFIT } from './rules';
 import { crewEats, roomOf, SHIP_LIST, SHIPS, shipType } from './ships';
+import { siegeOf } from './sieges';
 import { eyes } from './sight';
 import { trample } from './towns';
 import { holds, mayEnter, type Port } from './water';
@@ -197,19 +199,46 @@ export function takeOn(l: Land, start: CampaignState, news: News): CampaignState
   return s;
 }
 
+/** No army can walk into this hex from anywhere, whatever the season. Only ships get there. */
+const onlyByShip = (l: Land, hex: string): boolean => !neighbours(hex).some(n => Number.isFinite(stepCost(l.map, n, hex, { season: 'summer' })));
+/**
+ * The army aboard storms a hex that somebody holds, straight from its ships (#316). Only where nobody can walk there: at every
+ * other place it goes ashore beside it and attacks by land. Until the battle is settled it is an army like any other, in the
+ * hex of its fleet, or on the water beside it when the fleet lies in that very harbor: enemies never share a hex. battles.ts puts it ashore when it wins, and back aboard when it does not.
+ */
+function storm(l: Land, s: CampaignState, f: CampaignFleet, a: CampaignArmy, foe: CampaignArmy, cost: number, news: News): CampaignState | string {
+  if (atPeace(s, a.faction, foe.faction)) return `You are at peace with ${FACTION_NAMES[foe.faction]}. Declare war first.`;
+  const side = sideOf(l, s, foe), one = asOne(side), city = foe.id ? cityOf(l, s, foe) : l.placeAt.get(foe.hex);
+  if (farBigger(one, a)) return outnumbered(l, s, a, side);
+  const from = f.hex === foe.hex ? (l.water.steps.get(f.hex) ?? []).find(x => l.noGround(x.to))?.to ?? f.hex : f.hex;
+  const off: CampaignArmy = { ...a, hex: from, left: 0 }, next = withFleet(s, f.id, { left: Math.max(0, f.left - cost), army: null }), r = roll(s.rng);
+  const state = { ...next, armies: [...next.armies, off].sort((x, y) => x.id - y.id) };
+  news.add({ kind: 'met', hex: foe.hex, army: a.id, ...(city && { place: city.id }), text: `The ${a.name} attacks the ${one.name}${garrisoned(side) ? '' : ` ${news.at(foe.hex)}`} from its ships.` });
+  return { ...state, rng: r.rng, battle: { attacker: a.id, defender: foe.id, ...(city && { place: city.id }), hex: foe.hex, seed: r.value, ...siegeOf(state, off, city), fleet: f.id } };
+}
+/** After a battle for a hex it did not win, the army is aboard its fleet again. Null when that is no more. */
+export function backAboard(s: CampaignState, id: number, fleet: number, news: News): CampaignState | null {
+  const a = armyById(s, id), f = fleetById(s, fleet);
+  if (!a || !f || f.army || f.faction !== a.faction) return null;
+  const { goal: _, joins: __, stand: ___, boards: ____, camp: _____, ...army } = a;
+  if (a.faction === s.player) news.add({ kind: 'sailed', hex: f.hex, fleet: f.id, army: a.id, text: `The ${a.name} goes back aboard the ${f.name}.` });
+  return withFleet(withoutArmy(s, id), fleet, { army: { ...army, hex: f.hex, left: 0 } });
+}
+
 function land(l: Land, s: CampaignState, f: CampaignFleet, to: string, news: News): CampaignState | string {
   const a = f.army;
   if (!a) return `The ${f.name} carries no army.`;
   if (to !== f.hex && !(l.water.steps.get(f.hex) ?? []).some(x => x.to === to)) return `The ${a.name} can go ashore only where the ${f.name} lies, or right beside it.`;
-  const wrong = l.noGround(to), there = s.armies.find(x => x.hex === to && enemies(x.faction, a.faction)), p = l.placeAt.get(to), theirs = p && holderOf(s, p) !== a.faction ? p : undefined;
+  const wrong = l.noGround(to), there = strongest(s.armies.filter(x => x.hex === to && enemies(x.faction, a.faction))), p = l.placeAt.get(to), theirs = p && holderOf(s, p) !== a.faction ? p : undefined;
   if (wrong) return wrong;
   const shut = closedBy(l, s, a.faction, to);
   if (shut) return `You are at peace with ${FACTION_NAMES[shut]}. Your armies may not enter its land.`;
+  const foe = there ?? (theirs && garrisonOf(s, theirs.id).length ? asArmy(s, theirs) : undefined), cost = boarding(l, s, a.faction, to), left = a.left - cost, late = 'Too little of the season is left to go ashore. They can do it next turn.';
+  if (foe && onlyByShip(l, to)) return left < 0 ? late : storm(l, s, f, a, foe, cost, news);
   if (there) return `The ${there.name} stands there. Go ashore beside it.`;
-  if (theirs && garrisonOf(s, theirs.id).length) return `${theirs.name} is defended. Go ashore beside it, and attack from there.`;
+  if (foe) return `${theirs!.name} is defended. Go ashore beside it, and attack from there.`;
   if (theirs && !mayTake(l, s, a.faction, theirs)) return `${theirs.name} is not yours.`;
-  const cost = boarding(l, s, a.faction, to), left = a.left - cost;
-  if (left < 0) return 'Too little of the season is left to go ashore. They can do it next turn.';
+  if (left < 0) return late;
   const ashore: CampaignArmy = { ...a, hex: to, left }, next = withFleet(s, f.id, { left: Math.max(0, f.left - cost), army: null });
   const state = { ...next, armies: [...next.armies, ashore].sort((x, y) => x.id - y.id) };
   news.trod.add(to);

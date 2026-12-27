@@ -578,6 +578,11 @@ Eric, Dec 24: "winter is more dangerous on the ocean. Work out what that looks l
 - **The season is spent once for both.** Going aboard leaves army and fleet with what the more tired of the two has, less the price. A voyage costs the army what it costs the fleet. So nobody marches, sails and marches again on three allowances.
 - **At sea it is in no list of armies:** nobody meets it, it holds no ground and guards nothing. Its far goal, its order to stand and its way to join another end.
 - **An empty town or capital** can be taken straight from the sea. One with a garrison cannot, nor a hex with an enemy army in it: the army goes ashore beside it and attacks by land.
+- **Storming from the ships** (#316) is only for a hex that nobody can walk to in any season. Of all harbors and places on the map that is Cuyler Harbor alone. There `land` on whoever holds it is an attack.
+  - It takes the same price as going ashore, and the rest of the army's season. At peace it is refused, and so it is for an army far smaller than the defenders.
+  - The battle is one for a town, with its gate, played or settled like any other. The one who storms gets no worse odds for it. Until it is settled the army stands in the hex of its fleet, or on the water beside it when the fleet lies in that harbor.
+  - **If it wins,** it stands ashore and the town is its own. **If it is beaten or nobody wins,** those who are left are aboard again and can try once more next turn. Without its ships it scatters.
+  - Only the player does this. The others never put an army on ships, so a town at Cuyler Harbor is safe from them while somebody is inside.
 
 ### Passage
 
@@ -729,7 +734,7 @@ Spiral 5 (#316). Eric, Dec 25: "Found new towns. Land men at a harbor without a 
   - **Iron that ships brought stays.** An island with a forge and without an iron mine of his sends none away again.
   - **Its harbor is its own** in a region that others hold. His ships load and land there, and a founder can supply the town that way.
   - **Finished arms, armor and bronze are not sent over** from his own mainland. Units of the island are fitted out from what its forge makes.
-  - **It is attacked from the ground beside it,** like every place: an army lands first. Cuyler Harbor has no ground beside it, so nobody can attack it while one unit is inside. *That is a hole and not a rule.* Storming a harbor straight from the ships would close it.
+  - **It is attacked from the ground beside it,** like every place: an army lands first. Only Cuyler Harbor has no ground beside it, so an army storms it straight from its ships. See "An army aboard".
 - **Its harbor** belongs to whoever holds the town. Ships others were building there are lost when it stands. It builds ships only while its holder has the region too, as in every town, and it builds those of the people whose harbor it was.
 - **Tin still comes over the desert** (Eric, Dec 22). A town of Tallas at San Diego or San Pedro opens a way that is partly by sea, but it goes on by road through Vegas or Inyo and costs more than the road. Whoever holds those two still shuts it. The tests hold this for all 13.
 - **From then on it is a town like any other:** it is garrisoned, taken, seen and lost by the same rules.
