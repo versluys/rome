@@ -939,6 +939,18 @@ Eric, Dec 26, 2026 (#378). `src/campaign/peace.ts` and `envoys.ts`, numbers in `
 
 Measured in 24 campaigns of 60 turns that begin at peace: 7 wars declared and 4 truces in each, the first war in turn 2 (the middle one), the first on the player in turn 4, and no attack on him in the first year. Land and battles stay close to those of campaigns that begin at war. This was before a second truce had a price.
 
+## The news of the campaign
+
+Eric, Dec 26 (#382): a continuous log of the game, with the season, the year and the colors of the faction.
+
+- `state.log` keeps the lines from the first turn on, so every save has them. `log.ts` makes them from the events of an order after the fog of war has been over them: **the log never says more than the player was told at the time.**
+- **What gets in: every line the map tells him** (Eric, Dec 27, on PR 389: "All the little notifications ... need to be on the news stream. Even (especially) mine."). So also marches, armies and fleets coming into sight, what his own armies and ships did on his orders, the line of a new season, and why an order was refused ("Keep it all in there"). A refused order changes nothing else in the campaign (`refused` in the API). Its reason stands in red, once a turn.
+- A line that is told again in the same turn stands once, and leads to where the army was last.
+- Each line has its turn, its kind (war, movements, treaty, realm, trade), the faction it is about and, where there is one, the hex.
+- A log keeps at most `LOG_MOST` lines. When it is full, the marches of long ago go first, then old lines about cities and trade, then the oldest of the rest. Measured in four campaigns with wars: about 15 lines a turn, 720 to 910 in 60 turns, 100 to 130 KB of the 512 KB a save may have. So the log is whole for about 130 turns.
+- A save from before this begins its log with the next news.
+- **The window:** "News" on the bar of the map. The newest season is on top, and each season reads in the order it happened. It can be narrowed to a kind and to a faction, and a line with a place leads there on the map.
+
 ## How a campaign ends
 
 Eric, Dec 26 (#344). `src/campaign/ending.ts` looks after every order, as soon as no battle waits.
