@@ -105,6 +105,7 @@ export class Desk {
     const { me, factions } = this.d.setup, S = this.d.state();
     battlePage().root.querySelectorAll<HTMLElement>('#startOv .vs>div').forEach((e, k) => {
       const at = (this.d.setup.campaign || this.grand || this.d.setup.elites ? k : e.classList.contains('b0') ? me : me ? 0 : 1) as Side, own = S.units.filter(u => u.side === at), u = own.find(x => (this.d.setup.elites ? x.T.elite : x.T.cls === 'cap')) ?? own[0];
+      e.style.setProperty('--own', `var(--s${at === me ? 0 : 1}-light)`); // the player's color is --s0 on whichever side he fights
       if (u) e.style.setProperty('--face', `url("${faceOf(u, factions)}")`);
     });
   }

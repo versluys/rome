@@ -42,7 +42,7 @@ body.wide #top .pow :is(#bN,#bS){grid-column:1}body.wide #top .pow .track{grid-c
 body.wide #top .pow :is(#bS,#rS){grid-row:3;color:var(--ink)}body.wide #top .pow :is(#bS,#rS)::after{content:' strength';font-weight:500;color:var(--quiet)}
 body.wide #top .pow .track{grid-row:2;height:13px;border:0;border-radius:2px;overflow:visible;background:#101218;box-shadow:0 0 0 1px #0E1016}
 body.wide #top .pow .track.thin{grid-row:3;height:6px}
-body.wide #top .track .f0{background:linear-gradient(rgb(255 255 255/.24),transparent 60%),var(--s0-dot);border-radius:2px 0 0 2px;position:relative}body.wide #top .track .f1{background:linear-gradient(rgb(255 255 255/.24),transparent 60%),var(--s1-dot);border-radius:0 2px 2px 0}
+body.wide #top .track .f0{background:linear-gradient(rgb(255 255 255/.24),transparent 60%),var(--s0-bar);border-radius:2px 0 0 2px;position:relative}body.wide #top .track .f1{background:linear-gradient(rgb(255 255 255/.24),transparent 60%),var(--s1-bar);border-radius:0 2px 2px 0}
 /* where the two armies meet, it burns */
 body.wide #bMen::after{content:'';position:absolute;right:-15px;top:-9px;width:30px;height:31px;z-index:1;background:radial-gradient(closest-side,#FFF5E0,var(--light) 28%,rgb(238 106 44/.85) 52%,transparent)}
 body.wide #top .pow .stands:not([hidden]){grid-column:1/4;display:flex;font:700 14px/1.1 "Alegreya Sans",sans-serif}
@@ -96,9 +96,9 @@ body.wide .tall .card{grid-template-rows:1fr 1fr;row-gap:0;padding-block:5px 5px
 body.wide .tall .card .fc{grid-row:1/3;margin-block:-5px}
 body.wide .tall .card .ml{display:block;grid-column:2/4;grid-row:2}
 body.wide .tall .card .bar{left:calc(var(--row)*1.02 + 92px);bottom:15px;height:5px}body.wide .tall .card .bar.am{bottom:9px;height:3px}
-/* on a narrower screen the men stand on the second line, so that a name shows to its end */
-@media(max-width:1379px){body.wide .tall .card .nm{grid-column:3/5}body.wide .tall .card .ct{grid-column:4;grid-row:2;font-size:14px}body.wide .tall .card .bar{left:calc(var(--row)*1.02 + 70px);right:72px}}
-@media(max-width:1239px){body.wide #battle .card .fc{width:44px}body.wide .tall .card .bar{left:122px;right:70px}body.wide .card .nm{font-size:13.5px}}
+/* the men stand on the second line, so that a name shows to its end */
+body.wide .tall .card .nm{grid-column:3/5}body.wide .tall .card .ct{grid-column:4;grid-row:2;font-size:14.5px}body.wide .tall .card .bar{left:calc(var(--row)*1.02 + 76px);right:74px}
+@media(max-width:1239px){body.wide #battle .card .fc{width:44px}body.wide #battle #roster:not(.tall) .card .fc{width:22px}body.wide .tall .card .bar{left:122px;right:70px}body.wide .card .nm{font-size:13.5px}}
 body.wide .card .gb{top:1px;left:3px;right:auto;z-index:1;padding:1px 3px;font-size:13px;color:var(--light);background:rgb(16 18 24/.8);border-radius:2px;text-shadow:none}body.wide .card .gb:empty{display:none}
 body.wide .card[data-tow]::after{left:5px;top:auto;bottom:3px;font-size:13px;line-height:1;padding:2px 5px;background:var(--light);color:var(--coin);z-index:1}
 body.wide .card.insp .ic{box-shadow:none}body.wide .card.insp .ic svg{box-shadow:0 0 0 2px var(--light)}
@@ -138,6 +138,7 @@ body.wide.desk #battle #deck button[data-key]::after,body.wide.desk #battle #oWa
 @media(max-width:1239px){body.wide #who .pics{display:none}body.wide #who{margin-left:0}}
 body.wide:not(.grand) #fmenu:not(.hide){position:absolute;left:calc(var(--e) + var(--rw) + 10px);bottom:calc(var(--e) + var(--dh));display:flex;flex-wrap:nowrap;padding:9px 11px 11px;gap:6px;pointer-events:auto}
 body.wide #fmenu span{font:700 16px Cinzel,serif;color:var(--gold);white-space:nowrap;padding:0 6px}
+@media(max-width:1379px){body.wide:not(.grand) #fmenu span{display:none}} /* what they do is on each button, and the map is close */
 body.wide #battle #fmenu button{position:relative;display:flex;align-items:center;gap:9px;min-height:48px;white-space:nowrap}
 body.wide #battle #fmenu [data-pre]::before{width:24px;height:24px;flex:none}
 body.wide.desk #battle #fmenu button[data-key]::after{position:static}
@@ -180,10 +181,10 @@ body.wide #startOv .where{margin-top:8px;margin-bottom:0;flex:0 1 auto}
 body.wide #startOv .vs{margin-top:14px;margin-bottom:0;gap:12px}
 body.wide #startOv .vs>div{position:relative;min-height:178px;padding:16px 18px 16px 156px;border:0;border-radius:0;overflow:hidden;font-size:16.5px;line-height:1.35;background:radial-gradient(70% 60% at 14% 108%,rgb(238 106 44/.55),transparent),linear-gradient(90deg,#26354F,#171B25 60%)}
 body.wide #startOv .vs>div::before{content:'';position:absolute;left:2px;top:8px;width:152px;height:230px;background:var(--face) 50% 0/contain no-repeat;-webkit-mask:linear-gradient(90deg,#000 82%,transparent);mask:linear-gradient(90deg,#000 82%,transparent)}
-body.wide #startOv .vs>div::after{content:'';position:absolute;left:0;right:0;top:0;height:3px;background:var(--s0-dot)}body.wide #startOv .vs>.b1::after{background:var(--s1-dot)}
+body.wide #startOv .vs>div::after{content:'';position:absolute;left:0;right:0;top:0;height:3px;background:var(--own,var(--s0-light))}body.wide #startOv .vs>.b1::after{background:var(--own,var(--s1-light))}
 body.wide #startOv .vs>.b1{padding:16px 156px 16px 18px;background:radial-gradient(70% 60% at 86% 108%,rgb(238 106 44/.55),transparent),linear-gradient(270deg,#46342a,#171B25 60%)}
 body.wide #startOv .vs>.b1::before{left:auto;right:2px;transform:scaleX(-1)}
-body.wide #startOv .vs b{font:700 20px/1.2 Cinzel,serif}body.wide #startOv .vs .b0 b{color:var(--s0-light)}body.wide #startOv .vs .b1 b{color:var(--s1-light)}
+body.wide #startOv .vs b{font:700 20px/1.2 Cinzel,serif}body.wide #battle #startOv .vs b{color:var(--own)}
 body.wide #battle #startOv .act{margin:8px 0 -26px;flex-basis:100%}
 /* the briefing, the survey, the results, the controls and the full map */
 body.wide #battle .brbox{width:820px}body.wide .brbox li{font-size:17px!important}body.wide .kick{font-size:15px;letter-spacing:0;text-transform:none}
