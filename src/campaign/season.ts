@@ -22,6 +22,7 @@ import { sight } from './sight';
 import { settling } from './settle';
 import { fighters, settle } from './battles';
 import { comeOut, gather, steer } from './stewards';
+import { rename } from './names';
 import { rise } from './towns';
 import { keepHouse } from './treasurer';
 
@@ -34,6 +35,7 @@ export function nextTurn(was: Land, s: CampaignState, news: News): CampaignState
   ({ l, s: state } = rise(l, state, news));
   ({ l, s: state } = growUp(l, state, news));
   ({ l, s: state } = layRoads(l, state, news));
+  ({ l, s: state } = rename(l, state, news));
   state = travel(l, pactsOver(l, turnOf(putToSea(l, comeOfAge(l, state, news), news), news), news), news);
   const percent = Math.round((l.map.rules.snowLoss ?? 0) * 100);
   for (const a of state.armies) {

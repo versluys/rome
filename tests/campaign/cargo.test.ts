@@ -266,7 +266,7 @@ describe('on the real map', () => {
   it('a save from before trade ships, with caravans on the road, opens, and they go on as they would have', () => {
     const { state, then } = JSON.parse(readFileSync('tests/campaign/old/caravans.json', 'utf8')) as { state: CampaignState; then: [number, string, number][][] }, ids = state.economy!.caravans!.map(c => c.id);
     expect(ids.length).toBeGreaterThan(1);
-    expect(real.open!(state)).toEqual(state);
+    expect(real.open!(state)).toEqual({ ...state, renamed: [] });
     const g = new Game(real, state);
     for (const was of then) { g.do(end); expect(on(g).filter(c => ids.includes(c.id)).map(c => [c.id, c.hex, c.way.length])).toEqual(was); }
   });

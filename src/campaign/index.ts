@@ -21,6 +21,7 @@
 //   metal.ts     copper, tin and bronze: the mines, the stores, arming units out of them
 //   caravans.ts  who sends for metal, by which road, what it costs, and what becomes of the caravan
 //   cargo.ts     metal by ship: harbor to harbor, what a voyage costs, who takes a ship, winter
+//   names.ts     a capital that takes a new name for good
 //   roads.ts     the roads caravans can use
 //   paving.ts    paving a road between two capitals
 //   partners.ts  which two factions live on each other's metal
@@ -51,6 +52,7 @@ import { leaderOf, led, named } from './commanders';
 import { forces } from './forces';
 import { battleArmies, battleWalls, settle } from './battles';
 import { construct, idlePlaces } from './buildings';
+import { knowWalls } from './built';
 import { realm, warn, withEconomy } from './economy';
 import { allShips, fleets, harbors, ownFleet, shipwork, sighted, takeOn } from './fleets';
 import { battleSite } from './fields';
@@ -65,6 +67,7 @@ import { equip } from './kit';
 import { logged, refused } from './log';
 import { readLand } from './land';
 import { holds, noWay, outnumbered, plan, reach, shorten, walk } from './marching';
+import { rename } from './names';
 import { News } from './news';
 import { broken, pave } from './paving';
 import { asArmy, asOne, garrisonOf, holderOf, places, sideOf } from './places';
@@ -88,7 +91,7 @@ export const createCampaign: CreateCampaign = world => {
   /** The land of a state, with the towns founded in it and the sizes of its cities. `bare` has none, and is only for a new campaign. */
   const bare = readLand(world), land = bare.of;
   /** A state from an older save, with what today's rules expect of it. Any other comes back as it is. */
-  const fit = (s: CampaignState): CampaignState => led(named(land(s), fitMen(s)));
+  const fit = (s: CampaignState): CampaignState => knowWalls(land(s), led(named(land(s), fitMen(s))));
 
   /** The player's army with this id, or why he cannot command it. An army he cannot see is answered as one that is not there. */
   function own(s: CampaignState, id: number): CampaignArmy | string {
@@ -100,9 +103,12 @@ export const createCampaign: CreateCampaign = world => {
   function apply(given: CampaignState, o: CampaignOrder | SeaOrder): OrderResult {
     const s = withEconomy(land(given), fit(given)), news = new News(land(s), s);
     const yes = (done: CampaignState): OrderResult => {
-      const l = land(done), after = led(takeOn(l, meetUp(l, shorten(l, done, news), own, news), news)); // a town may stand now that did not before
+      let l = land(done);
+      const after = led(takeOn(l, meetUp(l, shorten(l, done, news), own, news), news)); // a town may stand now that did not before
       news.tidings();
-      const state = broken(l, judge(l, s, after, news), news), over = isOut(state, state.player);
+      let state = broken(l, judge(l, s, after, news), news);
+      ({ l, s: state } = rename(l, state, news));
+      const over = isOut(state, state.player);
       sighted(l, s, state, news);
       if (!state.battle && !over) warn(l, s, state, o.kind === 'endTurn', news);
       // An older save starts from what he saw when he gave the order.
@@ -129,6 +135,7 @@ export const createCampaign: CreateCampaign = world => {
     if (o.kind === 'equip') { const done = equip(land(s), s, o, news); return typeof done === 'string' ? no(done) : yes(done); }
     if (o.kind === 'grow') { const done = grow(land(s), s, o.place, news); return typeof done === 'string' ? no(done) : yes(done); }
     if (o.kind === 'erect' || o.kind === 'abandon') { const done = construct(land(s), s, o, news); return typeof done === 'string' ? no(done) : yes(done); }
+    if (o.kind === 'camp') return no('Nobody camps before a city yet.');
     if (o.kind === 'pave') { const done = pave(land(s), s, o.road, !!o.stop); return typeof done === 'string' ? no(done) : yes(done); }
     if (o.kind === 'build' || o.kind === 'embark' || o.kind === 'land' || o.kind === 'detach') {
       const done = shipwork(land(s), s, o, id => own(s, id), news);
@@ -213,7 +220,7 @@ export const createCampaign: CreateCampaign = world => {
       const side = host && sideOf(land(s), s, host);
       return !side || !farBigger(asOne(side), a) || outnumbered(land(s), s, a, side);
     },
-    places: s => places(land(s), fitMen(s)),
+    places: s => places(land(s), knowWalls(land(s), fitMen(s))),
     paved: s => new Set(land(s).paved),
     holds: (s, army) => holds(land(s), fitMen(s), army),
     reach: (s, army) => reach(land(s), fitMen(s), army),

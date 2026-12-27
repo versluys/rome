@@ -732,6 +732,7 @@ The rules are in `src/campaign/built.ts` (what stands, and what a capture leaves
 | Shipyard | 1 | One more squadron at a time in each harbor the place holds |
 | Foundry | 2 | Bronze of copper and tin, 16 and 32 a turn |
 | Forge | 2 | 1: arms of iron, 6 a turn. 2: also armor of iron and bronze, 10 pieces a turn |
+| Wall | 1 | Of stone, with a gate that can be shut. Only a capital can have one |
 
 - **At the start** every place has what it needs to train what it trained before this rule: a capital of size 3 barracks 1 and a range, one of size 4 or 5 barracks 2, a range and stables 2, a town of size 2 or 3 barracks 1. Towns of size 1 and founded towns have nothing. An older save counts as this.
 - **Room.** A place has room for so many levels, by its size, and a town goes no higher than level 1. So a small capital can become a place that trains the best foot or horse, but not one that does everything. That is the choice.
@@ -744,7 +745,17 @@ The rules are in `src/campaign/built.ts` (what stands, and what a capture leaves
 - **What he is told** of it is one line, after the one that says who took the place: "The sack of Yuba destroys its range and leaves its barracks and stables a level lower. Empire lost buildings too." Work that a capture ends he is told of only when it was his own. Of places that two others take from each other he hears nothing about buildings.
 - **The other factions** build nothing new but smithies (#359) until Phase 5 gives them reasons. They do rebuild what a capital began the campaign with, or one that was taken twice would never train a man again: one work a turn for each faction, in the order in which it trains its men, first levels first, and only with 600 coin left over after its men and two turns of bread (`rebuild` in `src/campaign/buildings.ts`). They leave their towns alone, because they train nobody there.
 - **In the state** (`built`, `works`) are only places that are no longer as they began, so a campaign in which nobody builds and nothing is taken is the same as before.
-- **No walls:** measured battles show that a wall hardly changes who wins.
+- **A wall of stone** (#373, #397) costs 800 coin and 4 turns. It goes round the city, so it takes none of its room, and a capital that is full can still have one. A town cannot: Eric's picks for sieges are about gates by the size of the town, and only the capitals have the men behind them to make a siege worth a season. **Each faction's seat has one** when a campaign begins, and in every older save as long as its faction still holds it. Everybody can see it (`PlaceView.walled`). A place without one keeps the wall and the open gate every battle at a city has had. "Your cities where nothing goes up" does not count a wall that could be built, or every full city would be on that list for good.
+- **The other factions** build a wall only where the campaign began with one: `rebuild` gives a seat its wall back like its barracks.
+
+### A capital that takes a new name
+
+Issue #202. Eric, Dec 21: "Name doesn't change back. It stays." The rule is `rename` in `src/campaign/names.ts`. Which capital, its new name and what it takes are in the regions file (`renames`), and the rules name no place.
+
+- **When.** As soon as the capital has everything the file asks for, at this time men inside and a wall of stone, whoever holds it. It is looked at after every order and at the start of every turn.
+- **For good.** The state remembers it (`renamed`), so nothing that is lost later takes the name away, and neither does a new holder.
+- **Never told beforehand.** No panel, plan or refusal says that a wall could do such a thing. The news gives the new name and no reason, and only to him who holds the city or has it in sight. Everybody else reads the new name on the map.
+- **Every name follows,** because `Land.of(state)` has it: the place, its region ("the X region"), the roads to it, all news from then on, and the units that were raised there and are called after it.
 
 ## How a city grows
 
@@ -785,7 +796,7 @@ Issue #306, "Road building is its own small step". Eric, Dec 21: "Each region ca
 - **Refused** when an end is not his, with an enemy at the gate of either end, or without the coin. As many roads at a time as he can pay for.
 - **`stop`** gives it up. The coin comes back only in the turn in which it began.
 - **What he is told:** one line when a road of his is paved, and one when a capital is lost and the work with it. That another faction paves he hears nothing of. Roads are common knowledge, so the map draws every paved one (`paved`).
-- **What the panel says it gives** (`RoadView.saves`) is worked out along the road itself, for his own people: "From end to end an army uses 82% of a turn's march in summer, not 113%, and 96% in winter, not 166%." When a pass on it closes in winter, it speaks of spring.
+- **What the panel says it gives** (`RoadView.saves`) is worked out along the road itself, for his own people: "From end to end an army uses 81% of a turn's march in summer, not 112%, and 95% in winter, not 163%." When a pass on it closes in winter, it speaks of spring.
 - **How the rules know it.** `Land.of(state)` has the marching map with the state's paved roads in it, so whoever asks what a step costs gets the new price and nobody has to ask for roads. It is built once for each set of paved roads and kept.
 - **In the state** (`paving`) are only roads that are paved or being paved.
 - **The other factions** pave the shortest way over their own roads from their seat to their border post, one road at a time, and only with coin they have too much of: 2,500 and two turns of bread are left after the price (`pavesOn`, `STEWARD_PAVES`).
@@ -1006,6 +1017,7 @@ All in `src/campaign/rules.ts`, except the six hexes round an army, which are in
 | A market | 35 and 75 in a hundred of all the coin its place gives | The best pays for itself in 5 turns, half of the capitals in about 19, most towns hardly ever |
 | A granary | 150 and 350 more grain | As much as one and a half and three and a half capitals of size 4 store by themselves |
 | A shipyard | 1 squadron more at a time | |
+| A wall of stone | 800 coin, 4 turns | A third more than a second market, and about a fifth of a main army |
 | Paving a road | 3 coin a mile, a turn for 100 miles, at least 2 turns | The shortest costs 132 coin, the middle one 351, as much as a market, and the longest inside one people's land 972. All of Morivik's own 14 roads are 5,010 coin, a main army and a half, and Tallas's 27 are 14,448, so nobody paves everything |
 | Growing: men enough | 90 in a hundred of what the region holds at normal taxes, 60 at low ones | With 90 for both, low taxes brought a city only one or two turns sooner |
 | Growing: good turns | 4 in a row | The first capital of size 3 can have grown in turn 10 at low taxes, in turn 12 at normal ones |

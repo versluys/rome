@@ -76,8 +76,8 @@ export function alongRoad(l: Land, r: Road, season: Season, faction: FactionCode
 }
 /** Of a road whose pass closes in winter he is told about spring. */
 function saves(l: Land, r: Road, f: FactionCode): string {
-  const snow = r.hexes.some(h => l.map.snow.has(h)), told = (['summer', snow ? 'spring' : 'winter'] as const).map(x => { const [now, then] = alongRoad(l, r, x, f); return `${then}% of a turn's march in ${x}, not ${now}%`; });
-  return `From end to end an army uses ${told.join(', and ')}. Caravans on it cost less in step.`;
+  const snow = r.hexes.some(h => l.map.snow.has(h)), [warm, cold] = (['summer', snow ? 'spring' : 'winter'] as const).map(x => { const [now, then] = alongRoad(l, r, x, f); return [`${then}%`, `in ${x}, not ${now}%`] as const; });
+  return `From end to end an army uses ${warm![0]} of a turn's march ${warm![1]}, and ${cold!.join(' ')}. Caravans on it cost less in step.`;
 }
 /** The roads from one of the player's capitals, the nearest other end first. */
 export function roadsFrom(l: Land, s: CampaignState, p: Place): readonly RoadView[] {

@@ -190,7 +190,7 @@ export const STARTS: Readonly<Record<'capital' | 'town', readonly (readonly [Set
 };
 /** Coin and turns of each building, for level 1 and level 2. */
 export const BUILD: Readonly<Record<Building, readonly (readonly [coin: number, turns: number])[]>> = {
-  barracks: [[250, 2], [500, 3]], range: [[200, 2]], stables: [[300, 2], [500, 3]], market: [[350, 3], [600, 4]], granary: [[250, 2], [450, 3]], shipyard: [[400, 3]], foundry: [[300, 2], [450, 3]], forge: [[400, 3], [600, 3]], wall: [],
+  barracks: [[250, 2], [500, 3]], range: [[200, 2]], stables: [[300, 2], [500, 3]], market: [[350, 3], [600, 4]], granary: [[250, 2], [450, 3]], shipyard: [[400, 3]], foundry: [[300, 2], [450, 3]], forge: [[400, 3], [600, 3]], wall: [[800, 4]],
 };
 /** Levels a place has room for, by its size. */
 export const ROOM: Readonly<Record<'capital' | 'town', Readonly<Record<SettlementSize, number>>>> = { capital: { 1: 2, 2: 3, 3: 5, 4: 8, 5: 10 }, town: { 1: 2, 2: 3, 3: 4, 4: 5, 5: 6 } };

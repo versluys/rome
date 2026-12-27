@@ -60,6 +60,7 @@ const SIGN: Record<'grown' | 'founded' | Building | 'foundry' | 'forge', string>
   grown: '<path d="M2 21L1.6 8H4V5H1.4V2H3.4V3.4H5V2H7V3.4H8.4V8H9.2V4.4H8.6V1H10.6V2.4H11.2V1H12.8V2.4H13.4V1H15.4V4.4H14.8V8H15.6V3.4H17V2H19V3.4H20.6V2H22.6V5H20V8H22.4L22 21Q12 24 2 21Z"/><path class="dk" d="M4.4 18.6V14.2A1.7 1.7 0 0 1 7.8 14.2V18.9ZM10.1 19.3V13.6A1.9 1.9 0 0 1 13.9 13.6V19.3ZM16.2 18.9V14.2A1.7 1.7 0 0 1 19.6 14.2V18.6Z"/>',
   // The first gate of a new town, under the plough's furrow.
   founded: '<path d="M2 20V7H4V5H6V7H8V5H9V3H11V5H13V3H15V5H16V7H18V5H20V7H22V20H15.6V13.6A3.6 3.6 0 0 0 8.4 13.6V20Z"/><path d="M2 21.4H22V23.4H2Z"/>',
+  wall: '',
   barracks: '<path d="M6 2H18Q20 12 18 22H6Q4 12 6 2Z"/><path class="dk" d="M11 4.5H13V9.2L16.8 7.4L17.4 9.2L14 11L17.4 14.8L16.8 16.6L13 14.6V19.5H11V14.6L7.2 16.6L6.6 14.8L10 11L6.6 9.2L7.2 7.4L11 9.2Z"/>',
   range: '<circle cx="12" cy="12" r="10.5"/><circle class="dk" cx="12" cy="12" r="7.6"/><circle cx="12" cy="12" r="4.8"/><circle class="dk" cx="12" cy="12" r="2"/>',
   stables: '<path d="M7.2 22L3 20.6Q4.6 17 3.4 12A8.8 9.6 0 0 1 20.6 12Q19.4 17 21 20.6L16.8 22Q14.8 17 16.2 12.4A4.3 5 0 0 0 7.8 12.4Q9.2 17 7.2 22Z"/>',

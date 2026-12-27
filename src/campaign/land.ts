@@ -2,7 +2,7 @@
 // (src/shared/march.ts), and what places are called.
 import type { CampaignState, CampaignWorld, PlaceId } from '../shared/campaign';
 import { FACTIONS, MARCH_UNIT } from '../shared/campaign';
-import type { FactionCode, Ore, OreSite, SettlementSize, Yield } from '../shared/hexmap';
+import type { CapitalRecord, FactionCode, Ore, OreSite, SettlementSize, Yield } from '../shared/hexmap';
 import { marchHexes, marchMap, neighbours, stepKey, type MarchMap } from '../shared/march';
 import { FOUND, SIGHT_LAND } from './rules';
 import { readWaters, type Port, type Waters } from './water';
@@ -38,6 +38,8 @@ export interface Place {
   readonly born?: SettlementSize;
   /** The capital of a whole faction. */
   readonly seat: boolean;
+  /** The name it takes for good once it has all of `when` (#202). Nothing may tell of it before. */
+  readonly renames?: NonNullable<CapitalRecord['renames']>;
   /** For a capital: the kinds of ore mined in its region. */
   readonly ores?: readonly Ore[];
   /** Founded in this campaign (towns.ts): it is in no file, only in the Land of a state in which it stands. */
@@ -49,7 +51,7 @@ export interface Road { readonly id: string; readonly ends: readonly [string, st
 
 /**
  * It never changes. A state in which founded towns stand or places have grown has a Land of its own (`of`), with those towns among
- * the places, every place of the size it has now and the roads that are paved, so no rule has to ask whether a town was founded or a city grew. The engine asks for it once for each state (index.ts), and again where a turn begins (season.ts).
+ * the places, every place of the size and with the name it has now and the roads that are paved, so no rule has to ask whether a town was founded or a city grew. The engine asks for it once for each state (index.ts), and again where a turn begins (season.ts).
  */
 export interface Land {
   /** This land with the towns that were founded and stand in a state, and with the sizes places have in it. The same object as long as those are the same, unless many others were asked for since. */
@@ -125,7 +127,10 @@ function withTowns(w: Waters, town: (p: Port) => Place | undefined): Waters {
 }
 /** The same land with other sizes for some places. A place without a size on the map never has one, and one that is not there is left out. */
 export function resized(l: Land, sizes: Readonly<Record<PlaceId, SettlementSize>>): Land {
-  const now = (p: Place): Place => { const size = sizes[p.id]; return p.size && size && size !== p.size ? { ...p, size, born: p.born ?? p.size } : p; };
+  return withPlaces(l, p => { const size = sizes[p.id]; return p.size && size && size !== p.size ? { ...p, size, born: p.born ?? p.size } : p; });
+}
+/** The same land with something else about some places. */
+function withPlaces(l: Land, now: (p: Place) => Place): Land {
   const places = l.places.map(now), byId = new Map(places.map(p => [p.id, p])), same = (p: Place): Place => byId.get(p.id)!;
   return {
     ...l, places, placeById: byId, placeAt: new Map(places.map(p => [p.hex, p])), water: withTowns(l.water, p => p.town && same(p.town)),
@@ -137,6 +142,12 @@ function surfaced(l: Land, ids: readonly string[]): Land {
   const paved = new Set([...l.paved, ...ids]), road = new Map(l.map.road);
   for (const r of l.roads) if (paved.has(r.id)) r.hexes.forEach((h, i) => { if (i) road.set(stepKey(r.hexes[i - 1]!, h), 'paved'); });
   return { ...l, paved, map: { ...l.map, road } };
+}
+/** The land with the new names of these capitals (#202). Their regions are called after them, so those follow. */
+function renamed(l: Land, ids: readonly string[]): Land {
+  const words = new Map(ids.flatMap(id => { const p = l.placeById.get(`capital:${id}`)!, to = p.renames!.to; return [[p.name, to], [`the ${p.name} region`, `the ${to} region`]] as const; }));
+  const now = (p: Place): Place => (p.kind === 'capital' && ids.includes(p.key) ? { ...p, name: p.renames!.to } : p);
+  return { ...withPlaces(l, now), name: (hex, town) => { const [at, x] = l.name(hex, town), p = l.placeAt.get(hex); return [at, p?.kind === 'town' && town ? x : words.get(x) ?? x]; } };
 }
 /** `l` is the land of the files. Nothing that only the ground decides changes. */
 function grown(l: Land, up: readonly { readonly port: Port; readonly by: FactionCode }[]): Land {
@@ -158,7 +169,7 @@ export function readLand(w: CampaignWorld): Land {
     roads: w.roads.roads, rivers: w.rivers, rules: w.movement.rules, straits: w.movement.meta.straits, snow: w.movement.snow,
   });
   const oreOf = new Map(w.resources.ores.map(o => [o.id, o.ore])), dug = new Map(w.resources.regions.map(r => [r.id, [...new Set(r.ores.flatMap(o => oreOf.get(o) ?? []))]]));
-  const homes = new Map(regions.map(r => [r.id, r.faction] as const)), places: Place[] = regions.map(r => ({ id: `capital:${r.id}`, kind: 'capital', key: r.id, name: r.name, hex: r.hex, region: r.id, home: r.faction, seat: !!r.seat, ...(dug.get(r.id)?.length && { ores: dug.get(r.id)! }), ...(w.settlements.capitals[r.id] && { size: w.settlements.capitals[r.id]! }) }));
+  const homes = new Map(regions.map(r => [r.id, r.faction] as const)), places: Place[] = regions.map(r => ({ id: `capital:${r.id}`, kind: 'capital', key: r.id, name: r.name, hex: r.hex, region: r.id, home: r.faction, seat: !!r.seat, ...(r.renames && { renames: r.renames }), ...(dug.get(r.id)?.length && { ores: dug.get(r.id)! }), ...(w.settlements.capitals[r.id] && { size: w.settlements.capitals[r.id]! }) }));
   for (const t of w.settlements.towns) { const home = homes.get(t.region); if (!home) throw new Error(`${t.name} is in a region that is not on the map: ${t.region}.`); places.push({ id: `town:${t.id}`, kind: 'town', key: t.id, name: t.name, hex: t.hex, region: t.region, home, size: t.size, seat: false }); }
   const placeAt = new Map<string, Place>();
   for (const p of places) { const other = placeAt.get(p.hex); if (other) throw new Error(`${p.name} and ${other.name} stand in the same hex.`); placeAt.set(p.hex, p); }
@@ -193,11 +204,12 @@ export function readLand(w: CampaignWorld): Land {
   };
   const land: Land = {
     of(s) {
-      const sizes = Object.entries(s.economy?.sizes ?? {}), laid = pavedIn(s).filter(id => land.roads.some(r => r.id === id));
-      if (!s.founded && !sizes.length && !laid.length) return land;
+      const sizes = Object.entries(s.economy?.sizes ?? {}), laid = pavedIn(s).filter(id => land.roads.some(r => r.id === id)), called = (s.renamed ?? []).filter(id => land.placeById.get(`capital:${id}`)?.renames);
+      if (!s.founded && !sizes.length && !laid.length && !called.length) return land;
       const up = !s.founded ? [] : sitesOf(land).flatMap(port => { const f = s.founded![port.id]; return f && s.towns[port.id] !== undefined ? [{ port, by: f.by }] : []; }), key = up.map(x => `${x.port.id}:${x.by}`).join();
       let l = key ? kept(key, () => grown(land, up)) : land, id = key;
       if (laid.length) { const bare = l; id += `#${laid.join()}`; l = kept(id, () => surfaced(bare, laid)); }
+      if (called.length) { const bare = l; id += `~${called.join()}`; l = kept(id, () => renamed(bare, called)); }
       return sizes.length ? kept(`${id}/${sizes.map(([id, n]) => `${id}:${n}`).sort().join()}`, () => resized(l, s.economy!.sizes!)) : l;
     },
     ground: {}, unpaved: map, roads: w.roads.roads.map(r => ({ id: r.id, ends: [r.from, r.to], hexes: r.hexes, miles: r.miles })), paved: new Set(w.roads.roads.filter(r => r.surface === 'paved').map(r => r.id)),

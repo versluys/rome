@@ -30,6 +30,7 @@ export const buildingName = (b: Building): string => b.charAt(0).toUpperCase() +
 export const picture = (b: Building): HTMLElement => h('span', { class: 'pic site-pic', 'aria-hidden': 'true', style: BUILDING_ICON[b] });
 
 const TIPS: Readonly<Record<Building, string>> = {
+  wall: '',
   barracks: 'Foot soldiers train here. The best of them need level 2, and only a capital can build that.',
   range: 'Men who shoot and throw train here.',
   stables: 'Horsemen train here.',

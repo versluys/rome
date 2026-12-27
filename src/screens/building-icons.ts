@@ -12,6 +12,7 @@ const ear = (turn: number, soft = ''): string => `<g transform="rotate(${turn} 2
 const SHIELD = 'M24 7c4.5 2.7 8 3.5 12 3.5V24c0 9.5-5.5 15-12 18.5C17.5 39 12 33.5 12 24V10.5c4 0 7.5-.8 12-3.5z';
 
 export const BUILDING_ICON: Readonly<Record<Building, string>> = {
+  wall: svg(''),
   // A shield before two crossed spears.
   barracks: svg(`<mask id="m"><path d="M0 0h48v48H0z" fill="#fff"/><path d="${SHIELD}" stroke="#000" stroke-width="4"/></mask><g mask="url(#m)">${line('M6 44 41 7M42 44 7 7', 3)}<path d="M46 2l-1.5 9-7-6.5zM2 2l1.5 9 7-6.5z"/></g>
     <path d="${SHIELD}" opacity=".5"/><path d="M24 7v35.5C17.5 39 12 33.5 12 24V10.5c4 0 7.5-.8 12-3.5z"/><path d="${SHIELD}" fill="none" stroke="#000" stroke-width="2"/>`),
