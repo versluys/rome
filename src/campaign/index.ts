@@ -162,7 +162,7 @@ export const createCampaign: CreateCampaign = world => {
       const a = afloat(s, o.army) ?? own(s, o.army), done = typeof a === 'string' ? a : found(land(s), s, a, o.settlers, news);
       return typeof done === 'string' ? no(done) : yes(done);
     }
-    if (o.kind === 'trade') { const done = openTo(s, o.to, o.open); return typeof done === 'string' ? no(done) : yes(done); }
+    if (o.kind === 'trade') { const done = openTo(s, o.to, o.open, news); return typeof done === 'string' ? no(done) : yes(done); }
     if (o.kind === 'declare') { const ok = mayDeclare(land(s), s, o.on); return ok === true ? yes(declare(s, s.player, o.on, news)) : no(ok); }
     if (o.kind === 'envoy') { const done = send(land(s), s, o.from, o.to, news); return typeof done === 'string' ? no(done) : yes(done); }
     if (o.kind === 'recall') { const done = recall(land(s), s, o.envoy); return typeof done === 'string' ? no(done) : yes(done); }

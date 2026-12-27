@@ -248,11 +248,11 @@ export type Term =
   | { readonly t: 'coin'; readonly by: FactionCode; readonly coin: number; readonly turns?: number }
   /** The other's ships, trade ships among them, may enter this mouth (`Harbor.id`) for so many turns. */
   | { readonly t: 'passage'; readonly by: FactionCode; readonly harbor: string; readonly turns: number }
-  /** Sells metal to the other, or no longer. */
-  | { readonly t: 'metal'; readonly by: FactionCode; readonly open: boolean };
+  /** Sells the other metal for so many turns, whatever stood between them. With `not`: sells that third faction none. */
+  | { readonly t: 'metal'; readonly by: FactionCode; readonly turns: number; readonly not?: FactionCode };
 
-/** What runs between two factions after an offer was taken: coin every turn, and passage. The truce is in `Relation`. */
-export interface Pact { readonly by: FactionCode; readonly to: FactionCode; readonly coin?: number; readonly harbor?: string; /** The last turn it holds. */ readonly until: number }
+/** What runs between two factions after an offer was taken: coin every turn, passage, and metal, which `by` sells `to`, or does not sell a third (`not`). The truce is in `Relation`. */
+export interface Pact { readonly by: FactionCode; readonly to: FactionCode; readonly coin?: number; readonly harbor?: string; readonly metal?: true; readonly not?: FactionCode; /** The last turn it holds. */ readonly until: number }
 
 /** Somebody who walks to another faction's city to speak for his own. No army: he holds no ground, fights nobody, and eats nothing. */
 export interface Envoy {
@@ -768,7 +768,7 @@ export interface CampaignEvent {
    */
   readonly kind: 'marched' | 'met' | 'battle' | 'snow' | 'turn' | 'spotted' | 'slipped' | 'sheltered' | 'taken' | 'ranks' | 'trained' | 'hungry' | 'general' | 'sailed' | 'ships' | 'seaBattle' | 'caravan' | 'town' | 'works' | 'end' | 'treaty';
   readonly text: string;
-  /** For `treaty` (#378): what happened between `faction` and `on`. `declared`: war begins next turn. `broken`: the same, and a truce was broken by it. `over`: a truce ran out. `offer`: an envoy of theirs is in his city and waits for an answer. `unpaid`: coin that was promised did not come, and the treaty is over. `yes`, `no`: the answer to an offer. `envoy`: one arrived, turned back, was stopped or came home. */
+  /** For `treaty` (#378): what happened between `faction` and `on`. `declared`: war begins next turn. `broken`: the same, and a truce was broken by it. `over`: a truce ran out. `offer`: an envoy of theirs is in his city and waits for an answer. `unpaid`: coin that was promised did not come, or somebody went back on his word about metal, and the treaty is over. `yes`, `no`: the answer to an offer. `envoy`: one arrived, turned back, was stopped or came home. */
   readonly treaty?: 'declared' | 'begun' | 'broken' | 'yes' | 'no' | 'over' | 'envoy' | 'offer' | 'unpaid';
   readonly on?: FactionCode;
   readonly envoy?: number;
@@ -925,6 +925,8 @@ export interface Reason { readonly text: string; readonly leans: number }
 export interface PactView { readonly mine: boolean; readonly words: string; readonly turns: number }
 /** A mouth that can be part of an offer now. `mine`: he opens it to them; else they open it to him. */
 export interface MouthView { readonly harbor: string; readonly name: string; readonly mine: boolean }
+/** A promise on metal that can be part of an offer now. `mine`: he gives it. `not`: the third faction that gets none. */
+export interface MetalView { readonly mine: boolean; readonly not?: FactionCode }
 /** How the player stands with one other faction. */
 export interface RelationView {
   readonly faction: FactionCode;
@@ -945,6 +947,7 @@ export interface RelationView {
   readonly pacts?: readonly PactView[];
   /** The mouths of rivers and bays that can be part of an offer. */
   readonly mouths?: readonly MouthView[];
+  readonly metal?: readonly MetalView[];
   /** An envoy of theirs in one of his cities waits for his answer. `words`: each thing in the offer. `turns`: how long he waits, this one included. */
   readonly brings?: { readonly envoy: number; readonly at: PlaceId; readonly hex: string; readonly words: readonly string[]; readonly turns: number; /** Why he cannot say yes now. */ readonly may: true | string };
 }
@@ -1059,7 +1062,7 @@ export interface TradeApi {
   /** The whole chain from mine to men, as he knows it (#359). Tells nothing the fog of war hides. May be missing, as `settling` may. */
   chain?(s: CampaignState): SupplyView;
   /** For each other faction: whether he sells to it and it to him, and what a load of tin or copper costs now, metal and freight together. */
-  partners(s: CampaignState): readonly { readonly faction: FactionCode; readonly sells: boolean; readonly buys: boolean; readonly prices: Goods; readonly why?: string }[];
+  partners(s: CampaignState): readonly { readonly faction: FactionCode; readonly sells: boolean; readonly buys: boolean; readonly prices: Goods; readonly why?: string; /** They are at war: only smugglers go, and next in so many turns, 0 at the end of this one. The prices are theirs. */ readonly smugglers?: number; /** What he promised by treaty about selling to it. Changing it now breaks his word. */ readonly word?: string }[];
 }
 
 export type CreateCampaign = (world: CampaignWorld) => CampaignApi;

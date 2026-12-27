@@ -89,14 +89,15 @@ export function tradeSection(i: TradeInput): HTMLElement | false {
     const them = FACTION_NAMES[p.faction], ways = to(p.faction), shut = ways.length > 0 && ways.every(r => r.cut), cut = roadFacts(ways).lines;
     const costs = goodsOf(p.prices).length ? [h('small', { text: `A load of ${goodsOf(p.prices).map(g => `${g}: ${num(p.prices[g]!)} coin`).join(', ')}` })] : [];
     return h('li', {}, h('div', { class: 'partner' }, explained(h('b', { text: them }), ways.length ? roadsTip(ways, them) : undefined, 'near'),
-      ...(!needs || (p.why !== undefined && p.why === same) ? [] : p.why ? [h('small', { text: p.why })] : costs)),
+      ...(!needs || (p.why !== undefined && p.why === same) ? [] : p.why ? [h('small', { text: p.why })] : costs),
+      p.smugglers !== undefined && h('small', { text: `At war: only smugglers go, ${p.smugglers ? `next in ${many(p.smugglers, 'turn')}` : 'and they do this turn'}.` }), !!p.word && h('small', { text: p.word })),
     tick('Sell', `Sell metal to ${them}`, p.sells, `trade:${p.faction}`, on => i.turn(p.faction, on)),
     ways.length > 0 && h('div', { class: 'ways' }, ...ways.filter(r => !r.cut).map(r => h('small', { text: `${roadTitle(r)}, ${many(r.turns, 'turn')}` })),
       ...cut.map(t => h('small', {}, shut ? h('b', { class: 'flag', text: t }) : t))));
   };
 
   const buying = 'Your cities send for copper or tin by themselves when bronze runs short, and for iron, arms or armor when a forge lacks them, as long as enough coin is left for bread. You pay for the metal and its freight when the caravan sets out.';
-  const tip = `${needs ? `A foundry makes bronze of copper and tin, and a forge makes arms and armor.\nBuy\t${buying}\n` : ''}Sell\tThe others arm their men with your metal. They pay you when it arrives.\nA tick you take away stops the next caravan. Those on the road go on.`;
+  const tip = `${needs ? `A foundry makes bronze of copper and tin, and a forge makes arms and armor.\nBuy\t${buying}\n` : ''}Sell\tThe others arm their men with your metal. They pay you when it arrives.\nA tick you take away stops the next caravan. Those on the road go on.\nWar\tBetween two who are at war only smugglers carry metal: a small load every fifth turn, at one and a half times the price.`;
   return h('section', { class: 'panel trade' }, explained(h('div', { class: 'headline' }, heading('Trade', 'trade'), needs && tick('Buy metal', 'Buy metal', trade.buying(), `trade:${player}`, on => i.turn(player, on))), tip),
     stores, i.arsenal && keyed(button('See your arsenal', i.arsenal, 'wide'), 'trade:arsenal'), ...road, needs && same !== undefined && h('p', { class: 'why', text: same }), h('ul', { class: 'units' }, ...partners.map(partner)));
 }

@@ -3,23 +3,30 @@
 import { FACTION_NAMES, FACTIONS, seasonOf, type CampaignState, type CaravanView, type TradeApi, type TradeRoad } from '../shared/campaign';
 import type { FactionCode } from '../shared/hexmap';
 import { findPath, stepCost, turnStops, type MarchMap, type Path } from '../shared/march';
-import { buysMetal, caravansOf, dangers, drives, freight, hasForge, needsBronze, offers, other, sells, waysBySea, type Ware } from './caravans';
+import { buysMetal, caravansOf, dangers, drives, freight, hasForge, needsBronze, offers, other, promised, sells, smuggled, smugglersIn, waysBySea, type Ware } from './caravans';
 import { isAfloat, stage, turnsLeft, type Passage } from './cargo';
 import { change, held } from './economy';
 import type { Land, Place } from './land';
 import { METALS, mined, PIECES, type Dug, type Metal } from './metal';
+import type { News } from './news';
 import { roadMap } from './roads';
 import { BATCH, LOAD, ROAD_NAMES } from './rules';
 import { eyes } from './sight';
+import { breakWord } from './terms';
 
 type Partner = ReturnType<TradeApi['partners']>[number];
 
-/** The order `trade`. Words when refused. */
-export function openTo(s: CampaignState, to: FactionCode, open: boolean): CampaignState | string {
+/** The order `trade`. Words when refused. Against what he promised by treaty he may do it all the same, and breaks his word. */
+export function openTo(s: CampaignState, to: FactionCode, open: boolean, news: News): CampaignState | string {
   const now = s.economy!.shut ?? {}, his = now[s.player] ?? [];
   if (!FACTIONS.includes(to)) return 'Pick one of the factions.';
   if (to === s.player && open !== his.includes(to)) return open ? 'Your cities buy metal already.' : 'Your cities buy no metal already.';
-  if (open !== his.includes(to)) return open ? `You sell to ${FACTION_NAMES[to]} already.` : `You sell nothing to ${FACTION_NAMES[to]} already.`;
+  const word = promised(s, s.player, to, open);
+  if (open !== his.includes(to) && !word) return open ? `You sell to ${FACTION_NAMES[to]} already.` : `You sell nothing to ${FACTION_NAMES[to]} already.`;
+  if (word) {
+    s = breakWord(s, word, s.turn);
+    news.add({ kind: 'treaty', treaty: 'unpaid', faction: s.player, on: word.to, text: `You break your word to ${FACTION_NAMES[word.to]}: you promised to sell ${open ? `${FACTION_NAMES[to]} no` : 'them'} metal. That treaty is over.` });
+  }
   return change(s, { shut: { ...now, [s.player]: FACTIONS.filter(f => (f === to ? !open : his.includes(f))) } });
 }
 
@@ -102,10 +109,14 @@ export function partners(l: Land, s: CampaignState): readonly Partner[] {
     const buys = sells(l, s, x, f), prices: Partial<Record<Ware, number>> = {}, metals = METALS.filter(m => digs(x, m) && digs(f, other(m)));
     // Arms and armor are listed only while there is a load of them: nobody could say what others have in their stores.
     const use: Ware[] = [...(bronze ? metals : []), ...(forge && digs(x, 'iron') ? ['iron' as const] : [])];
-    for (const m of [...use, ...(forge ? PIECES : [])]) { const d = offers(l, s, f, m, LOAD[1]).find(o => o.from === x); if (d) prices[m] = d.price; }
+    for (const m of [...use, ...(forge ? PIECES : [])]) { const d = offers(l, s, f, m, LOAD[1], true).find(o => o.from === x); if (d) prices[m] = d.price; }
     const why = s.out?.[x] !== undefined ? `${FACTION_NAMES[x]} is eliminated. Nobody there trades any more.` : !buys ? `${FACTION_NAMES[x]} sells you nothing.` : Object.keys(prices).length ? ''
       : !bronze && !forge ? 'You have no forge, and none of your men are armed with bronze, so your cities do not send for metal.'
       : !use.length ? `${FACTION_NAMES[x]} has no metal that your own would make bronze with${forge ? ', and no iron' : ''}.` : `No load of their ${use.join(' or ')} is ready, or no road to you is open.`;
-    return { faction: x, sells: sells(l, s, f, x), buys, prices, ...(why && { why }) };
+    const word = promised(s, f, x) ?? promised(s, f, x, true);
+    return {
+      faction: x, sells: sells(l, s, f, x), buys, prices, ...(why && { why }), ...(s.out?.[x] === undefined && smuggled(s, { from: x, to: f }) && { smugglers: smugglersIn(s, { from: x, to: f }) }),
+      ...(word && { word: `You promised ${FACTION_NAMES[word.to]} to sell ${word.not ? `${FACTION_NAMES[x]} no` : 'them'} metal, for ${word.until - s.turn + 1 === 1 ? '1 more turn' : `${word.until - s.turn + 1} more turns`}.` }),
+    };
   });
 }

@@ -8,7 +8,7 @@ import type { FactionCode } from '../shared/hexmap';
 import { aboard, costOf, isGeneral, men, menOf, typeOf } from './armies';
 import { levelOf, workAt } from './built';
 import { nextLevel } from './buildings';
-import { buysMetal, caravansOf, goalsFor, loadText, needsBronze, nextLoads, open, other, sells, wellArmed } from './caravans';
+import { buysMetal, caravansOf, goalsFor, loadText, needsBronze, nextLoads, open, other, promised, sells, smuggled, smugglersIn, wellArmed } from './caravans';
 import { held } from './economy';
 import { eliteOf, elitesOf, isElite } from './elites';
 import { generalsOf } from './generals';
@@ -140,6 +140,8 @@ function gapsOf(l: Land, s: CampaignState, places: readonly Place[], mines: read
     const when = metal === 'iron' ? `once fewer than ${KIT_AIM} arms${forges.some(w => w.level > 1) ? ' or armor' : ''} lie ready` : 'once their bronze runs low';
     // His own mine sends too, over land or by ship, once something is wanted.
     if (metal === 'iron' && own.length && wellArmed(l, s, dead[0]!) && open(l, s, { from: f, to: f }, [at(own[0]!.to!)], dead)) return { mend: `${at(own[0]!.to!).name} sends iron ${when}.`, ...where };
+    // At war it hangs on the smugglers, whatever the cities want.
+    if (best && smuggled(s, { from: best.x, to: f })) { const n = smugglersIn(s, { from: best.x, to: f }); return { mend: `${again && `${again}. `}Only smugglers bring it from ${FACTION_NAMES[best.x]} while you are at war, for ${best.coin} coin a load. They go again ${n ? `in ${n} ${n === 1 ? 'turn' : 'turns'}` : 'this turn'}.`, ...where }; }
     if (best) return { mend: again ? `${again}, or buy from ${FACTION_NAMES[best.x]} for ${best.coin} coin a load: your cities send for it ${when}.` : `${FACTION_NAMES[best.x]} sells it for ${best.coin} coin a load, and your cities send for it ${when}.`, ...where };
     if (sellers.length) return { mend: `${again && `${again}. `}${list(sellers.map(x => FACTION_NAMES[x]))} ${sellers.length > 1 ? 'have' : 'has'} no load ready. Your cities send for one when there is.`, ...where };
     const mine = at(own[0]!.to!);
@@ -173,10 +175,11 @@ function gapsOf(l: Land, s: CampaignState, places: readonly Place[], mines: read
       return add('source', { kind: 'source', good: metal, text: `${none(metal)}, and ${angry && taken ? `${FACTION_NAMES[angry]} sells you none while you hold ${taken.name}` : 'nobody brings you any'}.`, ...(back ? { mend: `Retake ${back.name} from ${FACTION_NAMES[holderOf(s, back)]}.`, place: back.id, hex: back.hex } : seize(metal)) });
     }
     if (open_.length > 1) return;
-    const x = open_[0]!, ways = waysFrom(x, metal), free = ways.filter(r => !r.cut), cut = ways.find(r => r.cut), name = FACTION_NAMES[x];
+    const x = open_[0]!, ways = waysFrom(x, metal), free = ways.filter(r => !r.cut), cut = ways.find(r => r.cut), name = FACTION_NAMES[x], word = promised(s, x, f);
+    if (smuggled(s, { from: x, to: f })) return add('oneSeller', { kind: 'thread', good: metal, text: `All your ${metal} comes from ${name}, and only by smugglers while you are at war.`, mend: 'Make a truce, and the caravans come again.' });
     if (free.length === 1 && cut) return add('oneWay', { kind: 'thread', good: metal, text: `All your ${metal} comes by ${free[0]!.name}, and ${cut.name} is cut.`, ...reopen(cut) });
     const only = free[0]?.hexes[free[0].hexes.length >> 1];
-    add('oneSeller', { kind: 'thread', good: metal, text: `All your ${metal} comes from ${name}${free.length ? `, by ${free.map(r => r.name).join(' or ')}` : ''}.`, mend: `Take none of ${name}'s places, or it sells you nothing more.`, ...(only !== undefined && { hex: only }) });
+    add('oneSeller', { kind: 'thread', good: metal, text: `All your ${metal} comes from ${name}${free.length ? `, by ${free.map(r => r.name).join(' or ')}` : ''}.`, mend: word ? `${name} promised it to you for ${word.until - s.turn + 1} more turns. After that it sells you nothing while you hold a place of theirs.` : `Take none of ${name}'s places, or it sells you nothing more.`, ...(only !== undefined && { hex: only }) });
   };
 
   if (smelts) {

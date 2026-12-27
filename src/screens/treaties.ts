@@ -1,7 +1,7 @@
 // The window with the other factions (#378): how he stands with each, what they think of a truce, his envoy to them, and
 // the way to war. Every number and reason is the engine's.
 import { FACTION_COLORS } from '../render/style/palettes';
-import { FACTION_NAMES, type CampaignEvent, type CampaignView, type EnvoyView, type HouseOrder, type PlaceId, type PlaceView, type RelationView, type Term } from '../shared/campaign';
+import { FACTION_NAMES, type CampaignEvent, type CampaignView, type EnvoyView, type HouseOrder, type MetalView, type PlaceId, type PlaceView, type RelationView, type Term } from '../shared/campaign';
 import type { FactionCode } from '../shared/hexmap';
 import { h } from '../ui/aar/dom';
 import { heading, many, num } from './household';
@@ -30,15 +30,17 @@ export interface TreatiesInput {
 export const TRUCES = [4, 8, 12] as const;
 /** Coin he can put on the table, and for how many turns when it is paid every turn. Passage is for as long. */
 export const COINS = [100, 250, 500, 1000, 2000, 4000] as const, FOR_TURNS = 8;
-/** An offer he puts together. `coin`: above 0 he pays, below 0 they do. `open`: the mouths that are in it (`MouthView.harbor`). */
-export interface Draft { readonly truce: number; readonly coin: number; readonly every: boolean; readonly open: readonly string[] }
-export const EMPTY: Draft = { truce: 8, coin: 0, every: false, open: [] };
+/** An offer he puts together. `coin`: above 0 he pays, below 0 they do. `open`: the mouths that are in it (`MouthView.harbor`). `metal`: the promises on metal that are (`metalKey`). */
+export interface Draft { readonly truce: number; readonly coin: number; readonly every: boolean; readonly open: readonly string[]; readonly metal: readonly string[] }
+export const EMPTY: Draft = { truce: 8, coin: 0, every: false, open: [], metal: [] };
+export const metalKey = (m: MetalView): string => `${m.mine ? 'mine' : 'theirs'}-${m.not ?? 'open'}`;
 /** What the engine is asked for. */
 export function termsOf(d: Draft, me: FactionCode, r: RelationView): Term[] {
   const open = (r.mouths ?? []).filter(m => d.open.includes(m.harbor));
   return [
     ...(d.truce ? [{ t: 'truce' as const, turns: d.truce }] : []),
     ...open.map(m => ({ t: 'passage' as const, by: m.mine ? me : r.faction, harbor: m.harbor, turns: FOR_TURNS })),
+    ...(r.metal ?? []).filter(m => d.metal.includes(metalKey(m))).map(m => ({ t: 'metal' as const, by: m.mine ? me : r.faction, turns: FOR_TURNS, ...(m.not && { not: m.not }) })),
     ...(d.coin ? [{ t: 'coin' as const, by: d.coin > 0 ? me : r.faction, coin: Math.abs(d.coin), ...(d.every && { turns: FOR_TURNS }) }] : []),
   ];
 }
@@ -49,6 +51,7 @@ const TIP = [
   'Truce\tNo war for so many turns. Whoever declares war all the same breaks his word, and everybody remembers it for three years.',
   'Coin\tPaid at once, or every turn for eight turns. Whoever cannot pay what was promised has broken his word.',
   'Passage\tWhoever holds the mouth of a river or a bay decides whose ships pass. When the time is over, ships inside have two turns to leave.',
+  'Metal\tWho promises to sell you metal does so even while you hold places of theirs. Who promises to sell a third none keeps metal from him. You can go back on your promise under Trade, and everybody remembers it for three years.',
   'Refused\tWhen coin would change their mind they name a price. Take it, or make one more offer. After that your envoy goes home.',
   'Envoy\tTakes your offer to one of their cities. An army of somebody you are at war with, that he meets on the way, sends him home.',
 ].join('\n');
@@ -90,6 +93,8 @@ export function treatiesPage(i: TreatiesInput): Page {
         d.coin !== 0 && h('div', { class: 'chips sub sums' }, ...COINS.map(n => chip(`coin${n}`, num(n), much === n, { coin: side * n }))),
         d.coin !== 0 && h('div', { class: 'chips sub' }, chip('once', 'At once', !d.every, { every: false }), chip('every', `Every turn, for ${many(FOR_TURNS, 'turn')}`, d.every, { every: true })),
         !!r.mouths?.length && row('Passage', ...r.mouths.map(m => { const on = d.open.includes(m.harbor); return chip(`open-${m.harbor}`, `${m.mine ? 'Their' : 'Your'} ships through ${m.name}, ${many(FOR_TURNS, 'turn')}`, on, { open: on ? d.open.filter(x => x !== m.harbor) : [...d.open, m.harbor] }); })),
+        ...[false, true].map(mine => { const all = (r.metal ?? []).filter(m => m.mine === mine); return all.length > 0 && row(mine ? 'You sell' : 'They sell', ...all.map(m => { const k = metalKey(m), on = d.metal.includes(k); return chip(`metal-${k}`, m.not ? `None to ${FACTION_NAMES[m.not]}` : `Metal to ${mine ? 'them' : 'you'}`, on, { metal: on ? d.metal.filter(x => x !== k) : [...d.metal, k] }); })); }),
+        d.metal.length > 0 && line(`What is promised about metal holds for ${many(FOR_TURNS, 'turn')}.`, 'quiet'),
         ok !== true && line(ok, 'quiet')),
       h('div', { class: 'acts' }, make), h('div', { class: 'acts' }, on, back)];
   };

@@ -1,9 +1,10 @@
 // Envoys (Eric, Dec 26, #378): somebody walks to a foreign city, makes an offer there and goes home. They walk anywhere,
 // also through closed land. An army at war with them sends them home, unless it belongs to those they are sent to.
-import { FACTION_NAMES, FACTIONS, seasonOf, type CampaignState, type Envoy, type EnvoyView, type MouthView, type PlaceId, type Reason, type RelationView, type Term } from '../shared/campaign';
+import { FACTION_NAMES, FACTIONS, seasonOf, type CampaignState, type Envoy, type EnvoyView, type MetalView, type MouthView, type PlaceId, type Reason, type RelationView, type Term } from '../shared/campaign';
 import type { FactionCode } from '../shared/hexmap';
 import { findPath, reach, turnStops, type Path } from '../shared/march';
 import { nearWin, withAim } from './aims';
+import { sells } from './caravans';
 import { apart, type Land, type Place } from './land';
 import type { News } from './news';
 import { trades } from './partners';
@@ -13,7 +14,7 @@ import { roll } from './rng';
 import { TREATY } from './rules';
 import { strength } from './settle';
 import { eyes } from './sight';
-import { agree, coinWords, offerWords, sound, termOf, termWords, unitOf, wantsMouth, worthOf } from './terms';
+import { agree, digsAny, offerWords, pactWords, sound, termOf, termWords, unitOf, wantsMouth, worthOf } from './terms';
 import { holds, passes } from './water';
 
 const withEnvoys = (s: CampaignState, envoys: readonly Envoy[]): CampaignState => { const { envoys: _, ...rest } = s; return envoys.length ? { ...rest, envoys } : rest; };
@@ -185,6 +186,7 @@ function wish(l: Land, s: CampaignState, f: FactionCode): readonly Term[] | unde
   }
   const mouth = l.water.passages.find(p => holds(s, p.port) === me && wantsMouth(l, s, f, p) && !passes(s, p.port, f)), each = round(Math.min(purse, Math.floor((4 * unit) / TREATY.usual)));
   if (mouth && each >= 50) return [{ t: 'passage', by: me, harbor: mouth.port.id, turns: TREATY.usual }, { t: 'coin', by: f, coin: each, turns: TREATY.usual }];
+  if (trades(l, f, me) && !sells(l, s, me, f) && each >= 50) return [{ t: 'metal', by: me, turns: TREATY.usual }, { t: 'coin', by: f, coin: each, turns: TREATY.usual }];
   if (stanceOf(s, f, me) === 'truce' || likes <= 0) return undefined;
   return wars || trades(l, f, me) ? [truce] : undefined;
 }
@@ -229,13 +231,15 @@ export function answer(l: Land, s: CampaignState, id: number, yes: boolean, news
 // ---- What the player sees ----
 
 /** What runs between them, what could be offered, and what an envoy of theirs has brought. */
-function more(l: Land, s: CampaignState, f: FactionCode): Pick<RelationView, 'pacts' | 'mouths' | 'brings'> {
+function more(l: Land, s: CampaignState, f: FactionCode): Pick<RelationView, 'pacts' | 'mouths' | 'metal' | 'brings'> {
   const me = s.player, pacts = (s.pacts ?? []).filter(p => p.until >= s.turn && ((p.by === me && p.to === f) || (p.by === f && p.to === me))).sort((a, b) => a.until - b.until);
   const mouths = l.water.passages.flatMap((p): MouthView[] => { const by = holds(s, p.port); return by === me || by === f ? [{ harbor: p.port.id, name: p.name, mine: by === me }] : []; });
+  const thirds = FACTIONS.filter(x => x !== me && x !== f && s.out?.[x] === undefined), metal = [f, me].filter(by => digsAny(l, s, by)).flatMap((by): MetalView[] => [{ mine: by === me }, ...thirds.map(not => ({ mine: by === me, not }))]);
   const e = s.envoys?.find(x => x.faction === f && x.brings && x.there !== undefined && !x.home);
   return {
-    ...(pacts.length && { pacts: pacts.map(p => { const turns = p.until - s.turn + 1; return { mine: p.by === me, turns, words: p.coin ? `${p.by === me ? 'You pay' : 'They pay'} ${coinWords(p.coin)} a turn` : `${p.by === me ? 'Their' : 'Your'} ships may pass ${l.water.passages.find(x => x.port.id === p.harbor)?.name}` }; }) }),
+    ...(pacts.length && { pacts: pacts.map(p => { const turns = p.until - s.turn + 1; return { mine: p.by === me, turns, words: pactWords(l, s, p) }; }) }),
     ...(mouths.length && { mouths }),
+    ...(metal.length && { metal }),
     ...(e && { brings: { envoy: e.id, at: e.goal, hex: e.hex, words: e.brings!.map(x => termWords(l, s, x)), turns: Math.max(1, TREATY.waits - (s.turn - e.there!)), may: mayAgree(l, s, e) } }),
   };
 }
