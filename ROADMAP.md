@@ -426,7 +426,7 @@ Invented factions with Eric's backstories, campaign AI (including fleets), long-
 
 ### Diplomacy (Eric, Dec 26, #378)
 
-Eric asked for a diplomacy engine. The plan is in #378: truces, coin, passage for ships, and metal trade opened or closed. Two parts are live since Dec 26: a new campaign begins at peace, war has to be declared, and envoys carry truces (#384); coin, passage for ships, and envoys who come to you (#387). The last part is being built: metal trade in treaties, and trade that runs thinner in a war. In a war only smugglers carry metal: a load every third turn, at one and a half times the price.
+Eric asked for a diplomacy engine. The plan is in #378: truces, coin, passage for ships, and metal trade opened or closed. Two parts are live since Dec 26: a new campaign begins at peace, war has to be declared, and envoys carry truces (#384); coin, passage for ships, and envoys who come to you (#387). The last part is being built: metal trade in treaties, and trade that runs thinner in a war. In a war only smugglers carry metal: a small load every fifth turn, at one and a half times the price.
 
 ### Campaign news (Eric, Dec 26, #382)
 
