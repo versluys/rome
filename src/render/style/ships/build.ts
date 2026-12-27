@@ -74,16 +74,16 @@ function hull(g: Geo, L: Lod, o: HullOpts): ReturnType<typeof hullAt> {
   return at;
 }
 /** Bites out of the rail: [where along the hull, half the length, how deep]. */
-const bitten = (rail: (t: number) => number, bites: readonly (readonly [number, number, number])[]) => (t: number): number => rail(t) - bites.reduce((d, [at, w, k]) => Math.max(d, k * Math.max(0, 1 - Math.pow(Math.abs(t - at) / w, 3))), 0);
+export const bitten = (rail: (t: number) => number, bites: readonly (readonly [number, number, number])[]) => (t: number): number => rail(t) - bites.reduce((d, [at, w, k]) => Math.max(d, k * Math.max(0, 1 - Math.pow(Math.abs(t - at) / w, 3))), 0);
 /** A hole in the side of the hull with its planks stove in: t along it, v up the side, and half its size both ways. */
-function wound(g: Geo, L: Lod, at: ReturnType<typeof hullAt>, e: 1 | -1, t: number, v: number, rt: number, rv: number, wood: C, seed: number): void {
+export function wound(g: Geo, L: Lod, at: (t: number, v: number, e: number, out?: number) => V3, e: 1 | -1, t: number, v: number, rt: number, rv: number, wood: C, seed: number): void {
   const out = L.n === 2 ? 0.12 : 0.17, f = (k: number, d: number) => (x: number, y: number): V3 => at(t + x * rt * k, clamp(v + y * rv * k, 0.03, 0.99), e, d);
   patch(g, f(1.35, out), [e, 0.1, 0], L.by(15, 11, 7), seed, CHAR, mul(lit(wood, 0.42), 1)); if (L.n === 2) return;
   patch(g, f(0.95, out + 0.03), [e, 0.1, 0], L.by(13, 9, 0), seed + 3, [0.02, 0.017, 0.016], CHAR);
   for (let i = 0; i < L.by(9, 4, 0); i++) { const a = (i / L.by(9, 4, 1)) * TAU, p = f(0.98, out)(Math.cos(a), Math.sin(a)), q = f(0.45, out + 0.25 + 0.3 * ((i * 5) % 3))(Math.cos(a + 0.2), Math.sin(a + 0.2)); spike(g, p, q, 0.10, lit(wood, i % 2 ? 1.15 : 0.7), 3); }
 }
 /** A hole through the deck, scorched round it, with broken planks across. */
-function pit(g: Geo, L: Lod, x: number, y: number, z: number, rx: number, rz: number, wood: C, seed: number): void {
+export function pit(g: Geo, L: Lod, x: number, y: number, z: number, rx: number, rz: number, wood: C, seed: number): void {
   const f = (k: number, up: number) => (a: number, b: number): V3 => [x + a * rx * k, y + up, z + b * rz * k];
   if (L.n < 2) patch(g, f(1.45, 0.02), [0, 1, 0], L.by(17, 11, 0), seed + 5, CHAR, mul(lit(wood, 0.62), 1));
   patch(g, f(L.by(1, 1, 1.35), 0.04), [0, 1, 0], L.by(15, 9, 7), seed, [0.016, 0.014, 0.014], CHAR);
@@ -109,7 +109,7 @@ function oars(g: Geo, L: Lod, e: 1 | -1, port: readonly [number, number], zs: re
 // ---------- people ----------
 interface Man { tunic: C; trim: C; hat: C; shield: 'round' | 'tall' | null; face: C; boss: C; spear: boolean }
 /** A man of the crew: a tunic, a head, a helmet and a shield. He is 1.8 m tall. */
-export function man(g: Geo, L: Lod, at: V3, yaw: number, o: Man, seated = false): void {
+function man(g: Geo, L: Lod, at: V3, yaw: number, o: Man, seated = false): void {
   const m = chain(rotY(yaw), translate(at[0], at[1] - (seated ? 0.55 : 0), at[2])), P = (x: number, y: number, z: number): V3 => apply(m, [x, y, z]);
   const prof = (v: number): [number, number, number] => { const k = [[0.25, 0.62, 0.20], [0.20, 0.98, 0.14], [0.27, 1.38, 0.16], [0.09, 1.52, 0.09]] as const, i = Math.min(2, Math.floor(v * 3)), f = v * 3 - i; return [mix(k[i]![0], k[i + 1]![0], f), mix(k[i]![1], k[i + 1]![1], f), mix(k[i]![2], k[i + 1]![2], f)]; };
   surface(g, L.by(8, 4, 4), 3, (u, v) => { const [rx, y, rz] = prof(v), a = u * TAU; return P(Math.cos(a) * rx, y, Math.sin(a) * rz); }, { closedU: true, col: (_u, v) => lit(v < 0.05 ? o.trim : o.tunic, 0.82 + 0.25 * v) });
@@ -150,7 +150,7 @@ const riverMarine = (): Man => ({ tunic: hx(FACTION_COLORS.valley.lead), trim: h
 /** One River Marine by himself, on his feet at the origin, facing +z: the same man as on the deck. */
 export function buildMarine(level: 0 | 1 | 2): Geo { const g = new Geo(); man(g, lod(level), [0, 0, 0], 0, riverMarine()); return g; }
 /** Broad, plain and square-ended, with a bridge standing at the bow and River Marines waiting behind it. */
-function spanGalley(L: Lod, h: Hurt, marines: boolean, struck: boolean, bare = false): Parts {
+function spanGalley(L: Lod, h: Hurt, marines: boolean, struck: boolean): Parts {
   const p = newParts(), g = p.hull, blue = hx(FACTION_COLORS.valley.lead), red = hx(FACTION_COLORS.valley.trim), white = hx('#f1ebdc'), DECK = 2.35;
   const beam = (t: number): number => 3.05 * Math.pow(Math.sin(Math.PI * mix(0.115, 0.90, t)), 0.42);
   const rail = (t: number): number => 3.05 + 1.05 * Math.pow(1 - t, 5) + 0.35 * Math.pow(t, 4);
@@ -174,7 +174,6 @@ function spanGalley(L: Lod, h: Hurt, marines: boolean, struck: boolean, bare = f
   }
   bridge(p.bridge, L, hy, hz, blue, red, h);
   // mast, yard, sail, castle for the steersman
-  if (!bare) {
   const mz = SAIL_Z;
   // wrecked: the mast has snapped under its head, and the yard hangs askew from the stump
   const sling = h === 2 ? chain(translate(0, -10.35, 0), rotZ(-0.40), translate(0.35, 8.75, 0)) : null, S = (q: V3): V3 => (sling ? apply(sling, q) : q);
@@ -186,7 +185,6 @@ function spanGalley(L: Lod, h: Hurt, marines: boolean, struck: boolean, bare = f
     ? { grid: [L.by(24, 14, 8), L.by(20, 12, 6)], hems: L.n === 2 ? [2] : [2, 3], spars: [2], keep: all(hole(0.24, 0.62, L.by(0.10, 0.11, 0.14), L.by(0.15, 0.15, 0.20), 1), hole(0.64, 0.80, 0.07, 0.09, 4), rip((u, v) => u - 0.70 - 0.10 * Math.sin(v * 9), (_u, v) => v / 0.66, L.by(0.13, 0.14, 0.20)), rags((_u, v) => 1 - v, u => u, L.by(0.86, 0.84, 0.72), L.by(0.22, 0.24, 0.40), L.by(5, 5, 3.5), 0.3), rags(u => u, (_u, v) => v, 0.93, 0.12, 4)) }
     : { grid: [L.by(24, 14, 9), L.by(20, 12, 6)], hems: [2], spars: [2], keep: all(rags((_u, v) => 1 - v, u => u, L.by(0.60, 0.58, 0.46), 0.60, L.by(4.6, 4.6, 3.6), 0.55), hole(0.40, 0.72, 0.09, 0.16, 2), rags(u => u, (_u, v) => v, 0.90, 0.10, 3), rip((u) => u - 0.62, (_u, v) => (v - 0.1) / 0.72, 0.10)), soot: (_u, v) => 0.45 * clamp(1.1 - v * 1.3) };
   cloth(p.sail, L, (u, v) => { const x = (2 * u - 1) * mix(3.75, 3.55, v), b = Math.sin(Math.PI * clamp(v * 0.92 + 0.04)) * (1 - 0.55 * Math.pow(2 * u - 1, 2)); return S([x, mix(4.9, 10.2, v), mz + 0.12 + 1.35 * b]); }, h === 2 ? q => { const w = apply(chain(translate(-0.35, -8.75, 0), rotZ(0.40), translate(0, 10.35, 0)), q); return [(0.5 - w[0] / 6.4) * 0.94, (w[1] - 4.45) / 6.2]; } : q => [(0.5 - q[0] / 6.4) * 0.94, (q[1] - 4.45) / 6.2], L.by(14, 8, 4), L.by(12, 6, 3), 0.10, L.n ? 0 : 6, tear);
-  }
   box(g, 4.2, 0.9, 2.6, translate(0, DECK + 0.45, -8.9), OAK); if (h < 2) box(g, 4.4, 0.14, 2.8, translate(0, DECK + 0.95, -8.9), red); else box(g, 2.9, 0.14, 2.6, chain(rotZ(0.10), translate(-0.75, DECK + 1.0, -8.9)), red);
   for (const e of [1, -1]) if (L.n < 2) { spar(g, [e * 2.5, 3.9, -9.4], [e * 3.1, -0.7, -11.2], 0.09, 0.07, PINE, 4); box(g, 0.10, 1.5, 0.75, chain(rotX(0.32), translate(e * 3.05, -0.25, -11.1)), OAK); }
   // River Marines, two by two behind the bridge
@@ -212,7 +210,7 @@ function bridge(g: Geo, L: Lod, y: number, z: number, blue: C, red: C, h: Hurt):
 
 // ---------- Almadena: the Sunbeak ----------
 /** Long and heavy, its sides under plates, two banks of oars, and everything behind a great beak. */
-function sunbeak(L: Lod, h: Hurt, struck: boolean, bare = false): Parts {
+function sunbeak(L: Lod, h: Hurt, struck: boolean): Parts {
   const p = newParts(), g = p.hull, white = hx('#f3ecd9'), sun = hx(FACTION_COLORS.southland.trim), deep = hx('#b57d10'), wood = hx('#a88a62'), DECK = 3.0;
   const beam = (t: number): number => 3.25 * Math.pow(Math.sin(Math.PI * mix(0.10, 0.995, t)), 0.52), sound = (t: number): number => 3.55 + 2.0 * Math.pow(1 - t, 4) + 0.7 * Math.pow(t, 5), rail = h ? bitten(sound, h === 1 ? [[0.5, 0.06, 0.45]] : [[0.5, 0.08, 0.5], [0.335, 0.05, 0.5], [0.72, 0.06, 0.45]]) : sound;
   const at = hull(g, L, { z: [-13.2, 11.6], beam, keel: t => -0.8 + 0.6 * Math.pow(Math.abs(2 * t - 1), 6), rail, rake: [1.6, 0.5], belly: 0.46, lap: 0,
@@ -252,11 +250,11 @@ function sunbeak(L: Lod, h: Hurt, struck: boolean, bare = false): Parts {
   const main: Tear | undefined = h === 0 ? undefined : h === 1
     ? { grid: [L.by(24, 12, 7), L.by(24, 12, 6)], hems: [3], spars: [3], keep: all(hole(0.42, 0.50, 0.12, 0.10, 1), hole(0.50, 0.14, 0.09, 0.07, 3), rags(u => u, (_u, v) => v, L.by(0.84, 0.82, 0.70), L.by(0.30, 0.30, 0.42), L.by(4.5, 4.5, 3.2), 0.2), rip((u, v) => v - 0.30 - 0.10 * Math.sin(u * 5), u => (1 - u) / 0.62, 0.10)) }
     : { grid: [L.by(24, 12, 9), L.by(24, 12, 9)], hems: [3], spars: [3], keep: all(rags(u => u, (_u, v) => v, 0.42, 0.52, 4.4, 0.2), hole(0.18, 0.44, 0.10, 0.07, 2)), soot: u => 0.6 * clamp(u * 1.5) };
-  if (!bare) lateen(2.2, 13, 11, 1, h === 2 ? 0.30 : 0, main);
-  if (bare) { /* rig.ts */ } else if (h < 2) lateen(-6.6, 9.6, 6.2, 1, 0, h ? { grid: [L.by(16, 9, 4), L.by(16, 9, 4)], hems: [3], spars: [3], keep: all(rags(u => u, (_u, v) => v, 0.66, 0.44, 3.2, 0.6), hole(0.25, 0.42, 0.12, 0.10, 6)) } : undefined);
+  lateen(2.2, 13, 11, 1, h === 2 ? 0.30 : 0, main);
+  if (h < 2) lateen(-6.6, 9.6, 6.2, 1, 0, h ? { grid: [L.by(16, 9, 4), L.by(16, 9, 4)], hems: [3], spars: [3], keep: all(rags(u => u, (_u, v) => v, 0.66, 0.44, 3.2, 0.6), hole(0.25, 0.42, 0.12, 0.10, 6)) } : undefined);
   else { snapped(g, L, [0, DECK, -6.6], [0.1, DECK + 2.0, -6.4], 0.22, 0.19, PINE, L.by(8, 5, 4)); spar(g, [-2.2, DECK + 0.3, -7.6], [5.0, 2.6, -5.6], 0.12, 0.07, PINE, L.by(5, 4, 3)); } // the after mast is gone, and its yard hangs over the side
   const guard: Man = { tunic: white, trim: sun, hat: STEEL, shield: 'tall', face: white, boss: sun, spear: true };
-  for (const [x, z] of L.n === 2 ? [[0, 8.2]] as const : [[-1.2, 8.6], [1.2, 8.6], [0, 9.6], [-2.0, -3.4], [2.0, -3.4], [-2.0, -1.6], [2.0, -1.6]] as const) if (struck || bare) break; else if (!h || (h === 1 ? x <= 0 : x < -1.5 && z < -2) || (h === 1 && L.n === 2)) man(g, L, [x, DECK, z], 0, guard);
+  for (const [x, z] of L.n === 2 ? [[0, 8.2]] as const : [[-1.2, 8.6], [1.2, 8.6], [0, 9.6], [-2.0, -3.4], [2.0, -3.4], [-2.0, -1.6], [2.0, -1.6]] as const) if (struck) break; else if (!h || (h === 1 ? x <= 0 : x < -1.5 && z < -2) || (h === 1 && L.n === 2)) man(g, L, [x, DECK, z], 0, guard);
   return p;
 }
 /** The beak: heavy metal at the waterline, ridged on top and hooked at the point, with a blade on each side. Over it the sun on the stem. */
@@ -279,7 +277,7 @@ function beak(g: Geo, L: Lod): void {
 
 // ---------- Morivik: the Fin Boat ----------
 /** Narrow, light and pointed at both ends, lapped cedar planks, and a sail cut like the fin on its shields. */
-function finBoat(L: Lod, h: Hurt, struck: boolean, bare = false): Parts {
+function finBoat(L: Lod, h: Hurt, struck: boolean): Parts {
   const p = newParts(), g = p.hull, gold = hx(FACTION_COLORS.cascadia.lead), fir = hx(FACTION_COLORS.cascadia.trim), pale = hx('#f1e8cf');
   const beam = (t: number): number => 1.62 * Math.pow(Math.sin(Math.PI * mix(0.02, 0.98, t)), 0.72), sound = (t: number): number => 1.35 + 1.15 * Math.pow(Math.abs(2 * t - 1), 3.2), rail = h ? bitten(sound, h === 1 ? [[0.5, 0.06, 0.4]] : [[0.5, 0.09, 0.55], [0.67, 0.05, 0.45]]) : sound;
   const at = hull(g, L, { z: [-6.4, 6.4], beam, keel: t => -0.45 + 0.75 * Math.pow(Math.abs(2 * t - 1), 4), rail, rake: [1.0, 1.0], belly: 0.62, lap: L.n === 2 ? 0 : 0.055,
@@ -298,7 +296,6 @@ function finBoat(L: Lod, h: Hurt, struck: boolean, bare = false): Parts {
   if (L.n < 2) for (const [i, z] of row(L.by(7, 4, 0), -4.2, 3.6).entries()) if (!h || !lost(i, h * 0.25, 3)) box(g, beam((z + 6.4) / 12.8) * 1.62, 0.10, 0.34, translate(0, 0.72, z), PINE); // benches
   // shields along the rail
   for (const e of [1, -1]) for (const [i, z] of row(L.by(8, 6, 3), -4.3, 4.3).entries()) { if (h && (L.n === 2 ? (h === 1 ? i === 1 : i !== (e > 0 ? 0 : 2)) : lost(i + (e > 0 ? 0 : 20), h === 1 ? 0.35 : 0.68, 1))) continue; const t = (z + 6.4) / 12.8; disc(g, [e * (beam(t) + 0.12), rail(t) - 0.12, z], [0, 0, 1], [0, 1, 0], [e, 0, 0], () => L.by(0.46, 0.48, 0.62), 0.16, i % 2 ? gold : fir, i % 2 ? fir : gold, L.by(14, 8, 5)); }
-  if (!bare) {
   // the mast leans back, and the sail rises from the bow and sweeps aft to a point
   const foot: V3 = [0, 0.1, 0.9], head: V3 = [0, 8.2, -1.7];
   if (h === 2) snapped(g, L, foot, lerp3(foot, head, 0.66), 0.13, 0.10, PINE, L.by(7, 5, 3)); else { spar(g, foot, head, 0.13, 0.07, PINE, L.by(7, 5, 3)); if (!struck) flagTo(g, L, [0, 9.75, -3.9], 1.9, 0.45, fir, gold); }
@@ -310,16 +307,15 @@ function finBoat(L: Lod, h: Hurt, struck: boolean, bare = false): Parts {
   cloth(p.sail, L, (u, v) => add(lerp3(front(v), back(v), u), [0.95 * Math.sin(Math.PI * u) * Math.sin(Math.PI * Math.min(1, 0.18 + 0.82 * v)), 0, 0]), q => [clamp(0.5 - (q[2] - 0.05) / 5.3) * 0.94, clamp((q[1] - 1.75) / 5.5, 0.01, 0.99)], L.by(12, 7, 4), L.by(14, 8, 5), 0.09, L.n ? 0 : 5, tear);
   if (h === 2) spar(g, [-0.6, 1.5, -1.0], [3.9, 0.5, -3.2], 0.10, 0.05, PINE, L.by(6, 4, 3)); // the top of the mast lies over the side
   if (L.n < 2) for (const e of h ? (h === 1 ? [-1] : []) : [1, -1]) spar(g, [e * 1.5, 1.4, -0.6], [0, 7.3, -1.4], 0.024, 0.024, ROPE, 3);
-  }
   spar(g, [1.0, 2.6, -6.2], [1.6, -0.6, -6.9], 0.07, 0.06, PINE, 4); if (L.n < 2) box(g, 0.08, 1.3, 0.55, chain(rotX(0.15), translate(1.55, -0.2, -6.85)), CEDAR);
   // rowers on the benches, one man at the steering oar, one on watch
   const crew: Man = { tunic: gold, trim: fir, hat: hx('#6a4326'), shield: null, face: fir, boss: gold, spear: false };
   if (L.n < 2) for (const [i, z] of row(L.by(6, 4, 0), -3.6, 3.0).entries()) for (const e of L.n ? [i % 2 ? 1 : -1] : [1, -1]) if (!h || !lost(i * 2 + (e > 0 ? 1 : 0), h === 1 ? 0.3 : 0.65, 5)) man(g, lod(L.n ? 2 : 1), [e * 0.62, 0.75, z], Math.PI, { ...crew, tunic: (i + (e > 0 ? 1 : 0)) % 2 ? fir : gold }, true);
-  man(g, L, [0.35, 0.75, -5.2], 0, { ...crew, tunic: fir, trim: gold }); if (L.n < 2 && !bare) man(g, L, [0, 0.95, 5.0], 0, { ...crew, shield: 'round', spear: true, trim: pale });
+  man(g, L, [0.35, 0.75, -5.2], 0, { ...crew, tunic: fir, trim: gold }); if (L.n < 2) man(g, L, [0, 0.95, 5.0], 0, { ...crew, shield: 'round', spear: true, trim: pale });
   return p;
 }
 
 /** What to build besides the whole ship: how hurt she is, and a Span Galley without the marines on her deck, for when they are on the bridge. */
-export interface Make { readonly wear?: Wear; readonly marines?: boolean; /** She has given up: her streamer is down and her fighters are off the deck. */ readonly struck?: boolean; /** Only the hull, the oars and who works them: no mast, no sail and no fighters. The naval battle has a rig of its own that moves (rig.ts). */ readonly bare?: boolean }
+export interface Make { readonly wear?: Wear; readonly marines?: boolean; /** She has given up: her streamer is down and her fighters are off the deck. */ readonly struck?: boolean }
 /** Build one ship at a level of detail: 0 near, 1 middle, 2 far (the campaign map). A piece the ship does not have comes back empty. */
-export function buildShip(id: ShipId, level: 0 | 1 | 2, make: Make = {}): Parts { const L = lod(level), h: Hurt = make.wear === 'wrecked' ? 2 : make.wear === 'damaged' ? 1 : 0, struck = make.struck ?? false, bare = make.bare ?? false; return id === 'span_galley' ? spanGalley(L, h, (make.marines ?? true) && !bare, struck, bare) : id === 'sunbeak' ? sunbeak(L, h, struck, bare) : finBoat(L, h, struck, bare); }
+export function buildShip(id: ShipId, level: 0 | 1 | 2, make: Make = {}): Parts { const L = lod(level), h: Hurt = make.wear === 'wrecked' ? 2 : make.wear === 'damaged' ? 1 : 0, struck = make.struck ?? false; return id === 'span_galley' ? spanGalley(L, h, make.marines ?? true, struck) : id === 'sunbeak' ? sunbeak(L, h, struck) : finBoat(L, h, struck); }

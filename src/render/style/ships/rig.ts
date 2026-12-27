@@ -1,16 +1,24 @@
 // The rig of the warships in the naval battle (#379): masts that stand with their shrouds and stays, and yards and sails that turn on
 // them with the wind. Eric, Dec 27: "I want to see masts, rigging, sailors on deck, realistic rig layouts that move with the winds".
-// The hulls are those of build.ts, built `bare`. No Babylon here, so shapes, trim and matrices are tested headless.
+// The hulls are those of galley.ts. No Babylon here, so shapes, trim and matrices are tested headless.
 // Metres of ship, bow to +z. The pieces of a sail are built about its mast: x and z are measured from there, y from the water.
 import { Geo, add, apply, chain, clamp, lerp3, mix, rotY, scale3, spline, sub, surface, translate, TAU } from '../hero/geom';
 import type { V3, Xf } from '../hero/geom';
 import { FACTION_COLORS } from '../palettes';
-import { box, cloth, disc, hx, lit, lod, OAK, spar, spike, flagTo } from './build';
+import { cloth, hx, lit, lod, flagTo } from './build';
 import type { C, Lod } from './build';
 import type { ShipId } from './fleet';
+import { LINES, room, type Lines } from './hulls';
 import { all, hole, rags } from './hurt';
+import { bag, block, mapped, pole, round, type Bag } from './shapes';
 
-const PINE = hx('#b98e5c'), ROPE = hx('#bfa878'), TARRED = hx('#4a3a2a'), IRON = hx('#80858e'), BRONZE = hx('#c98f3c'), LINEN = hx('#d9cba6');
+const PINE = hx('#c99a68'), OAK = hx('#a87b4c'), ROPE = hx('#c4ab7a'), TARRED = hx('#43352a'), IRON = hx('#767a80'), BRONZE = hx('#d99a4a'), LINEN = hx('#e6dcc2');
+/** Iron and bronze shine, all else is wood or rope. */
+const of = (b: Bag, c: C): Geo => (c === IRON || c === BRONZE ? b.metal : b.timber);
+const spar = (b: Bag, p: V3, q: V3, r0: number, r1: number, c: C, sides: number): void => pole(of(b, c), p, q, r0, r1, c, sides);
+const spike = (b: Bag, p: V3, q: V3, r: number, c: C, sides: number): void => spar(b, p, q, r, 0.004, c, sides);
+const box = (b: Bag, w: number, h: number, d: number, m: Xf, c: C): void => block(of(b, c), w, h, d, m, c);
+const lid = (b: Bag, o: V3, r: number, c: C, sides: number): void => round(b.timber, o, [1, 0, 0], [0, 0, 1], [0, 1, 0], () => r, 0.01, sides, [0, 1], () => c);
 
 export interface Mast { readonly foot: V3; readonly head: V3; readonly thick: number; /** The height of a basket for a lookout. */ readonly top?: number; /** Along the ship: where its shrouds are made fast on each side, how far out and how high. */ readonly shrouds: readonly number[]; readonly out: number; readonly rail: number; /** Where stays go from its head. */ readonly stays: readonly V3[] }
 export interface Sail {
@@ -91,51 +99,52 @@ export function sailPose(s: Sail, t: Trim, gust = 0): { yard: Xf; cloth: Xf } {
 const at = (m: Mast, y: number): V3 => lerp3(m.foot, m.head, (y - m.foot[1]) / (m.head[1] - m.foot[1]));
 /** Where a shroud is, from the rail (0) to the mast (1): sailors go up there. */
 export function shroudAt(m: Mast, side: 1 | -1, i: number, t: number): V3 { return lerp3([side * m.out, m.rail, m.shrouds[i]!], at(m, (m.top ?? m.head[1]) - 0.35), t); }
-const rope = (g: Geo, a: V3, b: V3, r = 0.035, c: C = TARRED): void => spar(g, a, b, r, r, c, 3);
+const rope = (g: Bag, a: V3, b: V3, r = 0.035, c: C = TARRED): void => spar(g, a, b, r, r, c, 5);
 
-function cask(g: Geo, L: Lod, x: number, y: number, z: number): void {
-  surface(g, L.by(9, 6, 4), 4, (u, v) => { const r = 0.27 + 0.09 * Math.sin(Math.PI * v), a = u * TAU; return [x + Math.cos(a) * r, y + 0.85 * v, z + Math.sin(a) * r]; }, { closedU: true, col: (u, v) => lit(Math.abs(v - 0.2) < 0.08 || Math.abs(v - 0.8) < 0.08 ? IRON : OAK, 0.8 + 0.2 * Math.sin(u * TAU * 3)) });
-  disc(g, [x, y + 0.85, z], [1, 0, 0], [0, 0, 1], [0, 1, 0], () => 0.28, 0.01, OAK, null, L.by(9, 6, 4));
+function cask(g: Bag, L: Lod, x0: number, y: number, z: number, o: Lines): void {
+  const x = Math.sign(x0) * Math.min(Math.abs(x0), Math.max(0, room(o, z, y + 0.1) - 0.36));
+  surface(g.timber, L.by(12, 6, 4), 5, (u, v) => { const r = 0.27 + 0.09 * Math.sin(Math.PI * v), a = u * TAU; return [x + Math.cos(a) * r, y + 0.85 * v, z + Math.sin(a) * r]; }, { closedU: true, uvFn: (u, v) => [v * 0.85, u * 1.9], col: (u, v) => lit(Math.abs(v - 0.2) < 0.08 || Math.abs(v - 0.8) < 0.08 ? IRON : OAK, 0.8 + 0.2 * Math.sin(u * TAU * 3)) });
+  lid(g, [x, y + 0.82, z], 0.27, lit(OAK, 0.75), L.by(12, 6, 4));
 }
-function coil(g: Geo, L: Lod, x: number, y: number, z: number): void {
-  for (const [r, h] of [[0.34, 0.06], [0.30, 0.15], [0.33, 0.24]] as const) surface(g, L.by(10, 6, 4), 4, (u, v) => { const a = u * TAU, b = v * TAU; return [x + Math.cos(a) * (r + 0.06 * Math.cos(b)), y + h + 0.06 * Math.sin(b), z + Math.sin(a) * (r + 0.06 * Math.cos(b))]; }, { inside: false, col: (u, v) => lit(ROPE, 0.75 + 0.25 * Math.sin(u * 40 + v * 6)) });
+function coil(g: Bag, L: Lod, x: number, y: number, z: number): void {
+  for (const [r, h] of [[0.34, 0.06], [0.30, 0.15], [0.33, 0.24]] as const) surface(g.timber, L.by(16, 8, 4), 5, (u, v) => { const a = u * TAU, b = v * TAU; return [x + Math.cos(a) * (r + 0.06 * Math.cos(b)), y + h + 0.06 * Math.sin(b), z + Math.sin(a) * (r + 0.06 * Math.cos(b))]; }, { inside: false, col: (u, v) => lit(ROPE, 0.75 + 0.25 * Math.sin(u * 40 + v * 6)) });
 }
-function hatch(g: Geo, y: number, z: number, w: number, d: number): void {
+function hatch(g: Bag, y: number, z: number, w: number, d: number): void {
   box(g, w, 0.16, d, translate(0, y + 0.08, z), OAK); for (let i = 0; i < 4; i++) box(g, w - 0.24, 0.03, d / 8, translate(0, y + 0.17, z + d * ((i + 0.5) / 4 - 0.5)), TARRED);
 }
 /** The machine on a Sunbeak's foredeck: a stand, a stock with its bolt, and two arms with their string. */
-function machine(g: Geo, y: number, z: number): void {
+function machine(g: Bag, y: number, z: number): void {
   for (const e of [1, -1]) spar(g, [e * 0.55, y, z - 0.35], [0, y + 1.15, z], 0.08, 0.06, OAK, 4); spar(g, [0, y, z + 0.7], [0, y + 1.15, z], 0.08, 0.06, OAK, 4);
   spar(g, [0, y + 1.1, z - 1.35], [0, y + 1.45, z + 1.0], 0.11, 0.09, PINE, 4); spar(g, [0, y + 1.26, z - 1.1], [0, y + 1.66, z + 1.5], 0.035, 0.03, OAK, 4); spike(g, [0, y + 1.65, z + 1.45], [0, y + 1.72, z + 1.85], 0.07, IRON, 4);
   for (const e of [1, -1]) { box(g, 0.24, 0.62, 0.24, translate(e * 0.30, y + 1.45, z + 0.72), BRONZE); spar(g, [e * 0.32, y + 1.45, z + 0.72], [e * 1.35, y + 1.40, z + 0.25], 0.06, 0.035, PINE, 4); rope(g, [e * 1.33, y + 1.40, z + 0.25], [0, y + 1.25, z - 1.0], 0.022, ROPE); }
 }
 
 /** What stands: masts, shrouds with their rungs, stays, and what lies on deck. Far off only the masts and a pair of shrouds. */
-function standing(id: ShipId, L: Lod): Geo {
-  const g = new Geo();
+function standing(id: ShipId, L: Lod): Bag {
+  const g = bag();
   for (const m of RIGS[id].masts) {
-    spar(g, m.foot, m.head, m.thick, m.thick * 0.5, PINE, L.by(8, 6, 4));
-    if (L.n < 2) for (const y of [0.3, 0.55, 0.8]) { const p = at(m, mix(m.foot[1], m.head[1], y)); surface(g, L.by(8, 5, 4), 1, (u, v) => [p[0] + Math.cos(u * TAU) * m.thick * (1.12 - 0.5 * y), p[1] + 0.22 * v, p[2] + Math.sin(u * TAU) * m.thick * (1.12 - 0.5 * y)], { closedU: true, col: () => lit(ROPE, 0.8) }); } // rope bound round it
+    spar(g, m.foot, m.head, m.thick, m.thick * 0.5, PINE, L.by(14, 7, 4)); if (L.n < 2) { const f = m.foot; box(g, m.thick * 4.2, 0.22, m.thick * 4.2, translate(f[0], f[1] + 0.09, f[2]), OAK); for (const e of [1, -1]) spar(g, [f[0] + e * 0.75, f[1], f[2] + 0.9], [f[0] + e * 0.75, f[1] + 0.95, f[2] + 0.9], 0.05, 0.05, OAK, 6); spar(g, [f[0] - 0.95, f[1] + 0.85, f[2] + 0.9], [f[0] + 0.95, f[1] + 0.85, f[2] + 0.9], 0.055, 0.055, OAK, 6); for (const x of [-0.6, -0.3, 0, 0.3, 0.6]) spar(g, [f[0] + x, f[1] + 0.5, f[2] + 0.9], [f[0] + x, f[1] + 1.08, f[2] + 0.9], 0.028, 0.028, PINE, 5); } // its step, and the rail where the ropes are made fast
+    if (L.n < 2) for (const y of [0.3, 0.55, 0.8]) { const p = at(m, mix(m.foot[1], m.head[1], y)); surface(g.timber, L.by(12, 6, 4), 1, (u, v) => [p[0] + Math.cos(u * TAU) * m.thick * (1.12 - 0.5 * y), p[1] + 0.22 * v, p[2] + Math.sin(u * TAU) * m.thick * (1.12 - 0.5 * y)], { closedU: true, col: () => lit(ROPE, 0.8) }); } // rope bound round it
     if (m.top) { // a basket, open above
-      const p = at(m, m.top); surface(g, L.by(10, 6, 4), 2, (u, v) => { const a = u * TAU, r = mix(0.42, 0.62, v); return [p[0] + Math.cos(a) * r, p[1] + 0.8 * v, p[2] + Math.sin(a) * r]; }, { closedU: true, col: (_u, v) => lit(v > 0.8 ? PINE : OAK, 0.95) });
-      disc(g, [p[0], p[1] + 0.05, p[2]], [1, 0, 0], [0, 0, 1], [0, 1, 0], () => 0.45, 0.01, OAK, null, L.by(10, 6, 4));
+      const p = at(m, m.top); surface(g.timber, L.by(16, 8, 4), 2, (u, v) => { const a = u * TAU, r = mix(0.42, 0.62, v); return [p[0] + Math.cos(a) * r, p[1] + 0.8 * v, p[2] + Math.sin(a) * r]; }, { closedU: true, uvFn: (u, v) => [v * 0.8, u * 3], col: (_u, v) => lit(v > 0.8 ? PINE : OAK, 0.95) }); surface(g.timber, L.by(16, 8, 4), 1, (u, v) => { const a = u * TAU, r = mix(0.40, 0.60, v); return [p[0] + Math.cos(a) * r, p[1] + 0.8 * v, p[2] + Math.sin(a) * r]; }, { inside: [p[0], p[1] + 60, p[2]], col: () => lit(OAK, 0.6) });
+      lid(g, [p[0], p[1] + 0.05, p[2]], 0.45, OAK, L.by(16, 8, 4));
     }
     for (const e of [1, -1] as const) {
       const n = m.shrouds.length, up = (i: number, t: number): V3 => shroudAt(m, e, i, t);
-      for (let i = 0; i < n; i++) { if (L.n === 2 && i !== 0 && i !== n - 1) continue; rope(g, up(i, 0), up(i, 1), L.by(0.035, 0.045, 0.06)); if (L.n === 0) disc(g, up(i, 0.03), [0, 0, 1], [0, 1, 0], [e, 0, 0], () => 0.13, 0.05, OAK, null, 6); }
-      if (L.n === 0) for (let k = 1; k < 17; k++) { const t = k * 0.052; for (let i = 0; i + 1 < n; i++) rope(g, up(i, t), up(i + 1, t), 0.022, ROPE); } // rungs
+      for (let i = 0; i < n; i++) { if (L.n === 2 && i !== 0 && i !== n - 1) continue; rope(g, up(i, 0), up(i, 1), L.by(0.035, 0.045, 0.06)); if (L.n === 0) for (const q of [0.015, 0.06]) round(g.timber, up(i, q), [0, 0, 1], [0, 1, 0], [e, 0, 0], () => 0.11, 0.05, 8, [0, 0.6, 1], () => OAK); }
+      if (L.n === 0) for (let k = 1; k < 17; k++) { const t = k * 0.052; for (let i = 0; i + 1 < n; i++) spar(g, up(i, t), up(i + 1, t), 0.018, 0.018, ROPE, 4); } // rungs
     }
     if (L.n < 2) for (const s of m.stays) rope(g, m.head, s, 0.04);
   }
   if (L.n === 2) return g;
-  if (id === 'sunbeak') { machine(g, 3, 9.9); hatch(g, 3, -1.6, 1.5, 1.9); hatch(g, 3, 4.6, 1.5, 1.7); for (const [x, z] of [[2.2, -7.4], [2.55, -6.7], [-2.4, -7.2]] as const) cask(g, L, x, 3, z); for (const [x, z] of [[2.2, 5.6], [-2.2, 5.9], [-2.4, -5.4], [1.6, -7.6]] as const) coil(g, L, x, 3, z); }
-  else if (id === 'span_galley') { hatch(g, 2.35, 1.2, 1.1, 1.6); for (const [x, z] of [[2.3, -7.1], [2.0, -7.8], [-2.2, -7.4]] as const) cask(g, L, x, 2.35, z); for (const [x, z] of [[2.3, 3.4], [-2.3, 3.6], [-1.4, 8.8], [-2.3, -3.6]] as const) coil(g, L, x, 2.35, z); }
-  else { cask(g, L, 0.1, 0.3, -5.5); coil(g, L, 0, 0.62, 4.6); }
+  if (id === 'sunbeak') { machine(g, 3, 9.9); hatch(g, 3, -1.6, 1.5, 1.9); hatch(g, 3, 4.6, 1.5, 1.7); for (const [x, z] of [[2.2, -7.4], [2.55, -6.7], [-2.4, -7.2]] as const) cask(g, L, x, 3, z, LINES[id]); for (const [x, z] of [[2.2, 5.6], [-2.2, 5.9], [-2.4, -5.4], [1.6, -7.6]] as const) coil(g, L, x, 3, z); }
+  else if (id === 'span_galley') { hatch(g, 2.35, 1.2, 1.1, 1.6); for (const [x, z] of [[2.3, -7.1], [2.0, -7.8], [-2.2, -7.4]] as const) cask(g, L, x, 2.35, z, LINES[id]); for (const [x, z] of [[2.3, 3.4], [-2.3, 3.6], [-1.4, 8.8], [-2.3, -3.6]] as const) coil(g, L, x, 2.35, z); }
+  else { cask(g, L, 0.1, 0.62, -4.9, LINES[id]); coil(g, L, 0, 0.62, 4.6); }
   return g;
 }
 /** What is left when the mast has gone by the board: a stump with splinters, and the rest of it over the side. */
-function wreck(id: ShipId, L: Lod): Geo {
-  const g = new Geo();
+function wreck(id: ShipId, L: Lod): Bag {
+  const g = bag();
   for (const [i, m] of RIGS[id].masts.entries()) {
     const high = i ? 0.16 : 0.24, top = lerp3(m.foot, m.head, high); spar(g, m.foot, top, m.thick, m.thick * 0.85, PINE, L.by(8, 6, 4)); for (let k = 0; k < L.by(5, 3, 2); k++) { const a = k * 2.4; spike(g, add(top, [Math.cos(a) * m.thick * 0.5, -0.1, Math.sin(a) * m.thick * 0.5]), add(top, [Math.cos(a) * m.thick * 0.8, 0.5 + 0.3 * (k % 2), Math.sin(a) * m.thick * 0.8]), 0.08, lit(PINE, 1.15), 3); }
     const e = i ? -1 : 1, len = (m.head[1] - top[1]) * 0.8, a: V3 = [e * 0.4, m.foot[1] + 0.5, m.foot[2] - 0.8]; spar(g, a, [e * len * 0.92, -0.3, m.foot[2] - 0.8 - len * 0.35], m.thick * 0.8, m.thick * 0.45, PINE, L.by(7, 5, 4));
@@ -146,20 +155,20 @@ function wreck(id: ShipId, L: Lod): Geo {
 
 /** The yard with its boom, its slings and the roll of a furled sail is another piece. */
 function yardOf(s: Sail, m: Mast, L: Lod): Geo {
-  const g = new Geo(), [a, b] = s.yard, mid = lerp3(a, b, 0.5), n = L.by(7, 5, 4);
+  const g = bag(), [a, b] = s.yard, mid = lerp3(a, b, 0.5), n = L.by(10, 6, 4);
   if (s.boom) { const f = finFront(s); let p = f(0); for (let i = 1; i <= L.by(8, 5, 3); i++) { const q = f(i / L.by(8, 5, 3)); spar(g, p, q, 0.075, 0.07, PINE, n); p = q; } spar(g, s.boom[0], s.boom[1], 0.08, 0.06, PINE, n); }
   else { spar(g, mid, a, 0.15, 0.08, PINE, n); spar(g, mid, b, 0.15, 0.08, PINE, n); }
   if (L.n < 2) { // lifts from the mast to the yard's ends
     const top: V3 = [m.head[0], m.head[1] - 0.4, m.head[2] - s.z]; for (const t of s.kind === 'square' ? [0.04, 0.96] : [0.3, 0.75]) rope(g, s.boom ? finFront(s)(t) : lerp3(a, b, t), top, 0.025);
-    if (!s.boom) for (let i = 1; i < 6; i++) { const p = lerp3(a, b, i / 6); surface(g, 6, 1, (u, v) => { const w = u * TAU, d = sub(b, a), k = 1 / Math.hypot(...d); return [p[0] + Math.cos(w) * 0.17 * (s.kind === 'square' ? 0 : 1) + d[0] * k * 0.14 * v, p[1] + Math.sin(w) * 0.17 + d[1] * k * 0.14 * v, p[2] + (s.kind === 'square' ? Math.cos(w) * 0.17 : 0) + d[2] * k * 0.14 * v]; }, { inside: false, col: () => lit(ROPE, 0.8) }); }
+    if (!s.boom) for (let i = 1; i < 6; i++) { const p = lerp3(a, b, i / 6); surface(g.timber, 6, 1, (u, v) => { const w = u * TAU, d = sub(b, a), k = 1 / Math.hypot(...d); return [p[0] + Math.cos(w) * 0.17 * (s.kind === 'square' ? 0 : 1) + d[0] * k * 0.14 * v, p[1] + Math.sin(w) * 0.17 + d[1] * k * 0.14 * v, p[2] + (s.kind === 'square' ? Math.cos(w) * 0.17 : 0) + d[2] * k * 0.14 * v]; }, { inside: false, col: () => lit(ROPE, 0.8) }); }
   }
-  return g;
+  return g.timber;
 }
 /** A furled sail: a roll under its yard, tied every metre or so. */
 function furled(s: Sail, L: Lod, stripe: C): Geo {
-  const g = new Geo(), f = s.boom ? finFront(s) : (t: number): V3 => lerp3(s.yard[0], s.yard[1], t), n = L.by(16, 10, 5);
-  for (let i = 0; i < n; i++) { const t0 = mix(0.05, 0.93, i / n), t1 = mix(0.05, 0.93, (i + 1) / n), r = (t: number): number => (0.12 + 0.15 * Math.sin(Math.PI * clamp(t))) * (s.belly > 1.25 ? 1 : 0.75), down = (t: number): V3 => add(f(t), s.kind === 'square' ? [0, -r(t) - 0.08, 0] : [0, -r(t) * 0.6, -r(t) - 0.04]); spar(g, down(t0), down(t1), r(t0), r(t1), i % 3 ? LINEN : stripe, L.by(7, 5, 4)); }
-  return g;
+  const g = bag(), f = s.boom ? finFront(s) : (t: number): V3 => lerp3(s.yard[0], s.yard[1], t), n = L.by(16, 10, 5);
+  for (let i = 0; i < n; i++) { const t0 = mix(0.05, 0.93, i / n), t1 = mix(0.05, 0.93, (i + 1) / n), r = (t: number): number => (0.12 + 0.15 * Math.sin(Math.PI * clamp(t))) * (s.belly > 1.25 ? 1 : 0.75), down = (t: number): V3 => add(f(t), s.kind === 'square' ? [0, -r(t) - 0.08, 0] : [0, -r(t) * 0.6, -r(t) - 0.04]); spar(g, down(t0), down(t1), r(t0), r(t1), i % 3 ? LINEN : stripe, L.by(10, 6, 4)); if (L.n === 0) spar(g, down(t0), down(mix(t0, t1, 0.12)), r(t0) * 1.06, r(t0) * 1.06, ROPE, 10); }
+  return g.timber;
 }
 const finFront = (s: Sail): ((t: number) => V3) => { const x = s.yard[0][0]; return spline([[x, 3.1, 3.5], [x, 6.4, 2.5], [x, 9.0, 0.7], [x, 11.0, -1.5], [x, 12.0, -3.4]]); };
 /** The cloth. `side`: a fore-and-aft sail bellies to the right (1) or to the left (-1): two shapes, so that the device is never seen in a mirror. */
@@ -180,10 +189,10 @@ function sailOf(s: Sail, L: Lod, side: 1 | -1, torn: boolean): Geo {
 }
 
 /** Every piece of a rig at one level: `stand` and `wreck` go with the hull, the rest is there once for each sail. */
-export interface RigParts { readonly stand: Geo; readonly wreck: Geo; readonly flag: Geo; readonly sails: readonly { readonly yard: Geo; readonly furl: Geo; /** Bellied right (or forward) and left, whole and torn. */ readonly right: Geo; readonly left: Geo; readonly tornRight: Geo; readonly tornLeft: Geo }[] }
+export interface RigParts { readonly stand: Bag; readonly wreck: Bag; readonly flag: Geo; readonly sails: readonly { readonly yard: Geo; readonly furl: Geo; /** Bellied right (or forward) and left, whole and torn. */ readonly right: Geo; readonly left: Geo; readonly tornRight: Geo; readonly tornLeft: Geo }[] }
 export function buildRig(id: ShipId, level: 0 | 1 | 2): RigParts {
   const L = lod(level), f = { span_galley: 'valley', sunbeak: 'southland', fin_boat: 'cascadia' }[id] as 'valley' | 'southland' | 'cascadia', col = FACTION_COLORS[f], lead = hx(id === 'span_galley' ? '#c23a2e' : col.trim), other = hx(id === 'span_galley' ? '#f1ebdc' : col.lead), flag = new Geo();
-  flagTo(flag, L, [0, 0, 0.1], 3.0, 0.75, lead, other);
+  flagTo(flag, L, [0, 0, 0.1], 3.0, 0.75, lead, other); mapped(flag);
   return { stand: standing(id, L), wreck: wreck(id, L), flag, sails: RIGS[id].sails.map(s => ({ yard: yardOf(s, RIGS[id].masts[s.mast]!, L), furl: furled(s, L, lead), right: sailOf(s, L, 1, false), left: s.kind === 'square' ? new Geo() : sailOf(s, L, -1, false), tornRight: sailOf(s, L, 1, true), tornLeft: s.kind === 'square' ? new Geo() : sailOf(s, L, -1, true) })) };
 }
 /** A point of a sail's piece on the ship. */

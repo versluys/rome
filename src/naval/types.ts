@@ -67,7 +67,7 @@ export type SeaEvent =
   | { readonly kind: 'adrift'; readonly tick: number; readonly ship: number }
   | { readonly kind: 'sinks'; readonly tick: number; readonly ship: number }
   /** The marines of `by` go over to `ship`. Then she is taken, or they are thrown off, or the ships come apart before that. */
-  | { readonly kind: 'boards' | 'taken' | 'thrown'; readonly tick: number; readonly by: number; readonly ship: number }
+  | { readonly kind: 'boards' | 'taken' | 'thrown'; readonly tick: number; readonly by: number; readonly ship: number; /** Taken without a fight to the last: so many of her marines gave up. */ readonly gave?: number }
   /** The marines of `by` were called back from `ship`, and are aboard again. */
   | { readonly kind: 'recalled'; readonly tick: number; readonly by: number; readonly ship: number }
   /** It has caught fire, and its crew has put the fire out. */

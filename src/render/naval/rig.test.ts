@@ -36,7 +36,7 @@ describe('the rig of the warships', () => {
   });
   it('is built whole at every level, lighter far off, and keeps shrouds from rail to mast', () => {
     for (const id of IDS) {
-      const count = (l: 0 | 1 | 2): number => { const r = buildRig(id, l); for (const g of [r.stand, r.wreck, ...r.sails.flatMap(s => [s.yard, s.furl, s.right, s.tornRight])]) { expect(g.verts).toBeGreaterThan(0); expect(g.pos.every(Number.isFinite)).toBe(true); } return r.stand.verts; };
+      const count = (l: 0 | 1 | 2): number => { const r = buildRig(id, l); for (const g of [r.stand.timber, r.wreck.timber, ...r.sails.flatMap(s => [s.yard, s.furl, s.right, s.tornRight])]) { expect(g.verts).toBeGreaterThan(0); expect(g.pos.every(Number.isFinite)).toBe(true); } return r.stand.timber.verts; };
       expect(count(2)).toBeLessThan(count(1)); expect(count(1)).toBeLessThan(count(0));
       const m = RIGS[id].masts[0]!; expect(shroudAt(m, 1, 0, 0)[1]).toBeCloseTo(m.rail); expect(Math.abs(shroudAt(m, -1, 0, 1)[0])).toBeLessThan(0.01);
     }

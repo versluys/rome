@@ -1,9 +1,8 @@
 // Ropes, arrows and everything else that is long and thin (#379): one mesh for all of them, laid from point to point.
+import type { Mesh } from '@babylonjs/core/Meshes/mesh';
 import type { Scene } from '@babylonjs/core/scene';
-import { StandardMaterial } from '@babylonjs/core/Materials/standardMaterial';
-import { Color3 } from '@babylonjs/core/Maths/math.color';
 import { Geo, tube, type V3, type Xf } from '../style/hero/geom';
-import { meshOf } from '../style/ships/load';
+import { plainSkin, skinned } from '../style/ships/skin';
 import { Many } from './many';
 import type { Spot } from './places';
 
@@ -25,10 +24,10 @@ export function along(p: Spot, q: Spot, wide: number, long: number, out: Float32
 export const hang = (p: Spot, q: Spot, t: number, sag: number): Spot => [p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t - sag * 4 * t * (1 - t), p[2] + (q[2] - p[2]) * t];
 
 export class Lines {
-  private readonly all: Many; private readonly one = new Float32Array(16);
+  readonly mesh: Mesh; private readonly all: Many; private readonly one = new Float32Array(16);
   constructor(scene: Scene, name: string, most: number, color: readonly [number, number, number], light: number) {
     const g = new Geo(); tube(g, t => [0, 0, t], () => 1, 4, 1, [0, 1, 0], { col: u => { const k = 0.8 + 0.2 * Math.sin(u * Math.PI * 2); return [color[0] * k, color[1] * k, color[2] * k]; } });
-    const m = meshOf(scene, name, g, false), mat = new StandardMaterial(name, scene); mat.specularColor = Color3.Black(); mat.emissiveColor = new Color3(light, light, light); m.material = mat; this.all = new Many(m, most);
+    const m = this.mesh = skinned(scene, name, g); m.material = plainSkin(scene, name, 0.9, 0, light); this.all = new Many(m, most);
   }
   begin(): void { this.all.begin(); }
   end(): void { this.all.end(); }

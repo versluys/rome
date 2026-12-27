@@ -14,10 +14,34 @@ export function post(navy: Navy, i: number): Spot {
   const d = DECKS[navy], rows = Math.ceil(CRAFT[navy].men / 2), k = rows > 1 ? Math.floor(i / 2) / (rows - 1) : 0;
   return [d.wide * (i % 2 ? 0.75 : -0.75), d.y, d.to - (d.to - d.from) * k];
 }
-/** Where he stands in the fight on the deck of `navy`. `side`: the half of her deck his ship lies at, 1 right. `at`: how far along her. */
-export function stand(navy: Navy, i: number, side: 1 | -1, at: number): Spot {
-  const d = DECKS[navy], reach = Math.min(4.5, (d.to - d.from) / 2), z = Math.max(d.from + reach, Math.min(d.to - reach, at)), row = i % 5, back = Math.floor(i / 5);
-  return [side * (d.wide * 0.22 + back * d.wide * 0.6), d.y, z + ((row % 2 ? 1 : -1) * Math.ceil(row / 2)) * reach / 2.2];
+/** One man of a fight on a deck. `foe`: the number of the enemy he strikes at, or null while nobody is within his reach. `face`: from the bow, more than 0 to the right. */
+export interface Fighter { readonly at: Spot; readonly face: number; readonly foe: number | null }
+/** Metres between two who fight, between two men in a line, and from which an enemy is out of reach. */
+export const APART = 0.95, ELBOW = 1.05, REACH = 1.6;
+/**
+ * How a fight on the deck of `navy` stands: `n` attackers who came from the `side` of her (1 right) at `along`, and `d` defenders. The lines
+ * meet man against man. Attackers who are left over come round the ends, up to three to one man. Whoever finds nobody waits behind with his
+ * shield up, and strikes at nothing. `half`: others fight on the far half of the deck, so there is only this one.
+ */
+export function melee(navy: Navy, side: 1 | -1, along: number, n: number, d: number, half = false): { readonly attackers: readonly Fighter[]; readonly defenders: readonly Fighter[] } {
+  const k = DECKS[navy], wide = k.wide, most = Math.max(2, Math.min(5, Math.floor((k.to - k.from) / ELBOW))), front = Math.min(n, d, most), few = d < most && n > d, gap = few ? ELBOW * 1.7 : ELBOW, reach = (front - 1) * gap / 2;
+  const mid = Math.max(k.from + reach, Math.min(k.to - reach, along)), out = half ? wide * 0.3 : -Math.min(APART / 2, wide * 0.5), row = (i: number): number => mid + (i - (front - 1) / 2) * gap, clampX = (x: number): number => Math.max(-wide, Math.min(wide, x)), clampZ = (z: number): number => Math.max(k.from, Math.min(k.to, z));
+  const attackers: Fighter[] = [], defenders: Fighter[] = [], face = (a: Spot, b: Spot): number => Math.atan2(b[0] - a[0], b[2] - a[2]);
+  const held: Spot[] = Array.from({ length: front }, (_, i) => [clampX(side * out), k.y, row(i)]);
+  for (let i = 0; i < n; i++) {
+    const j = front ? i % front : 0, turn = front ? Math.floor(i / front) : 3, man = held[j];
+    if (man && turn < 3 && (turn === 0 || few)) {
+      const a = [0, 1, -1][turn]! * 1.05, x = clampX(man[0] + side * Math.cos(a) * APART), short = Math.max(0, APART * Math.cos(a) - Math.abs(x - man[0])), at: Spot = [x, k.y, clampZ(man[2] + Math.sin(a) * APART + (turn === 2 ? -1 : 1) * short * 0.6)];
+      if (Math.hypot(at[0] - man[0], at[2] - man[2]) > 0.45) { attackers.push({ at, face: face(at, man), foe: j }); continue; }
+    }
+    const w = attackers.filter(f => f.foe === null).length, back = Math.floor(w / most), at: Spot = [clampX(side * (Math.abs(out) + APART + 0.55 + back * 0.6)), k.y, clampZ(mid + ((w % most) - (most - 1) / 2) * ELBOW + (back % 2 ? 0.5 : 0.25))];
+    attackers.push({ at, face: -side * Math.PI / 2, foe: null });
+  }
+  for (let i = 0; i < d; i++) {
+    if (i < front) { const foe = attackers[i]!; defenders.push({ at: held[i]!, face: face(held[i]!, foe.at), foe: i }); continue; }
+    const w = i - front, back = Math.floor(w / most); defenders.push({ at: [clampX(side * (out - 0.75 - back * 0.6)), k.y, clampZ(mid + ((w % most) - (most - 1) / 2) * ELBOW + (back % 2 ? 0.5 : 0.25))], face: side * Math.PI / 2, foe: null });
+  }
+  return { attackers, defenders };
 }
 /** How far over man `i` is, from 0 to 1, when the ships have held each other for so many seconds. `leaves`: seconds until all are back who were called back. */
 export function over(i: number, held: number, leaves = 0): number {

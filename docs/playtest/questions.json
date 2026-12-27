@@ -2892,24 +2892,24 @@
     },
     "396": {
       "changed": [
-        "Every ship has masts, shrouds, stays, sailors and a lookout. Yards and sails swing with the wind, and are furled in a calm, against the wind, and while ships hold each other. The Sunbeaks have tall masts with their sails high over the deck.",
-        "Boarding: hooks fly over on ropes and draw the ships together, the oars on that side come in, and the marines cross and fight. New button: Call them back (key C).",
+        "All three ships are built anew: planked hulls, painted rails and shields, wood, bronze and linen that take the light, every oar on its own, and rowers on the benches of the Fin Boat. The sun throws shadows, and the sea has swell, wakes and foam.",
+        "Boarding: marines who are away run home when their own ship is boarded, a handful of men against a full crew gives up at once, and nobody swings at the air any more.",
         "New rule: bolts and fights on deck can set a ship on fire. The crew puts it out, but not while it fights, and it can go over to a ship held fast to it."
       ],
       "watch": [
         "Add /naval to the address of the preview. Take Sunbeaks, press Board, end the line on an enemy, then press Watch the boarding.",
-        "In the middle of a fight on deck, press Call them back."
+        "Zoom in close on each kind of ship, and look at one from the bow, from the stern and with the sun behind it."
       ],
       "questions": [
         {
           "id": "rig",
           "type": "choice",
           "ref": "changed.0",
-          "text": "Do the ships look right now?",
+          "text": "Are these the ships you want?",
           "options": [
             "Yes",
             "Better, but they need more detail",
-            "The Sunbeak is still wrong",
+            "One kind of ship is wrong",
             "No"
           ]
         },

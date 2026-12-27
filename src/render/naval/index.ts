@@ -5,11 +5,15 @@ import { Matrix, Vector3 } from '@babylonjs/core/Maths/math.vector';
 import { h } from '../../ui/aar/dom';
 import { mark } from '../../ui/tip';
 import { DT, fit, HABIT, holders, NAVIES, rows, sails, SEA, SeaBattle, type Crossing, type Foretold, type How, type Navy, type Point } from '../../naval';
-import { createEngine, createLights, createScene } from '../scene/scene';
+import { createEngine, createScene } from '../scene/scene';
 import { SHIPS as TYPES } from '../../campaign/ships';
 import { Chart, colorsOf, MINE, THEIRS, type Drawn, type Look } from './chart';
 import { Blaze } from './blaze';
 import { Crew } from './crew';
+import { Day } from './day';
+import { Foam } from './foam';
+import { Oars } from './oars';
+import { alongside } from './places';
 import { Rigging } from './rigging';
 import css from './naval.css?raw';
 import { createSea } from './sea';
@@ -22,7 +26,7 @@ const TIPS: Readonly<Record<Navy, string>> = {
   sunbeak: 'Heavy, with a bronze ram. Into the side it sinks almost anything, but they turn wide. 10 marines, and a machine on deck that shoots far.',
   fin: 'Light and fast. They turn in a tight circle and sink from one good ram. Only 6 marines: keep off a bridge.',
 };
-const HOW = 'Draw a course\tPress one of your squadrons and draw the way it shall row. Draw again at any time.\nRam\tEnd the line on an enemy. A ram into the side sinks. Into the bow it does little, but a light ship can break even there.\nBoard\tThe ship goes alongside and its marines fight on the enemy\u2019s deck, in half a minute to a minute. The numbers over the deck are yours and theirs. Neither ship can row, so a third can ram them. Press Call them back, or give a new order, and your marines come back.\nFire\tBolts and fights on deck can set a ship on fire. The crew puts it out, but not while they fight, and past a point nobody can. It eats the hull and can go over to a ship that is held fast to it, so leave a prize that burns.\nArrows\tEvery ship throws by itself at an enemy who is near. That costs marines before a boarding.\nBreath\tThe blue bar under the flag. A full pull tires the rowers, most of all against the wind. At rest they recover.\nFlight\tThe last ship of a beaten squadron flees to its own edge of the map.\nOars\tA scrape along an enemy and a ram into the side break oars. With too few left a ship only sails before the wind. In a calm, or with its mast gone, it drifts.\nWind\tGreen stretches run with the wind, red ones against it. The ripples and the arrow show where it blows to.\nQuick order\tWith a squadron picked, tap the water or an enemy.\nLook around\tDrag the water to move, turn the wheel or pinch to come closer. The right mouse button turns the view.\nKeys\tSpace pauses, 1 to 6 pick a squadron, H halts it, R rams, B boards, C calls the marines back, Escape lets go.';
+const HOW = 'Draw a course\tPress one of your squadrons and draw the way it shall row. Draw again at any time.\nRam\tEnd the line on an enemy. A ram into the side sinks. Into the bow it does little, but a light ship can break even there.\nBoard\tThe ship goes alongside and its marines fight on the enemy\u2019s deck, in half a minute to a minute. The numbers over the deck are yours and theirs. Neither ship can row, so a third can ram them. Press Call them back, or give a new order, and your marines come back.\nBoarded\tIf a ship is boarded while its own marines are away, they run home and fight on their own deck. A crew with five enemies on deck for each man left gives up at once. The winner\u2019s flag goes up on a captured ship.\nFire\tBolts and fights on deck can set a ship on fire. The crew puts it out, but not while they fight, and past a point nobody can. It eats the hull and can go over to a ship that is held fast to it, so leave a prize that burns.\nArrows\tEvery ship throws by itself at an enemy who is near. That costs marines before a boarding.\nBreath\tThe blue bar under the flag. A full pull tires the rowers, most of all against the wind. At rest they recover.\nFlight\tThe last ship of a beaten squadron flees to its own edge of the map.\nOars\tA scrape along an enemy and a ram into the side break oars. With too few left a ship only sails before the wind. In a calm, or with its mast gone, it drifts.\nWind\tGreen stretches run with the wind, red ones against it. The ripples and the arrow show where it blows to.\nQuick order\tWith a squadron picked, tap the water or an enemy.\nLook around\tDrag the water to move, turn the wheel or pinch to come closer. The right mouse button turns the view.\nKeys\tSpace pauses, 1 to 6 pick a squadron, H halts it, R rams, B boards, C calls the marines back, Escape lets go.';
 
 interface Choice { mine: Navy; theirs: Navy; wind: number | null; seed: number }
 export async function startNavalView(): Promise<void> {
@@ -47,7 +51,7 @@ export async function startNavalView(): Promise<void> {
 }
 
 class Game {
-  private readonly battle: SeaBattle; private readonly scene; private readonly cam: ArcRotateCamera; private readonly fleet: Fleet; private readonly chart: Chart; private readonly crew: Crew; private readonly rigs: Rigging; private readonly blaze: Blaze; private readonly waves: (s: number) => void;
+  private readonly battle: SeaBattle; private readonly scene; private readonly cam: ArcRotateCamera; private readonly fleet: Fleet; private readonly chart: Chart; private readonly crew: Crew; private readonly rigs: Rigging; private readonly blaze: Blaze; private readonly waves: (s: number, x: number, z: number) => void; private readonly day: Day; private readonly foam: Foam; private readonly oars: Oars;
   private readonly seen: Seen[]; private readonly was: Seen[];
   private picked: number | null = null; private drawn: Drawn | null = null;
   private courses = new Map<number, Foretold>(); private crossings: Crossing[] = []; private calls: { x: number; z: number; text: string; color: string; ago: number }[] = [];
@@ -60,10 +64,12 @@ class Game {
   constructor(private readonly engine: ReturnType<typeof createEngine>, private readonly canvas: HTMLCanvasElement, over: HTMLCanvasElement, private readonly ui: HTMLElement, choice: Choice, private readonly again: () => void) {
     const six = (n: Navy): Navy[] => Array<Navy>(SQUADS).fill(n), to = (choice.seed * 2.399) % (Math.PI * 2);
     this.battle = new SeaBattle({ seed: choice.seed, fleets: [six(choice.mine), six(choice.theirs)], computer: [false, true], ...(choice.wind !== null && { wind: { to, force: choice.wind } }) });
-    const scene = this.scene = createScene(engine, 1.6), w = this.battle.wind;
-    createLights(scene);
+    const scene = this.scene = createScene(engine), w = this.battle.wind, size = this.small ? 256 : 512, ships = this.battle.ships;
+    this.day = new Day(scene, this.small);
     this.cam = new ArcRotateCamera('c', -Math.PI / 2, this.small ? 0.55 : 0.74, this.small ? 1080 : 900, new Vector3(0, 0, this.small ? -10 : -50), scene); this.cam.minZ = 2; this.cam.maxZ = 6000; this.cam.fov = 0.72;
-    this.waves = createSea(scene, w); this.fleet = new Fleet(scene, this.battle.ships); this.rigs = new Rigging(scene, this.battle); this.blaze = new Blaze(scene, this.battle.ships.length); this.chart = new Chart(over, scene); this.crew = new Crew(scene, this.battle, [MINE, THEIRS]);
+    scene.activeCamera = this.cam;
+    this.foam = new Foam(scene, ships, this.small ? 512 : 1024); this.waves = createSea(scene, w, this.foam, this.small); this.fleet = new Fleet(scene, ships, size, this.small ? 0.6 : 1); this.oars = new Oars(scene, ships, size); this.rigs = new Rigging(scene, this.battle, size); this.blaze = new Blaze(scene, this.battle.ships.length); this.chart = new Chart(over, scene); this.crew = new Crew(scene, this.battle, [MINE, THEIRS]);
+    this.day.cast(...this.fleet.meshes, ...this.oars.meshes, ...this.rigs.meshes, ...this.crew.meshes);
     this.seen = this.battle.ships.map(s => ({ x: s.x, z: s.z, heading: s.heading })); this.was = this.seen.map(s => ({ ...s }));
     const { lead, trim } = colorsOf(choice.mine);
     this.battle.squads.filter(x => x.side === 0).forEach((x, i) => this.cards.set(x.id, h('button', { type: 'button', class: 'ncard', 'aria-label': `Squadron ${i + 1}, ${NAMES(x.navy)}`, onclick: () => this.pick(this.picked === x.id ? null : x.id, true) }, h('b', { text: String(i + 1) }), h('i', { style: `--lead:${lead};--trim:${trim}` }), h('span', { class: 'pips' }, ...x.ships.map(() => h('u'))), h('s', {}, h('b')), h('small'), h('em'))));
@@ -92,7 +98,7 @@ class Game {
     if (this.sayUntil && performance.now() > this.sayUntil) { this.sayUntil = 0; this.say.textContent = ''; }
     const w = this.battle.wind, gone = this.paused ? 0 : dt * this.pace, eye = this.cam.globalPosition, f = this.fleet, v = this.cam.getViewMatrix().m;
     this.battle.ships.forEach((s, i) => { f.heel[i] = this.rigs.trims[i]!.reduce((n, t) => n + 0.05 * w.force * t.set * Math.sin(w.to - s.heading), 0) / this.rigs.trims[i]!.length; });
-    this.waves(this.time); f.draw(this.battle.ships, this.seen, this.time, w, dt, eye); this.rigs.draw(f.hulls, f.near, this.time, w, gone); this.crew.draw(f.hulls, f.near, this.time, gone, id => this.rigs.busy(id));
+    const t = this.cam.target, ships = this.battle.ships; this.waves(this.time, t.x, t.z); this.day.aim(t.x, t.z, this.cam.radius); this.foam.draw(ships, this.seen, this.time, t.x, t.z, this.cam.radius); f.draw(ships, this.seen, this.time, w, dt, eye); this.oars.draw(ships, f.hulls, f.near, this.time, gone, s => alongside(ships, s)); this.rigs.draw(f.hulls, f.near, this.time, w, gone); this.crew.draw(f.hulls, f.near, this.time, gone, id => this.rigs.busy(id), this.oars.strokes);
     this.blaze.draw(this.battle, f.hulls, this.time, w, [v[0]!, v[4]!, v[8]!], [v[1]!, v[5]!, v[9]!]);
     this.scene.render();
     const look: Look = { battle: this.battle, seen: this.seen, picked: this.picked, drawn: this.drawn, courses: this.courses, crossings: this.crossings, calls: this.calls, close: this.cam.radius < 100, top: this.bar.offsetTop + this.bar.offsetHeight };
@@ -153,7 +159,7 @@ class Game {
       else if (e.kind === 'sinks') this.calls.push({ x: s.x, z: s.z + 12, text: 'Sinks', color: mine ? THEIRS : MINE, ago: -0.6 });
       else if (e.kind === 'adrift') this.calls.push({ x: s.x, z: s.z - 12, text: 'No oars left', color: mine ? THEIRS : MINE, ago: -0.6 });
       else if (e.kind === 'boards') { this.calls.push({ x: s.x, z: s.z, text: 'Boarded', color: mine ? THEIRS : MINE, ago: 0 }); this.look = 0; }
-      else if (e.kind === 'taken') this.calls.push({ x: s.x, z: s.z, text: 'Taken', color: mine ? THEIRS : MINE, ago: -1 });
+      else if (e.kind === 'taken') this.calls.push({ x: s.x, z: s.z, text: e.gave ? 'Gives up' : 'Taken', color: mine ? THEIRS : MINE, ago: -1 });
       else if (e.kind === 'recalled') this.calls.push({ x: s.x, z: s.z, text: 'Marines called back', color: this.battle.ships[e.by]!.side === 0 ? MINE : THEIRS, ago: 0 });
       else if (e.kind === 'burns') this.calls.push({ x: s.x, z: s.z, text: 'Fire!', color: mine ? THEIRS : MINE, ago: -0.6 });
       else if (e.kind === 'out') this.calls.push({ x: s.x, z: s.z, text: 'Fire is out', color: mine ? MINE : THEIRS, ago: 0 });

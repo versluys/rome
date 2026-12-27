@@ -2,7 +2,7 @@
 // the same orders give the same battle on every machine: only + - * / and sqrt, the numbers of dmath.ts, and one Rng.
 import { cos, hypot, PI, sin } from '../sim/dmath';
 import { Rng } from '../sim/rng';
-import { callBack, fit, holders, locked, melee, reaches } from './boarding';
+import { board, callBack, fit, holders, locked, melee, reaches } from './boarding';
 import { captain } from './captain';
 import { flames } from './fire';
 import { missiles } from './missiles';
@@ -80,8 +80,8 @@ export class SeaBattle {
       q.course = o.points.map(([x, z]) => [clamp(x, -SEA[0], SEA[0]), clamp(z, -SEA[1], SEA[1])] as const);
       q.target = foe?.id ?? null; q.how = o.how ?? HABIT[q.navy];
     }
-    // Whoever has marines on another deck calls them back, unless it is told to board that same squadron.
-    for (const s of this.afloat(q.id)) { s.room = 0; if (s.grip !== null && q.how === 'board' && q.target === this.ships[s.grip]!.squad) { s.leaves = 0; s.prey = s.grip; } else { callBack(s); s.prey = null; } }
+    // Whoever has marines on another deck calls them back, unless it is told to board that same squadron and nobody has boarded it.
+    for (const s of this.afloat(q.id)) { s.room = 0; if (s.grip !== null && q.how === 'board' && q.target === this.ships[s.grip]!.squad && !holders(this, s).length) { s.leaves = 0; s.prey = s.grip; } else { callBack(s); s.prey = null; } }
     if (kept) this.log.push({ tick: this.tick, order: o });
     return null;
   }
@@ -207,7 +207,7 @@ export class SeaBattle {
       if (a.side !== b.side) {
         const gap = (s: Ship, x: Ship): number => (s.navy === 'span' ? toHull(tipOf(s), x).d - CRAFT[x.navy].beam : nearest(s, x).d - A.beam - B.beam), one = reaches(this, a, b, gap(a, b)), two = reaches(this, b, a, gap(b, a));
         // When both could, chance decides who is over first.
-        if (one || two) { const [s, x] = one && (!two || this.rng.next() < 0.5) ? [a, b] : [b, a]; s.grip = x.id; s.held = 0; s.prey = x.id; this.news.push({ kind: 'boards', tick: this.tick, by: s.id, ship: x.id }); continue; }
+        if (one || two) { const [s, x] = one && (!two || this.rng.next() < 0.5) ? [a, b] : [b, a]; board(s, x); this.news.push({ kind: 'boards', tick: this.tick, by: s.id, ship: x.id }); continue; }
       }
       // Both blows are worked out before either is dealt, so that neither fleet strikes first.
       if (a.side !== b.side) { const first = this.blow(a, b), second = this.blow(b, a); first?.(); second?.(); if (first || second) continue; }

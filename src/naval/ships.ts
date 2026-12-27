@@ -77,6 +77,8 @@ export const FRONT = { bridge: 8, hooks: 5, deck: 8 } as const;
 export const FELLS = 0.028;
 /** No more than two ships can lie at one enemy. With fewer than `least` marines nobody boards. */
 export const AT_ONCE = 2, MEN_LEAST = 3;
+/** A crew gives up when so many enemies stand on its deck for each man it has left. */
+export const GIVES_UP = 5;
 /** Attackers go back when they are fewer than this share of the defenders, and of those they began with. */
 export const BACK_AT = 0.4;
 /** Arrows and javelins: metres, seconds between two showers, men who throw, and how many in a hundred hit a man. */

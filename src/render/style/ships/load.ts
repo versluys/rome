@@ -52,7 +52,7 @@ export function sailMaterial(scene: Scene, id: ShipId): StandardMaterial {
   return m;
 }
 /** One mesh from a shape: colors in the vertices, and the picture's place when it is cloth. */
-export function meshOf(scene: Scene, name: string, g: Geo, cloth: boolean): Mesh {
+function meshOf(scene: Scene, name: string, g: Geo, cloth: boolean): Mesh {
   const m = new Mesh(name, scene), vd = new VertexData(), col = new Float32Array(g.verts * 4);
   for (let i = 0; i < g.verts; i++) { col[i * 4] = g.col[i * 3]!; col[i * 4 + 1] = g.col[i * 3 + 1]!; col[i * 4 + 2] = g.col[i * 3 + 2]!; col[i * 4 + 3] = 1; }
   vd.positions = g.pos; vd.normals = g.nrm; vd.colors = col; vd.indices = g.idx; if (cloth) vd.uvs = g.uv; vd.applyToMesh(m);
@@ -63,7 +63,7 @@ export function meshOf(scene: Scene, name: string, g: Geo, cloth: boolean): Mesh
  * `make.wear` gives the hurt ship, see wearOf(). It uses the materials of the whole one, so nothing is compiled when a ship is hit.
  */
 export function shipMeshes(scene: Scene, id: ShipId, lod: 0 | 1 | 2, make: Make = {}): Partial<Record<ShipPart, Mesh>> {
-  const wear = make.wear ?? 'whole', key = `${id}-${lod}${wear === 'whole' ? '' : `-${wear}`}${make.marines === false ? '-away' : ''}${make.struck ? '-struck' : ''}${make.bare ? '-bare' : ''}`; let parts = built.get(key); if (!parts) { parts = buildShip(id, lod, make); built.set(key, parts); }
+  const wear = make.wear ?? 'whole', key = `${id}-${lod}${wear === 'whole' ? '' : `-${wear}`}${make.marines === false ? '-away' : ''}${make.struck ? '-struck' : ''}`; let parts = built.get(key); if (!parts) { parts = buildShip(id, lod, make); built.set(key, parts); }
   const out: Partial<Record<ShipPart, Mesh>> = {};
   for (const p of SHIP_PARTS) {
     const g = parts[p]; if (!g.verts) continue;
