@@ -1597,17 +1597,18 @@ Dec 27 (#373, #397). 192 campaigns of 15 years, 12 seeds for each faction as the
 |---|---|---|---|---|---|---|
 | Before walls and sieges | 71 | 89 | | 12 | 19 | |
 | Walls and a season before the city, nobody goes hungry | 66 | 45 | 48 | 2 | 3 | 3 |
-| The same and hunger, as it is now | 73 | 57 | 59 | 10 | 8 | 8 |
+| The same and hunger | 73 | 57 | 59 | 10 | 8 | 8 |
+| The same with the later rule for very many men at an open gate (`SETTLE_GATE`), as it is now | 76 | 64 | 66 | 15 | 11 | 11 |
 | Only the season, the gate no harder than an open one | 73 | 73 | | 12 | 9 | |
 
-- **With walls alone the computer's seats hardly ever fell:** 5 times where it had been 31. The aim was at least half as often as before, and the player's seat no more often. With hunger it is 18 and 130, before 31 and 160.
+- **With walls alone the computer's seats hardly ever fell:** 5 times where it had been 31. The aim was at least half as often as before, and the player's seat no more often. With hunger, as it is now, it is 26 and 140, before 31 and 160. An idle player loses his 5 times more often than before, 76 for 71, which may be luck. Only the row "as it is now" has the later rule for open gates, and part of its difference may be that rule or luck.
 - **A weaker gate does not help.** What the ram costs is hardly the minute it needs at the gate, so 300, 450 and 600 are the same to it. Only axes and sappers gain, until the ram is worth nothing beside them ("Settling: a shut gate"). So the gate stays at 600.
 - **Hunger is one number,** and 10 in a hundred the first that was tried. One season of it takes back about what the wall gives against a ram, and nothing for an army that brings axes at once.
 - **Others that were weighed and not built:** both engines for an army that camps two seasons, since a ram and sappers together won more than the ram alone in the Sim's battles (10 of 12 beside 17 of 24), and one jar of fire in place of two.
-- **The careful player** is the average one, but from his camp he storms only with even odds or better, waits four seasons for them, and has his other armies come to him. It changes nothing for the seats that fall. The average player stormed a seat with a ram 13 times in 96 campaigns and won once, the careful one twice and won both. So the script loses its battles by itself, but it was the rule, not the script, that kept seats from falling. Neither script ever brings an army that is big enough.
-- **What a real player can do,** by the rule: a full army of twenty units, about as many men as stand in a steward's seat on average, wins there 26 times in 100 with axes at once, 41 with a ram after one season, 49 after two, 56 after three and 64 after four. At an open gate it would be 44. These are three factions and three seeds each, an idle player, every fifth turn, and nobody comes to help the city.
+- **The careful player** is the average one, but from his camp he storms only with even odds or better, waits four seasons for them, and has his other armies come to him. It changes nothing for the seats that fall. As it is now, the average player stormed a seat 12 times in 96 campaigns, 10 of them with a ram, and won none. The careful one stormed 4 times, twice with a ram, and won those two. So the script wastes its battles, but it was the rule that kept seats from falling: without hunger the careful player saw 3 fall, with it 8. **Almost all the seats that fall are taken by other stewards, not by the player.** Neither script gathers an army for a seat, so these runs do not show that a player can win by one.
+- **What a real player can do,** by the rule: a full army of twenty units, about as many men as stand in a steward's seat on average, wins there 30 times in 100 with axes at once, 43 with a ram after one season, 48 after two, 54 after three and 60 after four. At an open gate it would be 39. These are three factions and three seeds each, an idle player, every fifth turn, and nobody comes to help the city.
 - **Why a steward's seat is hard to take at any time:** on average 1,100 to 1,300 men stand in it. The main army a player begins with would win there by the rule 10 to 14 times in 100 at an open gate. Whoever wants a seat needs a second army with the first, has to starve it, or has to come when theirs is away.
-- **Nothing else moved:** places taken 19 to 20 in a campaign and land at the end within half a region of what it was. An end of turn took 75 to 99 ms on average and at most 641, on a machine that was busier than before (59 to 87, at most 827).
+- **Nothing else moved:** places taken 19 to 20 in a campaign and land at the end within half a region of what it was. An end of turn took 49 to 60 ms on average and at most 321.
 
 ### Cities and stands
 
