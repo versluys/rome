@@ -960,7 +960,7 @@ Eric, Dec 24, wanted to settle hopeless battles without playing them. Since #326
   - **Horse at a gate** counts for 58 in a hundred of what it is worth elsewhere, on both sides (`SETTLE_GATE_HORSE`). There is no room to charge.
   - **The ground** (`SETTLE_GROUND`; Eric, Dec 25). On each piece of real ground the defenders count for a little more or less, from 97 to 103 for 100 on the open field. That moves an even battle by at most 7 in a hundred. A gate keeps the level field. The generals of the other factions do not look at the ground when they weigh a battle.
 - **The odds** of the two sides are as their strengths, multiplied by themselves 10 times over (`SETTLE_POWER`). With equal strengths each wins about half the battles. A side a tenth stronger wins 72 in a hundred, one half as strong again 98.
-- **What he is told** is `odds`, in whole tens: of a hundred battles like this one, so many are won by the attackers. The luck itself is drawn by the exact chance.
+- **What he is told** is `odds`, in whole tens: of a hundred battles like this one, so many are won by the attackers. At a gate, open or shut, the card says "either side can win" for 20 to 80, and the number stands in the tooltip: for two given armies it can be far off there. The luck itself is drawn by the exact chance.
 - **0 and 100 are only for a battle that one side cannot win:** one side has 2.5 times the strength of the other or more (`SETTLE_SURE`). In the measured battles nobody lost with more than 2.1 times. Below 2.5 he is told 10 to 90, though at twice the strength the weaker side really wins about 1 battle in a hundred. This takes the place of the older rule for hopeless battles, which asked for three times the men and 3.5 times their worth.
 - **What the winner pays** is a share of as many of his own men as are worth what the beaten side is worth (`SETTLE_PRICE`). So the same enemy costs him the same, however many more he brings, and a hopeless battle costs him by the same rule as a close one. He never loses more than 72 in a hundred.
 - **The beaten side:** a share is killed (`SETTLE_KILLED`). The others run, and half of them come back, as after any battle.
@@ -1767,7 +1767,7 @@ Dec 27 (#397). 24 pairs of random armies in the open and 24 at a gate, all told 
 - **How far off the rule is for one pair,** by these and the pairs with a name together: about 7 in a hundred of the strength in the open and 11 or 12 at a gate. So where he is told 50, the real chance lies between 20 and 79 in the open for 8 pairs of 10, and at a gate between 5 and 95. Told 80, it is 70 to 97 in the open and 45 to 100 at a gate.
 - **Over many battles the odds are still true.** Of all he settles at 50 he wins half.
 
-**Proposed, not built.** A range at a gate would read "5 to 95", which says nothing, so words are better than numbers there:
+**So the card uses words at a gate** (Dec 27). A range there would read "5 to 95", which says nothing. The first line is built, the second is only a proposal:
 
 - At a gate, told 10 or 90 and beyond as now. For 20 to 80: "Either side can win", and in the tooltip: "At a gate nobody can tell from the numbers alone. Settled, you win about 6 of 10 battles like this one."
 - In the open and against a stand the tens stay. The tooltip says: "Of ten battles between armies like these you win about 6. These two may be better or worse matched than they look."

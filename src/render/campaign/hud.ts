@@ -308,10 +308,10 @@ export class CampaignHud {
     const gate = (g: SiegeSpec) => { const w = gateWords(g, m.me === 0), p = h('p', { class: 'gate' }), pic = h('i', { 'aria-hidden': 'true' }); pic.innerHTML = gatePic(g); p.append(pic, term(w.text, w.tip, true)); return p; };
     return new Promise(done => {
       const fight = h('button', { type: 'button', class: 'main', text: 'Fight', 'data-tip': NO_RETREAT, onclick: () => { fight.disabled = true; if (settle) settle.disabled = true; fight.textContent = 'Saving'; done('fight'); } });
-      const settle = offer && h('button', { type: 'button', text: 'Settle', 'data-tip': joinTips(settleTip(offer), SETTLE_LOSS), onclick: () => { this.unmeet(); done('settle'); } });
-      this.card = h('section', { class: 'meet panel', 'aria-labelledby': 'meetTitle' }, h('header', {}, h('h2', { id: 'meetTitle', text: battleTitle(place) }), mark(joinTips(battleHelp(m, siege), offer && `Settle\t${settleTip(offer)} ${SETTLE_LOSS}`), 'About this battle')),
+      const settle = offer && h('button', { type: 'button', text: 'Settle', 'data-tip': joinTips(settleTip(offer, m.me, !!m.place), SETTLE_LOSS), onclick: () => { this.unmeet(); done('settle'); } });
+      this.card = h('section', { class: 'meet panel', 'aria-labelledby': 'meetTitle' }, h('header', {}, h('h2', { id: 'meetTitle', text: battleTitle(place) }), mark(joinTips(battleHelp(m, siege), offer && `Settle\t${settleTip(offer, m.me, !!m.place)} ${SETTLE_LOSS}`), 'About this battle')),
         ground && h('p', { class: 'where' }, 'Fought on: ', term(ground.place, ground.tip, true)),
-        h('div', { class: 'sides' }, side(0), side(1)), siege && gate(siege), loss(m) && h('p', { class: 'loss', text: loss(m) }), offer && h('div', { class: 'settled' }, ...settleWords(offer, m.me).map(text => h('p', { text }))),
+        h('div', { class: 'sides' }, side(0), side(1)), siege && gate(siege), loss(m) && h('p', { class: 'loss', text: loss(m) }), offer && h('div', { class: 'settled' }, ...settleWords(offer, m.me, !!m.place).map(text => h('p', { text }))),
         h('div', { class: 'row' }, h('button', { type: 'button', text: 'Menu', onclick: () => this.i.menu() }), settle, fight));
       this.i.root.append(this.card);
       this.i.root.classList.add('facing'); clearTimeout(this.timer);

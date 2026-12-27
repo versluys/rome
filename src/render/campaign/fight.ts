@@ -18,20 +18,24 @@ export const STAND = 'They hold until half of their men are dead, whatever the o
 const SETTLED = 'Whatever follows is the same as after a battle you fight. The game saves just before, so you can load that save and fight it after all.';
 /** Both sides could win it. */
 const open = (o: SettleOffer): boolean => o.odds !== undefined && o.odds > 0 && o.odds < 100;
+/** At a gate the odds hold on average, but for two given armies they can be far off ("Settling: the measured battles"). So a close one has its number in the tooltip only. */
+const unsure = (o: SettleOffer, gate: boolean): boolean => gate && open(o) && o.odds! >= 20 && o.odds! <= 80;
+/** Of ten battles like it he wins so many. */
+const tens = (o: SettleOffer, me: Side): number => (me ? 100 - o.odds! : o.odds!) / 10;
 /** What Settle does, for a tooltip. */
-export const settleTip = (o: SettleOffer): string => `Ends the battle without playing it${open(o) ? '. Either side can win' : ', because one side cannot win. The bigger army wins'}. ${SETTLED}`;
+export const settleTip = (o: SettleOffer, me: Side, gate = false): string => `Ends the battle without playing it${open(o) ? '. Either side can win' : ', because one side cannot win. The bigger army wins'}. ${unsure(o, gate) ? `At a gate nobody can tell from the numbers alone. Of ten battles like this one you win about ${tens(o, me)}. ` : ''}${SETTLED}`;
 /** What the two ranges on the card are. */
 export const SETTLE_LOSS = 'The losses are men gone for good. They come from battles the computer fought against itself, so a battle you fight can cost more or less.';
 const range = (l: SettleLoss): string => (l.least === l.most ? count(l.most, 'man', 'men') : `${l.least.toLocaleString('en-US')} to ${count(l.most, 'man', 'men')}`);
-/** How often he wins if he settles: "you win 7 times in 10". When one side cannot win, which one it is. */
-const oddsWords = (o: SettleOffer, me: Side): string => { if (!open(o)) return `you are sure to ${(o.odds === undefined ? o.order.winner : o.odds ? 0 : 1) === me ? 'win' : 'lose'} the battle`; const n = (me ? 100 - o.odds! : o.odds!) / 10; return `you win ${n === 1 ? 'once' : `${n} times`} in 10`; };
+/** How often he wins if he settles: "you win 7 times in 10", or that nobody can say. When one side cannot win, which one it is. */
+const oddsWords = (o: SettleOffer, me: Side, gate: boolean): string => { if (unsure(o, gate)) return 'either side can win'; if (!open(o)) return `you are sure to ${(o.odds === undefined ? o.order.winner : o.odds ? 0 : 1) === me ? 'win' : 'lose'} the battle`; const n = tens(o, me); return `you win ${n === 1 ? 'once' : `${n} times`} in 10`; };
 const lossWords = (l: SettleLosses, me: Side): string => `you lose ${range(l[me])}, they lose ${range(l[me ? 0 : 1])}`;
 /**
  * What settling brings, a line each on the card. First how it ends: the odds, or that he is sure to win or to lose the battle.
  * Then what it costs, apart for winning and losing when both can happen.
  */
-export function settleWords(o: SettleOffer, me: Side): readonly string[] {
-  const odds = oddsWords(o, me), [won, lost] = [o.byWinner?.[me], o.byWinner?.[me ? 0 : 1]];
+export function settleWords(o: SettleOffer, me: Side, gate = false): readonly string[] {
+  const odds = oddsWords(o, me, gate), [won, lost] = [o.byWinner?.[me], o.byWinner?.[me ? 0 : 1]];
   return [`If settled: ${odds}`, ...(won && lost ? [`If you win: ${lossWords(won, me)}`, `If you lose: ${lossWords(lost, me)}`] : [lossWords(o.losses, me).replace('you', 'You')])];
 }
 
