@@ -474,7 +474,7 @@ Who does the killing, as a share of the army's kills, over its three enemies:
 (Tallas's enemies and Almadena's losses are from list 1 with "7 and 5".) Step time with 20 units a side: the same as before without formations (0.89 ms), 0.87 against 0.85 ms with two phalanxes and two Palm Shields a side.
 ## Skirmishers: one volley, then withdraw (issue #106)
 
-Eric confirmed this on Dec 15 and shortened the run on Dec 21. Skirmishers in skirmish mode fight like Roman velites, light javelin men who threw, fell back, and came on again. The same rule runs for the player and the AI (`skirmStep`, `withdraw`, checked every 0.4 s). Archers keep the older rule (`evade`). With skirmish mode off, skirmishers stand and throw until the javelins are gone.
+Eric confirmed this on Dec 15 and shortened the run on Dec 21. Skirmishers in skirmish mode fight like Roman velites, light javelin men who threw, fell back, and came on again. The same rule runs for the player and the AI (`skirmStep`, `withdraw`, checked every 0.4 s). Archers have a rule of their own (`evade`, below). With skirmish mode off, skirmishers stand and throw until the javelins are gone.
 
 1. **Volley.** With an enemy in range, each man throws one javelin. The volley ends when every man has thrown, or 4 s after the first javelin (`VOLLEY_MAX`), so men out of range do not hold it up.
 2. **Withdraw.** The unit runs straight back until it is 4 m (`VOLLEY_CLEAR`) outside its own 55 m range of the unit it threw at. From a normal throwing distance that is a run of about 12 m. The men turn and run; the line keeps its facing. With an enemy on their heels they run 45 m at a time (`VOLLEY_BACK`).
@@ -482,7 +482,9 @@ Eric confirmed this on Dec 15 and shortened the run on Dec 21. Skirmishers in sk
 
 Enemy melee troops cut this short: riders within 38 m, or foot within 38 m once the volley has begun (`SKIRM_EVADE`) or within 24 m if it has not (`SKIRM_STAND`), so skirmishers chased by foot can turn, throw and run again. Backed against the field edge, they stand and throw. Any order from the player ends the cycle, and it begins again from the new position.
 
-**The AI's infantry does not chase them** (`kiting`). Foot cannot catch skirmishers who throw and run, just as it cannot catch riders (#18), so it picks a target in the line instead, and drops a chase that is more than 30 m behind. Without this, infantry spent about 350 unit-seconds a battle on hopeless chases (143 on main), and battles ran 8:35.
+**Archers in skirmish mode** (`evade`, #199). It is off for archers unless a player switches it on, and the computer never does, so no battle of the computer against itself changes. With an enemy who fights hand to hand within 42 m they run 45 m straight back, facing him as they arrive, and look again. While they run they get a new order only if he stands within 24 m of where they are heading. Before, they got one every 0.4 s, and each put the ranks back to where the men stood: they made 5 m in the first 6 s and an enemy on foot was 6 m behind them after half a minute. Now they make 25 m and he stays about 40 m behind. Backed against the edge of the field they stand and shoot. Foot that runs as fast as they do leaves them hardly a moment to shoot, so against one unit that is after them alone this saves the archers and wins nothing. Riders still catch them, after 16 s instead of 10.
+
+**The AI's infantry does not chase them** (`kiting`), nor archers in skirmish mode (#199). Foot cannot catch skirmishers who throw and run, just as it cannot catch riders (#18), so it picks a target in the line instead, and drops a chase that is more than 30 m behind. Without this, infantry spent about 350 unit-seconds a battle on hopeless chases (143 on main), and battles ran 8:35.
 
 **Effect,** with the formations rule of #70 on main: over 84 AI battles the split was 43 to 41 and battles averaged 6:58. One on one, skirmishers still lose to all foot or draw.
 

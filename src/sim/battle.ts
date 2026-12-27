@@ -1794,6 +1794,8 @@ export const SIM = (() => {
       if (d < td) { td = d; threat = o; }
     }
     if (!threat) return;
+    // on its way back already: it runs on, unless he now stands where it is heading. A new order every time would put the ranks back to where the men are, and it would never get away (#199)
+    if (!toFriends && u.order.kind === 'move' && u.order.back && nearestMelee(u, u.order.x, u.order.z)[1] >= SKIRM_STAND) return;
     if (toFriends) {
       // fall back 25 m behind the nearest friendly unit (infantry first), on its far side from
       // the threat, so the chasers run into our line instead of chasing us round the field
@@ -1813,7 +1815,8 @@ export const SIM = (() => {
     let x = u.mx + dx / d * 45, z = u.mz + dz / d * 45;
     if (S.nav) { [x, z] = thisSide(u, x, z); if (hypot(x - u.mx, z - u.mz) < 8) return; } // backed against a wall: stand
     if (S.land) { clipLand(S.land, u.mx, u.mz, x, z); x = S.land.x; z = S.land.z; if (hypot(x - u.mx, z - u.mz) < 8) return; } // or against a slope (#229)
-    moveTo(u, x, z, undefined, true, { auto: true });
+    if (!toFriends && hypot(clampXY(x) - u.mx, clampXY(z) - u.mz) < 8) return; // or against the field edge
+    moveTo(u, x, z, toFriends ? undefined : u.a, true, toFriends ? { auto: true } : { auto: true, back: true }); // the men turn and run, the line keeps its facing
   }
 
   // ---------- skirmisher volleys (#106) ----------
@@ -1846,8 +1849,8 @@ export const SIM = (() => {
     // the men turn and run; the line itself keeps its facing, because wheeling 46 m of line about takes too long
     moveTo(u, x, z, u.a, true, { auto: true, volley: 'back', from });
   }
-  /** Skirmishers who throw and run: foot that chases them never catches them. */
-  const kiting = u => (u.T.cls === 'skirm' || rides(u.T)) && u.skirmish && !u.engaged && unitAmmo(u) > 0;
+  /** Troops who shoot and run: foot that chases them never catches them. Archers do so only when a player has told them to (#199). */
+  const kiting = u => !!u.T.mis && !machine(u.T) && u.skirmish && !u.engaged && unitAmmo(u) > 0;
   /** Every 0.4 s for skirmishers in skirmish mode with javelins left, out of melee. */
   function skirmStep(u) {
     const o = u.order;
