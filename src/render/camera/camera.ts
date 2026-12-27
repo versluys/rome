@@ -67,6 +67,16 @@ export class BattleCamera {
     this.fitFov();
   }
 
+  /** Pixels a panel covers down the left side (#63): what the camera goes to comes to the middle of the rest, and it starts a little farther out. */
+  aside = 0;
+  private beside(x: number, z: number, radius: number, alpha: number): [number, number] {
+    if (!this.aside) return [x, z];
+    const c = this.cam, ref = c.fovMode === Camera.FOVMODE_HORIZONTAL_FIXED ? this.canvas.clientWidth : this.canvas.clientHeight, d = this.aside / 2 * 2 * radius * Math.tan(c.fov / 2) / (ref || 1);
+    return [x + Math.sin(alpha) * d, z - Math.cos(alpha) * d];
+  }
+  /** How much farther out than the picture alone would ask for. */
+  private get out(): number { return this.aside ? 1.28 : 1; }
+
   /** The ground has changed: real land with these units on it, or the open field. Then go to the start. */
   setLand(units: readonly { readonly mx: number; readonly mz: number }[] | null): void {
     this.land = !!units; this.dip = 0;
@@ -208,6 +218,7 @@ export class BattleCamera {
   flyTo(x: number, z: number, r?: number, alpha?: number, beta?: number): void {
     const c = this.cam;
     if (this.fp) { this.leaveFirstPerson({ x, z, r: r ?? Math.max(EXIT_R, this.before.r), alpha: alpha ?? c.alpha, beta: beta ?? this.before.beta }); return; }
+    [x, z] = this.beside(x, z, r ?? c.radius, alpha ?? c.alpha);
     this.fly = { t: 0, d: 0.7, fx: c.target.x, fz: c.target.z, tx: x, tz: z, fr: c.radius, tr: r === undefined ? c.radius : r,
       fa: c.alpha, ta: alpha === undefined ? c.alpha : c.alpha + angD(c.alpha, alpha), fb: c.beta + this.dip, tb: beta === undefined ? c.beta + this.dip : beta };
     this.stopInertia();
@@ -223,13 +234,24 @@ export class BattleCamera {
   }
 
   /** The start-of-battle view from farther out, for setting up the whole army (#124). */
-  overview(): void { const h = this.home; this.flyTo(h.x, h.z, h.radius * 1.4, h.alpha, h.beta); }
+  overview(): void { const h = this.home; this.flyTo(h.x, h.z, h.radius * 1.4 * (this.aside ? 1.05 : 1), h.alpha, h.beta); }
+
+  /** What works out a view from high up needs: how it looks from the start, the picture, and how far out it may go (#369). */
+  get frame(): { readonly alpha: number; readonly w: number; readonly h: number; readonly tan: number; readonly most: number } {
+    const w = this.canvas.clientWidth || 1, h = this.canvas.clientHeight || 1, across = this.cam.fovMode === Camera.FOVMODE_HORIZONTAL_FIXED;
+    return { alpha: this.home.alpha, w, h, tan: Math.tan(this.cam.fov / 2) * (across ? h / w : 1), most: LIMITS.rMax * this.wide };
+  }
+  /** To such a view. `fly`: go there, and not at once. */
+  high(v: View, fly: boolean): void {
+    if (fly) { this.flyTo(v.x, v.z, v.radius, v.alpha, v.beta); return; }
+    this.reset(); const c = this.cam; c.target.set(v.x, this.H(v.x, v.z) + 1, v.z); c.beta = v.beta; c.radius = v.radius;
+  }
 
   /** Back to the start-of-battle view. */
   reset(): void {
-    const c = this.cam, HOME = this.home;
+    const c = this.cam, HOME = this.home, radius = HOME.radius * this.out, [x, z] = this.beside(HOME.x, HOME.z, radius, HOME.alpha);
     this.endFirstPerson(); this.dip = 0;
-    c.target.set(HOME.x, this.H(HOME.x, HOME.z), HOME.z); c.alpha = HOME.alpha; c.beta = HOME.beta; c.radius = HOME.radius;
+    c.target.set(x, this.H(x, z), z); c.alpha = HOME.alpha; c.beta = HOME.beta; c.radius = radius;
   }
 
   /** Per frame: pan inertia (only while no pointer is down), then any fly-to in progress. */

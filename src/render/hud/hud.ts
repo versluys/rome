@@ -43,6 +43,11 @@ export class Hud {
   /** During a replay, the tick it ends at: the clock then reads "played / total". */
   replayEnd: number | null = null;
 
+  /** Under generals (#369) he sees a card for each army, and the units only of the one he leads: src/render/command/. */
+  cards = true;
+  /** For the layout of a large screen (desk/): the cards were made anew, and the selection has changed. */
+  dealt: (() => void) | null = null; picked: (() => void) | null = null;
+
   /** `me`: the side the player commands. */
   constructor(private readonly state: () => BattleStateView, private readonly sel: Selection, private readonly me: Side) { this.log = new BattleLog(me); }
 
@@ -54,7 +59,7 @@ export class Hud {
   /** One card per unit of the player's army. */
   buildCards(): void {
     const cards = $('cards');
-    cards.innerHTML = this.mine().map(u => `<div class="card${piecesOf(u.kit).length || u.T.elite ? ' kitted' : ''}" data-id="${u.id}" role="button" tabindex="0"><span class="gb"></span><div class="ic">${eliteHtml(u.T)}${kitHtml(u.kit, true)}${ICONS[u.T.cls] ?? ''}</div><div class="nm"></div><div class="ct"></div><div class="ml"></div><div class="bar mo"><i></i></div>${u.T.mis ? '<div class="bar am"><i></i></div>' : ''}</div>`).join('');
+    cards.innerHTML = !this.cards ? '' : this.mine().map(u => `<div class="card${piecesOf(u.kit).length || u.T.elite ? ' kitted' : ''}" data-id="${u.id}" role="button" tabindex="0"><span class="gb"></span><div class="ic">${eliteHtml(u.T)}${kitHtml(u.kit, true)}${ICONS[u.T.cls] ?? ''}</div><div class="nm"></div><div class="ct"></div><div class="ml"></div><div class="bar mo"><i></i></div>${u.T.mis ? '<div class="bar am"><i></i></div>' : ''}</div>`).join('');
     this.cardUnits = new Map();
     const units = this.state().units;
     for (const el of cards.children) {
@@ -62,12 +67,14 @@ export class Hud {
       if (!u) continue;
       (el.querySelector('.nm') as HTMLElement).textContent = u.name; this.cardUnits.set(el, u);
     }
+    this.dealt?.();
   }
 
   /** Move the strip of cards so that the card of this unit is in it. On a phone the order buttons leave room for half of them. */
   private toCard(u: UnitView | null): void {
     const strip = $('cards'), el = u && [...strip.children].find(c => this.cardUnits.get(c) === u); if (!el) return;
     const c = el.getBoundingClientRect(), s = strip.getBoundingClientRect();
+    if (c.top < s.top || c.bottom > s.bottom) strip.scrollBy({ top: c.top + c.height / 2 - s.top - s.height / 2 }); // a column on a large screen
     if (c.left < s.left || c.right > s.right) strip.scrollBy({ left: c.left + c.width / 2 - s.left - s.width / 2 });
   }
 
@@ -96,7 +103,7 @@ export class Hud {
     $('oAuto').classList.toggle('on', S.aiSides[this.me]);
     if (us.length < 2) this.closeFormationMenu();
     if (this.shown !== was) this.toCard(this.shown);
-    this.refreshRally();
+    this.refreshRally(); this.picked?.();
   }
 
   /**

@@ -124,13 +124,13 @@ export function whyNot(units: readonly Pick<Unit, 'side' | 'name' | 'T' | 'tow'>
 export const staysWith = (who: string): string => `${who} has the sappers\u2019 roof. Press Leave it first`;
 
 /** Behind the mark on the panel. */
-export const helpFor = (me: Side): string => me === 0 ? [
-  'Your orders\tPick a unit, then tap the gate or an engine, or use the buttons here. Each button says what would happen and how long it takes.',
+export const helpFor = (me: Side, tap = 'tap'): string => me === 0 ? [
+  `Your orders\tPick a unit, then ${tap} the gate or an engine, or use the buttons here. Each button says what would happen and how long it takes.`,
   'The gate\tAxes, or the ram, wear it down until all of it falls at once. The men above it drop stones on whoever stands under it. Archers sent at the gate make them duck. When it falls, the units at work there run in together. A unit that is alone waits for you. Keep your general behind them: men who run come back when he calls the rally.',
   'The ram\t24 men work it. Without enough men it stands. If it burns, twelve men beside it put the fire out. Nobody walks through it: men go round.',
   'Sappers\tTheir roof stops 40 m before the wall. They dig to the piece you chose and prop it up. When it is ready you light the props, and a minute later the wall falls. The enemy sees only the heap of earth, until his men hear the digging or see the smoke.',
 ].join('\n') : [
-  'Your orders\tPick a unit, then tap the gate or an engine outside. It goes out through the small door, fights, and comes home by itself. If an engine is still far off, it waits at the door until that is near.',
+  `Your orders\tPick a unit, then ${tap} the gate or an engine outside. It goes out through the small door, fights, and comes home by itself. If an engine is still far off, it waits at the door until that is near.`,
   'The gate\tStones fall by themselves on whoever stands under it. Fire is yours to throw: it burns men, and a ram. When the gate is about to fall, meet them behind it with a raised shield wall.',
   'The roof\tIf it stops short of the wall they are digging, and the heap shows how far they are. A unit on foot near the right piece of wall hears them after a while, and slows them as long as it stays.',
 ].join('\n');

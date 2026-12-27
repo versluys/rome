@@ -260,7 +260,8 @@ export class Tips {
     box.style.left = box.style.top = '0'; box.style.maxHeight = '';
     box.classList.remove('wide');
     // A mark explains its whole panel, so its words keep off the panel when there is room beyond it.
-    const card = isMark(on.el) ? on.el.closest('.panel')?.getBoundingClientRect() : undefined, clear: Box | undefined = card && { ...at, y: card.top, h: card.height };
+    // So do the words of a button in a panel that asks for it: they would lie on the buttons beside it (#63).
+    const card = on.el.closest(isMark(on.el) ? '.panel' : '[data-tip-clear]')?.getBoundingClientRect(), clear: Box | undefined = card && { ...at, y: card.top, h: card.height };
     const fit = (): Placed => { const b = box.getBoundingClientRect(), size = { w: Math.ceil(b.width), h: Math.ceil(b.height) }, p = clear && placeTip(clear, size, inside); return p && (p.side === 'above' || p.side === 'below') && p.h === size.h ? p : placeTip(at, size, inside, on.how === 'spot' ? this.avoid : []); };
     p = fit();
     const tall = box.getBoundingClientRect().height;
