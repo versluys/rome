@@ -122,7 +122,8 @@ export function harborWords(h: HarborView, s: CampaignState, passage: PassageVie
     orders.set(id, { kind: 'build', harbor: h.id, t: o.t });
     acts.push({ id, label: `Build ${o.label}`, small: true, ...(!acts.length && { main: true }), tip: `One squadron for ${o.coin} coin${o.bronze ? `, ${o.bronze} bronze` : ''} and ${o.men} men. It is afloat here ${inTurns(o.turns)}, and joins a fleet of yours that lies in the harbor.${o.bronze ? ` ${BRONZE}` : ''}` });
   }
-  if (mine && !h.offers?.length) lines.push('Nobody here knows how to build ships.');
+  if (h.from && h.offers?.length) facts.push({ text: `Shipwrights of ${FACTION_NAMES[h.from]}`, tip: 'A harbor builds the ships of its own people, whoever holds it. Your fleet sails them in your colors. Men and bronze that are missing here come by ship from your other harbors.' });
+  if (mine && !h.offers?.length) lines.push('Nobody here knows how to build warships.');
   const all = h.offers ?? [], busy = h.building?.length ?? 0;
   return { orders, state: {
     name: harborName(h), note: `held by ${FACTION_NAMES[h.faction]}`, facts: [...facts, ...(mine && all.length ? [{ text: busy ? `${busy} of ${h.slots} slips in use` : `Room to build ${h.slots}`, tip: `This harbor builds ${count(h.slots, 'squadron')} at a time. A better harbor builds more.`, more: true as const }] : [])],
@@ -206,10 +207,10 @@ export function seaAimWords(own: OwnFleet, foe: SeenFleet, aim: SeaAim): { title
 
 // ---- after a battle ----
 
-export interface SeaReport { readonly title: string; readonly sides: readonly { readonly name: string; readonly faction: FactionCode; readonly won: boolean; readonly ships: string; readonly drowned: string }[] }
+export interface SeaReport { readonly title: string; readonly sides: readonly { readonly name: string; readonly faction: FactionCode; readonly won: boolean; readonly ships: string; readonly prizes: string; readonly drowned: string }[] }
 /** A sea battle in a few plain words, for the card over the place where it was. */
 export function reportWords(b: SeaBattleReport): SeaReport {
-  const side = (i: 0 | 1) => { const x = b.sides[i]; return { name: `${x.name}`, faction: x.faction, won: b.winner === i, ships: x.sunk ? `${x.sunk} of ${squadrons(x.ships)} lost` : `No squadron lost of ${x.ships}`, drowned: x.drowned ? `${count(x.drowned, 'man', 'men')} drowned` : '' }; };
+  const side = (i: 0 | 1) => { const x = b.sides[i]; return { name: `${x.name}`, faction: x.faction, won: b.winner === i, ships: x.sunk ? `${x.sunk} of ${squadrons(x.ships)} lost` : `No squadron lost of ${x.ships}`, prizes: x.prizes ? `${squadrons(x.prizes)} captured` : '', drowned: x.drowned ? `${count(x.drowned, 'man', 'men')} drowned` : '' }; };
   return { title: b.winner === -1 ? 'Nobody wins at sea' : `The ${b.sides[b.winner].name} wins`, sides: [side(0), side(1)] };
 }
 

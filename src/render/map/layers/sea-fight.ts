@@ -65,7 +65,7 @@ interface Squad { parts: { mesh: Mesh; at: number; mats: Float32Array }[]; n: nu
 export class SeaFight {
   private readonly squads = new Map<string, Squad>();
   private readonly plain: StandardMaterial; private readonly soft: StandardMaterial;
-  private foam!: Many; private rings!: Many; private drops!: Many; private wood!: Many; private men!: Many;
+  private foam!: Many; private rings!: Many; private drops!: Many; private wood!: Many; private readonly men: (Many | null)[] = [null, null];
   private readonly flags: (Many | null)[] = [null, null];
   private line!: Mesh;
   /** What the oars and the rocking of each ship go by at the start, seconds. */
@@ -95,21 +95,22 @@ export class SeaFight {
       () => { this.foam = new Many(soft(spot(ctx, 'sea-fight-foam', false), 1), n * (WAKE + 10) + 8); },
       () => { this.rings = new Many(soft(spot(ctx, 'sea-fight-rings', true), 2), 24); this.drops = new Many(soft(spot(ctx, 'sea-fight-drops', false), 3), 8 * DROPS); },
       () => { this.wood = new Many(hard(spot(ctx, 'sea-fight-wood', false)), 8 * WOOD); },
-      () => { const crew = marineMesh(scene, 2); lit(crew); this.men = new Many(crew, Math.max(1, fight.boardings.length * CREW)); },
+      () => { for (const s of [0, 1] as const) { const crew = marineMesh(scene, 2, sides[s]); lit(crew); this.men[s] = new Many(crew, Math.max(1, fight.boardings.length * CREW)); } },
       () => { this.line = waterline(scene); this.line.renderingGroupId = GROUP.highlight; this.line.alwaysSelectAsActiveMesh = true; this.line.scaling.setAll(1e-6); });
     for (const s of [0, 1] as const) if (fight.ships.some(x => x.side !== s && x.strikes !== undefined)) this.todo.push(() => { const m = prizeFlag(scene, sides[s]); lit(m); this.flags[s] = new Many(m, n); });
-    const ids = new Set(fight.ships.map(x => LOOKS[x.kind]!));
-    for (const id of ids) this.todo.push(() => this.squad(id, 100, false, false));
-    for (const id of ids) for (const hull of [70, 30]) this.todo.push(() => this.squad(id, hull, false, false));
-    for (const x of fight.ships) if (x.strikes !== undefined) this.todo.push(() => this.squad(LOOKS[x.kind]!, 30, true, false));
-    if (fight.boardings.length) for (const hull of [100, 70, 30]) this.todo.push(() => this.squad('span_galley', hull, false, true));
+    // Of each side, because a ship wears the colors of whoever leads her.
+    const kinds = ([0, 1] as const).flatMap(s => [...new Set(fight.ships.filter(x => x.side === s).map(x => LOOKS[x.kind]!))].map(id => [s, id] as const));
+    for (const [s, id] of kinds) this.todo.push(() => this.squad(s, id, 100, false, false));
+    for (const [s, id] of kinds) for (const hull of [70, 30]) this.todo.push(() => this.squad(s, id, hull, false, false));
+    for (const x of fight.ships) if (x.strikes !== undefined) this.todo.push(() => this.squad(x.side, LOOKS[x.kind]!, 30, true, false));
+    for (const s of new Set(fight.boardings.map(b => fight.ships[b.from]!.side))) for (const hull of [100, 70, 30]) this.todo.push(() => this.squad(s, 'span_galley', hull, false, true));
   }
 
-  private squad(id: ShipId, hull: number, struck: boolean, away: boolean): Squad {
-    const wear = wearOf(hull), key = `${id}${wear}${struck ? 'S' : ''}${away ? 'A' : ''}`;
+  private squad(side: 0 | 1, id: ShipId, hull: number, struck: boolean, away: boolean): Squad {
+    const wear = wearOf(hull), key = `${side}${id}${wear}${struck ? 'S' : ''}${away ? 'A' : ''}`;
     let q = this.squads.get(key);
     if (!q) {
-      const most = this.fight.ships.filter(x => LOOKS[x.kind] === id).length, made = shipMeshes(this.ctx.scene, id, this.level, { wear, struck, ...(away && { marines: false }) });
+      const most = this.fight.ships.filter(x => x.side === side && LOOKS[x.kind] === id).length, made = shipMeshes(this.ctx.scene, id, this.level, { wear, struck, faction: this.sides[side], ...(away && { marines: false }) });
       q = { n: 0, parts: SHIP_PARTS.flatMap((p, at) => { const mesh = made[p]; if (!mesh) return []; this.lit(mesh); const mats = new Float32Array(16 * most); mesh.thinInstanceSetBuffer('matrix', mats, 16, false); mesh.thinInstanceCount = 1; return [{ mesh, at: at * 16, mats }]; }) };
       this.squads.set(key, q);
     }
@@ -160,7 +161,7 @@ export class SeaFight {
       const [px, pz] = this.put(q.x, q.z), shake = q.jolt * Math.sin(t * 19 + n);
       const sail: Sailing = { x: px, y: y0, z: pz, heading: q.heading - ground.turn + shake * 0.05, scale: metre * k * big, time: t * 1.5 + this.clocks[n]!, speed: q.strike > 0 || q.sink > 0 ? 0 : (0.2 + 0.8 * Math.abs(q.speed)) * Math.min(1, t / START_S) * Math.min(1, Math.max(0, (fight.length - t) / START_S + (Math.abs(q.speed) > 0.2 ? 1 : 0))), ...(q.speed < 0 && { oars: [q.speed, q.speed] as const }), heel: q.jolt * 0.3 * Math.cos(t * 6 + n) * q.lean, bridge: q.bridge, hull: q.hull - q.jolt * 6, lean: q.lean, sink: q.sink, strike: q.strike };
       shipPose(id, sail, this.mats);
-      const g = this.squad(id, q.hull, q.strike > 0.02, q.away);
+      const g = this.squad(x.side, id, q.hull, q.strike > 0.02, q.away);
       for (const p of g.parts) p.mats.set(this.mats.subarray(p.at, p.at + 16), g.n * 16);
       g.n++;
       const flag = this.flags[x.side ? 0 : 1];
@@ -192,16 +193,16 @@ export class SeaFight {
         const lag = j * 0.075, go = Math.min(1, Math.max(0, (t - b.t - lag) / 0.6)) * Math.min(1, Math.max(0, (b.end + 0.35 - t) / 0.3)), side = j % 2 ? 0.45 : -0.45, over = Math.min(1, go / 0.6), on = Math.max(0, (go - 0.6) / 0.4);
         const [ax, az] = spotOn(from, a, side, 5.5 + 8.2 * over), [bx, bz] = spotOn(to, e, (j % 3 - 1) * 0.8, (j - (CREW - 1) / 2) * 1.5), fight_ = on > 0.9 ? 0.12 * Math.sin(t * 13 + j * 2) : 0;
         const [px, pz] = this.put(ax + (bx - ax) * on, az + (bz - az) * on), h = (3 + 1.1 * Math.sin(Math.PI * Math.min(1, over)) * (1 - on)) * a * (1 - on) + 3 * e * on + Math.abs(Math.sin(t * 12 + j)) * 0.12 * a, w = from.heading - ground.turn + fight_ * 3, r = MAN * a * k;
-        this.men.add(Math.cos(w) * r, 0, -Math.sin(w) * r, 0, r, 0, Math.sin(w) * r, 0, Math.cos(w) * r, px, y0 + h * k, pz, 1, 1, 1, 1);
+        this.men[ships[b.from]!.side]!.add(Math.cos(w) * r, 0, -Math.sin(w) * r, 0, r, 0, Math.sin(w) * r, 0, Math.cos(w) * r, px, y0 + h * k, pz, 1, 1, 1, 1);
       }
     }
     for (const g of this.squads.values()) { for (const p of g.parts) { p.mesh.setEnabled(g.n > 0); p.mesh.thinInstanceCount = g.n; if (g.n) p.mesh.thinInstanceBufferUpdated('matrix'); } g.n = 0; }
-    for (const m of [this.foam, this.rings, this.drops, this.wood, this.men, ...this.flags]) m?.show();
+    for (const m of [this.foam, this.rings, this.drops, this.wood, ...this.men, ...this.flags]) m?.show();
   }
 
   /** Out of sight at once, and what is left to throw away, a small piece at a time: all of it in one frame would be seen. */
   leave(): (() => void)[] {
-    const all = [...[...this.squads.values()].flatMap(g => g.parts.map(p => p.mesh)), ...[this.foam, this.rings, this.drops, this.wood, this.men, ...this.flags].flatMap(m => m?.mesh ?? []), ...(this.line ? [this.line] : [])];
+    const all = [...[...this.squads.values()].flatMap(g => g.parts.map(p => p.mesh)), ...[this.foam, this.rings, this.drops, this.wood, ...this.men, ...this.flags].flatMap(m => m?.mesh ?? []), ...(this.line ? [this.line] : [])];
     this.todo.length = 0;
     for (const m of all) m.setEnabled(false);
     return [...all.map(m => () => m.dispose()), () => { this.plain.dispose(); this.soft.dispose(); }];

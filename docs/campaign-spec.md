@@ -507,9 +507,12 @@ Eric approved the kind of ship each navy has, Aquilar's on Dec 24: option A of `
 | Span Galleys | Aquilar: River Marines and a boarding bridge. They board | 5 | 4 | 2 | 9 | 540 | 140 | 14 | 2 | 200 men |
 
 - **The designer proposed** the ratings, coin and men. Turns to build and men carried are the Campaign agent's.
-- **Tallas has no navy and no shipwrights.** At Lewiston it builds nothing. In a harbor it has taken it builds what the people there built before, so with the Columbia mouth it can build Fin Boats. *That last rule is a guess Eric has not seen.* A faction with ships of its own builds those everywhere.
+- **The harbor decides the ship** (Eric, Dec 27: "Ship types are based on where they are built"). Whoever holds it builds the ships of the people who live there: Morivik in Avalon builds Sunbeaks, Tallas at the Columbia mouth Fin Boats. Nobody builds the ships of his own people in a harbor of others. So a fleet can have squadrons of several kinds, built or captured.
+- **Crew and bronze for a harbor taken from others.** The Lead's rule, which Eric has not seen: what the region lacks comes over the water from his other harbors, the nearest first, one of each region, and none that an enemy shuts in. Without it nobody could ever build in Avalon, which has 100 men at most and no bronze. A harbor that was his from the start has to do with its own, as before.
+- **Tallas has no shipwrights of its own.** At Lewiston nobody can build, whoever holds it. The computer's Tallas builds too once it has a harbor of others.
+- **Whose colors:** every ship wears those of the faction that leads the fleet, never those of the people who build her (Eric, Dec 27).
 - **Sunbeaks take bronze** (Eric, Dec 25): 12 for a squadron, for the rams. A first guess, a little more than a unit of Kiln Riders. It comes out of the stores of the capital of the harbor's region and those it can draw on, as for soldiers. The other ships need none. Mending a hull takes none either.
-- **An island gets no bronze,** because no road reaches it. It changes nothing today: the islands never have the 120 men for a crew. So a harbor names the men it lacks before the bronze.
+- **An island gets no bronze** by road, and never has the 120 men for a crew. So Almadena itself cannot build on its islands. A harbor names the men it lacks before the bronze.
 
 ### Harbors and building
 
@@ -616,7 +619,8 @@ Settled at once, with no 3D view (Eric, Dec 11). `clash` in `src/campaign/seabat
 7. **The attacker** sails no more that turn. The defender stays where it is if it wins.
 8. **The report** is on the event `seaBattle`. `won` and `lost` count sea battles too. A fleet that slips away is no battle.
 9. **The film** (`film` in the report, #319) is what the rounds did, for the map to show: the hull of every squadron before the first round and after each one, in the order the fleet had when the battle began. When a faster winner strikes once more, that is one picture more than there were rounds. It only writes down what the dice did and throws none.
-10. **Taken, not sunk:** a squadron counts as taken when the rams alone would have left it afloat in the round it was lost, and one of the squadrons that boarded it in that round is still afloat after it. Span Galleys take most of what they beat, Sunbeaks sink most of it. It changes nothing but the film: nobody sails a taken ship.
+10. **Taken, not sunk:** a squadron counts as taken when the rams alone would have left it afloat in the round it was lost, and one of the squadrons that boarded it in that round is still afloat after it. Span Galleys take most of what they beat, Sunbeaks sink most of it. 
+11. **The winner keeps what he has taken** (Eric, Dec 27). Those squadrons join his fleet, with 30 of their hull of 100 at most (`PRIZE_HULL`), and a harbor of his own mends them in two turns. After a draw nobody keeps any, and what the loser took goes down with the battle. With several fleets of the winner in the hex, the first that is still afloat gets them. The crew is not paid for: it is the winner's own marines and whoever stays aboard. The report counts them (`prizes`), and the card says "2 squadrons captured".
 
 **No report is in the state or in a save.** It is in the events of the one order that brought the battle and nowhere else, so the film adds 0 bytes to a save. In the events it is about 450 bytes for a usual battle and under 2,000 with 20 squadrons on each side.
 

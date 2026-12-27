@@ -1,11 +1,12 @@
 // The picture on a warship's sail (#316): the faction's cloth with the device from its own shields
 // (hero/textures.ts), and a strip of border color down the right side for the hem. Raw pixels, so it
 // needs no canvas and can be tested headless.
-import { hexc, shieldEagle, shieldOrca } from '../hero/textures';
+import { hexc, shieldEagle, shieldHorse, shieldOrca } from '../hero/textures';
 import type { C3, Tex } from '../hero/textures';
 import { FACTION_COLORS } from '../palettes';
 import { SHIPS } from './fleet';
 import type { ShipId } from './fleet';
+import type { FactionId } from '../types';
 
 /** Color of the device at a point of the cloth (0 to 1 from the top left), or null for bare cloth. */
 type Device = (x: number, y: number) => C3 | null;
@@ -37,17 +38,20 @@ const sun: Device = (x, y) => {
   if (r < 0.185) return r > 0.170 || (r > 0.118 && r < 0.130) ? deep : gold;
   return r < long && off < half ? gold : r < long * 1.04 && off < half + 0.009 ? deep : null;
 };
-const DEVICE: Readonly<Record<ShipId, () => Device>> = {
+const DEVICE: Readonly<Record<FactionId, () => Device>> = {
   // the shield's boss sits on the eagle's breast; on the sail the breast is white
-  span_galley: () => lift({ tex: shieldEagle(384, 0.64, 1.09, 59).albedo, field: '#2348b4', inks: ['#f1ebdc', '#d0a04a', '#152c74'], box: [0.12, 0.13, 0.88, 0.84], aspect: 1.09 / 0.64, keep: () => true, fill: (x, y) => (Math.hypot((x - 0.5) * 0.64, (y - 0.5) * 1.09) < 0.122 ? '#f1ebdc' : null) }),
-  sunbeak: () => sun,
-  fin_boat: () => lift({ tex: shieldOrca(384, 0.58, 1.12, 61).albedo, field: '#f0b226', inks: ['#10301f', '#f1e8cf'], box: [0.1, 0.07, 0.92, 0.93], aspect: 1.12 / 0.58, keep: (x, y) => Math.hypot((x - 0.5) / 0.49, (y - 0.5) / 0.52) < 0.95 }),
+  valley: () => lift({ tex: shieldEagle(384, 0.64, 1.09, 59).albedo, field: '#2348b4', inks: ['#f1ebdc', '#d0a04a', '#152c74'], box: [0.12, 0.13, 0.88, 0.84], aspect: 1.09 / 0.64, keep: () => true, fill: (x, y) => (Math.hypot((x - 0.5) * 0.64, (y - 0.5) * 1.09) < 0.122 ? '#f1ebdc' : null) }),
+  southland: () => sun,
+  cascadia: () => lift({ tex: shieldOrca(384, 0.58, 1.12, 61).albedo, field: '#f0b226', inks: ['#10301f', '#f1e8cf'], box: [0.1, 0.07, 0.92, 0.93], aspect: 1.12 / 0.58, keep: (x, y) => Math.hypot((x - 0.5) / 0.49, (y - 0.5) / 0.52) < 0.95 }),
+  // Tallas builds none, but sails those it has taken, or has built where others live
+  basin: () => lift({ tex: shieldHorse(384, 71).albedo, field: '#1d1d22', inks: ['#2aa39a', '#c9c6bb'], box: [0.16, 0.16, 0.84, 0.84], aspect: 1, keep: (x, y) => Math.hypot(x - 0.5, y - 0.5) < 0.6 }),
 };
 /** Share of the width that is cloth and device; the rest is the hem's color. */
 const CLOTH = 0.94;
 
-export function sailPicture(id: ShipId, size = 256): Tex {
-  const device = DEVICE[id](), col = FACTION_COLORS[SHIPS[id].faction], field = hexc(col.field), trim = hexc(id === 'span_galley' ? '#f1ebdc' : col.trim), data = new Uint8Array(size * size * 4), S = [0.25, 0.75];
+/** `faction`: whose ship it is. Left out, that of the people who build her. */
+export function sailPicture(id: ShipId, size = 256, faction: FactionId = SHIPS[id].faction): Tex {
+  const device = DEVICE[faction](), col = FACTION_COLORS[faction], field = hexc(col.field), trim = hexc(faction === 'valley' ? '#f1ebdc' : col.trim), data = new Uint8Array(size * size * 4), S = [0.25, 0.75];
   for (let y = 0; y < size; y++) for (let x = 0; x < size; x++) {
     const o = (y * size + x) * 4, c: C3 = [0, 0, 0], weave = 0.985 + 0.015 * Math.sin(y * 1.9) * Math.sin(x * 1.9);
     for (const a of S) for (const b of S) { const px = (x + a) / size / CLOTH, q = px > 1 ? trim : device(px, (y + b) / size) ?? field; for (let j = 0; j < 3; j++) c[j]! += q[j]! / 4; }

@@ -1,6 +1,7 @@
 // The warships on open water (#316, #319). Owned by the Art agent. A work page, not part of the game build:
 // `npm run dev`, then /src/render/style/ships/index.html
 //   ids=span_galley,sunbeak,fin_boat  lod=0|1|2  a, b, r = camera angles and distance  y = target height  gap = metres between ships
+//   faction = whose colors all of them wear: valley, cascadia, southland or basin (without it, those of the people who build them)
 //   yaw = heading in radians  t = a fixed moment in seconds (without it the ships row)  v = speed 0 to 1  bridge = 0 up to 1 down
 //   hull = hull in a hundred  lean = 1 right, -1 left  sink = 0 afloat to 1 gone  strike = 0 sail set to 1 struck  flag = who has taken her: valley, cascadia, southland or basin  k = how far his flag is up
 //   map=1  squadrons as the campaign map would show them: looking north, 60 degrees from straight down, px = pixels a ship is long
@@ -35,7 +36,7 @@ const sea = CreateGround('sea', { width: 5000, height: 5000 }, scene), sm = new 
 
 /** One ship on the page, and who has taken it. */
 interface Item { id: ShipId; s: Sailing; flag?: FactionId; k?: number; away?: boolean; /** Where it is after `t` seconds, for a blow that plays. */ now?: (t: number) => Sailing }
-const items: Item[] = [], sheet = q.get('sheet'), yaw = num('yaw', 0.35), who = (q.get('flag') || undefined) as FactionId | undefined;
+const items: Item[] = [], sheet = q.get('sheet'), yaw = num('yaw', 0.35), who = (q.get('flag') || undefined) as FactionId | undefined, owner = (q.get('faction') || undefined) as FactionId | undefined;
 const asked = (): Partial<Sailing> => ({ hull: num('hull', 100), lean: num('lean', 1) as 1 | -1, sink: num('sink', 0), strike: num('strike', who ? 1 : 0), bridge: num('bridge', 0) });
 /** Whose flag goes up on a ship on the sheet: that of another navy. */
 const taker = (id: ShipId): FactionId => ({ span_galley: 'southland', sunbeak: 'cascadia', fin_boat: 'valley' } as const)[id];
@@ -63,9 +64,9 @@ let tris = 0; const over = num('over', 0), figure = (m: Mesh): void => { if (ove
 const many = (m: Mesh, n: number): Float32Array => { const b = new Float32Array(16 * n); m.thinInstanceSetBuffer('matrix', b, 16, false); m.thinInstanceCount = n; tris += (m.getTotalIndices() / 3) * n; figure(m); return b; };
 const kinds = new Map<string, { id: ShipId; ships: Item[] }>();
 for (const it of items) { const key = `${it.id}-${wearOf(it.s.hull ?? 100)}-${it.flag ?? ''}-${it.away ?? ''}`; if (!kinds.has(key)) kinds.set(key, { id: it.id, ships: [] }); kinds.get(key)!.ships.push(it); }
-const draw = [...kinds.values()].map(({ id, ships }) => { const parts = shipMeshes(scene, id, lod, { wear: wearOf(ships[0]!.s.hull ?? 100), struck: !!ships[0]!.flag, marines: !ships[0]!.away }); return { id, ships, parts, mats: SHIP_PARTS.map(p => (parts[p] ? many(parts[p]!, ships.length) : null)) }; });
+const draw = [...kinds.values()].map(({ id, ships }) => { const parts = shipMeshes(scene, id, lod, { wear: wearOf(ships[0]!.s.hull ?? 100), struck: !!ships[0]!.flag, marines: !ships[0]!.away, ...(owner && { faction: owner }) }); return { id, ships, parts, mats: SHIP_PARTS.map(p => (parts[p] ? many(parts[p]!, ships.length) : null)) }; });
 const flags = items.filter(i => i.flag).map(it => { const m = prizeFlag(scene, it.flag!); return { it, m, b: many(m, 1) }; });
-const men = crossing.map(c => { const m = marineMesh(scene, lod); return { c, m, b: many(m, marinesOf(lod)) }; });
+const men = crossing.map(c => { const m = marineMesh(scene, lod, owner); return { c, m, b: many(m, marinesOf(lod)) }; });
 const water = over === 1 ? waterline(scene) : null, discs = water ? many(water, items.length) : null;
 const one = new Float32Array(16 * SHIP_PARTS.length), start = performance.now();
 engine.runRenderLoop(() => {

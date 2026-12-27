@@ -93,7 +93,7 @@ export function play(level: string, player: FactionCode, kind: Kind, seed: numbe
   const south = (): South => {
     const f = 'southland', n = { copper: 0, tin: 0, iron: 0, bronze: 0, arms: 0, armor: 0 };
     for (const p of land.places) if (holderOf(s, p) === f) for (const g of GOODS) n[g] += storeOf(s, p.id)[g] ?? 0;
-    const short = f !== player && navy(s, f) < Math.min(navy(s, player), rules.STEWARD_FLEET * 100), oks = short ? land.water.ports.filter(p => holds(s, p) === f).map(p => canBuild(land, s, p, buildable(p, f)[0]!)) : [];
+    const short = f !== player && navy(s, f) < Math.min(navy(s, player), rules.STEWARD_FLEET * 100), oks = short ? land.water.ports.filter(p => holds(s, p) === f).map(p => canBuild(land, s, p, buildable(p)[0] ?? '')) : [];
     return { ...n, ships: (s.fleets ?? []).reduce((k, x) => k + (x.faction === f ? x.ships.length : 0), 0) + (s.shipyards ?? []).filter(b => b.faction === f).length, short, aim: !!s.aims?.[f], coin: s.economy!.treasury[f].coin, ...(short && { why: oks.includes(true) ? 'coin or food' : String(oks[0] ?? 'no harbor') }) };
   };
   const look = (): void => { const n = zero(), seat = zero(); for (const f of Object.values(s.regions)) n[f]++; for (const p of land.places) if (p.seat && holderOf(s, p) === p.home) seat[p.home]++; row.land.push(n); row.seats.push(seat);

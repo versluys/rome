@@ -345,6 +345,8 @@ export interface SeaSide {
   /** Squadrons that fought, and how many of them were sunk or taken. */
   readonly ships: number;
   readonly sunk: number;
+  /** Squadrons it took from the other side and keeps (Eric, Dec 27). Only the winner keeps any. Missing when there are none. */
+  readonly prizes?: number;
   /** Men of the army aboard, and how many of them drowned. Crews are not counted. */
   readonly aboard: number;
   readonly drowned: number;
@@ -941,6 +943,8 @@ export interface HarborView {
   /** Only for his own: what it can build, true or why not now, and what is on the stocks. */
   readonly offers?: readonly (ShipView & { readonly ok: true | string })[];
   readonly building?: readonly ShipBuild[];
+  /** Only for his own that he took from others: whose people build there. Crew and bronze they lack come over the water from his other harbors. */
+  readonly from?: FactionCode;
   /** How many it can build at a time. */
   readonly slots: number;
 }

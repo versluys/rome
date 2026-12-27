@@ -6,10 +6,10 @@ import { neighbours, stepCost } from '../shared/march';
 import { armyById, enemies, farBigger, inOrder, isGeneral, men, menOf, strongest, withArmy, withoutArmy } from './armies';
 import { yardSlots } from './built';
 import { draw, pay } from './economy';
-import type { Land, Place } from './land';
+import { apart, type Land, type Place } from './land';
 import { noWay, outnumbered, walk } from './marching';
 import { misled, unled } from './elites';
-import { arm, bronzeAt } from './metal';
+import { arm, bronzeAt, drawsOn, storeOf } from './metal';
 import type { News } from './news';
 import { closedBy, atPeace } from './peace';
 import { asArmy, asOne, cityOf, fights, garrisoned, garrisonOf, holderOf, mayTake, sideOf, take } from './places';
@@ -74,8 +74,8 @@ export const foesOf = (s: CampaignState, f: FactionCode): CampaignFleet[] => (s.
 
 // ---- Building ----
 
-/** What a faction can build in a harbor: its own ships, or for one without shipwrights those of the people whose harbor it was. */
-export const buildable = (p: Port, f: FactionCode): readonly string[] => (SHIP_LIST[f].length ? SHIP_LIST[f] : SHIP_LIST[p.home]);
+/** What can be built in a harbor: the ships of the people who live there, whoever holds it (Eric, Dec 27). */
+export const buildable = (p: Port): readonly string[] => SHIP_LIST[p.home];
 const onStocks = (s: CampaignState, p: Port): ShipBuild[] => (s.shipyards ?? []).filter(b => b.harbor === p.id);
 /** An enemy army in or beside the harbor, or an enemy fleet that guards its water. Both are always in sight. */
 export function shutIn(l: Land, s: CampaignState, p: Port): boolean {
@@ -84,27 +84,44 @@ export function shutIn(l: Land, s: CampaignState, p: Port): boolean {
 }
 /** Whether the holder of a harbor can lay down this ship now, or why not. */
 export function canBuild(l: Land, s: CampaignState, p: Port, t: string): true | string {
-  const f = holds(s, p), all = buildable(p, f);
-  if (!all.length) return `${FACTION_NAMES[f]} has no shipwrights. The people of a harbor taken from others would build for you.`;
+  const f = holds(s, p), all = buildable(p);
+  if (!all.length) return `${p.name} has no shipwrights. In a harbor taken from others the people there would build for you.`;
   if (!all.includes(t)) return 'Nobody there knows how to build those ships.';
   const type = shipType(t), { coin } = s.economy!.treasury[f], ready = s.economy!.men[p.region] ?? 0;
   if (s.regions[p.region] !== f) return 'The men of the region serve whoever holds its capital.';
   if (shutIn(l, s, p)) return 'An enemy lies before the harbor.';
   if (onStocks(s, p).length >= yardSlots(l, s, p)) return `${p.name} can build no more at a time.`;
   if (coin < type.coin) return `It costs ${type.coin} coin, and you have ${coin}.`;
-  if (ready < type.men) return `It takes ${type.men} men, and the region has ${ready}.`;
+  const from = helpers(l, s, p), hands = from.reduce((n, x) => n + (s.economy!.men[x.region] ?? 0), ready);
+  if (hands < type.men) return `It takes ${type.men} men, and ${from.length ? 'this region and those of your other harbors have' : 'the region has'} ${hands}.`;
   // Men first: no bronze would help an island that has not the men.
-  const yard = yardOf(l, p), has = type.bronze ? bronzeAt(l, s, yard) : 0;
-  return has >= (type.bronze ?? 0) || `It takes ${type.bronze} bronze, and ${yard.name} can draw on ${has}.`;
+  const yard = yardOf(l, p), has = !type.bronze ? 0 : from.length ? [...new Set([p, ...from].flatMap(x => drawsOn(l, s, yardOf(l, x))))].reduce((n, x) => n + (storeOf(s, x.id).bronze ?? 0), 0) : bronzeAt(l, s, yard);
+  return has >= (type.bronze ?? 0) || `It takes ${type.bronze} bronze, and ${from.length ? `${yard.name} and your other harbors` : yard.name} can draw on ${has}.`;
 }
 /** The capital of a harbor's region. Its stores, and those it can draw on, arm the ships. */
 const yardOf = (l: Land, p: Port): Place => l.places.find(x => x.kind === 'capital' && x.region === p.region)!;
+/**
+ * In a harbor taken from others the people there build the ship, and what they lack of a crew and of bronze comes over the water from his
+ * other harbors, the nearest first: one harbor of each region he holds, and none that an enemy shuts in. An island would never have either
+ * (Eric, Dec 27: "if Morivik captures Avalon, they can build the ramming boats"). A harbor that was his from the start has to do with its own.
+ */
+function helpers(l: Land, s: CampaignState, p: Port): Port[] {
+  const f = holds(s, p), regions = new Set([p.region]);
+  if (p.home === f) return [];
+  return l.water.ports.filter(x => x !== p && holds(s, x) === f && s.regions[x.region] === f && !shutIn(l, s, x)).sort((a, b) => apart(a.hex, p.hex) - apart(b.hex, p.hex) || (a.id < b.id ? -1 : 1)).filter(x => !regions.has(x.region) && !!regions.add(x.region));
+}
 /** Coin, men and bronze are paid, and the ship is laid down. Ask `canBuild` first. */
 export function layKeel(l: Land, s: CampaignState, p: Port, t: string): CampaignState {
   const f = holds(s, p), type = shipType(t), used = new Set([...(s.fleets ?? []).flatMap(x => x.ships), ...(s.shipyards ?? [])].map(x => x.name)), base = `${p.name} ${type.label}`;
   let name = base;
   for (let i = 2; used.has(name); i++) name = `${base} ${i}`;
-  const paid = draw(l, arm(l, pay(s, f, -type.coin), yardOf(l, p), type.bronze ?? 0), p.region, type.men, f);
+  let paid = pay(s, f, -type.coin), crew = type.men, bronze = type.bronze ?? 0;
+  for (const x of [p, ...helpers(l, s, p)]) {
+    const some = Math.min(crew, paid.economy!.men[x.region] ?? 0), metal = bronze && Math.min(bronze, bronzeAt(l, paid, yardOf(l, x)));
+    if (some) paid = draw(l, paid, x.region, some, f);
+    if (metal) paid = arm(l, paid, yardOf(l, x), metal);
+    crew -= some; bronze -= metal;
+  }
   return withYards({ ...paid, nextId: s.nextId + 1 }, [...(s.shipyards ?? []), { id: s.nextId, faction: f, harbor: p.id, t, name, ready: s.turn + type.turns }]);
 }
 
@@ -297,7 +314,7 @@ export function fleets(l: Land, s: CampaignState): ReturnType<SeaApi['fleets']> 
 export function harbors(l: Land, s: CampaignState, known: ReadonlySet<string>): HarborView[] {
   return l.water.ports.filter(p => known.has(p.hex)).map(p => {
     const faction = holds(s, p);
-    return { id: p.id, name: p.name, hex: p.hex, faction, slots: faction === s.player ? yardSlots(l, s, p) : p.slots, ...(faction === s.player && { offers: buildable(p, faction).map(t => ({ ...view(t), ok: canBuild(l, s, p, t) })), building: onStocks(s, p) }) };
+    return { id: p.id, name: p.name, hex: p.hex, faction, slots: faction === s.player ? yardSlots(l, s, p) : p.slots, ...(faction === s.player && { ...(p.home !== faction && { from: p.home }), offers: buildable(p).map(t => ({ ...view(t), ok: canBuild(l, s, p, t) })), building: onStocks(s, p) }) };
   });
 }
 export const allShips = (): ShipView[] => Object.keys(SHIPS).map(view);

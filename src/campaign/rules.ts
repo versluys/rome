@@ -411,6 +411,8 @@ export const SEA_LUCK = [60, 140] as const;
 export const SEA_SLIP_PERCENT = 100;
 /** A side breaks off when it has less than this left of what it came with, in a hundred, and less than the other. */
 export const SEA_BREAK = 35;
+/** What a squadron that was taken has left of its hull at most, in a hundred: a wreck that a harbor of its new owner mends in two turns. */
+export const PRIZE_HULL = 30;
 /** A fleet's size in words, never a number: fewer ships than this, and what the player reads. */
 export const FLEET_SIZES: readonly (readonly [number, string])[] = [[3, 'a ship or two'], [6, 'a few ships'], [12, 'a strong fleet'], [Infinity, 'a great fleet']];
 /** A steward builds warships only while the player has some, up to the same worth in coin and never more than this. */
