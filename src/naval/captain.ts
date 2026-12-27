@@ -14,8 +14,12 @@ const LOOKS = 9;
 const TIRED = 0.3, QUIET = 260;
 /** It boards with so many times their marines. Span Galleys, who have a bridge, dare it with fewer. */
 const SURE = 1.6, BOLD = 0.7;
+/** It calls its marines back from a ship that burns more than this. */
+const LEAVE = 0.5;
 export function captain(b: SeaBattle, side: Side, rng: Rng): void {
   const mine = b.squads.filter(q => q.side === side);
+  // Nobody fights on for a ship that burns away under his men.
+  if (b.tick % 30 === 1) for (const q of mine) if (!q.flees && b.afloat(q.id).some(s => s.grip !== null && !s.leaves && b.ships[s.grip]!.fire > LEAVE)) b.order({ kind: 'recall', squad: q.id }, false);
   mine.forEach((q, i) => {
     // They do not all look at the same moment.
     if ((b.tick + i * 37) % (LOOKS * 30) !== 1) return;

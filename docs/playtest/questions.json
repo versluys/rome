@@ -2836,20 +2836,32 @@
     },
     "396": {
       "changed": [
-        "Add /naval to the address of the preview. A picked squadron has two buttons, Ram and Board. Marines cross and fight on the deck, and the ship is taken or they are thrown off.",
-        "Arrows fly by themselves at close range, and Sunbeaks also shoot bolts from afar. Rowers tire at a full pull and rest when they wait: the blue bar.",
-        "The computer boards, shoots and rests too. The last ship of a beaten squadron flees."
+        "Every ship has masts, shrouds, stays, sailors and a lookout. Yards and sails swing with the wind, and are furled in a calm, against the wind, and while ships hold each other. The Sunbeaks have tall masts with their sails high over the deck.",
+        "Boarding: hooks fly over on ropes and draw the ships together, the oars on that side come in, and the marines cross and fight. New button: Call them back (key C).",
+        "New rule: bolts and fights on deck can set a ship on fire. The crew puts it out, but not while it fights, and it can go over to a ship held fast to it."
       ],
       "watch": [
-        "Take Span Galleys against Sunbeaks, press Board, and end the line on an enemy. Then press Watch the boarding.",
-        "Fight once with the wind behind you and once against it."
+        "Add /naval to the address of the preview. Take Sunbeaks, press Board, end the line on an enemy, then press Watch the boarding.",
+        "In the middle of a fight on deck, press Call them back."
       ],
       "questions": [
         {
-          "id": "deck",
+          "id": "rig",
+          "type": "choice",
+          "ref": "changed.0",
+          "text": "Do the ships look right now?",
+          "options": [
+            "Yes",
+            "Better, but they need more detail",
+            "The Sunbeak is still wrong",
+            "No"
+          ]
+        },
+        {
+          "id": "board",
           "type": "choice",
           "ref": "watch.0",
-          "text": "Is the fight on the deck worth watching?",
+          "text": "Is a boarding worth watching?",
           "options": [
             "Yes",
             "Yes, but I want to see more of it",
@@ -2858,37 +2870,26 @@
           ]
         },
         {
-          "id": "board",
-          "type": "choice",
-          "ref": "changed.0",
-          "text": "When would you board, and when ram?",
-          "options": [
-            "Both have their moment",
-            "I always board",
-            "I always ram",
-            "I could not tell which is better"
-          ]
-        },
-        {
-          "id": "wind2",
-          "type": "choice",
-          "ref": "watch.1",
-          "text": "With equal fleets the side with the wind behind it wins almost always. Is that right?",
-          "options": [
-            "Yes, wind should decide that much",
-            "It should help, but less",
-            "It should hardly matter"
-          ]
-        },
-        {
-          "id": "fin",
+          "id": "fire",
           "type": "choice",
           "ref": "changed.2",
-          "text": "Sunbeaks beat Fin Boats about 9 times in 10. Is that right?",
+          "text": "Should ships catch fire?",
           "options": [
-            "Yes, they are the bigger ships",
-            "Fin Boats should win more often",
-            "Fin Boats should cost less instead"
+            "Yes, like this",
+            "Yes, but less often",
+            "Yes, and more often",
+            "No, take it out"
+          ]
+        },
+        {
+          "id": "back",
+          "type": "choice",
+          "ref": "watch.1",
+          "text": "Your marines need about 2 seconds to come back, and the enemy strikes at them meanwhile. Is that right?",
+          "options": [
+            "Yes",
+            "It should take longer",
+            "They should be free at once"
           ]
         }
       ]

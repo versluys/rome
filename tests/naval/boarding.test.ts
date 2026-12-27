@@ -1,6 +1,6 @@
 // The second part of the naval battle (#379): boarding, arrows and machines, tired rowers, and squadrons that flee.
 import { describe, expect, it } from 'vitest';
-import { ARROWS, BOLT, CRAFT, DT, fit, HABIT, holders, NAVIES, replay, SEA, SeaBattle, type How, type Navy, type SeaEvent, type SeaSetup, type Wind } from '../../src/naval';
+import { ARROWS, BOLT, CRAFT, DT, FIRE, fit, HABIT, holders, NAVIES, replay, SEA, SeaBattle, type How, type Navy, type SeaEvent, type SeaSetup, type Wind } from '../../src/naval';
 
 const CALM: Wind = { to: 0, force: 0 }, six = (n: Navy): Navy[] => Array<Navy>(6).fill(n);
 /** One ship a side: the first rows north at the origin, the other lies across its way. The rest are off the map's count. */
@@ -36,11 +36,27 @@ describe('boarding', () => {
     for (let seed = 1; seed <= 15; seed++) { const g = meet('sunbeak', 'sunbeak', 'board', seed, 40); run(g, 60, y => y.kind === 'boards'); const t = g.tick; expect(g.ships[0]!.grip).toBe(3); run(g, 300, y => y.kind === 'taken' || y.kind === 'thrown'); lens.push((g.tick - t) * DT); }
     lens.sort((p, q) => p - q); expect(lens[7]).toBeGreaterThan(25); expect(lens[7]).toBeLessThan(75);
   });
+  it('ends when the marines are called back: they need a moment, the enemy strikes at them meanwhile, and then the ship is free', () => {
+    for (const n of ['span', 'sunbeak'] as const) {
+      const g = meet(n, 'sunbeak', 'board', 1, 45), a = g.ships[0]!; expect(g.order({ kind: 'recall', squad: 0 })).toBe('Nobody of this squadron is on another deck.');
+      run(g, 60, e => e.kind === 'boards'); a.men = g.ships[3]!.men = 40; run(g, 8); expect(a.grip).toBe(3); expect(g.order({ kind: 'recall', squad: 0 })).toBeNull();
+      const men = g.ships[3]!.men, from = g.tick; expect([a.grip, a.leaves > 0, g.squads[0]!.target]).toEqual([3, true, null]);
+      const e = run(g, 10, y => y.kind === 'recalled'); expect(e.find(y => y.kind === 'recalled')).toMatchObject({ kind: 'recalled', by: 0, ship: 3 }); expect((g.tick - from) * DT).toBeGreaterThan(2); expect((g.tick - from) * DT).toBeLessThan(3);
+      expect([a.grip, g.ships[3]!.men, g.ships[3]!.taken]).toEqual([null, men, null]); run(g, 20); expect(a.grip).toBeNull(); expect(Math.hypot(a.x - g.ships[3]!.x, a.z - g.ships[3]!.z)).toBeGreaterThan(12);
+    }
+  });
+  it('with hooks draws the ships together until they lie side by side', () => {
+    for (const at of [0.3, 1.2, 2, -0.7]) {
+      const g = meet('sunbeak', 'sunbeak', 'board', 2, 40), [a, x] = [g.ships[0]!, g.ships[3]!]; x.heading = at; run(g, 60, y => y.kind === 'boards'); a.men = x.men = 40; run(g, 14);
+      const [n, c] = [Math.sin(x.heading), Math.cos(x.heading)], dx = a.x - x.x, dz = a.z - x.z; expect(a.grip, `${at}`).toBe(3);
+      expect(Math.abs(Math.sin(a.heading - x.heading)), `${at} side by side`).toBeLessThan(0.05); expect(Math.abs(dx * c - dz * n), `${at} apart`).toBeLessThan(2 * CRAFT.sunbeak.beam + 0.8); expect(Math.abs(dx * c - dz * n)).toBeGreaterThan(2 * CRAFT.sunbeak.beam - 0.3);
+    }
+  });
   it('is broken off by a new order, and the ship is free again', () => {
     const g = meet('span', 'sunbeak', 'board'); run(g, 60, e => e.kind === 'boards'); run(g, 3); const men = g.ships[3]!.men;
     // The same order again changes nothing.
     g.order({ kind: 'course', squad: 0, points: [], target: 1, how: 'board' }); expect(g.ships[0]!.grip).toBe(3);
-    g.order({ kind: 'course', squad: 0, points: [[-200, 0]] }); expect(g.ships[0]!.grip).toBeNull();
+    g.order({ kind: 'course', squad: 0, points: [[-200, 0]] }); run(g, 3); expect(g.ships[0]!.grip).toBeNull();
     expect(kinds(run(g, 20)).filter(k => k === 'taken' || k === 'boards')).toEqual([]); expect(g.ships[3]!.men).toBeGreaterThan(men - 3);
   });
   it('leaves the held ship open to a ram', () => {
@@ -73,6 +89,21 @@ describe('arrows and machines', () => {
   });
 });
 
+describe('fire', () => {
+  const burning = (fire: number): SeaBattle => { const g = meet('sunbeak', 'span', 'ram', 3, 300); g.order({ kind: 'halt', squad: 0 }); g.ships[0]!.speed = 0; g.ships[3]!.fire = fire; return g; };
+  it('is put out by a crew that has its hands free, at the cost of some hull', () => {
+    const g = burning(0.3), x = g.ships[3]!, e = run(g, 40, y => y.kind === 'out'); expect(kinds(e)).toContain('out'); expect(x.fire).toBe(0); expect(x.hull).toBeGreaterThan(90); expect(x.hull).toBeLessThan(100);
+  });
+  it('burns a ship away once it has gone too far', () => {
+    const g = burning(FIRE.lost + 0.01), e = run(g, 200, y => y.kind === 'sinks'); expect(e.at(-1)).toMatchObject({ kind: 'sinks', ship: 3 }); expect(g.ships[3]!.men).toBeLessThan(CRAFT.span.men); run(g, 12); expect(g.ships[3]!.fire).toBe(0);
+  });
+  it('grows while they fight on her deck, and can go over to the ship that holds her', () => {
+    let leapt = 0;
+    for (let seed = 1; seed <= 20; seed++) { const g = meet('span', 'sunbeak', 'board', seed), [a, x] = [g.ships[0]!, g.ships[3]!]; run(g, 60, y => y.kind === 'boards'); x.fire = 0.4; a.men = x.men = 60; run(g, 12); expect(x.fire).toBeGreaterThan(0.6); if (a.fire > 0) leapt++; }
+    expect(leapt).toBeGreaterThan(0); expect(leapt).toBeLessThan(12);
+  });
+});
+
 describe('the rowers', () => {
   const chase = (fresh: number): SeaBattle => { const g = new SeaBattle({ seed: 1, fleets: [['fin'], ['span']], wind: CALM }); for (const s of g.ships.slice(0, 3)) s.fresh = fresh; g.order({ kind: 'course', squad: 0, points: [], target: 1 }); return g; };
   it('tire in a chase and rest when they wait', () => {
@@ -102,7 +133,7 @@ describe('whole battles', () => {
       expect(g.winner, `${a} ${b}`).not.toBeNull();
       for (const s of g.ships) { expect(s.men).toBeGreaterThanOrEqual(0); expect(s.men).toBeLessThanOrEqual(CRAFT[s.navy].men); expect(s.fresh).toBeGreaterThanOrEqual(0); expect(s.fresh).toBeLessThanOrEqual(1); if (s.grip !== null) expect(fit(s)).toBe(true); if (!fit(s)) expect(g.afloat(s.squad)).not.toContain(s); }
     }
-    for (const k of ['boards', 'taken', 'thrown', 'arrows', 'bolt', 'flees', 'ram']) expect(seen, k).toContain(k);
+    for (const k of ['boards', 'taken', 'thrown', 'arrows', 'bolt', 'flees', 'ram', 'burns', 'out']) expect(seen, k).toContain(k);
   });
   it('are fought again from their orders, boardings too', () => {
     const setup: SeaSetup = { seed: 11, fleets: [six('span'), six('sunbeak')], computer: [false, true] }, g = new SeaBattle(setup);

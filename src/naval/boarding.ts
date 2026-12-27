@@ -2,7 +2,7 @@
 // thrown off. Nobody commands them. The player's part is to choose the ship and how many come alongside.
 import { cos, hypot, sin } from '../sim/dmath';
 import type { Rng } from '../sim/rng';
-import { AT_ONCE, BACK_AT, BACKS, CATCH, CRAFT, FELLS, FRONT, MEN_LEAST, OVER } from './ships';
+import { AT_ONCE, BACK_AT, BACKS, CATCH, CRAFT, FELLS, FRONT, MEN_LEAST, OVER, RETURN } from './ships';
 import type { SeaBattle, Ship } from './battle';
 import type { SeaEvent, Side } from './types';
 
@@ -21,7 +21,10 @@ export function reaches(b: SeaBattle, a: Ship, x: Ship, gap: number): boolean {
   return apart <= (bridge ? CATCH.bridge : CATCH.hooks) && !holders(b, a).length && holders(b, x).length < AT_ONCE;
 }
 /** They come apart. The attacker backs away, or it would lie there for good. */
-export function loose(a: Ship): void { a.grip = null; a.held = 0; if (a.hull > 0) a.backs = BACKS; }
+export function loose(a: Ship): void { a.grip = null; a.held = 0; a.leaves = 0; if (a.hull > 0) a.backs = BACKS; }
+
+/** Its marines are called back. Those who are over need a moment, and the ropes are cut behind the last. */
+export function callBack(a: Ship): void { if (a.grip !== null && !a.leaves) a.leaves = Math.max(0.5, Math.min(RETURN, a.held - 1)); }
 
 /** One step of every fight on a deck. */
 export function melee(b: SeaBattle, rng: Rng, dt: number, tell: (e: SeaEvent) => void): void {
@@ -32,11 +35,13 @@ export function melee(b: SeaBattle, rng: Rng, dt: number, tell: (e: SeaEvent) =>
   for (const { a, x } of fights) {
     if (a.grip === null || (a.held += dt) < OVER) continue;
     const both = holders(b, x).length, front = Math.min(a.men, a.navy === 'span' ? FRONT.bridge : FRONT.hooks), deck = Math.min(x.men, FRONT.deck) / both;
-    if (rng.next() < front * FELLS * dt) fell(x);
+    // Whoever goes back no longer strikes.
+    if (rng.next() < front * FELLS * dt && !a.leaves) fell(x);
     if (rng.next() < deck * FELLS * dt) fell(a);
   }
   for (const [s, n] of falls) s.men = Math.max(0, s.men - n);
   for (const { a, x } of fights) {
+    if (a.grip !== null && a.leaves > 0 && (a.leaves -= dt) <= 0) { loose(a); tell({ kind: 'recalled', tick: b.tick, by: a.id, ship: x.id }); }
     if (a.grip === null || a.held < OVER) continue;
     if (x.men <= 0) {
       x.taken = a.side; x.speed = 0; if (x.grip !== null) loose(x);

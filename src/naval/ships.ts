@@ -65,6 +65,10 @@ export const BREATH = { full: 90, easy: 300, rest: 100, idle: 0.6 } as const;
 export const SPENT = 0.62;
 /** Metres a second between two ships at which a bridge still finds a deck, and at which hooks thrown by hand hold. */
 export const CATCH = { bridge: 8, hooks: 4.5 } as const;
+/** Seconds the marines need to come back over when they are called. The enemy strikes at them meanwhile. */
+export const RETURN = 2.4;
+/** How hooks draw a ship in: metres a second toward her and along her, radians a second until the two lie side by side, and the metres that are left between them. */
+export const HAUL = { in: 2.2, along: 0.7, turn: 0.22, gap: 0.35 } as const;
 /** Seconds until the first man is over. */
 export const OVER = 4;
 /** Men who can fight at once: over a bridge, over the rail, and against them. */
@@ -81,3 +85,10 @@ export const ARROWS = { range: 60, every: 6, most: 12, hits: 1 } as const;
 export const BOLT = { navy: 'sunbeak', range: 170, every: 14, hits: 50, hull: 3, oars: 0.05 } as const;
 /** The last ship of a squadron flees with less hull, or a smaller share of its marines, than this. */
 export const BROKEN = { hull: 50, men: 0.34 } as const;
+/**
+ * Fire. `starts`: how far a ship burns when it catches fire. `grows`, `dies`: seconds from nothing to all of it while nobody can fight it, and
+ * back while the crew does. `lost`: from here on nobody puts it out. `eats`: hull in a second when all of it burns. `kills`: marines a second.
+ * `bolt`: bolts in a hundred that hit and set fire. `fights`: chance a second on a deck that is fought over, `after` so many seconds.
+ * `leaps`: chance a second to go over to a ship held fast to it. `drowns`: seconds until the water has put it out on a ship that sinks.
+ */
+export const FIRE = { starts: 0.12, grows: 45, dies: 60, lost: 0.7, eats: 1.3, kills: 0.06, bolt: 7, fights: 0.004, after: 8, leaps: 0.02, drowns: 9 } as const;

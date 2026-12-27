@@ -2,11 +2,12 @@
 // the same orders give the same battle on every machine: only + - * / and sqrt, the numbers of dmath.ts, and one Rng.
 import { cos, hypot, PI, sin } from '../sim/dmath';
 import { Rng } from '../sim/rng';
-import { fit, holders, locked, loose, melee, reaches } from './boarding';
+import { callBack, fit, holders, locked, melee, reaches } from './boarding';
 import { captain } from './captain';
+import { flames } from './fire';
 import { missiles } from './missiles';
 import { along, away, carrot, chase, clamp, favor, follow, onMap, pace as able, passed, round, row, rows, sails, topSpeed, toward } from './sailing';
-import { ARROWS, ASTERN, BACK_PACE, BACKS, BITE, BOLT, BOW_ON, BROKEN, BUMP, CRAFT, FIGHT, FLEES, GAP, HABIT, OARS_LEAST, PER_SQUAD, ROOM, SCRAPE, SEA, SINKS, SMASH, STUCK, TOGETHER, WARY } from './ships';
+import { ARROWS, ASTERN, BACK_PACE, BACKS, BITE, BOLT, BOW_ON, BROKEN, BUMP, CRAFT, FIGHT, FLEES, GAP, HABIT, HAUL, OARS_LEAST, PER_SQUAD, ROOM, SCRAPE, SEA, SINKS, SMASH, STUCK, TOGETHER, WARY } from './ships';
 import type { Crossing, Foretold, How, Mark, Navy, Point, SeaEvent, SeaOrder, SeaSetup, Side, Squad, Strike, Vessel, Wind } from './types';
 
 export const DT = 1 / 30;
@@ -22,7 +23,7 @@ export interface Ship extends Vessel {
   /** Seconds its ram still sticks and then backs out, counted down. */ backs: number;
   /** Seconds it still rows on after a ram to have room for the next. */ room: number;
   /** The ship it is after. It keeps to this one until that is out of the fight. */ prey: number | null;
-  men: number; fresh: number; grip: number | null; held: number; taken: Side | null; gone: boolean;
+  men: number; fresh: number; grip: number | null; held: number; leaves: number; fire: number; taken: Side | null; gone: boolean;
   /** Seconds until it can throw again, and until its machine is spanned. */ arrows: number; bolt: number;
 }
 export interface Band extends Squad { course: Point[]; target: number | null; how: How; flees: boolean }
@@ -50,7 +51,7 @@ export class SeaBattle {
         const id = this.squads.length, x0 = (i - (navies.length - 1) / 2) * 150 * (side ? -1 : 1), z0 = (side ? 1 : -1) * (230 + (i % 2) * 40), mates: number[] = [];
         for (let k = 0; k < PER_SQUAD; k++) {
           const s: Ship = { id: this.ships.length, squad: id, side, navy, x: x0 + slot(k)[0] * (side ? -1 : 1), z: z0 + slot(k)[1] * (side ? -1 : 1), heading, speed: 0, hull: 100, oars: [1, 1], sink: 0, lean: 1, struckAgo: 1e9, backs: 0, room: 0, prey: null,
-            men: CRAFT[navy].men, fresh: 1, grip: null, held: 0, taken: null, gone: false, arrows: (this.ships.length * 7 % 6) * ARROWS.every / 6, bolt: (this.ships.length * 5 % 9) * BOLT.every / 9 };
+            men: CRAFT[navy].men, fresh: 1, grip: null, held: 0, leaves: 0, fire: 0, taken: null, gone: false, arrows: (this.ships.length * 7 % 6) * ARROWS.every / 6, bolt: (this.ships.length * 5 % 9) * BOLT.every / 9 };
           this.ships.push(s); mates.push(s.id);
         }
         this.squads.push({ id, side, navy, ships: mates, course: [], target: null, how: HABIT[navy], flees: false });
@@ -68,7 +69,8 @@ export class SeaBattle {
     if (this.winner !== null) return 'The battle is over.';
     if (!this.afloat(q.id).length) return 'This squadron is lost.';
     if (q.flees) return 'This squadron flees and takes no orders.';
-    if (o.kind === 'halt') { q.course = []; q.target = null; } else {
+    if (o.kind === 'recall' && !this.afloat(q.id).some(s => s.grip !== null)) return 'Nobody of this squadron is on another deck.';
+    if (o.kind !== 'course') { q.course = []; q.target = null; } else {
       const foe = o.target === undefined ? undefined : this.squads[o.target];
       if (o.target !== undefined && (!foe || foe.side === q.side)) return 'It can only attack an enemy.';
       if (foe && !this.afloat(foe.id).length) return 'That squadron is gone.';
@@ -79,7 +81,7 @@ export class SeaBattle {
       q.target = foe?.id ?? null; q.how = o.how ?? HABIT[q.navy];
     }
     // Whoever has marines on another deck calls them back, unless it is told to board that same squadron.
-    for (const s of this.afloat(q.id)) { s.room = 0; if (s.grip !== null && !(q.how === 'board' && q.target === this.ships[s.grip]!.squad)) loose(s); s.prey = s.grip; }
+    for (const s of this.afloat(q.id)) { s.room = 0; if (s.grip !== null && q.how === 'board' && q.target === this.ships[s.grip]!.squad) { s.leaves = 0; s.prey = s.grip; } else { callBack(s); s.prey = null; } }
     if (kept) this.log.push({ tick: this.tick, order: o });
     return null;
   }
@@ -93,6 +95,7 @@ export class SeaBattle {
     this.touch();
     melee(this, this.rng, DT, tell);
     missiles(this, this.rng, DT, tell, (s, side, share) => this.breaks(s, side, share));
+    flames(this, this.rng, DT, tell, s => { s.struckAgo = 1e9; tell({ kind: 'sinks', tick: this.tick, ship: s.id }); });
     for (const q of this.squads) this.flight(q);
     for (const s of this.ships) [s.x, s.z] = onMap([s.x, s.z], 0) as [number, number];
     for (const s of this.ships) {
@@ -163,8 +166,13 @@ export class SeaBattle {
       const [tx, tz] = tipOf(s), square = x.heading + ((s.x - x.x) * cos(x.heading) - (s.z - x.z) * sin(x.heading) > 0 ? -PI / 2 : PI / 2);
       s.heading = round(s.heading + clamp(round(square - s.heading), -0.12 * DT, 0.12 * DT)); s.x = tx - sin(s.heading) * half; s.z = tz - cos(s.heading) * half;
     }
-    const m = nearest(s, x), gap = m.d - CRAFT[s.navy].beam - CRAFT[x.navy].beam - 0.6;
-    if (gap > 0) { const by = Math.min(gap, 1.2 * DT) / m.d; s.x += m.x * by; s.z += m.z * by; }
+    else {
+      // Hooks draw it round until the two lie side by side, whichever way it came, and along her until the decks meet.
+      const n = sin(x.heading), c = cos(x.heading), off = round(x.heading - s.heading), turn = Math.abs(off) > PI / 2 ? round(off + PI) : off, on = clamp((x.x - s.x) * n + (x.z - s.z) * c, -HAUL.along * DT, HAUL.along * DT);
+      s.heading = round(s.heading + clamp(turn, -HAUL.turn * DT, HAUL.turn * DT)); s.x += n * on; s.z += c * on;
+    }
+    const m = nearest(s, x), gap = m.d - CRAFT[s.navy].beam - CRAFT[x.navy].beam - HAUL.gap;
+    if (m.d > 0.01) { const by = clamp(gap, -HAUL.in * DT, HAUL.in * DT) / m.d; s.x += m.x * by; s.z += m.z * by; }
   }
   /** What is left of a beaten squadron turns for its own edge of the map, and is gone there. */
   private flight(q: Band): void {
@@ -289,7 +297,7 @@ export class SeaBattle {
     let h = 2166136261;
     const add = (x: number): void => { f[0] = x; h = Math.imul(h ^ u[0]!, 16777619); h = Math.imul(h ^ u[1]!, 16777619); };
     add(this.tick);
-    for (const s of this.ships) for (const x of [s.x, s.z, s.heading, s.speed, s.hull, s.oars[0], s.oars[1], s.sink, s.backs, s.men, s.fresh, s.grip ?? -1, s.taken ?? -1]) add(x);
+    for (const s of this.ships) for (const x of [s.x, s.z, s.heading, s.speed, s.hull, s.oars[0], s.oars[1], s.sink, s.backs, s.men, s.fresh, s.grip ?? -1, s.taken ?? -1, s.leaves, s.fire]) add(x);
     return h >>> 0;
   }
 }

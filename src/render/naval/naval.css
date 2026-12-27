@@ -35,3 +35,4 @@ body.navalview{background:#24485a}
 #navalRoot .ncard em{justify-self:end;font-style:normal;font-size:14px;font-weight:700}
 .nacts{position:absolute;left:50%;bottom:calc(max(8px,env(safe-area-inset-bottom)) + 88px);transform:translateX(-50%);display:flex;gap:6px;white-space:nowrap}
 @media (max-height:500px){.nacts{bottom:calc(max(8px,env(safe-area-inset-bottom)) + 78px)}}
+#navalRoot .nacts .recall{border-color:#ffb48a;color:#ffd9c2}

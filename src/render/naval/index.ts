@@ -8,7 +8,9 @@ import { DT, fit, HABIT, holders, NAVIES, rows, sails, SEA, SeaBattle, type Cros
 import { createEngine, createLights, createScene } from '../scene/scene';
 import { SHIPS as TYPES } from '../../campaign/ships';
 import { Chart, colorsOf, MINE, THEIRS, type Drawn, type Look } from './chart';
+import { Blaze } from './blaze';
 import { Crew } from './crew';
+import { Rigging } from './rigging';
 import css from './naval.css?raw';
 import { createSea } from './sea';
 import { Fleet, type Seen } from './ships';
@@ -20,7 +22,7 @@ const TIPS: Readonly<Record<Navy, string>> = {
   sunbeak: 'Heavy, with a bronze ram. Into the side it sinks almost anything, but they turn wide. 10 marines, and a machine on deck that shoots far.',
   fin: 'Light and fast. They turn in a tight circle and sink from one good ram. Only 6 marines: keep off a bridge.',
 };
-const HOW = 'Draw a course\tPress one of your squadrons and draw the way it shall row. Draw again at any time.\nRam\tEnd the line on an enemy. A ram into the side sinks. Into the bow it does little, but a light ship can break even there.\nBoard\tThe ship goes alongside and its marines fight on the enemy\u2019s deck, in half a minute to a minute. The numbers over the deck are yours and theirs. Neither ship can row, so a third can ram them. A new order calls your marines back.\nArrows\tEvery ship throws by itself at an enemy who is near. That costs marines before a boarding.\nBreath\tThe blue bar under the flag. A full pull tires the rowers, most of all against the wind. At rest they recover.\nFlight\tThe last ship of a beaten squadron flees to its own edge of the map.\nOars\tA scrape along an enemy and a ram into the side break oars. With too few left a ship only sails before the wind. In a calm, or with its mast gone, it drifts.\nWind\tGreen stretches run with the wind, red ones against it. The ripples and the arrow show where it blows to.\nQuick order\tWith a squadron picked, tap the water or an enemy.\nLook around\tDrag the water to move, turn the wheel or pinch to come closer. The right mouse button turns the view.\nKeys\tSpace pauses, 1 to 6 pick a squadron, H halts it, R rams, B boards, Escape lets go.';
+const HOW = 'Draw a course\tPress one of your squadrons and draw the way it shall row. Draw again at any time.\nRam\tEnd the line on an enemy. A ram into the side sinks. Into the bow it does little, but a light ship can break even there.\nBoard\tThe ship goes alongside and its marines fight on the enemy\u2019s deck, in half a minute to a minute. The numbers over the deck are yours and theirs. Neither ship can row, so a third can ram them. Press Call them back, or give a new order, and your marines come back.\nFire\tBolts and fights on deck can set a ship on fire. The crew puts it out, but not while they fight, and past a point nobody can. It eats the hull and can go over to a ship that is held fast to it, so leave a prize that burns.\nArrows\tEvery ship throws by itself at an enemy who is near. That costs marines before a boarding.\nBreath\tThe blue bar under the flag. A full pull tires the rowers, most of all against the wind. At rest they recover.\nFlight\tThe last ship of a beaten squadron flees to its own edge of the map.\nOars\tA scrape along an enemy and a ram into the side break oars. With too few left a ship only sails before the wind. In a calm, or with its mast gone, it drifts.\nWind\tGreen stretches run with the wind, red ones against it. The ripples and the arrow show where it blows to.\nQuick order\tWith a squadron picked, tap the water or an enemy.\nLook around\tDrag the water to move, turn the wheel or pinch to come closer. The right mouse button turns the view.\nKeys\tSpace pauses, 1 to 6 pick a squadron, H halts it, R rams, B boards, C calls the marines back, Escape lets go.';
 
 interface Choice { mine: Navy; theirs: Navy; wind: number | null; seed: number }
 export async function startNavalView(): Promise<void> {
@@ -45,7 +47,7 @@ export async function startNavalView(): Promise<void> {
 }
 
 class Game {
-  private readonly battle: SeaBattle; private readonly scene; private readonly cam: ArcRotateCamera; private readonly fleet: Fleet; private readonly chart: Chart; private readonly crew: Crew; private readonly waves: (s: number) => void;
+  private readonly battle: SeaBattle; private readonly scene; private readonly cam: ArcRotateCamera; private readonly fleet: Fleet; private readonly chart: Chart; private readonly crew: Crew; private readonly rigs: Rigging; private readonly blaze: Blaze; private readonly waves: (s: number) => void;
   private readonly seen: Seen[]; private readonly was: Seen[];
   private picked: number | null = null; private drawn: Drawn | null = null;
   private courses = new Map<number, Foretold>(); private crossings: Crossing[] = []; private calls: { x: number; z: number; text: string; color: string; ago: number }[] = [];
@@ -53,7 +55,7 @@ class Game {
   private readonly off = new AbortController(); private readonly small = Math.min(innerWidth, innerHeight) < 500;
   private readonly cards = new Map<number, HTMLButtonElement>(); private readonly say = h('p', { class: 'nsay', role: 'status' }); private readonly speed: HTMLButtonElement; private readonly hold: HTMLButtonElement; private readonly rose: HTMLElement; private readonly bar: HTMLElement; private readonly count: HTMLElement;
   private readonly fingers = new Map<number, Point>(); private grab: { mode: 'draw' | 'pan' | 'turn' | 'pinch'; at: Point; from: Point; moved: boolean; line: Point[]; squad: number } | null = null; private sayUntil = 0;
-  /** What he wants each squadron to do at the end of a line. */ private readonly how = new Map<number, How>(); private readonly acts = h('div', { class: 'nacts' }); private acted = ''; private back: { x: number; z: number; radius: number; beta: number } | null = null;
+  /** What he wants each squadron to do at the end of a line. */ private readonly how = new Map<number, How>(); private readonly acts = h('div', { class: 'nacts' }); private acted = ''; private watched: number | null = null; private back: { x: number; z: number; radius: number; beta: number } | null = null;
 
   constructor(private readonly engine: ReturnType<typeof createEngine>, private readonly canvas: HTMLCanvasElement, over: HTMLCanvasElement, private readonly ui: HTMLElement, choice: Choice, private readonly again: () => void) {
     const six = (n: Navy): Navy[] => Array<Navy>(SQUADS).fill(n), to = (choice.seed * 2.399) % (Math.PI * 2);
@@ -61,7 +63,7 @@ class Game {
     const scene = this.scene = createScene(engine, 1.6), w = this.battle.wind;
     createLights(scene);
     this.cam = new ArcRotateCamera('c', -Math.PI / 2, this.small ? 0.55 : 0.74, this.small ? 1080 : 900, new Vector3(0, 0, this.small ? -10 : -50), scene); this.cam.minZ = 2; this.cam.maxZ = 6000; this.cam.fov = 0.72;
-    this.waves = createSea(scene, w); this.fleet = new Fleet(scene, this.battle.ships, 1); this.chart = new Chart(over, scene); this.crew = new Crew(scene, this.battle, [MINE, THEIRS]);
+    this.waves = createSea(scene, w); this.fleet = new Fleet(scene, this.battle.ships); this.rigs = new Rigging(scene, this.battle); this.blaze = new Blaze(scene, this.battle.ships.length); this.chart = new Chart(over, scene); this.crew = new Crew(scene, this.battle, [MINE, THEIRS]);
     this.seen = this.battle.ships.map(s => ({ x: s.x, z: s.z, heading: s.heading })); this.was = this.seen.map(s => ({ ...s }));
     const { lead, trim } = colorsOf(choice.mine);
     this.battle.squads.filter(x => x.side === 0).forEach((x, i) => this.cards.set(x.id, h('button', { type: 'button', class: 'ncard', 'aria-label': `Squadron ${i + 1}, ${NAMES(x.navy)}`, onclick: () => this.pick(this.picked === x.id ? null : x.id, true) }, h('b', { text: String(i + 1) }), h('i', { style: `--lead:${lead};--trim:${trim}` }), h('span', { class: 'pips' }, ...x.ships.map(() => h('u'))), h('s', {}, h('b')), h('small'), h('em'))));
@@ -88,9 +90,12 @@ class Game {
     for (const c of this.calls) c.ago += dt; this.calls = this.calls.filter(c => c.ago < 2.6);
     if ((this.look -= dt) <= 0) { this.look = 0.25; this.ahead(); this.board(); this.choices(); }
     if (this.sayUntil && performance.now() > this.sayUntil) { this.sayUntil = 0; this.say.textContent = ''; }
-    this.waves(this.time); this.fleet.draw(this.battle.ships, this.seen, this.time, this.battle.wind, dt); this.crew.draw(this.fleet.hulls, this.time, this.paused ? 0 : dt * this.pace);
+    const w = this.battle.wind, gone = this.paused ? 0 : dt * this.pace, eye = this.cam.globalPosition, f = this.fleet, v = this.cam.getViewMatrix().m;
+    this.battle.ships.forEach((s, i) => { f.heel[i] = this.rigs.trims[i]!.reduce((n, t) => n + 0.05 * w.force * t.set * Math.sin(w.to - s.heading), 0) / this.rigs.trims[i]!.length; });
+    this.waves(this.time); f.draw(this.battle.ships, this.seen, this.time, w, dt, eye); this.rigs.draw(f.hulls, f.near, this.time, w, gone); this.crew.draw(f.hulls, f.near, this.time, gone, id => this.rigs.busy(id));
+    this.blaze.draw(this.battle, f.hulls, this.time, w, [v[0]!, v[4]!, v[8]!], [v[1]!, v[5]!, v[9]!]);
     this.scene.render();
-    const look: Look = { battle: this.battle, seen: this.seen, picked: this.picked, drawn: this.drawn, courses: this.courses, crossings: this.crossings, calls: this.calls, top: this.bar.offsetTop + this.bar.offsetHeight };
+    const look: Look = { battle: this.battle, seen: this.seen, picked: this.picked, drawn: this.drawn, courses: this.courses, crossings: this.crossings, calls: this.calls, close: this.cam.radius < 100, top: this.bar.offsetTop + this.bar.offsetHeight };
     this.chart.draw(look);
   };
   /** Where his squadrons will be, a few times a second. */
@@ -106,7 +111,7 @@ class Game {
       const men = on.reduce((n, s) => n + s.men, 0); el.querySelector('em')!.textContent = on.length ? String(men) : ''; el.querySelector<HTMLElement>('s b')!.style.width = `${on.length ? 100 * on.reduce((n, s) => n + s.fresh, 0) / on.length : 0}%`;
       el.dataset.tip = `Bars\tThe hulls of its three ships.\nBlue line\tThe breath of the rowers.\n${men}\tMarines who can fight.`;
       const lame = on.length > 0 && !on.some(rows), wind = this.battle.wind;
-      el.querySelector('small')!.textContent = !on.length ? (all.some(s => s.gone) ? 'Fled' : 'Lost') : q.flees ? 'Flees' : on.some(s => s.grip !== null) ? 'Boards' : on.some(s => holders(this.battle, s).length) ? 'Boarded' : lame ? (on.some(s => sails(s, wind)) ? 'Under sail' : 'Adrift') : on[0]!.backs > 0 || on[0]!.room > 0 ? 'Backs off' : q.target !== null ? (q.how === 'board' ? 'To board' : 'Attacks') : q.course.length ? 'Rows' : 'Waits';
+      el.querySelector('small')!.textContent = !on.length ? (all.some(s => s.gone) ? 'Fled' : 'Lost') : q.flees ? 'Flees' : on.some(s => s.leaves > 0) ? 'Comes back' : on.some(s => s.grip !== null) ? 'Boards' : on.some(s => holders(this.battle, s).length) ? 'Boarded' : on.some(s => s.fire > 0) ? 'On fire' : lame ? (on.some(s => sails(s, wind)) ? 'Under sail' : 'Adrift') : on[0]!.backs > 0 || on[0]!.room > 0 ? 'Backs off' : q.target !== null ? (q.how === 'board' ? 'To board' : 'Attacks') : q.course.length ? 'Rows' : 'Waits';
       el.classList.toggle('on', id === this.picked); el.disabled = !on.length; el.setAttribute('aria-pressed', String(id === this.picked));
     }
     const left = [0, 1].map(side => this.battle.ships.filter(s => s.side === side && fit(s)).length);
@@ -115,12 +120,19 @@ class Game {
   }
   /** Ram or board for the picked squadron, and a way to a deck that is fought for. */
   private choices(): void {
-    const q = this.picked === null || !this.battle.afloat(this.picked).length ? null : this.battle.squads[this.picked]!, how = q && this.howOf(q.id), fight = this.battle.ships.find(s => s.grip !== null && (s.side === 0 || this.battle.ships[s.grip]!.side === 0)), key = `${q?.id} ${how} ${q?.flees} ${!!fight} ${!!this.back}`;
+    const q = this.picked === null || !this.battle.afloat(this.picked).length ? null : this.battle.squads[this.picked]!, how = q && this.howOf(q.id), back = this.overThere(), fight = this.battle.ships.find(s => s.grip !== null && (s.side === 0 || this.battle.ships[s.grip]!.side === 0)), key = `${q?.id} ${how} ${q?.flees} ${!!fight} ${!!this.back} ${back}`;
     if (key === this.acted) return; this.acted = key;
     const act = (h_: How, text: string, tip: string): HTMLElement => h('button', { type: 'button', class: how === h_ ? 'on' : '', 'aria-pressed': String(how === h_), 'data-tip': tip, text, onclick: () => this.choose(h_) });
     this.acts.replaceChildren(...(q && !q.flees ? [act('ram', 'Ram', 'At the end of the line it drives the ram in.'), act('board', 'Board', 'At the end of the line it goes alongside and sends its marines over.')] : []),
+      ...(back !== null ? [h('button', { type: 'button', class: 'recall', text: 'Call them back', 'data-tip': `Your marines of squadron ${back + 1} come back aboard and cut the ropes. That takes them a moment, and the enemy strikes at them meanwhile.`, onclick: () => this.callBack() })] : []),
       ...(this.back ? [h('button', { type: 'button', text: 'Back to the fleet', onclick: () => { const b = this.back!; this.cam.target.set(b.x, 0, b.z); this.cam.radius = b.radius; this.cam.beta = b.beta; this.back = null; this.look = 0; } })] : fight ? [h('button', { type: 'button', text: 'Watch the boarding', onclick: () => this.watch() })] : []));
   }
+  /** The squadron whose marines he can call back: the picked one, or the one he watches, or else the first that is over there. */
+  private overThere(): number | null {
+    const out = this.battle.squads.filter(q => q.side === 0 && !q.flees && this.battle.afloat(q.id).some(s => s.grip !== null && !s.leaves)).map(q => q.id);
+    return out.find(id => id === this.picked) ?? out.find(id => id === this.watched) ?? out[0] ?? null;
+  }
+  private callBack(): void { const id = this.overThere(); if (id === null) return; const wrong = this.battle.order({ kind: 'recall', squad: id }); this.tell(wrong ?? `Squadron ${id + 1} calls its marines back.`); this.look = 0; }
   private howOf(squad: number): How { return this.how.get(squad) ?? HABIT[this.battle.squads[squad]!.navy]; }
   private choose(how: How): void {
     if (this.picked === null) return; const q = this.battle.squads[this.picked]!; this.how.set(q.id, how); this.look = 0;
@@ -129,8 +141,8 @@ class Game {
   }
   private watch(): void {
     const s = [...this.battle.ships].filter(x => x.grip !== null).sort((a, b) => a.held - b.held)[0]; if (!s) return;
-    this.back ??= { x: this.cam.target.x, z: this.cam.target.z, radius: this.cam.radius, beta: this.cam.beta }; const x = this.battle.ships[s.grip!]!;
-    this.cam.target.set((s.x + x.x) / 2, 0, (s.z + x.z) / 2); this.cam.radius = 72; this.cam.beta = 0.95; this.look = 0;
+    this.back ??= { x: this.cam.target.x, z: this.cam.target.z, radius: this.cam.radius, beta: this.cam.beta }; const x = this.battle.ships[s.grip!]!; this.watched = s.side === 0 ? s.squad : x.squad;
+    this.cam.target.set((s.x + x.x) / 2, 3, (s.z + x.z) / 2); this.cam.radius = this.small ? 50 : 58; this.cam.beta = 1.08; this.look = 0;
   }
   private hear(): void {
     for (const e of this.battle.events()) {
@@ -142,6 +154,9 @@ class Game {
       else if (e.kind === 'adrift') this.calls.push({ x: s.x, z: s.z - 12, text: 'No oars left', color: mine ? THEIRS : MINE, ago: -0.6 });
       else if (e.kind === 'boards') { this.calls.push({ x: s.x, z: s.z, text: 'Boarded', color: mine ? THEIRS : MINE, ago: 0 }); this.look = 0; }
       else if (e.kind === 'taken') this.calls.push({ x: s.x, z: s.z, text: 'Taken', color: mine ? THEIRS : MINE, ago: -1 });
+      else if (e.kind === 'recalled') this.calls.push({ x: s.x, z: s.z, text: 'Marines called back', color: this.battle.ships[e.by]!.side === 0 ? MINE : THEIRS, ago: 0 });
+      else if (e.kind === 'burns') this.calls.push({ x: s.x, z: s.z, text: 'Fire!', color: mine ? THEIRS : MINE, ago: -0.6 });
+      else if (e.kind === 'out') this.calls.push({ x: s.x, z: s.z, text: 'Fire is out', color: mine ? MINE : THEIRS, ago: 0 });
       else if (e.kind === 'thrown') this.calls.push({ x: s.x, z: s.z, text: 'Thrown back', color: mine ? MINE : THEIRS, ago: -0.6 });
       else if (e.kind === 'flees' || e.kind === 'escapes') this.calls.push({ x: s.x, z: s.z, text: e.kind === 'flees' ? 'Flees' : 'Escapes', color: mine ? THEIRS : MINE, ago: -0.6 });
       else this.calls.push({ x: s.x, z: s.z, text: 'Oars break', color: '#fff', ago: 0.6 });
@@ -183,7 +198,7 @@ class Game {
     const k = this.cam.radius * Math.tan(this.cam.fov / 2) * 2 / this.canvas.clientHeight, a = this.cam.alpha + Math.PI / 2, x = -dx * k, z = dy * k / Math.max(0.35, Math.cos(this.cam.beta)), t = this.cam.target;
     t.set(Math.max(-SEA[0], Math.min(SEA[0], t.x + x * Math.cos(a) - z * Math.sin(a))), 0, Math.max(-SEA[1], Math.min(SEA[1], t.z + x * Math.sin(a) + z * Math.cos(a))));
   }
-  private zoom(by: number): void { this.cam.radius = Math.max(70, Math.min(1500, this.cam.radius * by)); }
+  private zoom(by: number): void { this.cam.radius = Math.max(30, Math.min(1500, this.cam.radius * by)); }
   private listen(): void {
     const on = <K extends keyof HTMLElementEventMap>(el: HTMLElement | Window, t: K, f: (e: HTMLElementEventMap[K]) => void, more: AddEventListenerOptions = {}): void => el.addEventListener(t, f as EventListener, { signal: this.off.signal, ...more });
     const c = this.canvas, two = (): [Point, number] => { const [a, b] = [...this.fingers.values()] as [Point, Point]; return [[(a[0] + b[0]) / 2, (a[1] + b[1]) / 2], Math.hypot(a[0] - b[0], a[1] - b[1])]; };
@@ -224,7 +239,7 @@ class Game {
     on(window, 'keydown', e => {
       if (e.ctrlKey || e.metaKey || e.altKey) return;
       const n = Number(e.key), pan: Record<string, Point> = { ArrowLeft: [40, 0], ArrowRight: [-40, 0], ArrowUp: [0, 40], ArrowDown: [0, -40] };
-      if (e.key === ' ') { if (!(e.target instanceof HTMLButtonElement)) { e.preventDefault(); this.pause(); } } else if (n >= 1 && n <= SQUADS) this.pick(n - 1, true); else if (e.key === 'Escape') { this.pick(null); this.drawn = null; this.grab = null; } else if (e.key === 'h' && this.picked !== null) { this.battle.order({ kind: 'halt', squad: this.picked }); this.look = 0; } else if ((e.key === 'r' || e.key === 'b') && this.picked !== null) this.choose(e.key === 'r' ? 'ram' : 'board'); else if (pan[e.key]) this.move(...pan[e.key]!);
+      if (e.key === ' ') { if (!(e.target instanceof HTMLButtonElement)) { e.preventDefault(); this.pause(); } } else if (n >= 1 && n <= SQUADS) this.pick(n - 1, true); else if (e.key === 'Escape') { this.pick(null); this.drawn = null; this.grab = null; } else if (e.key === 'c') this.callBack(); else if (e.key === 'h' && this.picked !== null) { this.battle.order({ kind: 'halt', squad: this.picked }); this.look = 0; } else if ((e.key === 'r' || e.key === 'b') && this.picked !== null) this.choose(e.key === 'r' ? 'ram' : 'board'); else if (pan[e.key]) this.move(...pan[e.key]!);
     });
   }
   private size(): void { this.engine.resize(); this.chart.resize(); }

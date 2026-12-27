@@ -28,6 +28,10 @@ export interface Vessel {
   readonly fresh: number;
   /** The ship it has boarded, and the seconds since the bridge or the hooks held. Null: it holds none. */
   readonly grip: number | null; readonly held: number;
+  /** Seconds until its marines are back aboard, once they are called back. 0: nobody called them. */
+  readonly leaves: number;
+  /** How far it burns, from 0, not at all, to 1, from end to end. */
+  readonly fire: number;
   /** The side that took it. It lies there and is out of the fight. */
   readonly taken: Side | null;
   /** It fled over the edge of the map. */
@@ -50,7 +54,9 @@ export interface Wind { readonly to: number; readonly force: number }
 
 export type SeaOrder =
   | { readonly kind: 'course'; readonly squad: number; readonly points: readonly Point[]; readonly target?: number; /** Left out: what this navy is built for. */ readonly how?: How }
-  | { readonly kind: 'halt'; readonly squad: number };
+  | { readonly kind: 'halt'; readonly squad: number }
+  /** Its marines come back from every deck they are on, and it waits for a new order. */
+  | { readonly kind: 'recall'; readonly squad: number };
 
 export type SeaEvent =
   /** `by` drove its ram into `ship`. `square`: 1 at a right angle, 0 along the hull. */
@@ -62,6 +68,10 @@ export type SeaEvent =
   | { readonly kind: 'sinks'; readonly tick: number; readonly ship: number }
   /** The marines of `by` go over to `ship`. Then she is taken, or they are thrown off, or the ships come apart before that. */
   | { readonly kind: 'boards' | 'taken' | 'thrown'; readonly tick: number; readonly by: number; readonly ship: number }
+  /** The marines of `by` were called back from `ship`, and are aboard again. */
+  | { readonly kind: 'recalled'; readonly tick: number; readonly by: number; readonly ship: number }
+  /** It has caught fire, and its crew has put the fire out. */
+  | { readonly kind: 'burns' | 'out'; readonly tick: number; readonly ship: number }
   /** Arrows and javelins, `shots` of them, or one bolt of the machine on deck. `fell`: marines who fell. */
   | { readonly kind: 'arrows' | 'bolt'; readonly tick: number; readonly by: number; readonly ship: number; readonly shots: number; readonly fell: number; readonly hit: boolean }
   /** The rest of a beaten squadron turns for home, and a ship of it is over the edge. */

@@ -3,7 +3,8 @@
 import { cos, hypot, sin } from '../sim/dmath';
 import type { Rng } from '../sim/rng';
 import { fit } from './boarding';
-import { ARROWS, BOLT } from './ships';
+import { ignite } from './fire';
+import { ARROWS, BOLT, FIRE } from './ships';
 import type { SeaBattle, Ship } from './battle';
 import type { SeaEvent } from './types';
 
@@ -26,10 +27,11 @@ export function missiles(b: SeaBattle, rng: Rng, dt: number, tell: (e: SeaEvent)
     }
     if (s.navy === BOLT.navy && s.bolt <= 0) {
       s.bolt = BOLT.every;
-      const hit = rng.next() * 100 < BOLT.hits, fell = hit && x.men > 0 ? 1 : 0;
+      const hit = rng.next() * 100 < BOLT.hits, fell = hit && x.men > 0 ? 1 : 0, burns = hit && rng.next() * 100 < FIRE.bolt;
       // It strikes the side it comes from.
       if (hit) after.push(() => { x.men = Math.max(0, x.men - fell); x.hull = Math.max(1, x.hull - BOLT.hull); breaks(x, (s.x - x.x) * cos(x.heading) - (s.z - x.z) * sin(x.heading) > 0 ? 0 : 1, BOLT.oars); });
       tell({ kind: 'bolt', tick: b.tick, by: s.id, ship: x.id, shots: 1, fell, hit });
+      if (burns) after.push(() => ignite(b, x, tell));
     }
   }
   for (const f of after) f();

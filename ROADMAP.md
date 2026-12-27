@@ -439,7 +439,7 @@ Up to 20 squadrons a side, steered by drawing a course, with wind that matters a
 | Step | Builds | Where it is |
 |---|---|---|
 | 1. A test battle | Open water, wind, courses and rams | Live at `/naval` (#385) |
-| 2. The whole fight | Boarding you can see on the decks, arrows and machines, tired rowers, flight, and a computer that fights back | Built; its preview comes when a place is free |
+| 2. The whole fight | Boarding you can see on the decks, hooks and ropes, masts and sails that move with the wind, fire, arrows and machines, tired rowers, flight, and a computer that fights back | Under review by Eric (#396) |
 | 3. In the campaign | Two fleets that meet can be fought at sea | Later |
 | 4. Coasts and harbors | The coast, narrows and harbors of the real map | Later |
 
