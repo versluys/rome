@@ -861,7 +861,7 @@ export const SIM = (() => {
       coh: cohesionCap(discipline(T)), closeT: 0, shake: 0, volN: 1, volT: 0, volPost: null, give: 0, surgeA: 0, surged: false, waverT: 0, waverRun: 0, waverMin: 0,
       high: H(d.x, d.z), slim: 0, way: null, pent: false, crowd: 0, room: 0, wade: 0, thinT: 0, firm: false, kept: false, opened: false, by: null, byT: 0, // real ground (#229)
       weary: 0, rested: machine(T) ? 1 : 0, packT: -1, aimT: 0, aimed: null, masked: false, maskT: 0, mark: null, shotBy: null, shotT: -99, rideTo: null, rideT: 0, rideX: 0, rideZ: 0, paced: false, preyT: 0, chaseT: 0, restT: 0, // a long fight with men in iron (#359)
-      told: 0, halted: false, nerve: 0, post: null, gate: null, wide: 0, stale: 0, stormT: -99, pressT: -99 }; // the stand and the walls (#301)
+      told: 0, halted: false, placed: false, nerve: 0, post: null, gate: null, wide: 0, stale: 0, stormT: -99, pressT: -99 }; // the stand and the walls (#301)
     u.F = formMods(u);
     for (let i = 0; i < men; i++) {
       const s = { u, side, alive: true, fled: false, state: 'form', x: 0, z: 0, vx: 0, vz: 0, a, file: -1, rank: i,
@@ -1015,7 +1015,7 @@ export const SIM = (() => {
   function told(us, halted) { for (const u of us) { u.told++; u.halted = halted; } }
   function orderMove(us, x, z, run, auto) {
     us = us.filter(ready); if (!us.length) return;
-    told(us, false);
+    told(us, false); for (const u of us) u.placed = true; // read in a siege only (#373)
     let gx = 0, gz = 0; for (const u of us) { gx += u.mx; gz += u.mz; } gx /= us.length; gz /= us.length;
     const far = hypot(x - gx, z - gz) > 4, fa = far ? atan2(x - gx, z - gz) : undefined;
     const grp = us.length > 1 && us.every(u => u.group && u.group === us[0].group);
@@ -1029,7 +1029,7 @@ export const SIM = (() => {
   }
   function orderAttack(us, target) {
     if (!target || !active(target)) return;
-    for (const u of us) { if (!ready(u) || u.side === target.side) continue; told([u], false); u.order = { kind: 'attack', target }; u.volPost = null; u.pursueT = 0; u.charged = false; }
+    for (const u of us) { if (!ready(u) || u.side === target.side) continue; told([u], false); u.placed = false; u.order = { kind: 'attack', target }; u.volPost = null; u.pursueT = 0; u.charged = false; }
   }
   function orderHalt(us) { told(us, true); for (const u of us) if (ready(u)) halt(u); }
 
@@ -1730,7 +1730,7 @@ export const SIM = (() => {
     }
     // the first stop on the way: a corner, or a gate
     const h = route(N, u.cx, u.cz, x, z);
-    if (S.siege && !h && blocked(N, u.cx, u.cz, x, z)) { u.gate = null; return siege.wait(u); } // the gate is shut (#373): it stops before it
+    if (S.siege && ((!h && blocked(N, u.cx, u.cz, x, z)) || siege.barred(u, h ? h.gate : gateOnLine(N, u.cx, u.cz, x, z)))) { u.gate = null; return siege.wait(u); } // the gate is shut (#373): it stops before it
     const ax = aim ? aim.x : x, az = aim ? aim.z : z; // an enemy just inside a gate is behind it, even if the ranks that fight him stand outside
     let k = h ? h.gate : gateOnLine(N, u.cx, u.cz, ax, az);
     // an enemy whom a friend is fighting in the gateway itself: wait for the gate, whichever side of its line he stands on just now
@@ -3360,7 +3360,7 @@ export const SIM = (() => {
     return w.pts[w.i] || [tx, tz];
   }
   // The rules are in siege.ts, what the computer does in siege-ai.ts. This is all they get from here.
-  const lent = { S: () => S, half: () => HALF, rnd, H, event, kill, halt, told, moveAnchor, moveTo, holdLine, halfDepth, unitWidth, fitGate, unitAmmo, query, orderAttack, standing, giveCharge, clampXY,
+  const lent = { S: () => S, half: () => HALF, rnd, H, event, kill, halt, told, moveAnchor, moveTo, holdLine, halfDepth, unitWidth, fitGate, unitAmmo, query, orderAttack, standing, giveCharge, clampXY, shotAt: u => autoTarget(u), shootAt: (u, tg) => { face(u, tg); u.fireTarget = tg; }, goAt: (u, target) => { u.order = { kind: 'attack', target }; u.volPost = null; u.pursueT = 0; u.charged = false; },
     ground: (x, z, dx, dz) => (S.land ? slopePace(gradeAt(S.land, x, z, dx, dz)) * (wetAt(S.land, x, z) ? FORD_PACE : 1) : 1), way: rollWay };
   const siege = siegeRules(lent), mind = siegeMind(lent, siege), { orderSiege, orderBreach, orderFire, orderDrop, orderLight } = siege;
 

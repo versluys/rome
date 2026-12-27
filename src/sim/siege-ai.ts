@@ -3,7 +3,7 @@
 // Units it has dealt with this second are marked (`minded`); the usual computer in battle.ts leads the others.
 import type { Side } from '../shared/battle';
 import { cos, hypot, PI, sin } from './dmath';
-import { CUT_RATE, DIG_RATE, ENGINE_PACE, PROPS, ROOF_AT, STONE_DEEP, type Engine, type Host, type Plan, type SiegeRules, type Sq } from './siege';
+import { CUT_RATE, DIG_RATE, DOOR_ODDS, ENGINE_PACE, PROPS, ROOF_AT, STONE_DEEP, type Engine, type Host, type Plan, type SiegeRules, type Sq } from './siege';
 import { gateDepth, gateSide, walk, type Gate } from './walls';
 
 /** The attacker keeps the men who wait this far from the gate, out of reach of bows on the other side, and calls them up SOON seconds before a way opens. */
@@ -19,7 +19,7 @@ export const GENERAL_BACK = 40;
 /** With foot at one way and none at another, he calls the unit with the fewest men in contact out of the fight, not again within CALL_OUT seconds. */
 export const CALL_OUT = 12;
 /** The attacker gives a fight in the open door BRAWL seconds, goes on when he is stronger there by BRAWL_ODDS, and otherwise steps back for BRAWL_BACK seconds so that it shuts. */
-export const BRAWL = 12, BRAWL_ODDS = 1.3, BRAWL_BACK = 14;
+export const BRAWL = 12, BRAWL_ODDS = DOOR_ODDS, BRAWL_BACK = 14;
 /** The next unit with axes comes up when the first has fewer than this share of its men left. */
 export const RELIEF = 0.7;
 /** One more unit may use a way while the men sent there are fewer than this for each metre of its width. */
