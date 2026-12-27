@@ -2776,6 +2776,51 @@
           ]
         }
       ]
+    },
+    "389": {
+      "changed": [
+        "News, a new button on the map's bar, opens all the news since the campaign began, season by season.",
+        "Each line has the colors of the faction it is about. You can narrow it to one kind or one faction."
+      ],
+      "watch": [
+        "Play 5 turns or more, open News, and press a line to see the place on the map."
+      ],
+      "questions": [
+        {
+          "id": "enough",
+          "type": "choice",
+          "ref": "changed.0",
+          "text": "What do you think of what the log tells?",
+          "options": [
+            "Too little",
+            "Right",
+            "Too much"
+          ]
+        },
+        {
+          "id": "find",
+          "type": "choice",
+          "ref": "changed.1",
+          "text": "How easy was it to find something that happened earlier?",
+          "options": [
+            "Easy",
+            "It took a while",
+            "I did not find it",
+            "I did not look"
+          ]
+        },
+        {
+          "id": "place",
+          "type": "choice",
+          "ref": "watch.0",
+          "text": "Is a window of its own right, or should it slide out beside the map?",
+          "options": [
+            "A window is right",
+            "It should slide out",
+            "No opinion"
+          ]
+        }
+      ]
     }
   }
 }
