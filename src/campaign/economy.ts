@@ -4,7 +4,7 @@
 import { FACTION_NAMES, FACTIONS, TAX_LEVELS, type AccountLine, type CampaignState, type CampaignUnit, type Economy, type PlaceId, type RealmView, type TaxLevel, type Treasury } from '../shared/campaign';
 import type { FactionCode, Yield } from '../shared/hexmap';
 import { aboard, armyById, costOf, inOrder, isGeneral, men, typeOf } from './armies';
-import { completed, granaryMore, marketPercent, sacked } from './built';
+import { completed, granaryMore, knowWalls, marketPercent, sacked } from './built';
 import { expected } from './caravans';
 import { isElite } from './elites';
 import type { Land, Place } from './land';
@@ -83,8 +83,8 @@ export function freshEconomy(l: Land, s: CampaignState): Economy {
     men: Object.fromEntries(l.regionIds.map(r => [r, Math.floor((mostMen(l, r, 'normal') * MEN_START_PERCENT) / 100)])), training: [],
   };
 }
-/** A save from before spiral 2 gets an economy when it is read, and one from before the tin road its stores. */
-export const withEconomy = (l: Land, s: CampaignState): CampaignState => withStores(l, s.economy ? s : { ...s, economy: freshEconomy(l, s) });
+/** A save from before spiral 2 gets an economy when it is read, one from before the tin road its stores, and one from before the walls those of the seats. */
+export const withEconomy = (l: Land, s: CampaignState): CampaignState => knowWalls(l, withStores(l, s.economy ? s : { ...s, economy: freshEconomy(l, s) }));
 export const change = (s: CampaignState, c: Partial<Economy>): CampaignState => ({ ...s, economy: { ...s.economy!, ...c } });
 export const pay = (s: CampaignState, f: FactionCode, coin: number, grain = 0): CampaignState => { const e = s.economy!, t = e.treasury[f]; return change(s, { treasury: { ...e.treasury, [f]: { coin: t.coin + coin, grain: t.grain + grain } } }); };
 /** Men come from a region's pool, or go back to it: never over the most it holds, and never fewer for coming back. */

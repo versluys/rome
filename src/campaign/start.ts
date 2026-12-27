@@ -38,7 +38,7 @@ export function newGame(land: Land, o: NewCampaign): CampaignState {
     const units = kinds.flatMap(k => { const u = first(k), n = (seen.get(k) ?? 0) + 1; seen.set(k, n); return u ? [fresh(nextId++, { t: u.t, n: `${p.name} ${GARRISON_NAMES[k]}${n > 1 ? ` ${n}` : ''}` })] : []; });
     if (units.length) garrisons[p.id] = units;
   }
-  const s: CampaignState = { seed: o.seed, rng: o.seed >>> 0, turn: 1, player: o.faction, ...(o.heir && { heir: o.heir }), regions, towns, armies, garrisons, nextId, won: 0, lost: 0, ...(o.peace && { relations: {} }) };
+  const s: CampaignState = { seed: o.seed, rng: o.seed >>> 0, turn: 1, player: o.faction, ...(o.heir && { heir: o.heir }), regions, towns, armies, garrisons, nextId, won: 0, lost: 0, renamed: [], ...(o.peace && { relations: {} }) };
   return withEconomy(land, { ...s, explored: explore(land, s) });
 }
 

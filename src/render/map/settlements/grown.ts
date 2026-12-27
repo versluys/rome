@@ -22,7 +22,7 @@ export interface CityLife {
 export interface City extends CityLife { /** `capital:<region>` or `town:<id>` */ readonly id: string; readonly size: SettlementSize; /** Which of its smiths work now: these glow and smoke (#359). */ readonly lit?: readonly ('foundry' | 'forge')[] }
 
 /** The shapes of a building (crafts.ts), the first level's first. */
-const PARTS: Readonly<Record<Craft, readonly CraftPart[]>> = { barracks: ['barracks', 'barracks2'], range: ['range'], stables: ['stables', 'stables2'], market: ['stalls', 'stalls2'], granary: ['granary', 'granary2'], shipyard: ['slip'], foundry: ['foundry', 'foundry2'], forge: ['forge', 'forge2'] };
+const PARTS: Readonly<Record<Craft, readonly CraftPart[]>> = { barracks: ['barracks', 'barracks2'], range: ['range'], stables: ['stables', 'stables2'], market: ['stalls', 'stalls2'], granary: ['granary', 'granary2'], shipyard: ['slip'], foundry: ['foundry', 'foundry2'], forge: ['forge', 'forge2'], wall: [] };
 /** In the order in which they pick their ground. A shipyard stands at the harbor (harbor.ts). */
 const ON_LAND: readonly Craft[] = ['forge', 'foundry', 'barracks', 'market', 'stables', 'granary', 'range'];
 /** These need room or make smoke, so they would rather stand outside a wall. */
