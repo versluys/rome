@@ -77,7 +77,7 @@ for (const [name, k] of [['sees', 'battles'], ['won', 'taken']] as const) { cons
 const unitsOf = (s: CampaignState) => [...s.armies.flatMap(a => a.units.map(u => ({ u, f: a.faction }))), ...land.places.flatMap(p => (s.garrisons?.[p.id] ?? []).map(u => ({ u, f: holderOf(s, p) })))];
 const MOUTH = land.water.passages.map(p => p.port).find(p => p.id === 'columbia-mouth')!;
 /** Turns the careful player waits before a wall with his ram ready until he has even odds. */
-const WAITS = 3;
+const WAITS = 4;
 let api: ReturnType<typeof createCampaign> | undefined;
 
 /** `watch` is given the state after every end of a turn and every battle, to read a campaign as text (watch.ts). */
@@ -180,10 +180,10 @@ export function play(level: string, player: FactionCode, kind: Kind, seed: numbe
       if (here?.kind === 'capital' && holderOf(s, here) === player && !s.garrisons?.[here.id] && foot && a.units.length > 3) go({ kind: 'garrison', army: id, units: [foot.id] });
       const sight = engine.sight(s), ways = (hexes: string[]) => hexes.flatMap(hex => { const w = hex === a.hex ? null : engine.plan(s, id, hex); return w && w.hexes[w.hexes.length - 1] === hex ? [{ hex, turns: w.stops.length, last: w.hexes.at(-2)! }] : []; }).sort((x, y) => x.turns - y.turns);
       const foes = s.armies.filter(x => x.faction !== player && sight.has(x.id) && s.regions[land.regionOf.get(x.hex)!] === player && engine.canAttack(s, id, x.id) === true && count(x) <= count(a)).map(x => x.hex);
-      // What is inside he knows, as the stewards do: a real player looks before he camps.
+      // From his camp he sees who is inside.
       const evens = (p: Place): boolean => kind !== 'careful' || !engine.camps?.(s, id, p.id) || chances(a.units, [...(s.garrisons?.[p.id] ?? []), ...s.armies.filter(x => x.hex === p.hex).flatMap(x => x.units)], 'ram').chance >= 5000;
-      const back = land.places.filter(p => p.home === player && holderOf(s, p) !== player && p.kind === 'capital' && engine.canTake(s, id, p.id) === true && evens(p)).map(p => p.hex);
-      const weak = s.turn > 4 && count(a) >= 300 ? land.places.filter(p => p.kind === 'capital' && holderOf(s, p) !== player && engine.canTake(s, id, p.id) === true).filter(p => { const v = engine.places(s).get(p.id)!.garrison; return kind === 'careful' && engine.camps?.(s, id, p.id) ? evens(p) : !v?.units || count({ units: v.units } as never) * 2 < count(a); }).map(p => p.hex) : [];
+      const back = land.places.filter(p => p.home === player && holderOf(s, p) !== player && p.kind === 'capital' && engine.canTake(s, id, p.id) === true).map(p => p.hex);
+      const weak = s.turn > 4 && count(a) >= 300 ? land.places.filter(p => p.kind === 'capital' && holderOf(s, p) !== player && engine.canTake(s, id, p.id) === true).filter(p => { const v = engine.places(s).get(p.id)!.garrison; return !v?.units || count({ units: v.units } as never) * 2 < count(a); }).map(p => p.hex) : [];
       const near = (hexes: string[]) => ways(hexes).filter(w => w.turns <= 3)[0];
       const before = a.camp && land.placeById.get(a.camp.place)!, others = kind === 'careful' ? mine().filter(x => x.id !== id && x.camp && x.units.length + a.units.length <= 20) : [];
       if (before && kind === 'careful' && !evens(before) && s.turn - a.camp.ready < WAITS) continue;
