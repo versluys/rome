@@ -26,6 +26,42 @@ import { SQUALL_CSS } from './squall';
 import { count, menOf, type Force } from './seen';
 import type { Choice } from './turns';
 
+/** A phone held upright (402 x 714): the bar takes two rows, and the panel lies across the window over the turn box, which is one row. */
+const UPRIGHT_CSS = `
+@media (max-width:600px){
+  #mapRoot.play{--l:max(8px,env(safe-area-inset-left));--r:max(8px,env(safe-area-inset-right));--b:max(8px,env(safe-area-inset-bottom))}
+  #mapRoot.play button{min-width:44px;padding:0 12px;font-size:15px}
+  #mapRoot.play .cbar{left:var(--l);right:var(--r);flex-wrap:wrap;gap:6px 8px;padding:5px 6px}
+  #mapRoot.play .cbar .who{flex:1 1 90px}
+  #mapRoot.play .cbar .purse{flex:none;font-size:14px;padding:2px 8px}
+  #mapRoot.play .mbar{top:calc(max(8px,env(safe-area-inset-top)) + 116px);left:var(--l);right:var(--r);max-width:none}
+  #mapRoot.play .news,#mapRoot.play .news.low{left:var(--l);right:var(--r);top:calc(max(8px,env(safe-area-inset-top)) + 116px);width:auto;max-height:26%}
+  #mapRoot.play .back,#mapRoot.play .back.low{top:calc(max(8px,env(safe-area-inset-top)) + 116px)}
+  #mapRoot.play .minfo{left:var(--l);right:var(--r);bottom:calc(var(--b) + 66px);width:auto;max-height:34%}
+  #mapRoot.army .minfo{display:none}
+  #mapRoot.play .mturn{left:var(--l);right:var(--r);bottom:var(--b);display:flex;align-items:center;gap:8px;padding:5px 5px 5px 12px}
+  #mapRoot.play .mturn div{min-width:0;font-size:16px}
+  #mapRoot.play .mturn .mnext{order:0;flex:1;margin:0}
+  #mapRoot.play .mturn>button:not(.mnext){order:1}
+  #mapRoot.play .mmarch,#mapRoot.play .mmarch.cards{left:var(--l);right:var(--r);bottom:calc(var(--b) + 66px);width:auto;min-width:0!important;max-width:none;max-height:56%;transform:none;overflow-y:auto;touch-action:pan-y;padding:8px 10px}
+  #mapRoot.play .mmarch.mini .mwords{display:grid;grid-template-columns:auto 1fr;gap:6px 10px}
+  #mapRoot.play .mmarch.mini .mside{grid-column:1/3;justify-content:flex-end;gap:8px}
+  #mapRoot.play .mmarch.mini .mside .btns{flex:1}
+  #mapRoot.play .mmarch.mini .mside .btns button{flex:1 1 auto}
+  #mapRoot.play .mmarch ul{max-height:none}
+  #mapRoot.play .ways{grid-auto-flow:row;gap:7px}
+  #mapRoot.play .way{grid-template:auto auto/52px 1fr auto;min-height:72px;padding:8px 12px;font-size:15px;column-gap:12px;row-gap:1px}
+  #mapRoot.play .way svg{grid-area:1/1/3/2;width:52px;height:44px;align-self:center}
+  #mapRoot.play .way b{font-size:16px}
+  #mapRoot.play .way .does{grid-area:2/2/3/4}
+  #mapRoot.play .way .when{grid-area:1/3}
+  #mapRoot.play.facing .news{display:none}
+  #mapRoot.play .meet{width:calc(100% - 16px);padding:14px}
+  #mapRoot.play .meet .sides{grid-template-columns:1fr;gap:8px}
+  #mapRoot.play .meet .row button{flex:1;min-width:0}
+}
+`;
+
 const CSS = `
 #mapRoot.play{-webkit-tap-highlight-color:transparent;--bronze2:var(--gold);--ink:var(--text);--mute:var(--quiet);font:16px/1.35 "Alegreya Sans",system-ui,sans-serif;color:var(--text)}
 #mapRoot.play .panel{background:rgba(38,29,33,.95);padding:10px 14px}
@@ -123,7 +159,7 @@ const CSS = `
   #mapRoot.play .meet h2{font-size:20px}
   #mapRoot.play .meet .side{padding:8px 10px}
 }
-${ROSTER_CSS}${SIEGE_CSS}${SEA_CSS}${REPORT_CSS}${SQUALL_CSS}${CAPTION_CSS}${SHOW_CSS}${CARAVAN_CSS}${ENVOY_CSS}`;
+${ROSTER_CSS}${SIEGE_CSS}${SEA_CSS}${REPORT_CSS}${SQUALL_CSS}${CAPTION_CSS}${SHOW_CSS}${CARAVAN_CSS}${ENVOY_CSS}${UPRIGHT_CSS}`;
 
 const SHOW_TIP = 'Picks what the map shows: regions, rivers, roads and names, or a survey of the land.';
 const TREATIES_TIP = 'War, peace and treaties with the other factions, your envoys to them, and what theirs bring you.';

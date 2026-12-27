@@ -52,7 +52,7 @@ const CSS = `
 #mapRoot .mlabels .cap.built.walled.dot{border-top:0}
 #mapRoot .mlabels .cap.built.walled.dot::after{display:none}
 #mapRoot .mlabels .cap.sieged{color:#ffd0a0}
-#mapRoot .mlabels .cap.built.sieged{outline:2px solid #ee6a2c;outline-offset:1px;background:repeating-linear-gradient(135deg,rgba(238,106,44,.42) 0 5px,rgba(24,16,8,.8) 5px 10px)}
+#mapRoot .mlabels .cap.built.sieged{outline:2px solid #ee6a2c;outline-offset:1px;background:repeating-linear-gradient(135deg,rgba(150,58,18,.85) 0 5px,rgba(40,20,10,.92) 5px 10px)}
 #mapRoot .mlabels .cap.built.sieged.dot{outline:0}
 #mapRoot .mlabels .cap.built.dot{width:0;padding:3px 0;overflow:hidden;background:none}
 #mapRoot .mlabels .peak{font:700 13px/1.1 system-ui,sans-serif;color:#fff;text-align:center;text-shadow:0 0 2px #0b1a2a,0 0 4px #0b1a2a,0 1px 6px rgba(0,0,0,.9)}
