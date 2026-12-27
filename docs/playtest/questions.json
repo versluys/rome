@@ -2776,6 +2776,63 @@
           ]
         }
       ]
+    },
+    "389": {
+      "changed": [
+        "News, a button on the map's bar, opens all the news since the campaign began, season by season.",
+        "Everything the game tells you is in it: your own marches, ships and orders, each new season, and in red why an order was refused.",
+        "You can narrow it to one kind, such as Movements, or to one faction."
+      ],
+      "watch": [
+        "March an army, try a march that is not allowed, end a few turns, open News, and look for all of it."
+      ],
+      "questions": [
+        {
+          "id": "enough",
+          "type": "choice",
+          "ref": "changed.1",
+          "text": "Is anything the map told you missing from the news?",
+          "options": [
+            "No, all is there",
+            "Yes, something is missing",
+            "I did not compare"
+          ]
+        },
+        {
+          "id": "noise",
+          "type": "choice",
+          "ref": "changed.1",
+          "text": "How does the news read with all the marches in it?",
+          "options": [
+            "Good",
+            "Too long, but I can narrow it",
+            "Too long"
+          ]
+        },
+        {
+          "id": "find",
+          "type": "choice",
+          "ref": "changed.2",
+          "text": "How easy was it to find something that happened earlier?",
+          "options": [
+            "Easy",
+            "It took a while",
+            "I did not find it",
+            "I did not look"
+          ]
+        },
+        {
+          "id": "place",
+          "type": "choice",
+          "ref": "watch.0",
+          "text": "Is a window of its own right, or should it slide out beside the map?",
+          "options": [
+            "A window is right",
+            "It should slide out",
+            "No opinion"
+          ]
+        }
+      ]
     }
   }
 }

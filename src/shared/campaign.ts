@@ -411,7 +411,12 @@ export interface WarAim {
   readonly armies: readonly number[];
 }
 
+/** A line of the campaign's news (#382), as the player was told it. `by`: whom it is about. */
+export interface LogLine { readonly turn: number; readonly about: 'war' | 'move' | 'treaty' | 'realm' | 'trade' | 'season'; /** Why an order of his was refused. */ readonly refused?: true; readonly by: FactionCode; readonly text: string; readonly hex?: string }
+
 export interface CampaignState {
+  /** All the news since the campaign began, the oldest first (#382). A screen may show it: nothing is in it that he was not told. A save from before it starts one with the next news. */
+  readonly log?: readonly LogLine[];
   readonly seed: number;
   /** State of the campaign's own random numbers, so a loaded save rolls on where it stopped. */
   readonly rng: number;
@@ -769,6 +774,7 @@ export interface CampaignEvent {
   readonly envoy?: number;
   /** For `end`. `won`, `lost`: the campaign. `out`: `faction` is eliminated. `seat`, `seatBack`: he lost his seat, or has it again. `lastArmy`: he holds no capital any more. */
   readonly end?: 'won' | 'lost' | 'out' | 'seat' | 'seatBack' | 'lastArmy';
+  /** Whom it is about, for `end` and `treaty`, and for `spotted` when his own army stops for another. For `caravan`: who bought the load, or he himself when he took it. */
   readonly faction?: FactionCode;
   readonly hex?: string;
   readonly army?: number;
@@ -1022,6 +1028,8 @@ export interface CampaignApi {
   forces?(s: CampaignState): readonly ForceView[];
   /** How near he is to winning or losing (#344). Optional only until the stub in tests/gates/campaign.test.ts has it. */
   standing?(s: CampaignState): Standing;
+  /** The state with the reason why an order was refused in its log (#382). Nothing else in it changes. Optional only for the stub, as `sea` is. */
+  refused?(s: CampaignState, order: CampaignOrder | SeaOrder, reason: string): CampaignState;
   /** Same state, same text, on every browser. */
   hash(s: CampaignState): string;
   /** A state from a save, before it is shown: one from an older version gets what it lacks, such as the names of its generals. Optional only for the stub, as `sea` is. */
@@ -1102,6 +1110,8 @@ export interface CampaignHost {
   armies?(): void;
   /** The player asked for the window with the other factions (#378). The map shows its button only when this is there and the campaign has treaties. */
   treaties?(): void;
+  /** The player asked for the news of the whole campaign (#382). The map shows its button only when this is there. */
+  news?(): void;
   /** After every order that changed the state, so panels over the map can follow, and the screens can keep it: they save it some seconds later, or at once when the page goes out of sight. */
   changed(s: CampaignState, events: readonly CampaignEvent[]): void;
   /** The campaign was won or lost just now, and he has seen on the map how (#344). */

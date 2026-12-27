@@ -284,7 +284,7 @@ export function shorten(l: Land, s: CampaignState, news: News): CampaignState {
     const blocks = knownBlocks(l, s, a), foe = hostAt(blocks, a.goal);
     if (!foe || foe.place) continue;
     const c = course(l, s, a, a.goal, heldFrom(blocks), false), end = c?.path.hexes.at(-1) ?? a.hex;
-    news.add({ kind: 'spotted', hex: foe.hex, army: foe.army.id, text: `The ${foe.army.name} is in the way of the ${a.name}, which ${end === a.hex ? 'goes no farther' : 'will stop before it'}.` });
+    news.add({ kind: 'spotted', faction: a.faction, hex: foe.hex, army: foe.army.id, text: `The ${foe.army.name} is in the way of the ${a.name}, which ${end === a.hex ? 'goes no farther' : 'will stop before it'}.` });
     state = withArmy(state, a.id, { goal: end === a.hex ? null : end });
   }
   return state;
@@ -297,7 +297,7 @@ export function goOn(l: Land, s: CampaignState, a: CampaignArmy, goal: string, n
   // An enemy who does not let it go ends the march. Snow only delays it.
   const bar = barredBy(l, s, a, goal), why = noWay(l, s, a, goal, news);
   if (bar) {
-    news.add({ kind: 'spotted', hex: bar.hex, ...(!bar.place && { army: bar.army.id }), ...(bar.place && { place: bar.place.id }), text: `The ${a.name} stops on its way to ${news.place(goal)}. ${why}` });
+    news.add({ kind: 'spotted', faction: a.faction, hex: bar.hex, ...(!bar.place && { army: bar.army.id }), ...(bar.place && { place: bar.place.id }), text: `The ${a.name} stops on its way to ${news.place(goal)}. ${why}` });
     return withArmy(s, a.id, { goal: null });
   }
   if (tellWaiting) news.walked(s, a, [a.hex], `The ${a.name} cannot go on to ${news.place(goal)} and waits. ${why}`);

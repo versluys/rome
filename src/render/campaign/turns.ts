@@ -47,15 +47,15 @@ export class Turns {
   async give(o: PlayerOrder): Promise<void> {
     if (this.closed || this.inBattle || (this.busy && !this.s.battle)) return;
     const r = this.api.apply(this.s, o);
-    if (!r.ok) { this.table.refuse(r.reason); return; }
+    if (!r.ok) { this.refuse(o, r.reason); return; }
     await this.run(async () => { await this.take(r, o.kind === 'endTurn'); await this.settle(); });
   }
 
   /** An order from a panel over the map. Nobody walks for it, so the panel has its answer at once. */
   keep(o: HouseOrder): true | string {
-    if (this.closed || this.busy || this.inBattle || this.s.battle) return 'Something else has to be settled on the map first.';
+    if (this.closed || this.busy || this.inBattle || this.s.battle) return this.note(o, 'Something else has to be settled on the map first.');
     const r = this.api.apply(this.s, o);
-    if (!r.ok) return r.reason;
+    if (!r.ok) return this.note(o, r.reason);
     const was = this.s;
     this.s = r.state;
     this.told = r.events;
@@ -63,6 +63,14 @@ export class Turns {
     void this.table.show(r.events, this.s).then(() => this.tellEnd(was));
     return true;
   }
+
+  /** The news keeps the reason too (Eric, Dec 27, #389). Not while a battle waits: its save must stay as it was, and nothing on the map can be pressed then. */
+  private note(o: PlayerOrder | CampaignOrder, reason: string): string {
+    const s = this.closed || this.s.battle ? this.s : this.api.refused?.(this.s, o, reason) ?? this.s;
+    if (s !== this.s) { this.s = s; this.host.changed(s, []); }
+    return reason;
+  }
+  private refuse(o: PlayerOrder | CampaignOrder, reason: string): void { this.table.refuse(this.note(o, reason)); }
 
   private async run(what: () => Promise<void>): Promise<void> {
     const was = this.s;
@@ -96,7 +104,7 @@ export class Turns {
         await this.host.save(this.s, 'battle'); // so he can go back and fight it after all (Eric, Dec 24)
         if (this.closed) return;
         const done = this.api.apply(this.s, offer.order);
-        if (done.ok) await this.take(done, true); else this.table.refuse(done.reason);
+        if (done.ok) await this.take(done, true); else this.refuse(offer.order, done.reason);
         continue;
       }
       this.inBattle = true;
@@ -108,7 +116,7 @@ export class Turns {
       if (this.closed) return;
       const r = result && this.api.apply(this.s, { kind: 'battle', ...result });
       if (r?.ok) await this.take(r, true); // a battle fought is never lost to a closed browser
-      else this.table.refuse(r?.reason ?? wrong);
+      else this.refuse({ kind: 'battle', ...(result ?? { winner: -1, units: [[], []] }) }, r?.reason ?? wrong);
     }
   }
 
