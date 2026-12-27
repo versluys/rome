@@ -152,14 +152,15 @@ describe('a beaten squadron', () => {
 });
 
 describe('whole battles', () => {
-  it('end, for every pair of navies, and prizes and ships that fled are not counted as afloat', () => {
-    const seen = new Set<string>();
-    for (const a of NAVIES) for (const b of NAVIES) {
+  // One test for each pair: together they are nine battles, too many for one time limit on a busy computer.
+  const seen = new Set<string>();
+  for (const a of NAVIES) for (const b of NAVIES) it(`end, ${a} against ${b}, and prizes and ships that fled are not counted as afloat`, () => {
       const g = new SeaBattle({ seed: 7, fleets: [six(a), six(b)], computer: [true, true] });
       while (g.winner === null && g.tick < 1200 / DT) { g.step(); for (const e of g.events()) seen.add(e.kind); }
       expect(g.winner, `${a} ${b}`).not.toBeNull();
       for (const s of g.ships) { expect(s.men).toBeGreaterThanOrEqual(0); expect(s.men).toBeLessThanOrEqual(CRAFT[s.navy].men); expect(s.fresh).toBeGreaterThanOrEqual(0); expect(s.fresh).toBeLessThanOrEqual(1); if (s.grip !== null) expect(fit(s)).toBe(true); if (!fit(s)) expect(g.afloat(s.squad)).not.toContain(s); }
-    }
+  });
+  it('have everything in them that can happen', () => {
     for (const k of ['boards', 'taken', 'thrown', 'arrows', 'bolt', 'flees', 'ram', 'burns', 'out']) expect(seen, k).toContain(k);
   });
   it('are fought again from their orders, boardings too', () => {

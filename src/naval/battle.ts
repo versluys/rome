@@ -6,7 +6,7 @@ import { board, callBack, fit, holders, locked, melee, reaches } from './boardin
 import { captain } from './captain';
 import { flames } from './fire';
 import { missiles } from './missiles';
-import { along, away, carrot, chase, clamp, favor, follow, onMap, pace as able, passed, round, row, rows, sails, topSpeed, toward } from './sailing';
+import { along, away, chase, clamp, favor, follow, onMap, pace as able, passed, round, row, rows, sails, topSpeed, toward } from './sailing';
 import { ARROWS, ASTERN, BACK_PACE, BACKS, BITE, BOLT, BOW_ON, BROKEN, BUMP, CRAFT, FIGHT, FLEES, GAP, HABIT, HAUL, OARS_LEAST, PER_SQUAD, ROOM, SCRAPE, SEA, SINKS, SMASH, STUCK, TOGETHER, WARY } from './ships';
 import type { Crossing, Foretold, How, Mark, Navy, Point, SeaEvent, SeaOrder, SeaSetup, Side, Squad, Strike, Vessel, Wind } from './types';
 
