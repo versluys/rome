@@ -23,16 +23,15 @@ export const settleTip = (o: SettleOffer): string => `Ends the battle without pl
 /** What the two ranges on the card are. */
 export const SETTLE_LOSS = 'The losses are men gone for good. They come from battles the computer fought against itself, so a battle you fight can cost more or less.';
 const range = (l: SettleLoss): string => (l.least === l.most ? count(l.most, 'man', 'men') : `${l.least.toLocaleString('en-US')} to ${count(l.most, 'man', 'men')}`);
-/** How often he wins if he settles: "you win 7 times in 10". Nothing when one side cannot win. */
-const oddsWords = (o: SettleOffer, me: Side): string | undefined => { if (!open(o)) return undefined; const n = (me ? 100 - o.odds! : o.odds!) / 10; return `you win ${n === 1 ? 'once' : `${n} times`} in 10`; };
+/** How often he wins if he settles: "you win 7 times in 10". When one side cannot win, which one it is. */
+const oddsWords = (o: SettleOffer, me: Side): string => { if (!open(o)) return `you are sure to ${(o.odds === undefined ? o.order.winner : o.odds ? 0 : 1) === me ? 'win' : 'lose'} the battle`; const n = (me ? 100 - o.odds! : o.odds!) / 10; return `you win ${n === 1 ? 'once' : `${n} times`} in 10`; };
 const lossWords = (l: SettleLosses, me: Side): string => `you lose ${range(l[me])}, they lose ${range(l[me ? 0 : 1])}`;
 /**
- * What settling brings, a line each on the card. One line when one side cannot win: "If settled: you lose 25 to 95 men, they
- * lose 76 to 90 men". Else the odds first, and then what it costs if he wins and if he loses.
+ * What settling brings, a line each on the card. First how it ends: the odds, or that he is sure to win or to lose the battle.
+ * Then what it costs, apart for winning and losing when both can happen.
  */
 export function settleWords(o: SettleOffer, me: Side): readonly string[] {
   const odds = oddsWords(o, me), [won, lost] = [o.byWinner?.[me], o.byWinner?.[me ? 0 : 1]];
-  if (!odds) return [`If settled: ${lossWords(o.losses, me)}`];
   return [`If settled: ${odds}`, ...(won && lost ? [`If you win: ${lossWords(won, me)}`, `If you lose: ${lossWords(lost, me)}`] : [lossWords(o.losses, me).replace('you', 'You')])];
 }
 

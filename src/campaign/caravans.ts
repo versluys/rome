@@ -192,8 +192,8 @@ const makers = (l: Land, s: CampaignState, from: FactionCode, piece: Piece): Pla
 /** A faction that is in its own list of whom it shuts out buys nothing. Its own mines still send to its own smiths. */
 export const buysMetal = (s: CampaignState, f: FactionCode): boolean => !s.economy?.shut?.[f]?.includes(f);
 type Cost = (d: Deal) => number;
-/** The cheapest of some deals, by what one piece of what it wants costs that way. */
-const cheapestOf = (s: CampaignState, f: FactionCode, all: readonly Deal[], each: Cost): Deal | undefined => all.filter(d => d.from === f || buysMetal(s, f)).reduce<Deal | undefined>((a, b) => (a && each(a) <= each(b) ? a : b), undefined);
+/** Of some deals one from his own mines before any that he pays others for, or his iron would lie in full stores while he buys. Of those the cheapest, by what one piece of what it wants costs that way. */
+const cheapestOf = (s: CampaignState, f: FactionCode, all: readonly Deal[], each: Cost): Deal | undefined => (all.some(d => d.from === f) ? all.filter(d => d.from === f) : buysMetal(s, f) ? all : []).reduce<Deal | undefined>((a, b) => (a && each(a) <= each(b) ? a : b), undefined);
 
 /** Whether a faction is short of bronze, and by how many batches. A foundry of level 2 has work for a load twice as large. */
 function wanted(l: Land, s: CampaignState, f: FactionCode): number {
@@ -282,11 +282,11 @@ export interface Trade { readonly bought: number; readonly sold: number }
 const harbor = (l: Land, news: News, hex: string): string => (news.knows(hex) ? l.water.portAt.get(hex)!.name : `a harbor ${news.at(hex)}`);
 
 function sendFor(l: Land, s: CampaignState, d: Deal, news?: News): CampaignState {
-  const way = d.passage?.hexes() ?? findPath(roadsFor(l, s, d), d.start.hex, d.goal.hex, drives(s, d.from))!.hexes.slice(1), load: Goods = { [d.ware]: d.batches * WARES[d.ware].batch }, ship = d.passage?.ship;
-  const by = ship && news ? ` It goes by ship from ${harbor(l, news, ship[0]!)} to ${harbor(l, news, ship[1]!)}.` : '';
-  const c: Caravan = { id: s.nextId, from: d.from, to: d.to, load, start: d.start.id, goal: d.goal.id, hex: d.start.hex, way, paid: d.price, ...(ship && { ship }) };
-  if (d.to === s.player) news?.add({ kind: 'caravan', fate: 'sets out', hex: c.hex, caravan: c.id, text: `A caravan with ${loadText(load)} sets out from ${news.place(c.hex)} for ${d.goal.name}. It costs ${d.price} coin.${by}` });
-  else if (d.from === s.player) news?.add({ kind: 'caravan', fate: 'sets out', faction: d.to, hex: c.hex, caravan: c.id, text: `${FACTION_NAMES[d.to]} buys ${loadText(load)} in ${d.start.name}. The caravan sets out for ${news.place(d.goal.hex)}.${by}` });
+  const way = d.passage?.hexes() ?? findPath(roadsFor(l, s, d), d.start.hex, d.goal.hex, drives(s, d.from))!.hexes.slice(1), load: Goods = { [d.ware]: d.batches * WARES[d.ware].batch }, ship = d.passage?.ship, dark = smuggled(s, d);
+  const by = ship && news ? ` ${dark ? 'They go' : 'It goes'} by ship from ${harbor(l, news, ship[0]!)} to ${harbor(l, news, ship[1]!)}.` : '';
+  const c: Caravan = { id: s.nextId, from: d.from, to: d.to, load, start: d.start.id, goal: d.goal.id, hex: d.start.hex, way, paid: d.price, ...(ship && { ship }), ...(dark && { smugglers: true as const }) };
+  if (d.to === s.player) news?.add({ kind: 'caravan', fate: 'sets out', hex: c.hex, caravan: c.id, text: `${dark ? 'Smugglers' : 'A caravan'} with ${loadText(load)} ${dark ? 'set' : 'sets'} out from ${news.place(c.hex)} for ${d.goal.name}. ${dark ? 'They cost' : 'It costs'} ${d.price} coin.${by}` });
+  else if (d.from === s.player) news?.add({ kind: 'caravan', fate: 'sets out', faction: d.to, hex: c.hex, caravan: c.id, text: `${FACTION_NAMES[d.to]} buys ${loadText(load)} in ${d.start.name}${dark ? ' through smugglers. They set' : '. The caravan sets'} out for ${news.place(d.goal.hex)}.${by}` });
   return { ...setCaravans(stock(pay(s, d.to, -d.price), d.start.id, { [d.ware]: -load[d.ware]! }), [...caravansOf(s), c]), nextId: s.nextId + 1 };
 }
 
@@ -363,8 +363,8 @@ function moveOn(l: Land, start: CampaignState, c: Caravan, news?: News): { s: Ca
   if (at.way.length) return { s, left: at };
   s = stock(s, next.goal, c.load);
   if (c.from !== c.to) s = pay(s, c.from, worth(c.load));
-  if (c.to === s.player) tell('arrives', at.hex, `A caravan brings ${text} to ${l.placeById.get(next.goal)!.name}.`);
-  else if (c.from === s.player) tell('arrives', at.hex, `${FACTION_NAMES[c.to]} has its ${text}, and pays ${worth(c.load)} coin.`);
+  if (c.to === s.player) tell('arrives', at.hex, `${c.smugglers ? 'Smugglers bring' : 'A caravan brings'} ${text} to ${l.placeById.get(next.goal)!.name}.`);
+  else if (c.from === s.player) tell('arrives', at.hex, `${FACTION_NAMES[c.to]} has its ${text}${c.smugglers ? ' from the smugglers' : ''}, and pays ${worth(c.load)} coin.`);
   return { s };
 }
 /** What the seller gets. */

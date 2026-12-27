@@ -368,7 +368,7 @@ Spiral 3, first slice (#257). Eric, Dec 22: Tallas has to depend on Almadena for
 At the end of a turn each faction that needs bronze sends for one load, by the same rule for the player and the stewards.
 
 - **When.** When it has less than 28 bronze, counting what its metal will make and what is on the road.
-- **Which.** Tallas has copper and sends for tin. Almadena has tin and sends for copper, from Tallas or Aquilar. The load goes to a foundry that can draw on a mine of the other metal, and to the one that is cheapest to reach. A faction with both brings its own together, and pays only the freight.
+- **Which.** Tallas has copper and sends for tin. Almadena has tin and sends for copper, from Tallas or Aquilar. The load goes to a foundry that can draw on a mine of the other metal, and to the one that is cheapest to reach. A faction with both brings its own together, and pays only the freight. A load of its own, of iron too, goes before any that it would buy, also when its freight costs more than the whole load of another.
 - **How much.** 2 to 4 batches: 2 to 4 tin, or 6 to 12 copper.
 - **Price.** 12 coin a batch for the metal, and freight: the march cost of the road in this season, times the land freight of the movement file (52), over 100, for each metal carried. The buyer pays when the caravan sets out. The seller gets the 12 a batch when it is there.
 - **Bread first.** Nobody sends for metal when it would leave him under 300 coin.
@@ -579,6 +579,11 @@ Eric, Dec 24: "winter is more dangerous on the ocean. Work out what that looks l
 - **The season is spent once for both.** Going aboard leaves army and fleet with what the more tired of the two has, less the price. A voyage costs the army what it costs the fleet. So nobody marches, sails and marches again on three allowances.
 - **At sea it is in no list of armies:** nobody meets it, it holds no ground and guards nothing. Its far goal, its order to stand and its way to join another end.
 - **An empty town or capital** can be taken straight from the sea. One with a garrison cannot, nor a hex with an enemy army in it: the army goes ashore beside it and attacks by land.
+- **Storming from the ships** (#316) is only for a hex that nobody can walk to in any season. Of all harbors and places on the map that is Cuyler Harbor alone. There `land` on whoever holds it is an attack.
+  - It takes the same price as going ashore, and the rest of the army's season. At peace it is refused, and so it is for an army far smaller than the defenders.
+  - The battle is one for a town, with its gate, played or settled like any other. The one who storms gets no worse odds for it. Until it is settled the army stands in the hex of its fleet, or on the water beside it when the fleet lies in that harbor.
+  - **If it wins,** it stands ashore and the town is its own. **If it is beaten or nobody wins,** those who are left are aboard again and can try once more next turn. Without its ships it scatters.
+  - Only the player does this. The others never put an army on ships, so a town at Cuyler Harbor is safe from them while somebody is inside.
 
 ### Passage
 
@@ -730,7 +735,7 @@ Spiral 5 (#316). Eric, Dec 25: "Found new towns. Land men at a harbor without a 
   - **Iron that ships brought stays.** An island with a forge and without an iron mine of his sends none away again.
   - **Its harbor is its own** in a region that others hold. His ships load and land there, and a founder can supply the town that way.
   - **Finished arms, armor and bronze are not sent over** from his own mainland. Units of the island are fitted out from what its forge makes.
-  - **It is attacked from the ground beside it,** like every place: an army lands first. Cuyler Harbor has no ground beside it, so nobody can attack it while one unit is inside. *That is a hole and not a rule.* Storming a harbor straight from the ships would close it.
+  - **It is attacked from the ground beside it,** like every place: an army lands first. Only Cuyler Harbor has no ground beside it, so an army storms it straight from its ships. See "An army aboard".
 - **Its harbor** belongs to whoever holds the town. Ships others were building there are lost when it stands. It builds ships only while its holder has the region too, as in every town, and it builds those of the people whose harbor it was.
 - **Tin still comes over the desert** (Eric, Dec 22). A town of Tallas at San Diego or San Pedro opens a way that is partly by sea, but it goes on by road through Vegas or Inyo and costs more than the road. Whoever holds those two still shuts it. The tests hold this for all 13.
 - **From then on it is a town like any other:** it is garrisoned, taken, seen and lost by the same rules.
@@ -987,7 +992,8 @@ Eric, Dec 26, 2026 (#378). `src/campaign/peace.ts` and `envoys.ts`, numbers in `
 - **Their envoys come to him:** when a war goes badly or they have another one, for quiet at his border while they are at war elsewhere or need his metal, and to pass a mouth he holds. They wait 3 turns for an answer, and the same faction comes again after 12 turns at the soonest. Who is after a place of his sends nobody, and nobody is told of that, with one exception: for passage it would rather pay than fight, and drops the plan when he agrees.
 - **Near the end,** 5 regions before he wins, nobody makes a new truce with him or comes to him, the others end their own wars, and whoever can go for a place of his does.
 - **Metal** can be part of an offer, for 4 to 20 turns. **Opened:** one side promises to sell the other metal, also while the other holds a place of theirs or had been shut out. **Closed:** one side promises to sell a third faction none. Tallas and Almadena never give up each other. When the player acts against such a promise in the Trade window he is asked first, and then it is a broken word like any other.
-- **In a war only smugglers carry metal** between the two (`SMUGGLERS`): 2 batches every fifth turn, at one and a half times the price. A buyer who always wants more got 10 batches in 24 turns that way, against 36 in peace. A faction that needs his metal and gets none, or little, sends an envoy who offers coin for it. Campaigns from before treaties trade as they did.
+  - **A promise to sell is no delivery.** His cities still send only when they run short, pay for the load, and take the cheapest. At peace everybody sells to him anyway. So before he pays for the promise the window says when they sell already and why no load would come now, and while it lasts it says why none is on the way (`note` in `MetalView` and `PactView`).
+- **In a war only smugglers carry metal** between the two (`SMUGGLERS`): 2 batches every fifth turn, at one and a half times the price. A buyer who always wants more got 10 batches in 24 turns that way, against 36 in peace. A faction that needs his metal and gets none, or little, sends an envoy who offers coin for it. The news says that smugglers carry it. Campaigns from before treaties trade as they did.
 
 Measured in 24 campaigns of 60 turns that begin at peace: 7 wars declared and 4 truces in each, the first war in turn 2 (the middle one), the first on the player in turn 4, and no attack on him in the first year. Land and battles stay close to those of campaigns that begin at war. This was before a second truce had a price.
 

@@ -51,7 +51,7 @@ const TIP = [
   'Truce\tNo war for so many turns. Whoever declares war all the same breaks his word, and everybody remembers it for three years.',
   'Coin\tPaid at once, or every turn for eight turns. Whoever cannot pay what was promised has broken his word.',
   'Passage\tWhoever holds the mouth of a river or a bay decides whose ships pass. When the time is over, ships inside have two turns to leave.',
-  'Metal\tWho promises to sell you metal does so even while you hold places of theirs. Who promises to sell a third none keeps metal from him. You can go back on your promise under Trade, and everybody remembers it for three years.',
+  'Metal\tA promise to sell is no delivery. Your cities still send for a load when they run short, pay for it, and take the cheapest. Who promises to sell you metal does so even while you hold places of theirs. Who promises to sell a third none keeps metal from him. You can go back on your promise under Trade, and everybody remembers it for three years.',
   'Refused\tWhen coin would change their mind they name a price. Take it, or make one more offer. After that your envoy goes home.',
   'Envoy\tTakes your offer to one of their cities. An army of somebody you are at war with, that he meets on the way, sends him home.',
 ].join('\n');
@@ -95,6 +95,7 @@ export function treatiesPage(i: TreatiesInput): Page {
         !!r.mouths?.length && row('Passage', ...r.mouths.map(m => { const on = d.open.includes(m.harbor); return chip(`open-${m.harbor}`, `${m.mine ? 'Their' : 'Your'} ships through ${m.name}, ${many(FOR_TURNS, 'turn')}`, on, { open: on ? d.open.filter(x => x !== m.harbor) : [...d.open, m.harbor] }); })),
         ...[false, true].map(mine => { const all = (r.metal ?? []).filter(m => m.mine === mine); return all.length > 0 && row(mine ? 'You sell' : 'They sell', ...all.map(m => { const k = metalKey(m), on = d.metal.includes(k); return chip(`metal-${k}`, m.not ? `None to ${FACTION_NAMES[m.not]}` : `Metal to ${mine ? 'them' : 'you'}`, on, { metal: on ? d.metal.filter(x => x !== k) : [...d.metal, k] }); })); }),
         d.metal.length > 0 && line(`What is promised about metal holds for ${many(FOR_TURNS, 'turn')}.`, 'quiet'),
+        ...(r.metal ?? []).flatMap(m => (m.note && d.metal.includes(metalKey(m)) ? [line(m.note)] : [])),
         ok !== true && line(ok, 'quiet')),
       h('div', { class: 'acts' }, make), h('div', { class: 'acts' }, on, back)];
   };
@@ -108,7 +109,7 @@ export function treatiesPage(i: TreatiesInput): Page {
       r.brings && h('div', { class: 'brings' }, h('h3', { text: `Their envoy is in ${name(r.brings.at)}` }), h('ul', {}, ...r.brings.words.map(text => h('li', { text }))),
         h('div', { class: 'acts' }, (() => { const { envoy: id, may } = r.brings!, b = keyed(button('Agree', () => i.order({ kind: 'answer', envoy: id, yes: true }), 'main'), `agree:${f}`); if (may !== true) { b.disabled = true; b.append(h('small', { text: may })); } return b; })(), keyed(button('Refuse', () => i.order({ kind: 'answer', envoy: r.brings!.envoy, yes: false })), `refuse:${f}`)),
         line(r.brings.turns === 1 ? 'He leaves at the end of this turn.' : `He waits ${many(r.brings.turns, 'turn')}.`, 'quiet')),
-      !!r.pacts?.length && h('ul', { class: 'pacts' }, ...r.pacts.map(p => h('li', { text: `${p.words}, ${many(p.turns, 'turn')} left` }))),
+      !!r.pacts?.length && h('ul', { class: 'pacts' }, ...r.pacts.map(p => h('li', {}, `${p.words}, ${many(p.turns, 'turn')} left`, !!p.note && line(`No load is on the way. ${p.note}`, 'quiet')))),
       r.wars.length > 0 && line(`At war with ${listed(r.wars.map(x => FACTION_NAMES[x]))}`, 'quiet'),
       h('div', { class: 'mood' }, h('h3', { text: 'What they think of a truce' }), h('ul', {}, ...r.mood.map(m => h('li', { class: m.leans > 0 ? 'for' : 'against' }, h('i', { role: 'img', 'aria-label': m.leans > 0 ? 'for it' : 'against it' }), m.text)))),
       ...envoy(r, e),

@@ -204,6 +204,8 @@ export interface Caravan {
   readonly hex: string;
   /** The hexes still ahead, in order. The last is the goal's. */
   readonly way: readonly string[];
+  /** The two were at war when it set out, so smugglers drive it. */
+  readonly smugglers?: true;
   /** What it carries was paid with, given back when it never arrives, if the rules say so. */
   readonly paid?: number;
   /** Part of its way is by water (#316): the hexes of the harbors where it goes aboard a ship and ashore again. Once it is aboard only the second is left, and once it is ashore neither. Missing for one that keeps to the roads. */
@@ -408,6 +410,8 @@ export interface PendingBattle {
   readonly seed: number;
   /** The gate of `place` is shut (#373): what `BattleConfig.siege` needs, with the engines the attacker has built. Missing in the open, and at a place without a stone wall. */
   readonly siege?: SiegeSpec;
+  /** The attacker storms `hex` from this fleet, which lies there or right beside it (#316). Until the battle is settled it stands in the fleet's hex, or in one beside it when the fleet lies in `hex`. Unless it wins the ground, it goes back aboard. */
+  readonly fleet?: number;
 }
 
 /** A road of the file (`RoadRecord.id`) that somebody paves, or has paved (Eric, Dec 21: "dirt to paved"). Whoever holds the land later has the road as it is. */
@@ -976,11 +980,11 @@ export interface SeaApi {
 /** Why a faction leans to yes or no, in plain words. `leans`: above 0 to yes, below to no. The screens show the words, and never the number. */
 export interface Reason { readonly text: string; readonly leans: number }
 /** Something that runs between the player and another faction for some turns. `words`: as he reads it. `turns`: how many are left, this one included. */
-export interface PactView { readonly mine: boolean; readonly words: string; readonly turns: number }
+export interface PactView { readonly mine: boolean; readonly words: string; readonly turns: number; /** For metal they promised him: why no load of theirs sets out for him at the end of this turn. */ readonly note?: string }
 /** A mouth that can be part of an offer now. `mine`: he opens it to them; else they open it to him. */
 export interface MouthView { readonly harbor: string; readonly name: string; readonly mine: boolean }
-/** A promise on metal that can be part of an offer now. `mine`: he gives it. `not`: the third faction that gets none. */
-export interface MetalView { readonly mine: boolean; readonly not?: FactionCode }
+/** A promise on metal that can be part of an offer now. `mine`: he gives it. `not`: the third faction that gets none. `note`: what he should know before he pays them to sell to him: that they do so already, and why no load would come now. */
+export interface MetalView { readonly mine: boolean; readonly not?: FactionCode; readonly note?: string }
 /** How the player stands with one other faction. */
 export interface RelationView {
   readonly faction: FactionCode;

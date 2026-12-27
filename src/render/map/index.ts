@@ -505,6 +505,11 @@ export async function openMap(o?: MapOptions): Promise<MapView> {
     onPlaces: marks => { labels.setPlaces(marks); refreshInfo(); dirty = true; },
     pin: id => pin(id),
     flagAt: (x, y, finger) => labels.flagAt(x, y, finger),
+    campAt: (x, y, finger) => {
+      const sign = labels.nameAt(x, y, finger), on = sign && camps.find(c => c.hex === sign); if (on) return on.id;
+      const g = camera.pickAt(x, y, hf); if (!g) return undefined;
+      return camps.find(c => { const [cx, cz] = campAt(c), r = towns?.radius({ id: campId(c), x: cx, z: cz, size: 1, style: c.by }) ?? 0; return Math.hypot(g.x - cx, g.z - cz) < r; })?.id;
+    },
     ...(o && { water: { wet: (x: number, z: number) => hf.isSea(x, z) || ground.isWater(x, z), rivers: network.riverHexes.navigable ?? [], ports: towns.ports.flatMap(p => (p.h.hex ? [{ id: p.h.id, hex: p.h.hex, ...p.at }] : [])) } }),
     gone,
   });

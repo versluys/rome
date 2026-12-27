@@ -16,6 +16,8 @@ import type { FigureMaker } from '../map/layers/armies';
 import { HarborMarks } from '../map/layers/harbor-marks';
 import type { MarchLayer } from '../map/layers/march';
 import { FACTION_COLORS } from '../map/layers/regions';
+import { stormWords, type AimWords } from './aim';
+import { meeting } from './fight';
 import { harborSite, landFacts } from './found';
 import { boardOffers, fleetCards, fleetTag, harborName, harborWords, hurt, inspectFleet, kindOf, lookFleets, passageRow, seaAim, seaAimWords, seaTabs, shipTips, shores, splitOffers, squadrons, wearOn, type OwnFleet, type SeaOffer, type SeenFleet, type SeenShip } from './sea';
 import { SeaReports } from './sea-report';
@@ -47,7 +49,7 @@ type Own = Sailor & { fleet: OwnFleet };
 export const isSailor = (f: Figure): f is Sailor => 'fleet' in f;
 
 /** The way to a hex by water, or ashore. `bar`: enemy ships guard the water ahead, so it ends before the goal. */
-interface Voyage { readonly to: string; readonly plan: NonNullable<ReturnType<SeaApi['plan']>> | null; readonly route: Route | null; readonly foe?: SeenFleet; readonly friend?: SeenFleet; readonly bar?: true; readonly ashore?: true; /** The way to safe water, which he has not ordered. */ readonly haven?: true; readonly why?: string }
+interface Voyage { readonly to: string; readonly plan: NonNullable<ReturnType<SeaApi['plan']>> | null; readonly route: Route | null; readonly foe?: SeenFleet; readonly friend?: SeenFleet; readonly bar?: true; readonly ashore?: true; /** Going ashore there is an attack from the ships. */ readonly storm?: AimWords; /** The way to safe water, which he has not ordered. */ readonly haven?: true; readonly why?: string }
 
 /** What armies.ts lends. */
 export interface Deck {
@@ -204,14 +206,21 @@ export class Fleets {
   /** Escape: out of choosing a shore first. True when that was it. */
   back(): boolean { if (!this.shore) return false; this.shore = null; if (this.sel) delete this.sel.size; this.look = null; this.lit = ''; this.d.i.mark(undefined); return true; }
 
-  private shores(u: Own): ReturnType<typeof shores> { return shores(this.d.api, this.d.state(), u.fleet.id, [u.fleet.hex, ...neighbours(u.fleet.hex)]); }
+  /** Land before water, because when it can go ashore nowhere the panel gives the reason of the first hex. */
+  private shores(u: Own): ReturnType<typeof shores> { const near = [u.fleet.hex, ...neighbours(u.fleet.hex)], dry = (hex: string): boolean => this.d.ground.map.parts.has(hex); return shores(this.d.api, this.d.state(), u.fleet.id, [...near.filter(dry), ...near.filter(x => !dry(x))]); }
   private wayTo(u: Own, to: string): Voyage {
     const { api } = this.d, s = this.d.state(), none = { to, plan: null, route: null }, may = (o: SeaOrder): string | null => { const r = api.apply(s, o); return r.ok ? null : r.reason; };
-    if (this.shore) { const why = this.shore.includes(to) ? null : may({ kind: 'land', fleet: u.fleet.id, to }); return why ? { ...none, why } : { ...none, ashore: true }; }
+    /** Ashore in that hex, or why not. Where somebody holds it and nobody can walk there, that is an attack. */
+    const ashore = (): Voyage => {
+      const r = api.apply(s, { kind: 'land', fleet: u.fleet.id, to }), m = r.ok && r.state.battle ? meeting(api, r.state) : null;
+      return r.ok ? { ...none, ashore: true, ...(m && { storm: stormWords(u.fleet.army!, m.armies[1], m.place) }) } : { ...none, why: r.reason };
+    };
+    if (this.shore) return ashore();
     const others = this.units.filter(x => x !== u && x.fleet.hex === to).map(x => x.fleet), foe = others.find(f => !f.mine), friend = others.find(f => f.mine && !((f as OwnFleet).army && u.fleet.army)), plan = api.sea.plan(s, u.fleet.id, to);
     if (!plan) {
       // Land beside the fleet, where its army can go ashore. Nobody has to know the button for that.
-      if (u.fleet.army && neighbours(u.fleet.hex).includes(to) && !may({ kind: 'land', fleet: u.fleet.id, to })) return { ...none, ashore: true };
+      const there = u.fleet.army && neighbours(u.fleet.hex).includes(to) ? ashore() : null;
+      if (there?.ashore) return there;
       const why = may({ kind: 'sail', fleet: u.fleet.id, to });
       return { ...none, ...(foe && { foe }), ...(why && { why }) };
     }
@@ -284,7 +293,8 @@ export class Fleets {
     delete out.note;
     out.brief = squadrons(f.ships.length) + hurt(f.ships);
     const { plan, foe, friend } = way, passing = !!this.look && !touch;
-    if (way.ashore) return { ...out, passing, title: `Go ashore ${this.landWords(way.to)}`, facts: [load], ...(touch ? { march: 'Go ashore', help: 'Tap the same hex again, or the gold button, to give the order.' } : { help: 'Click to go ashore here.' }), ...(this.shore && { acts: [{ id: 'aboard', label: 'Stay aboard', small: true as const }] }) };
+    const go = way.storm?.go ?? 'Go ashore';
+    if (way.ashore) return { ...out, passing, title: way.storm?.title ?? `Go ashore ${this.landWords(way.to)}`, facts: way.storm?.facts ?? [load], ...(touch ? { march: go, help: 'Tap the same hex again, or the gold button, to give the order.' } : { help: way.storm ? 'Click to attack.' : 'Click to go ashore here.' }), ...(this.shore && { acts: [{ id: 'aboard', label: 'Stay aboard', small: true as const }] }) };
     if (!plan) return { ...out, passing, title: foe ? `Cannot attack the ${foe.name}` : this.shore ? 'Cannot go ashore there' : this.look ? 'No way there' : `Waiting to sail on to ${this.waters(way.to)}`, lines: [way.why ?? 'There is no way there by water.'], blocked: true, stop: !this.look, ...(this.shore && { acts: [{ id: 'aboard', label: 'Stay aboard', small: true as const }] }) };
     const turns = plan.stops.length, moves = plan.stops[0]! > 0, now = !!foe && this.strikes(u, way.to), aim = foe && seaAimWords(f, foe, seaAim(api, s, f, foe, now));
     const facts: PanelFact[] = [...(aim?.facts ?? [])];
