@@ -2,15 +2,15 @@
 // is shut. An army camps beside it, builds a ram or a roof for sappers, and has it with it when it attacks that place from there the
 // season after. Without one it has only axes. The battle itself is the Sim's (docs/sim-spec.md). What a siege battle that nobody plays
 // comes to is in settle.ts. A place without such a wall is fought for as ever, with its gate open.
-import { FACTION_NAMES, SIEGE_ENGINES, type CampaignArmy, type CampaignState, type CampOffer, type PendingBattle, type SiegeEngine } from '../shared/campaign';
+import { FACTION_NAMES, SIEGE_ENGINES, type CampaignArmy, type CampaignState, type CampaignUnit, type CampOffer, type PendingBattle, type SiegeEngine } from '../shared/campaign';
 import type { FactionCode } from '../shared/hexmap';
 import { neighbours, stepCost } from '../shared/march';
-import { strongest, typeOf, whoMarches, withArmy } from './armies';
+import { men, menOf, strongest, typeOf, whoMarches, withArmy } from './armies';
 import { walled } from './built';
 import type { Land, Place } from './land';
 import type { News } from './news';
 import { atPeace } from './peace';
-import { garrisonOf, holderOf } from './places';
+import { garrisonOf, holderOf, withGarrison } from './places';
 import { SIEGE } from './rules';
 
 export type Shut = SiegeEngine | 'axes';
@@ -72,6 +72,23 @@ export function strike(l: Land, before: CampaignState, start: CampaignState, new
   }
   return s;
 }
+/** What is left of units after a season without grain. Rounded to the nearest man, half up, for each unit, and nobody's last man. */
+export const starved = (units: readonly CampaignUnit[]): CampaignUnit[] => units.map(u => ({ ...u, men: Math.max(1, u.men - Math.floor((u.men * SIEGE.hunger + 50) / 100)) }));
+/** When a turn begins, before anybody marches: no grain gets into a city that an enemy is camped before, and everybody in it loses men, the garrison and its holder's armies, once however many camps there are. */
+export function hunger(l: Land, start: CampaignState, news: News): CampaignState {
+  let s = start;
+  for (const p of start.armies.some(a => a.camp) ? l.places : []) {
+    const by = start.armies.find(a => a.camp?.place === p.id && a.faction !== holderOf(s, p)), holder = holderOf(s, p), armies = s.armies.filter(a => a.hex === p.hex && a.faction === holder), inside = garrisonOf(s, p.id);
+    if (!by || !walled(s, p) || (!armies.length && !inside.length)) continue;
+    const had = menIn(s, p);
+    s = withGarrison(s, p.id, starved(inside));
+    for (const a of armies) s = withArmy(s, a.id, { units: starved(a.units) });
+    if (holder === s.player || (by.faction === s.player && news.sees(s, [p.hex]) === 'full')) news.add({ kind: 'camp', hex: p.hex, place: p.id, text: `No grain gets into ${p.name}. Hunger costs those inside ${men(had - menIn(s, p))}.` });
+  }
+  return s;
+}
+const menIn = (s: CampaignState, p: Place): number => menOf({ units: garrisonOf(s, p.id) }) + s.armies.filter(a => a.hex === p.hex && a.faction === holderOf(s, p)).reduce((n, a) => n + menOf(a), 0);
+
 /** When a turn begins: what is ready for the player's armies. */
 export function built(l: Land, s: CampaignState, news: News): void {
   for (const a of s.armies) {

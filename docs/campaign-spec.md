@@ -194,12 +194,13 @@ Issue #373. Eric, Dec 26, picked the gate, a trial hole and sappers, and "a seas
 - **Only a place with a wall of stone has a gate that is shut** (see "Buildings"). That is every faction's seat at the start, and any capital whose holder builds one. Every other city is fought for as before, gate open.
 - **Camp.** An army that stands beside such a city and is at war with its holder can camp there. Its foot builds a ram, against the gate, or a roof under which sappers bring a piece of the wall down. That takes what is left of its march, costs nothing else, and is ready when the next turn begins. Both take one season (`SIEGE.turns`): in the measured battles the roof is no better than the ram, so nobody would wait longer for it.
 - **Then it attacks** from there like any army, by the order `march`, and has with it what it built (`PendingBattle.siege`). It goes straight at the city, also when another way would cost a little less. An army that attacks without having camped, or before the engine is ready, has only axes. The gate has a strength of 600, that of a capital in `src/shared/battle.ts`.
-- **One thing at a time.** To build the other one he begins anew.
+- **Hunger** (`SIEGE.hunger`). No grain gets into a city that an enemy is camped before. When a turn begins, before anybody marches, everybody inside loses 10 men in a hundred, the garrison and the armies of its holder, each unit rounded to the nearest man and nobody his last. So the season is worth more than the ram alone, and whoever stays longer finds fewer men. It counts once however many armies are camped there. Those outside lose nothing. The stewards count on it when they weigh whether to go.
+- **One thing at a time.** To build the other one he begins anew. The hunger goes on meanwhile.
 - **What ends a camp:** the army leaves its hex, however that comes about, goes aboard, or has fought a battle, or the city is no enemy's any more or has lost its wall. What it built stays behind and is gone. An army that joins the one in the camp changes nothing, and neither does an order to make a stand.
 - **An empty city** is simply taken, wall or not.
 - **A city that is taken loses its wall,** as every building there loses a level. So whoever takes a seat holds it behind an open gate until he has built a new wall.
 - **Refused** in words: not beside the city, no wall of stone there, at peace, no foot in the army, no march left, or it is built already. `camps` gives both engines with those words, and null for a place without such a wall or for one of his own.
-- **What he is told:** when an army camps before a city of his, and what it builds only when he can count it. When his own engine is ready, and when it is left behind. Of a camp before anybody else's city he hears nothing. Which cities have a wall everybody can see.
+- **What he is told:** how many men hunger costs, in a city of his and in one he besieges and sees in full. When an army camps before a city of his, and what it builds only when he can count it. When his own engine is ready, and when it is left behind. Of a camp before anybody else's city he hears nothing. Which cities have a wall everybody can see.
 - **The other factions** do the same, always with a ram: their army stops beside a walled city that somebody defends, camps, and attacks the turn after if it still expects to win. They reckon with the odds of a ram wherever they weigh a battle for a walled city, as attackers and as those who guard their seat.
 
 ## Whoever loses runs
@@ -1048,6 +1049,7 @@ All in `src/campaign/rules.ts`, except the six hexes round an army, which are in
 | A granary | 150 and 350 more grain | As much as one and a half and three and a half capitals of size 4 store by themselves |
 | A shipyard | 1 squadron more at a time | |
 | A wall of stone | 800 coin, 4 turns | A third more than a second market, and about a fifth of a main army |
+| Hunger behind the wall | 10 men in a hundred each season | The first number tried. It brought the fall of seats back, see "Walls and sieges" |
 | A camp before a walled city | 1 turn for the ram and for the roof, no coin | Eric picked a season. A sappers' roof has measured no better than the ram, so it takes no longer |
 | Paving a road | 3 coin a mile, a turn for 100 miles, at least 2 turns | The shortest costs 132 coin, the middle one 351, as much as a market, and the longest inside one people's land 972. All of Morivik's own 14 roads are 5,010 coin, a main army and a half, and Tallas's 27 are 14,448, so nobody paves everything |
 | Growing: men enough | 90 in a hundred of what the region holds at normal taxes, 60 at low ones | With 90 for both, low taxes brought a city only one or two turns sooner |
@@ -1589,19 +1591,24 @@ To measure again, with an empty folder of your own outside the repo: `npx tsx te
 
 ### Walls and sieges
 
-Dec 27 (#373, #397). 192 campaigns of 15 years, 12 seeds for each faction as the player, with an idle player and with the average one of the runs above, from war and from peace. The same campaigns were played by the rules before paved roads, walls and sieges, and once more with a wall that costs a season but is no harder to storm than an open gate. The average player camps for a ram too. How often a seat was lost by the faction it began with:
+Dec 27 (#373, #397). 192 campaigns of 15 years, 12 seeds for each faction as the player, with an idle player and with the average one of the runs above, from war and from peace. To win, somebody has to take a seat (#344), so the question is how often one falls. Lost by the faction it began with, the player's own, and those of the three the computer runs:
 
-| | Player's seat, he is idle | Player's seat, he is average | Stewards' seats, idle player | Stewards' seats, average player |
-|---|---|---|---|---|
-| Before | 71 | 89 | 12 | 19 |
-| With walls and sieges | 66 | 45 | 2 | 3 |
-| Only the season before the city | 73 | 73 | 12 | 9 |
+| | Player's, he is idle | Player's, average | Player's, careful | Stewards', idle player | Average | Careful |
+|---|---|---|---|---|---|---|
+| Before walls and sieges | 71 | 89 | | 12 | 19 | |
+| Walls and a season before the city, nobody goes hungry | 66 | 45 | 48 | 2 | 3 | 3 |
+| The same and hunger | 73 | 57 | 59 | 10 | 8 | 8 |
+| The same with the later rule for very many men at an open gate (`SETTLE_GATE`), as it is now | 76 | 64 | 66 | 15 | 11 | 11 |
+| Only the season, the gate no harder than an open one | 73 | 73 | | 12 | 9 | |
 
-- **Seats do not fall as often as before.** That of an idle player nearly does. That of a player who defends himself falls half as often, and those the computer defends hardly ever.
-- **It is mostly the strength of the shut gate, less the season.** With the season alone an idle player's campaigns give the old numbers, and an average player's lie nearer to the old ones, but for the stewards' seats, which are few. So what to change, if this is too safe, is how hard the gate is to storm: its strength (600), or how the computer storms.
-- **Stewards take walled seats** when they have camped: in 72 campaigns with the average player they camped 31 times before his seat, and won 24 of the 25 battles that came of it. He camped 22 times and won 2 of 9 battles with the ram. He attacks with fewer men than are inside, which no real player would do.
-- **Why a steward's seat is hard to take at any time:** on average 1,100 to 1,300 men stand in it. The main army a player begins with would win there by the rule 10 to 14 times in 100 at an open gate, 6 to 9 with a ram and 3 to 6 with axes. Whoever wants a seat needs a second army with the first, or has to come when theirs is away.
-- **Nothing else moved:** places taken 19 to 20 in a campaign, before and now, land at the end within half a region, tin sent to Tallas 75 before and now. An end of turn takes 56 to 73 ms on average, 59 to 87 before, and at most 524.
+- **With walls alone the computer's seats hardly ever fell:** 5 times where it had been 31. The aim was at least half as often as before, and the player's seat no more often. With hunger, as it is now, it is 26 and 140, before 31 and 160. An idle player loses his 5 times more often than before, 76 for 71, which may be luck. Only the row "as it is now" has the later rule for open gates, and part of its difference may be that rule or luck.
+- **A weaker gate does not help.** What the ram costs is hardly the minute it needs at the gate, so 300, 450 and 600 are the same to it. Only axes and sappers gain, until the ram is worth nothing beside them ("Settling: a shut gate"). So the gate stays at 600.
+- **Hunger is one number,** and 10 in a hundred the first that was tried. One season of it takes back about what the wall gives against a ram, and nothing for an army that brings axes at once.
+- **Others that were weighed and not built:** both engines for an army that camps two seasons, since a ram and sappers together won more than the ram alone in the Sim's battles (10 of 12 beside 17 of 24), and one jar of fire in place of two.
+- **The careful player** is the average one, but from his camp he storms only with even odds or better, waits four seasons for them, and has his other armies come to him. It changes nothing for the seats that fall. As it is now, the average player stormed a seat 12 times in 96 campaigns, 10 of them with a ram, and won none. The careful one stormed 4 times, twice with a ram, and won those two. So the script wastes its battles, but it was the rule that kept seats from falling: without hunger the careful player saw 3 fall, with it 8. **Almost all the seats that fall are taken by other stewards, not by the player.** Neither script gathers an army for a seat, so these runs do not show that a player can win by one.
+- **What a real player can do,** by the rule: a full army of twenty units, about as many men as stand in a steward's seat on average, wins there 30 times in 100 with axes at once, 43 with a ram after one season, 48 after two, 54 after three and 60 after four. At an open gate it would be 39. These are three factions and three seeds each, an idle player, every fifth turn, and nobody comes to help the city.
+- **Why a steward's seat is hard to take at any time:** on average 1,100 to 1,300 men stand in it. The main army a player begins with would win there by the rule 10 to 14 times in 100 at an open gate. Whoever wants a seat needs a second army with the first, has to starve it, or has to come when theirs is away.
+- **Nothing else moved:** places taken 19 to 20 in a campaign and land at the end within half a region of what it was. An end of turn took 49 to 60 ms on average and at most 321.
 
 ### Cities and stands
 
@@ -1843,7 +1850,17 @@ Dec 27 (#373). 85 random battles at a gate, armies of any size against garrisons
 - **By the rule** an even attack at an open gate wins 18 in 100, with a ram 5 and with axes 1. For an even chance the attackers need to be worth a third more than the defenders with a ram, and half as much again with axes.
 - **Sappers are no better than axes for the computer,** and take longest. Whether they are for a player who digs where nobody stands, these battles cannot say. In a settled battle the roof is a poor choice, so stewards always build a ram.
 - **How many of the beaten are killed** did not differ from an open gate, so that number is the same.
-- **To check again,** after any change to the battle AI: `npx tsx tests/campaign/settling/sieges.ts <folder> 60 3`, about 25 minutes.
+- **Weaker gates,** measured the same day after the battle AI had changed, 60 battles for each engine and strength with the attackers worth 90 to 190 in 100. In each cell the battles won and what "holds" would be, good to about 10 either way. The two weaker gates before the ram and the roof went to a unit with men enough, 600 after it.
+
+| Strength | Ram | Sappers | Axes |
+|---|---|---|---|
+| 300 | 31, 137 | 33, 135 | 30, 141 |
+| 450 | 34, 133 | 26, 149 | 25, 151 |
+| 600 | 34, 133 | 26, 149 | 24, 153 |
+| Open | 43, 115 | | |
+
+- **So the gate stays at 600.** The ram does as well at any strength: it takes 600 in a minute, and what it costs is the way there and one narrow way in. At 300 axes do as well as the ram, and the season before the city would be for nothing. The numbers in `rules.ts` came out the same again within their error, and stay.
+- **To check again,** after any change to the battle AI: `npx tsx tests/campaign/settling/sieges.ts <folder> 60 3 300,450,600`, an hour or more. Without the strengths it measures the gate the campaign has.
 
 ### Chases
 
