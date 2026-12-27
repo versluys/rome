@@ -9,6 +9,7 @@ import type { UnitClass } from '../shared/battle';
 import type { CampaignUnit, ForceView, PlaceId, PlaceView, Ship } from '../shared/campaign';
 import type { FactionCode } from '../shared/hexmap';
 import { h } from '../ui/aar/dom';
+import { apart } from '../ui/names';
 import { joinTips } from '../ui/tip';
 import { eliteMark, elitesIn, isElite, leadOf, ledBy, theElite, wreath } from './elites';
 import { fullMen, heading, many, num, unitLabel } from './household';
@@ -139,7 +140,7 @@ export function armiesPage(i: ArmiesInput): Page {
       h('div', { class: 'head' }, picture(led ? 'cap' : 'captain', 'pic pennon'), h('div', { class: 'who' }, h('h3', { text: f.name }), whereabouts(f, f.going?.startsWith('the ') ? 'to join' : 'marches to'),
         f.generals.length > 1 && h('small', { class: 'also' }, star(), `Also ${f.generals.slice(1).join(', ')}`), alone(f)), toMap(f)),
       h('div', { class: 'state' }, h('span', { class: `men ${woe(word)}`.trim() }, h('b', { text: num(s.men) }), s.men < s.full ? ` of ${num(s.full)} men` : ' men', word && h('strong', { text: word }), bar(s.men / s.full)), pace(f, 'March'), f.stand && h('span', { class: 'stand', text: 'Stands to fight' })),
-      ...folds(f, ks.map(troopTile), [words(ks, unitLabel), f.units.some(isElite) && 'with an elite', kitWords(f.units)].filter(Boolean).join(', '), () => f.units.map(u => { const x = strength([u]); return single(clsOf(u.t), u.name, `${num(x.men)}/${num(x.full)}`, x.men / x.full, hurt(x), [eliteMark([u]), kitMarks([u])], isElite(u)); })));
+      ...folds(f, ks.map(troopTile), [words(ks, unitLabel), f.units.some(isElite) && 'with an elite', kitWords(f.units)].filter(Boolean).join(', '), () => f.units.map((u, n) => { const x = strength([u]); return single(clsOf(u.t), apart(f.units.map(o => o.name))[n]!, `${num(x.men)}/${num(x.full)}`, x.men / x.full, hurt(x), [eliteMark([u]), kitMarks([u])], isElite(u)); })));
   };
   const MARKS = `Hurt\t${HURT.Hurt}\nMauled\t${HURT.Mauled}`;
   const field = h('section', { class: `panel armies${none(armies.length)}` }, explained(h2.armies, `Star\tA general leads it. An eagle stands for a captain.\n${elite === undefined ? '' : 'Wreath\tAn elite unit. Each general leads one at most, so an army has room for as many as it has generals. A city keeps one until a general fetches it.\n'}March left\tHow much of this turn's march it still has.\nStands to fight\tIt does not run from an army far bigger.\n${MARKS}\nPress the troops of an army to see each unit.`, 'near'),

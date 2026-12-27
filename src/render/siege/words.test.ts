@@ -1,7 +1,7 @@
 // What the player is told in a siege (#373), and what the holder is not told.
 import { describe, expect, it } from 'vitest';
 import type { EngineView, GateView, Side, TunnelView, Unit } from '../../shared/battle';
-import { about, clock, engineRow, gateRow, offer, raised, said, seesTunnel, staysWith, summed, verb, whyNot, type Plan } from './words';
+import { about, clock, engineRow, gateRow, leaves, offer, raised, said, seesTunnel, staysWith, summed, verb, whyNot, type Plan } from './words';
 
 const tunnel = (o: Partial<TunnelView> = {}): TunnelView => ({ x: 0, z: 26, tx: 47, tz: 66, dug: 0.5, heard: false, countered: false, falls: null, ...o });
 const engine = (o: Partial<EngineView> = {}): EngineView => ({ id: 1, kind: 'roof', x: 0, z: 26, facing: 0, state: 'working', unit: 3, crew: 24, strength: 500, full: 500, fire: 0, eta: 120, tunnel: tunnel(), ...o });
@@ -42,7 +42,7 @@ describe('orders in words', () => {
   it('sum up several units by what most of them do, with the shortest time', () => {
     const all = [plan('Legion I', 'cut', 260), plan('Legion II', 'cut', 240), plan('Bowmen', 'shoot', null)];
     expect(summed(all)).toEqual({ does: 'cut', eta: 240, n: 2 }); expect(said(all.slice(0, 2), 'gate')).toBe('2 units cut the gate with axes'); expect(said(all, 'gate')).toBe('3 units go to work at the gate');
-    expect(offer(all, 'gate')).toEqual({ verb: 'At the gate with axes and arrows', takes: 'Gate falls in about 4:00' }); expect(offer(all.slice(0, 1), 'gate')).toEqual({ verb: 'Cut the gate with axes', takes: 'Gate falls in about 4:20' }); expect(said([all[2]!], 'gate')).toBe('Bowmen shoots at the men above the gate'); expect(summed([])).toBeNull();
+    expect(offer(all, 'gate')).toEqual({ verb: 'At the gate with axes and arrows', takes: 'Gate falls in about 4:00' }); expect(offer(all.slice(0, 1), 'gate')).toEqual({ verb: 'Cut the gate with axes', takes: 'Gate falls in about 4:20' }); expect(said([all[2]!], 'gate')).toBe('Bowmen shoot at the men above the gate'); expect(summed([])).toBeNull();
   });
   it('tell the ram from the roof', () => { expect(verb('bring', 'gate')).toBe('Bring the ram'); expect(verb('bring', 'wall')).toMatch(/Dig/); expect(verb('take', 'engine', 'roof')).toMatch(/digging/); });
   it('say why riders cannot', () => {
@@ -62,6 +62,7 @@ describe('orders in words', () => {
     expect(offer([far], 'engine', 'ram')!.takes).toMatch(/wait at the door/); expect(offer([near], 'engine', 'ram')!.takes).toBe('Out, fight, and home again'); expect(offer([far, near], 'engine', 'ram')!.takes).toBe('Out, fight, and home again');
     expect(said([far], 'engine')).toBe('Warband I waits at the door until it is near'); expect(engineRow(engine({ kind: 'ram', state: 'rolling', tunnel: undefined }), 1, null, 'Warband I').note).toBe('Warband I waits for it at the door');
   });
-  it('say who raises the shield wall', () => { expect(raised(['Wolf Warband'])).toBe('Wolf Warband raises the shield wall'); expect(raised(['A', 'B', 'C'])).toBe('3 units raise the shield wall'); });
+  it('say who leaves an engine', () => { expect(leaves('Legion I', 'ram')).toBe('Legion I leaves the ram'); expect(leaves('Marines', 'roof')).toBe('Marines leave the digging'); });
+  it('say who raises the shield wall', () => { expect(raised(['Wolf Warband'])).toBe('Wolf Warband raises the shield wall'); expect(raised(['Hide Shields'])).toBe('Hide Shields raise the shield wall'); expect(raised(['A', 'B', 'C'])).toBe('3 units raise the shield wall'); });
   it('are plain, without dashes', () => { expect(JSON.stringify([said([plan('X', 'sally', null)], 'gate'), verb('sally', 'gate')])).not.toMatch(/\u2014/); });
 });

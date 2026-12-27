@@ -7,6 +7,7 @@ import { TYPES } from '../../data/units';
 import type { Kit, UnitClass } from '../../shared/battle';
 import type { CampaignApi, CampaignArmy, CampaignEvent, CampaignState, CampaignUnit, PlaceId, SiegeEngine } from '../../shared/campaign';
 import type { FactionCode } from '../../shared/hexmap';
+import { apart } from '../../ui/names';
 
 export interface SeenUnit {
   readonly id: number; readonly name: string;
@@ -48,10 +49,10 @@ export interface SeenPlace {
 
 const types = TYPES as Readonly<Record<string, { readonly label: string; readonly cls: UnitClass; readonly men: number; readonly elite?: true } | undefined>>;
 /** An old save may hold more men than the type has today. The engine cuts them to fit, so they are shown so (#265). */
-export const unitsOf = (a: { readonly units: readonly CampaignUnit[] }): SeenUnit[] => a.units.map(u => {
+export const unitsOf = (a: { readonly units: readonly CampaignUnit[] }): SeenUnit[] => { const names = apart(a.units.map(u => u.name)); return a.units.map((u, i) => {
   const t = types[u.t], full = t?.men ?? u.men;
-  return { id: u.id, name: u.name, kind: t?.label ?? '', cls: t?.cls ?? 'inf', men: Math.min(u.men, full), full, general: t?.cls === 'cap', ...(u.kit && { kit: u.kit }), ...(t?.elite && { elite: true as const }) };
-});
+  return { id: u.id, name: names[i]!, kind: t?.label ?? '', cls: t?.cls ?? 'inf', men: Math.min(u.men, full), full, general: t?.cls === 'cap', ...(u.kit && { kit: u.kit }), ...(t?.elite && { elite: true as const }) };
+}); };
 
 /** "Captain Serrano" for "army of Captain Serrano" (#321). Anything else, such as "garrison of Hood" or two armies side by side, stays as it is, with "the" before it. */
 export function called(name: string): string {

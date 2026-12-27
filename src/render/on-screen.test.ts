@@ -268,10 +268,11 @@ it('the battle card and the first card of the battle have the two armies, and a 
     const offer = offered ? { losses: [{ least: 20, most: 45 }, { least: 60, most: 71 }], order: { kind: 'battle', winner: 0, units: [[], []] } } as const : null;
     void hud.meet(meeting(engine, at)!, 'Antelope', offer);
     const card = root.kids[root.kids.length - 1] as El, o = setupOf(engine, at, 'Antelope', { menu: () => undefined, decided: () => undefined, leave: () => undefined }).campaign!, lost = player === 'southland' ? ['If the garrison loses, Antelope and its region are lost.'] : [];
-    const list = ['Battle at Antelope', '{army}', 'Garrison of {place}', '{n}', 'men in {n} unit', 'men in {n} units', 'Attacks from the south', 'Holds the north', 'Attacks from the south.', 'Holds the north.', 'Attacks from the south. Yours.', 'Holds the north. Yours.', 'Holds the gate in the north', 'Holds the gate in the north.', 'Holds the gate in the north. Yours.', '. Yours.', '.', 'Menu', 'Fight', '{men}', ...(offered ? ['Settle', 'If settled: you lose {n} to {n} men, they lose {n} to {n} men'] : [])].map(like);
+    const list = ['Battle at Antelope', '{army}', 'Garrison of {place}', '{n}', 'men in {n} unit', 'men in {n} units', 'Attacks from the south', 'Holds the north', 'Attacks from the south.', 'Holds the north.', 'Attacks from the south. Yours.', 'Holds the north. Yours.', 'Holds the gate in the north', 'Holds the gate in the north.', 'Holds the gate in the north. Yours.', '. Yours.', '.', 'Menu', 'Fight', '{men}', ...(offered ? ['Settle', 'If settled: you are sure to win the battle', 'If settled: you are sure to lose the battle', 'You lose {n} to {n} men, they lose {n} to {n} men'] : [])].map(like);
     for (const said of [card.said, [o.title, ...o.sides.flatMap(x => [...x.who.flatMap(w => [w.name, w.men]), x.stand]), o.warning].filter(Boolean)]) expect(said.filter(t => !list.some(x => x.test(t)))).toEqual(lost);
     // The range he reads is his own first, and Settle stands before Fight, which has the last word and the focus.
-    expect(card.said.filter(t => /settle/i.test(t))).toEqual(offered ? [`If settled: you lose ${player === 'valley' ? '20 to 45 men, they lose 60 to 71' : '60 to 71 men, they lose 20 to 45'} men`, 'Settle'] : []);
+    expect(card.said.filter(t => /settle/i.test(t))).toEqual(offered ? [`If settled: you are sure to ${player === 'valley' ? 'win' : 'lose'} the battle`, 'Settle'] : []);
+    expect(card.said.filter(t => /^You lose/.test(t))).toEqual(offered ? [`You lose ${player === 'valley' ? '20 to 45 men, they lose 60 to 71' : '60 to 71 men, they lose 20 to 45'} men`] : []);
     expect(card.said.at(-1)).toBe('Fight'); expect(card.tips.join('\n').includes('Ends the battle without playing it')).toBe(offered);
     for (const tips of [card.tips.join('\n'), o.help]) { expect(tips).toContain('You cannot break off a battle yet.'); expect(tips.includes('Beat the garrison and Antelope and its region are yours.')).toBe(player === 'valley'); }
   }
@@ -339,7 +340,7 @@ it('the short messages in a battle say what happened', () => {
   expect([...new Set(said)].sort()).toEqual(['${inside.name} left the field', '${u.name}: ${u.n} men, ${now}', 'Attack ${target.name}', 'Charge ${target.name}', 'End of replay', 'End of replay. It differs from the battle: please report this.',
     'Group ${n} is empty', 'Grouped', 'No units selected to save', 'Saved as group ${n}', 'Select a unit first', 'Speed ${session.speed}x', 'The AI now commands your army', 'Turn to face', 'Ungrouped', 'Watching the AI fight', 'You have command',
     // a siege (#373); what an order does is said by siege/words.ts, which has its own test
-    "${u!.name} leaves the ${e.kind === 'ram' ? 'ram' : 'digging'}", '${this.tapWord} a piece of the wall, away from its corners and the gate', 'Tap it again to dig there', '${this.tapWord} the piece of wall that should fall', 'The props burn. The wall falls in a minute'].sort());
+    '${this.tapWord} a piece of the wall, away from its corners and the gate', 'Tap it again to dig there', '${this.tapWord} the piece of wall that should fall', 'The props burn. The wall falls in a minute'].sort());
 });
 
 it('the bar has coin and grain with what the turn brings, and where it comes from in the tooltip', async () => {

@@ -149,7 +149,7 @@ export class CampaignArmies implements MapArmies {
     this.heldLayer = new HeldLayer(i.ctx, this.ground.radiusM);
     this.panel = new ArmyPanel(i.root);
     this.panel.stack = true; this.panel.touch = i.touch; this.panel.folds = i.small;
-    this.panel.onFold = () => { const at = this.sel ? this.stage.at(this.sel) : this.city ? this.ground.net.centre(this.places.get(this.city)!.hex) : this.sea?.spot() ?? this.tin?.spot(); if (at) this.uncover(at); };
+    this.panel.onFold = () => { if (this.sel) { this.uncover(this.stage.at(this.sel), this.before()); return; } const at = this.city ? this.ground.net.centre(this.places.get(this.city)!.hex) : this.sea?.spot() ?? this.tin?.spot(); if (at) this.uncover(at); };
     this.stage = new Stage<Figure>({ ...i, apart: true, ...(i.water && { wet: i.water.wet }) }, () => this.all);
     const { sea } = api;
     if (sea && i.water) this.sea = new Fleets({
@@ -329,6 +329,7 @@ export class CampaignArmies implements MapArmies {
     // The panel is back. The army that got away is what he wants to look at next.
     if (follow && prey) for (const u of [follow, prey]) if (this.all.includes(u)) this.uncover(this.stage.at(u));
     this.pickAfter(events, was);
+    if (this.sel && this.before()) this.uncover(this.stage.at(this.sel), this.before());
     if (this.wide) this.farther(this.sel ? this.sel.pos : this.sea?.spot() ?? [this.i.camera.tx, this.i.camera.tz]);
     const f = this.wanted;
     this.wanted = null;
@@ -487,7 +488,7 @@ export class CampaignArmies implements MapArmies {
     if (this.playing) { this.skip(); return true; }
     if (this.asking) return true; // a press beside the cards sends nobody away
     if (this.gathering) { const x = this.stage.hit(px, py, touch, null); if (x && !isSailor(x)) this.add(x as Marcher); return true; }
-    const { u, boat, cart } = this.under(px, py, touch), own = this.own(), flag = this.flagged(px, py, touch)?.place, place = flag ?? (hex && this.placeAt.get(hex.id)), harbor = hex && this.sea?.harborIn(hex.id);
+    const own = this.own(), sign = !own && !this.sea?.commands && this.signed(px, py, touch), { u, boat, cart } = sign ? { u: null, boat: null, cart: null } : this.under(px, py, touch), flag = this.flagged(px, py, touch)?.place, place = flag ?? (hex && this.placeAt.get(hex.id)), harbor = hex && this.sea?.harborIn(hex.id);
     if (this.sea?.commands || own) return this.command(u, boat, cart, hex?.id, touch);
     if (cart) { this.pickCaravan(cart === this.tin!.sel ? null : cart); return true; }
     if (boat) { this.pickFleet(boat === this.sea!.sel ? null : boat); return true; }
@@ -495,6 +496,7 @@ export class CampaignArmies implements MapArmies {
     if (near) { this.pickCaravan(near === this.tin!.sel ? null : near); return true; } // beside it, where there is nothing else
     if (badge) { if (this.sea!.port === badge) this.select(null); else this.openHarbor(badge); return true; }
     if (u) { this.select(u === this.sel ? null : u); return true; }
+    const camp = !place && !harbor && this.campers(px, py, touch); if (camp) { this.select(camp === this.sel ? null : camp); return true; }
     // A place is picked by a press anywhere in its hex, and let go by another.
     if (place) { if (this.city === place.id) this.select(null); else this.pickPlace(place.id); return true; }
     if (harbor) { if (this.sea!.port === harbor.id) this.select(null); else this.openHarbor(harbor.id); return true; }
@@ -569,6 +571,10 @@ export class CampaignArmies implements MapArmies {
   }
   /** The place whose flag is under a point. The flag is small, so it comes before an army beside it. */
   private flagged(px: number, py: number, touch: boolean): { readonly place: SeenPlace; readonly box: readonly number[] } | undefined { const f = this.i.flagAt?.(px, py, touch), place = f && this.placeAt.get(f.hex); return place && { place, box: f.box }; }
+  /** A finger is on the sign of a harbor and not on the man beside it, whom it would only meet by the room it gets: then it means the harbor. */
+  private signed(px: number, py: number, touch: boolean): boolean { return touch && !!this.sea?.badge(px, py, true) && this.panel.tagAt(px, py) === undefined && !this.stage.hit(px, py, false, null); }
+  /** The army whose tents are under a point. */
+  private campers(px: number, py: number, touch: boolean): Marcher | undefined { const id = this.i.campAt?.(px, py, touch); return id === undefined ? undefined : this.units.find(x => x.army.id === id); }
   private kindOf(x: Figure | null): { u: Marcher | null; boat: Sailor | null } {
     return !x ? { u: null, boat: null } : isSailor(x) ? { u: null, boat: x } : { u: x as Marcher, boat: null };
   }
@@ -630,7 +636,7 @@ export class CampaignArmies implements MapArmies {
       return !!u || !!boat;
     }
     if (own && !this.playing) { const was = this.look?.to; this.preview(boat?.fleet.hex ?? u?.army.hex ?? cart?.view.hex ?? hex?.id); this.point(px, py, this.look?.to === was); }
-    return !!u || !!boat || (!this.playing && !this.own() && ((!!hex && (this.placeAt.has(hex.id) || !!sea?.harborIn(hex.id))) || !!sea?.badge(px, py, false)));
+    return !!u || !!boat || (!this.playing && !this.own() && ((!!hex && (this.placeAt.has(hex.id) || !!sea?.harborIn(hex.id))) || !!sea?.badge(px, py, false) || !!this.campers(px, py, false)));
   }
   /** The tooltip at the mouse, where it first came to this hex. */
   private point(x: number, y: number, same: boolean): void { const flag = this.flagged(x, y, false), text = joinTips(flag && insideWords(flag.place), this.said); this.panel.rest(text ? { ...(same && this.resting ? this.resting : (this.resting = { x, y })), text, avoid: [...this.panel.boxes, ...this.stage.boxes()] } : null); }
@@ -649,8 +655,10 @@ export class CampaignArmies implements MapArmies {
     this.i.mark(undefined);
     this.i.pin?.(undefined);
     this.refresh();
-    if (u) this.uncover(this.stage.at(u));
+    if (u) this.uncover(this.stage.at(u), this.before());
   }
+  /** The hex of the walled city that the picked army lies before and can break into: he has to see it to attack it. */
+  private before(): string | undefined { const own = this.own(); return own ? this.besideWall(own) : undefined; }
   /** Open the panel of a capital or a town. */
   pickPlace(id: PlaceId): void {
     const p = this.places.get(id);
@@ -713,7 +721,7 @@ export class CampaignArmies implements MapArmies {
     this.look = this.wayTo(u, hex);
     this.panel.rest(null); this.i.mark(hex);
     this.refresh();
-    this.uncover(this.stage.at(u));
+    this.uncover(this.stage.at(u), this.before());
   }
   private leaveSiege(): void { this.breaking = null; this.look = null; this.i.mark(undefined); this.refresh(); }
   private siegeOf(u: Own): PanelState {
@@ -728,9 +736,14 @@ export class CampaignArmies implements MapArmies {
     return { ...w.state, ...(w.able.length && { roster: rosterHtml({ ...u.army, units: w.able }, true)!, help: joinTips(w.state.help, cardTips(w.able)) }) };
   }
   /** Move the map just enough that the panel does not lie over what he has picked, nor over the names of the others in that hex, which he may want to press next. */
-  private uncover([x, z]: readonly [number, number]): void {
+  private uncover(at: readonly [number, number], city?: string): void {
+    this.clear(at, this.sel?.army.hex ?? this.sea?.sel?.fleet.hex);
+    if (city) this.clear(this.ground.net.centre(city), city, 2); // under a city hang its own name and the sign of the camp
+  }
+  /** `at`: the hex of what stands there. `signs`: how many signs hang under it beside those of armies and fleets. */
+  private clear([x, z]: readonly [number, number], at?: string, signs = 0): void {
     const c = this.i.camera, foot = c.toScreen(x, this.i.ctx.groundY(x, z), z), top = foot && this.panel.topAt(foot.x);
-    const at = this.sel?.army.hex ?? this.sea?.sel?.fleet.hex, near = at === undefined ? 0 : this.units.filter(u => u.army.hex === at).length + (this.sea?.units.filter(u => u.fleet.hex === at).length ?? 0) - 1, room = 46 + 34 * Math.min(3, near);
+    const near = at === undefined ? 0 : this.units.filter(u => u.army.hex === at).length + (this.sea?.units.filter(u => u.fleet.hex === at).length ?? 0) - 1 + signs, room = 46 + 34 * Math.min(3, near);
     if (!foot || top === null || foot.y + room <= top) return;
     const a = c.groundAt(foot.x, foot.y), b = c.groundAt(foot.x, top - room);
     if (a && b) c.panBy(0, a.z - b.z);

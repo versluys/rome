@@ -13,6 +13,7 @@ import { OFFICERS } from '../data/officers';
 import { FIT_FAR, layZones, reach, readPens, spot, stay } from './deploy';
 import { LATTICE, clear, clipLand, dryLand, findWay, gradeAt, heightAt, openSpot, overWater, pointAt, readGround, roomAlong, steepAt, stepLand, wetAt } from './ground';
 import { NO_RALLY, makeGenerals } from './generals';
+import { plural } from './names';
 import { RUBBLE_PACE, siegeRules } from './siege';
 import { siegeMind } from './siege-ai';
 import { blocked, buildNav, clip, gateDepth, gateOnLine, gateSide, nearWall, open, route, slide, throughGate, walk, WALL_CLEAR } from './walls';
@@ -958,8 +959,8 @@ export const SIM = (() => {
   const namedForGeneral = u => u === S.captain[u.host] && !!captainOf(u.host)
     && (u.name === captainOf(u.host) || u.name === guardName(u.host));
   const guardName = host => `${captainOf(host)}'s Guard`;
-  /** Verb agreement for unit lines: side 1's unit names read as plural ("Bear Warband are routing!"), side 0's as singular. */
-  const verb = (u, one, many) => (u.side === 0 || namedForGeneral(u)) ? one : many;
+  /** Verb agreement for unit lines: side 1's unit names read as plural ("Bear Warband are routing!"), side 0's as they are ("Legion I is", "Marines are"). */
+  const verb = (u, one, many) => namedForGeneral(u) || (u.side === 0 && !plural(u.name)) ? one : many;
   /**
    * The banner bearer of the guard `u` has fallen (#43). The general's death is announced and shocks
    * the army once (in kill); an officer's death is announced without a shock. Either way the banner
