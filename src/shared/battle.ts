@@ -116,6 +116,85 @@ export interface ArmySpec {
    * rides with the strongest foot. His rally reaches less far and lifts less than a general's, and his death shocks nobody.
    */
   readonly led?: 'captain';
+  /**
+   * The side fights as several armies, each under its own general, and the player commands the generals (Eric, Dec 26, #369).
+   * Side by side from the west to the east on side 0, and `CommandSpec.units` of all of them together hold every unit once.
+   * Missing means one army whose units he orders himself, as ever.
+   */
+  readonly commands?: readonly CommandSpec[];
+}
+
+/** One of the armies on a side that fights under several generals (#369). */
+export interface CommandSpec {
+  /** The general's name. His own unit is the one of class 'cap' among `units`; an army without one is led by its strongest foot, like `led: 'captain'`. */
+  readonly general: string;
+  /** Places in `ArmySpec.units`. */
+  readonly units: readonly number[];
+  /** What he does when the battle starts. Missing means the Sim's choice for where he stands. */
+  readonly first?: ArmyOrder;
+}
+
+/**
+ * What the commander tells a general (docs/screens/grand-battle.md). `foe` and `friend` count along the other side's and the own
+ * side's `commands`. The general decides which unit does it, and he never changes the order in silence.
+ *
+ * - `advance`: march in battle order to (x, z), fight what stands in the way, then hold there.
+ * - `hold`: take the best ground close to (x, z). Nobody chases.
+ * - `attack`: fight that army until it is broken.
+ * - `round`: go wide round that army, out of bowshot, and strike its side; from then on it is an attack. `hand` is the side of
+ *   the enemy he passes, left or right as the ordered army sees it when it looks at that enemy.
+ * - `support`: stand behind that army, relieve its tired units, and go in when it wavers. This is the reserve.
+ * - `fallBack`: go back to (x, z) in steps, one line facing the enemy while the other walks, then hold there.
+ */
+export type ArmyOrder =
+  | { readonly kind: 'advance' | 'hold' | 'fallBack'; readonly x: number; readonly z: number }
+  | { readonly kind: 'attack'; readonly foe: number }
+  | { readonly kind: 'round'; readonly foe: number; readonly hand: 'left' | 'right' }
+  | { readonly kind: 'support'; readonly friend: number };
+
+/** How an army is doing. `help`: he is losing and cannot turn it alone. `broken`: less than a quarter of his men still stand and fight. */
+export type ArmyState = 'waiting' | 'marching' | 'inPlace' | 'even' | 'winning' | 'losing' | 'help' | 'broken';
+
+/** One army of a side as the interface reads it. It works out none of this itself. */
+export interface CommandView {
+  readonly general: string;
+  /** Ids of its units, those in the player's hand too. */
+  readonly units: readonly number[];
+  readonly order: ArmyOrder; readonly state: ArmyState;
+  /** Men who still stand and fight, and men at the start. */
+  readonly men: number; readonly start: number;
+  /** Middle of the men who still fight, and the way the army looks (radians, forward is (sin, cos)). */
+  readonly x: number; readonly z: number; readonly facing: number;
+  /** 0 to 1: its own share of the strength in its fight. 0.5 while it fights nobody. */
+  readonly balance: number;
+  /** The enemy army it fights most, or null. */
+  readonly foe: number | null;
+  /** Seconds until the order is carried out, or null when that cannot be said. */
+  readonly eta: number | null;
+  /** Which own army could best come to its help, for the button in a cry. Null when none can. */
+  readonly helper: number | null;
+  /** Its foot has stood in its place for a while and holds better for it. */ readonly set: boolean;
+  /** A friend stands close behind it in support, and it holds better for it. */ readonly backed: boolean;
+  /** 0 to 1: what is left of the shock since an enemy army came into its side while it fought another. 1 just after the blow, 0 a minute later or without one. */ readonly struck: number;
+}
+
+/**
+ * Something a general tells his commander. The interface writes the sentence, the Sim holds no text.
+ * `met`: he has met `other`, an enemy army. `inPlace`, `done`, `cannot`: about the order he had. `relieves`: he goes in for `other`, an own army.
+ * `winning`, `losing`, `help`, `broken`: his state has become this. `fellBack`: he went back on his own to save an army half lost.
+ * `free`: `other`, the enemy army he fought, is broken and nobody else is near: he can be used elsewhere. Once for each.
+ * `asksBack`: the enemy is close to units the player holds and has left standing. `struck`: `other`, an enemy army, has come into his side while he fought another.
+ */
+export interface ArmyReport {
+  readonly side: Side; readonly army: number; readonly t: number;
+  readonly kind: 'met' | 'inPlace' | 'done' | 'cannot' | 'relieves' | 'winning' | 'losing' | 'help' | 'broken' | 'fellBack' | 'asksBack' | 'struck' | 'free';
+  readonly other?: number;
+}
+
+/** What would come of an order, for drawing it before and after it is given. `refused` means he cannot do it at all. */
+export interface OrderPreview {
+  readonly eta: number | null; readonly path: readonly (readonly [number, number])[];
+  /** `closed`: another army shuts the way. `busy`: he is in a fight he cannot leave for that. */ readonly refused?: 'closed' | 'broken' | 'itself' | 'busy';
 }
 
 /** A straight piece of wall on the field, end to end in metres. Nobody walks through it. Arrows and javelins fly over it. */
@@ -254,6 +333,10 @@ export interface Unit {
   readonly soldiers: readonly Soldier[];
   readonly group: number; readonly form: 'normal' | SpecialFormation; readonly loose: boolean;
   readonly guard: boolean; readonly fireAtWill: boolean; readonly skirmish: boolean; readonly runToggle: boolean;
+  /** Which of its side's `commands` it belongs to (#369). Missing without commands. */
+  readonly army?: number;
+  /** The player leads it himself: its general leaves it alone until `giveBack`. */
+  readonly inHand?: boolean;
   /** The engine this unit has (#373). */ readonly tow?: EngineView | null;
 }
 
@@ -266,7 +349,8 @@ export interface StampedOrder { readonly tick: number; readonly kind: OrderKind;
 export type OrderKind =
   | 'orderMove' | 'orderAttack' | 'orderHalt' | 'orderNextWave' | 'setRun' | 'setFire' | 'setSkirm' | 'setGuard'
   | 'setLoose' | 'setSpecial' | 'setWidth' | 'turnUnits' | 'setGroup' | 'applyPreset'
-  | 'captainRally' | 'start' | 'setAI' | 'orderPlace' | 'orderSiege' | 'orderDrop' | 'orderLight' | 'orderFire' | 'orderBreach';
+  | 'captainRally' | 'start' | 'setAI' | 'orderPlace' | 'orderArmy' | 'takeUnits' | 'giveBack' | 'placeArmy'
+  | 'orderSiege' | 'orderDrop' | 'orderLight' | 'orderFire' | 'orderBreach';
 
 /** Battle state. Read freely; change it only through SimApi orders. */
 export interface BattleState {
@@ -279,6 +363,10 @@ export interface BattleState {
   readonly zones?: readonly [DeployZone, DeployZone];
   /** Fighting strength per side, weighted by unit quality. */
   readonly str: readonly [number, number];
+  /** The armies of each side, side 0 first; empty for a side without `ArmySpec.commands` (#369). Optional until the Sim has it. */
+  readonly commands?: readonly [readonly CommandView[], readonly CommandView[]];
+  /** What the generals have said, oldest first. Each speaks at most every 15 s; only `help`, `broken` and `fellBack` break in, and the same cry waits a minute. */
+  readonly reports?: readonly ArmyReport[];
   /** The gate, the engines and the holes of a battle with `BattleConfig.siege` (#373). Missing without one. */
   readonly siege?: SiegeState;
   readonly [internal: string]: unknown;
@@ -356,7 +444,21 @@ export interface SimApi {
   turnUnits(us: Units, angle: number): void;
   setGroup(us: Units): number | false;
   applyPreset(us: Units, kind: string): void;
-  captainRally(side: Side): void;
+  /** `army`: which general rallies his men, on a side with `commands` (#369). */
+  captainRally(side: Side, army?: number): void;
+
+  // A side with `ArmySpec.commands` (#369). Its generals carry out their orders whether or not `setAI` is on; `setAI` puts the
+  // computer in the commander's place above them. A side without commands ignores all of these.
+  /** Give an army its order. It goes to the units its general leads, not to those in the player's hand. */
+  orderArmy?(side: Side, army: number, order: ArmyOrder): void;
+  /** What `orderArmy` would come to if it were given now. Changes nothing and is not logged. */
+  previewArmy?(side: Side, army: number, order: ArmyOrder): OrderPreview;
+  /** Take units into the player's own hand. They stand where they are, or go on with what they are doing, until he orders them. */
+  takeUnits?(us: Units): void;
+  /** Return units to their generals, who take them from where they stand. */
+  giveBack?(us: Units): void;
+  /** Move a whole army before the battle starts, as it stands, its middle to the nearest place to (x, z) that has room. */
+  placeArmy?(side: Side, army: number, x: number, z: number): void;
 
   // A battle with `BattleConfig.siege` (#373). Any other ignores all of these. An order to a point beyond a shut gate stops before it.
   /** Send units to the gate, to an engine or, with the sappers' roof, to a piece of wall. `siegeWork` tells beforehand what each would do. */
