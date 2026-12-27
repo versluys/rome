@@ -1,7 +1,7 @@
 // What the player is told in a siege (#373), and what the holder is not told.
 import { describe, expect, it } from 'vitest';
 import type { EngineView, GateView, Side, TunnelView, Unit } from '../../shared/battle';
-import { about, clock, engineRow, gateRow, offer, said, seesTunnel, staysWith, summed, verb, whyNot, type Plan } from './words';
+import { about, clock, engineRow, gateRow, offer, raised, said, seesTunnel, staysWith, summed, verb, whyNot, type Plan } from './words';
 
 const tunnel = (o: Partial<TunnelView> = {}): TunnelView => ({ x: 0, z: 26, tx: 47, tz: 66, dug: 0.5, heard: false, countered: false, falls: null, ...o });
 const engine = (o: Partial<EngineView> = {}): EngineView => ({ id: 1, kind: 'roof', x: 0, z: 26, facing: 0, state: 'working', unit: 3, crew: 24, strength: 500, full: 500, fire: 0, eta: 120, tunnel: tunnel(), ...o });
@@ -62,5 +62,6 @@ describe('orders in words', () => {
     expect(offer([far], 'engine', 'ram')!.takes).toMatch(/wait at the door/); expect(offer([near], 'engine', 'ram')!.takes).toBe('Out, fight, and home again'); expect(offer([far, near], 'engine', 'ram')!.takes).toBe('Out, fight, and home again');
     expect(said([far], 'engine')).toBe('Warband I waits at the door until it is near'); expect(engineRow(engine({ kind: 'ram', state: 'rolling', tunnel: undefined }), 1, null, 'Warband I').note).toBe('Warband I waits for it at the door');
   });
+  it('say who raises the shield wall', () => { expect(raised(['Wolf Warband'])).toBe('Wolf Warband raises the shield wall'); expect(raised(['A', 'B', 'C'])).toBe('3 units raise the shield wall'); });
   it('are plain, without dashes', () => { expect(JSON.stringify([said([plan('X', 'sally', null)], 'gate'), verb('sally', 'gate')])).not.toMatch(/\u2014/); });
 });

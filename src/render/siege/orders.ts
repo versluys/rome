@@ -15,7 +15,7 @@ import type { Selection } from '../selection';
 import type { Session } from '../session';
 import type { UnitView } from '../sim-view';
 import type { SiegeScene } from './scene';
-import { engineRow, gateRow, GENERAL, helpFor, NO_FIRE, offer, said, SHIELDS, SOON, STILL, summed, whyNot, type Plan } from './words';
+import { engineRow, gateRow, GENERAL, helpFor, NO_FIRE, offer, raised, said, SHIELDS, SOON, STILL, summed, whyNot, type Plan } from './words';
 import { siegeStyles } from './css';
 
 /** Half of the 44 px a finger needs. */
@@ -208,7 +208,7 @@ export class SiegeOrders {
     const l = had ?? this.line('advice', this.me === 1 ? SHIELDS.name : GENERAL.name), low = this.me === 1 ? us.filter(u => u.form !== 'wall') : [], can = low.length > 0; hide(l.el, false); hide(l.bar, true);
     put(l.note, this.me === 1 ? SHIELDS.note : GENERAL.note); l.el.dataset.mood = 'good'; l.el.classList.toggle('can', can); hide(l.act, !can);
     if (can) { put(l.act, SHIELDS.verb); l.act.dataset.t = l.act.dataset.s = SHIELDS.takes; put(l.note, `${low.length} ${low.length === 1 ? 'unit' : 'units'} near the gate`); }
-    l.press = can ? () => { SIM.setSpecial(low, true); this.d.hud.toast(`${low.length === 1 ? `${low[0]!.name} raises` : `${low.length} units raise`} the shield wall`); this.wait = 0; } : () => { const u = us[0]!; this.look(u.mx, u.mz, u); };
+    l.press = can ? () => { SIM.setSpecial(low, true); this.d.hud.toast(raised(low.map(u => u.name))); this.wait = 0; } : () => { const u = us[0]!; this.look(u.mx, u.mz, u); };
     l.main.setAttribute('aria-label', can ? `${SHIELDS.verb}. ${SHIELDS.takes}` : `${l.name.textContent}: ${l.note.textContent}`);
   }
   /** It already does this, so there is nothing to offer. */
