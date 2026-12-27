@@ -20,13 +20,16 @@
 // --manpower-equal: every unit is resized so it draws the same manpower.
 // --budget=N:       the coin or manpower each unit gets; defaults to the dearest unit's price,
 //                   so no unit is scaled below its recruited size.
+// --part=i/n:       run only part i of n and write its cells to reports/matchups/<label>.part-i.json. CI shares
+//                   the matrix over several machines this way.
+// --join=<dir>:     fight nothing: write the report from the parts in that folder. It fails if a cell is missing.
 //
 // The cells run in parallel, one worker process per CPU core (QA_WORKERS sets the count; QA_WORKERS=1
 // runs everything in this process). Each cell depends only on its two units and the seeds, so the
 // report is the same however many workers run it. A worker is this script started with the same
 // arguments plus --worker=i/n: it runs every n-th cell and prints the results as JSON.
 import { execFile } from 'node:child_process';
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { availableParallelism } from 'node:os';
 import { fileURLToPath } from 'node:url';
 import type { ArmySpec, UnitType } from '../../src/shared/battle';
@@ -41,6 +44,8 @@ let nSet: string | undefined;
 let MAX_SECONDS = 600;
 let only: string[] | undefined;
 let worker: [number, number] | undefined;
+let part: [number, number] | undefined;
+let joinDir: string | undefined;
 const setBattles = (v: string, from: string) => {
   const n = Number(v);
   if (!Number.isInteger(n) || n < 1) throw new Error(`Bad battle count: ${from}`);
@@ -69,13 +74,20 @@ for (const f of flags) {
   } else if (f.startsWith('--worker=')) {
     const [i, n] = f.slice('--worker='.length).split('/').map(Number);
     worker = [i!, n!];
+  } else if (f.startsWith('--part=')) {
+    const m = /^(\d+)\/(\d+)$/.exec(f.slice('--part='.length));
+    part = m ? [Number(m[1]), Number(m[2])] : undefined;
+    if (!part || part[0] < 1 || part[0] > part[1]) throw new Error(`Bad part: ${f}. Use --part=1/4 to --part=4/4.`);
+  } else if (f.startsWith('--join=')) {
+    joinDir = f.slice('--join='.length);
   } else if (f.startsWith('--budget=')) {
     budgetArg = Number(f.slice('--budget='.length));
     if (!(budgetArg > 0)) throw new Error(`Bad budget: ${f}`);
   } else {
-    throw new Error(`Unknown flag ${f}. Known: --battles=N, --only=<key>,<key>,..., --max-seconds=S, --cost-equal, --manpower-equal, --budget=N`);
+    throw new Error(`Unknown flag ${f}. Known: --battles=N, --only=<key>,<key>,..., --max-seconds=S, --cost-equal, --manpower-equal, --budget=N, --part=i/n, --join=<dir>`);
   }
 }
+if (part && joinDir !== undefined) throw new Error('Use either --part or --join, not both.');
 if (budgetArg !== undefined && mode === 'recruited') throw new Error('--budget needs --cost-equal or --manpower-equal.');
 
 type Intent = 'win' | 'lose' | 'even';
@@ -280,7 +292,29 @@ function runWorker(i: number, n: number): Promise<{ cells: Record<string, Cell>;
 
 const workers = Math.max(1, Math.min(cellKeys.length, Number(process.env.QA_WORKERS) || availableParallelism()));
 let done: Record<string, Cell> | undefined;
-if (workers > 1) {
+/** What the parts of a shared run must agree on, so that no report is joined from two different runs. */
+const run = JSON.stringify({ N, MAX_SECONDS, mode, budget, cells: cellKeys });
+if (part) {
+  // Part i of n on this machine: its share of the cells, dealt out over its cores.
+  const [i, n] = part;
+  const shares = await Promise.all(Array.from({ length: workers }, (_, w) => runWorker(i - 1 + w * n, workers * n)));
+  mkdirSync('reports/matchups', { recursive: true });
+  const cells: Record<string, Cell> = Object.assign({}, ...shares.map((s) => s.cells));
+  writeFileSync(`reports/matchups/${label}.part-${i}.json`, JSON.stringify({ run, cells, longest: Math.max(0, ...shares.map((s) => s.longest)) }));
+  console.log(`Part ${i} of ${n}: ${Object.keys(cells).length} of ${cellKeys.length} cells.`);
+  process.exit(0);
+}
+if (joinDir !== undefined) {
+  done = {};
+  for (const f of readdirSync(joinDir).filter((x) => x.startsWith(`${label}.part-`) && x.endsWith('.json'))) {
+    const p = JSON.parse(readFileSync(`${joinDir}/${f}`, 'utf8')) as { run: string; cells: Record<string, Cell>; longest: number };
+    if (p.run !== run) throw new Error(`${f} is from another run: its units, battles or limits differ.`);
+    Object.assign(done, p.cells);
+    longest = Math.max(longest, p.longest);
+  }
+  const missing = cellKeys.filter((k) => !done![k]);
+  if (missing.length) throw new Error(`${missing.length} of ${cellKeys.length} cells are missing: a part did not finish.`);
+} else if (workers > 1) {
   done = {};
   const parts = await Promise.all(Array.from({ length: workers }, (_, i) => runWorker(i, workers)));
   for (const part of parts) { Object.assign(done, part.cells); longest = Math.max(longest, part.longest); }
