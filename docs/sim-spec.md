@@ -858,6 +858,26 @@ Waves have no price, because they do not beat a push. The attacker starts where 
 - **They still come when there is work,** by rules 1 to 5 of the cavalry AI: a fight outside the wall, shooters who come out, the broken, a sally. Enemy horse outside the wall within 70 m of our line counts as near, also when the riders themselves stand further off.
 - Until a shut gate falls they wait 85 m before it as before, and further back if somebody reaches that far.
 
+Measured on Dec 27, the same battles with the same seeds before and after, the computer on both sides, the campaign's city wall. The ranges are 95%. "Turned" is how many battles were won that were lost before, and lost that were won, with the chance (p) of a split that uneven if the rule did nothing. The riders' dead include those who died in a fight.
+
+| Attack | Battles | Attacker wins before | Wins now | Turned | Riders brought | Riders dead before, now | Of them shot before, now | Longest before, now |
+|---|---|---|---|---|---|---|---|---|
+| Tallas's starting army, Almadena's second army and garrison, open gate | 48 | 33 (55 to 80%) | 40 (70 to 91%) | 9 and 2, p = 0.07 | 69 | 33, 15 | 32, 1 | 1129 s, 1344 s |
+| the same army, Morivik's starting army at 70%, open gate | 48 | 24 (36 to 64%) | 38 (66 to 88%) | 18 and 4, p = 0.004 | 69 | 29, 20 | 22, 3 | 1075 s, 874 s |
+| all four starting armies, each other's second army and garrison, open gate | 96 | 84 (79 to 93%) | 87 (83 to 95%) | 5 and 2, p = 0.45 | 46 | 8, 5 | 6, 0 | 1016 s, 1088 s |
+| the same, shut gate, ram | 48 | 38 (66 to 88%) | 36 (61 to 85%) | 1 and 3, p = 0.63 | 46 | 13, 14 | 1, 1 | 953 s, 935 s |
+| the same, shut gate, axes | 48 | 39 (68 to 90%) | 39 (68 to 90%) | none | 46 | 13, 13 | 1, 1 | 1175 s, 1175 s |
+| the same, shut gate, roof (a hole) and axes | 48 | 36 (61 to 85%) | 34 (57 to 82%) | 0 and 2, p = 0.5 | 46 | 16, 17 | 2, 3 | 1504 s, 1504 s |
+| random armies, open gate | 88 | 61 (59 to 78%) | 59 (57 to 76%) | 0 and 2, p = 0.5 | 45 | 11, 7 | 8, 2 | 1097 s, 1097 s |
+
+- **Only Tallas's battles are won more often,** and only those against Morivik by clearly more than chance. Of the four factions Tallas alone lost many riders this way: 24 of 69 were shot in the third line, and now 1. The others lost 1 at most, because their fight in the gate is short.
+- **At a shut gate little changes.** Riders were hardly shot there before: they wait 85 m out, and the line that waits is so wide that the place beside it is out of bowshot too. 47 of 48 battles with axes and 45 of 48 with the roof are the same to the last bit.
+- **No battle stalls.** All of these ended, and so did 26 more of lopsided armies with riders.
+- **The arrows go to others now.** At Almadena's city 20 skirmishers are shot in a battle, and 13 before.
+- **Skirmishers do not do the same.** In a trial those with nobody to throw at also fell back out of bowshot. Tallas then won 25 of 43 at Almadena's city, and 37 without it (12 lost that were won, none the other way). The arrows they had drawn hit the foot: 184 were shot in a battle, and 126 without it.
+- **Foot that waits for room in the gate** is shot as well, about 30 men in a battle. It has to stand close to take the next place, so it stays. The general is not touched either: 1 or 2 of his guard are shot in a battle.
+- The open field is the same: 27 battles (21 in the open or against a stand, 4 on real ground, 2 grand ones) have the hashes of before.
+
 **How the computer holds a gate** (`setPosts`), when it makes a stand and a wall is between the armies:
 
 - Until enemy foot or riders are within 55 m of the gate its foot, skirmishers and general wait 60 m further in (`GATE_WAIT`), so archers have to walk up to the wall to reach them. Then they run to their places.
