@@ -4,7 +4,8 @@ import type { Scene } from '@babylonjs/core/scene';
 import { FACTION_COLORS } from '../style/palettes';
 import { SHIPS } from '../style/ships/fleet';
 import { rows, SEA, type Crossing, type Foretold, type Navy, type Point, type SeaBattle } from '../../naval';
-import { MODEL, type Seen } from './ships';
+import { MODEL } from './models';
+import type { Seen } from './ships';
 import { clear, paceColor, strikeWords, SURE, type Box } from './trace';
 
 export const MINE = '#ffe08a', THEIRS = '#ff7a5c';
@@ -76,19 +77,28 @@ export class Chart {
       for (const s of on) this.ring(l.seen[s.id]!.x, l.seen[s.id]!.z, s.navy === 'fin' ? 11 : 17, sel || aimed ? color : `${color}77`, sel || aimed ? 3 : 1.5, rows(s) ? [] : [5, 5]);
       const lead = l.seen[on[0]!.id]!, p = this.at(lead.x, lead.z, 17); if (!p) continue;
       const hull = on.reduce((n, s) => n + s.hull, 0) / (100 * q.ships.length), { lead: a, trim } = colorsOf(q.navy), w = 30, x = Math.round(p[0] - w / 2), y = Math.round(p[1] - 22);
-      flags.push([x - 2, y - 2, x + w + 2, y + 18]);
-      c.fillStyle = 'rgba(12,20,28,.8)'; c.fillRect(x - 2, y - 2, w + 4, 20); c.fillStyle = a; c.fillRect(x, y, w, 10); c.fillStyle = trim; c.fillRect(x + w - 9, y, 9, 10);
+      flags.push([x - 2, y - 2, x + w + 2, y + 22]);
+      c.fillStyle = 'rgba(12,20,28,.8)'; c.fillRect(x - 2, y - 2, w + 4, 24); c.fillStyle = a; c.fillRect(x, y, w, 10); c.fillStyle = trim; c.fillRect(x + w - 9, y, 9, 10);
       c.fillStyle = '#39423a'; c.fillRect(x, y + 12, w, 4); c.fillStyle = hull > 0.6 ? '#7fd08a' : hull > 0.3 ? '#f0cf6a' : '#f07a5a'; c.fillRect(x, y + 12, w * hull, 4);
-      c.strokeStyle = color; c.lineWidth = sel ? 3 : 1.5; c.strokeRect(x - 2, y - 2, w + 4, 20);
+      // The breath of the rowers, in blue under the hulls.
+      const fresh = on.reduce((n, s) => n + s.fresh, 0) / on.length; c.fillStyle = '#39423a'; c.fillRect(x, y + 17, w, 3); c.fillStyle = fresh > 0.3 ? '#8cc8ee' : '#c98a4a'; c.fillRect(x, y + 17, w * fresh, 3);
+      c.strokeStyle = color; c.lineWidth = sel ? 3 : 1.5; c.strokeRect(x - 2, y - 2, w + 4, 24);
+    }
+    // The marines of both sides over every deck that is fought for.
+    for (const a of b.ships) {
+      const x = a.grip === null ? null : b.ships[a.grip]!, p = x && this.at(l.seen[x.id]!.x, l.seen[x.id]!.z, 8); if (!x || !p) continue;
+      const me = a.side === 0 ? a : x, foe = a.side === 0 ? x : a, left = `${me.men}`, right = `${foe.men}`, half = Math.max(this.wide(left, 17), this.wide(right, 17)) + 14, y = p[1] + 34;
+      c.fillStyle = 'rgba(12,20,28,.82)'; c.fillRect(p[0] - half, y - 17, half * 2, 24); c.strokeStyle = '#fff6'; c.lineWidth = 1; c.strokeRect(p[0] - half, y - 17, half * 2, 24); flags.push([p[0] - half, y - 17, p[0] + half, y + 7]);
+      this.words(p[0] - half / 2, y + 1, left, MINE, 17); this.words(p[0], y + 1, ':', '#fff', 17); this.words(p[0] + half / 2, y + 1, right, THEIRS, 17);
     }
     // What a ram will do: for the line that is being drawn, and for the picked squadron shortly before it strikes.
     const told = l.drawn?.told ?? (l.picked === null ? undefined : l.courses.get(l.picked)), s = told?.strike, end = told?.track.at(-1), p = end && this.at(end.x, end.z), taken: Box[] = [];
-    if (s && p && (l.drawn || s.t <= SURE)) {
+    if (s && p && (l.drawn || s.t <= SURE) && p[0] > 0 && p[0] < W && p[1] > 0 && p[1] < this.el.clientHeight) {
       const text = strikeWords(s), half = this.wide(text, 16) / 2 + 6, x = Math.max(half, Math.min(W - half, p[0]));
       // Over the enemy's sign, or under his ships when the bar is in the way.
       let y = p[1] - 62; while (y > l.top + 18 && flags.some(o => o[0] < x + half && x - half < o[2] && o[1] < y + 5 && y - 15 < o[3])) y -= 12;
       if (y < l.top + 18) y = Math.max(l.top + 18, p[1] + 40);
-      taken.push([x - half, y - 15, x + half, y + 5]); this.words(x, y, text, s.square > 0.7 && s.part === 'side' ? '#9be8a4' : s.part === 'bow' ? '#ff9c80' : '#ffe08a', 16);
+      taken.push([x - half, y - 15, x + half, y + 5]); this.words(x, y, text, (s.square > 0.7 && s.part === 'side') || (s.men && s.men[0] > s.men[1]) ? '#9be8a4' : s.part === 'bow' || (s.men && s.men[0] * 1.5 < s.men[1]) ? '#ff9c80' : '#ffe08a', 16);
     }
     // The newest first, and what finds no room is left out.
     for (const w of [...l.calls].sort((a, b) => a.ago - b.ago)) {

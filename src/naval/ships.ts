@@ -1,6 +1,6 @@
 // What the warships do on the water (#379), from their ratings in the campaign: 1 poor to 10 best. EVERY NUMBER HERE IS A FIRST GUESS.
 import { SHIPS } from '../campaign/ships';
-import type { Navy } from './types';
+import type { How, Navy } from './types';
 
 export interface Craft {
   /** Metres, ram and all, and half the width without the oars. The same as the models have. */
@@ -10,8 +10,10 @@ export interface Craft {
   /** Radians a second at full speed. */
   readonly turn: number;
   readonly hull: number; readonly ram: number;
+  /** Marines aboard at the start, and metres its bridge or its hooks reach beyond the hull. */
+  readonly men: number; readonly reach: number;
 }
-const of = (key: Navy, length: number, beam: number, pull: number, turn: number): Craft => { const t = SHIPS[key]!; return { length, beam, speed: 2 + 0.75 * t.speed, pull, turn, hull: t.hull, ram: t.ram }; };
+const of = (key: Navy, length: number, beam: number, pull: number, turn: number): Craft => { const t = SHIPS[key]!; return { length, beam, speed: 2 + 0.75 * t.speed, pull, turn, hull: t.hull, ram: t.ram, men: 2 * t.marines, reach: key === 'span' ? 5 : 2.5 }; };
 export const CRAFT: Readonly<Record<Navy, Craft>> = {
   span: of('span', 24, 2.75, 0.55, 0.105),
   sunbeak: of('sunbeak', 34, 3, 0.45, 0.085),
@@ -54,3 +56,28 @@ export const MAST = 50;
 export const SAIL = 3.4, DRIFT = 0.7;
 /** A bow that comes slower than this, in metres a second, only bumps. */
 export const BUMP = 2;
+
+/** What a navy does with an enemy when nobody says how: Span Galleys send their marines over, the others ram. */
+export const HABIT: Readonly<Record<Navy, How>> = { span: 'board', sunbeak: 'ram', fin: 'ram' };
+/** Seconds until rowers are out of breath at a full pull, at the pace of a course (0.92), and until they have it back at rest. Up to `idle` of a full pull they recover. */
+export const BREATH = { full: 90, easy: 300, rest: 100, idle: 0.6 } as const;
+/** The speed that is left when they are out of breath. */
+export const SPENT = 0.62;
+/** Metres a second between two ships at which a bridge still finds a deck, and at which hooks thrown by hand hold. */
+export const CATCH = { bridge: 8, hooks: 4.5 } as const;
+/** Seconds until the first man is over. */
+export const OVER = 4;
+/** Men who can fight at once: over a bridge, over the rail, and against them. */
+export const FRONT = { bridge: 8, hooks: 5, deck: 8 } as const;
+/** Men one man brings down in a second. */
+export const FELLS = 0.028;
+/** No more than two ships can lie at one enemy. With fewer than `least` marines nobody boards. */
+export const AT_ONCE = 2, MEN_LEAST = 3;
+/** Attackers go back when they are fewer than this share of the defenders, and of those they began with. */
+export const BACK_AT = 0.4;
+/** Arrows and javelins: metres, seconds between two showers, men who throw, and how many in a hundred hit a man. */
+export const ARROWS = { range: 60, every: 6, most: 12, hits: 1 } as const;
+/** The machine on the deck of the largest ship: metres, seconds to span it, hits in a hundred, the hull and the oars a bolt costs. */
+export const BOLT = { navy: 'sunbeak', range: 170, every: 14, hits: 50, hull: 3, oars: 0.05 } as const;
+/** The last ship of a squadron flees with less hull, or a smaller share of its marines, than this. */
+export const BROKEN = { hull: 50, men: 0.34 } as const;

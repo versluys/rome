@@ -29,3 +29,9 @@ body.navalview{background:#24485a}
 .nset .foot a{color:var(--bronze2);padding:12px 4px}
 .nset .go{padding:0 26px;font-size:16px}
 @media (max-height:500px){#navalRoot .ncard{width:98px;padding:4px 7px}#navalRoot .nsay{top:64px;font-size:16px}.nset{padding:10px 14px}.nset h1{font-size:20px}.nset p{margin:2px 0 4px}.nset fieldset{margin-bottom:4px}.nset .foot{margin-top:4px}}
+#navalRoot .ncard s{grid-column:1/-1;height:4px;border-radius:2px;background:#39423a;overflow:hidden;text-decoration:none}
+#navalRoot .ncard s b{display:block;height:100%;background:#8cc8ee}
+#navalRoot .ncard small{grid-column:1/3;white-space:nowrap}
+#navalRoot .ncard em{justify-self:end;font-style:normal;font-size:14px;font-weight:700}
+.nacts{position:absolute;left:50%;bottom:calc(max(8px,env(safe-area-inset-bottom)) + 88px);transform:translateX(-50%);display:flex;gap:6px;white-space:nowrap}
+@media (max-height:500px){.nacts{bottom:calc(max(8px,env(safe-area-inset-bottom)) + 78px)}}

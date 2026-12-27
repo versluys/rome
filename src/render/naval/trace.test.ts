@@ -27,6 +27,8 @@ describe('what the chart says', () => {
     // Far off nobody knows where the enemy will be: it says what it aims at, and no harm.
     expect(strikeWords({ part: 'side', harm: 140, t: 42 })).toBe('Aims at the side, about 40 s');
     expect(strikeWords({ part: 'side', harm: 140, t: 130 })).toBe('Aims at the side, a long way');
+    expect(strikeWords({ part: 'board', harm: 0, t: 5, men: [18, 10] })).toBe('Boards, 18 marines against 10');
+    expect(strikeWords({ part: 'board', harm: 0, t: 42, men: [18, 10] })).toBe('Boards, about 40 s, 18 marines against 10');
     expect([0, 0.3, 0.6, 0.9].map(windWords)).toEqual(['Calm', 'Light wind', 'Fresh wind', 'Strong wind']);
   });
 });

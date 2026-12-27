@@ -1,0 +1,113 @@
+// The second part of the naval battle (#379): boarding, arrows and machines, tired rowers, and squadrons that flee.
+import { describe, expect, it } from 'vitest';
+import { ARROWS, BOLT, CRAFT, DT, fit, HABIT, holders, NAVIES, replay, SEA, SeaBattle, type How, type Navy, type SeaEvent, type SeaSetup, type Wind } from '../../src/naval';
+
+const CALM: Wind = { to: 0, force: 0 }, six = (n: Navy): Navy[] => Array<Navy>(6).fill(n);
+/** One ship a side: the first rows north at the origin, the other lies across its way. The rest are off the map's count. */
+function meet(a: Navy, b: Navy, how: How, seed = 1, z = 60): SeaBattle {
+  const g = new SeaBattle({ seed, fleets: [[a], [b]], wind: CALM });
+  for (const s of g.ships) if (s.id % 3) { s.hull = 0; s.sink = 1; s.x = 5000 + 100 * s.id; }
+  Object.assign(g.ships[0]!, { x: 0, z: 0, heading: 0, speed: 3 }); Object.assign(g.ships[3]!, { x: 0, z, heading: Math.PI / 2, speed: 0 });
+  expect(g.order({ kind: 'course', squad: 0, points: [], target: 1, how })).toBeNull();
+  return g;
+}
+const run = (g: SeaBattle, seconds: number, until: (e: SeaEvent) => boolean = () => false): SeaEvent[] => { const out: SeaEvent[] = []; for (let i = 0; i < seconds / DT; i++) { g.step(); const e = g.events(); out.push(...e); if (e.some(until)) break; } return out; };
+const kinds = (e: readonly SeaEvent[]): string[] => e.map(x => x.kind);
+
+describe('boarding', () => {
+  it('is what a navy does by habit, and the order can say otherwise', () => {
+    const g = meet('span', 'sunbeak', 'ram'), q = g.squads[0]!; expect(q.how).toBe('ram');
+    g.order({ kind: 'course', squad: 0, points: [], target: 1 }); expect(q.how).toBe(HABIT.span); expect(HABIT.span).toBe('board'); expect(HABIT.sunbeak).toBe('ram');
+  });
+  it('holds the two together, and ends with a prize or with the attackers thrown off', () => {
+    const ends = { taken: 0, thrown: 0 };
+    for (let seed = 1; seed <= 12; seed++) {
+      const g = meet('span', 'sunbeak', 'board', seed), [a, x] = [g.ships[0]!, g.ships[3]!], e = run(g, 60, y => y.kind === 'boards');
+      expect(e.find(y => y.kind === 'boards')).toMatchObject({ by: 0, ship: 3 }); expect(kinds(e)).not.toContain('ram'); expect(x.hull).toBeGreaterThan(90);
+      expect([a.grip, holders(g, x).map(s => s.id)]).toEqual([3, [0]]);
+      const at = [x.x, x.z]; run(g, 5); expect(Math.hypot(x.x - at[0]!, x.z - at[1]!)).toBeLessThan(4);
+      for (const y of kinds(run(g, 240, z => z.kind === 'taken' || z.kind === 'thrown'))) if (y === 'taken' || y === 'thrown') ends[y]++;
+      expect(a.grip).toBeNull(); if (x.taken !== null) { expect([x.taken, x.men, fit(x)]).toEqual([0, 0, false]); expect(x.hull).toBeGreaterThan(0); }
+    }
+    expect(ends.taken + ends.thrown).toBe(12); expect(ends.taken).toBeGreaterThan(8);
+  });
+  it('takes about half a minute to a minute where the sides are equal', () => {
+    const lens: number[] = [];
+    for (let seed = 1; seed <= 15; seed++) { const g = meet('sunbeak', 'sunbeak', 'board', seed, 40); run(g, 60, y => y.kind === 'boards'); const t = g.tick; expect(g.ships[0]!.grip).toBe(3); run(g, 300, y => y.kind === 'taken' || y.kind === 'thrown'); lens.push((g.tick - t) * DT); }
+    lens.sort((p, q) => p - q); expect(lens[7]).toBeGreaterThan(25); expect(lens[7]).toBeLessThan(75);
+  });
+  it('is broken off by a new order, and the ship is free again', () => {
+    const g = meet('span', 'sunbeak', 'board'); run(g, 60, e => e.kind === 'boards'); run(g, 3); const men = g.ships[3]!.men;
+    // The same order again changes nothing.
+    g.order({ kind: 'course', squad: 0, points: [], target: 1, how: 'board' }); expect(g.ships[0]!.grip).toBe(3);
+    g.order({ kind: 'course', squad: 0, points: [[-200, 0]] }); expect(g.ships[0]!.grip).toBeNull();
+    expect(kinds(run(g, 20)).filter(k => k === 'taken' || k === 'boards')).toEqual([]); expect(g.ships[3]!.men).toBeGreaterThan(men - 3);
+  });
+  it('leaves the held ship open to a ram', () => {
+    const g = new SeaBattle({ seed: 2, fleets: [['span', 'sunbeak'], ['sunbeak']], wind: CALM });
+    for (const s of g.ships) if (s.id % 3) { s.hull = 0; s.sink = 1; s.x = 5000 + 100 * s.id; }
+    Object.assign(g.ships[0]!, { x: 0, z: 0, heading: 0, speed: 3 }); Object.assign(g.ships[6]!, { x: 0, z: 40, heading: Math.PI / 2, speed: 0 }); Object.assign(g.ships[3]!, { x: 0, z: 170, heading: Math.PI, speed: 5 });
+    g.order({ kind: 'course', squad: 0, points: [], target: 2 }); g.order({ kind: 'course', squad: 1, points: [], target: 2, how: 'ram' });
+    const e = run(g, 60, y => y.kind === 'sinks'); expect(kinds(e)).toContain('boards'); expect(e.find(y => y.kind === 'ram')).toMatchObject({ by: 3, ship: 6 });
+    run(g, 1); expect(g.ships[0]!.grip).toBeNull(); expect(g.ships[0]!.taken).toBeNull();
+  });
+  it('is foretold with the marines of both sides', () => {
+    const g = meet('span', 'fin', 'board'), s = g.foretell(0, [], 1, 'board').strike!; expect(s.part).toBe('board'); expect(s.men).toEqual([CRAFT.span.men, CRAFT.fin.men]);
+    expect(g.foretell(0, [], 1, 'ram').strike!.part).toBe('side');
+  });
+});
+
+describe('arrows and machines', () => {
+  const lie = (a: Navy, d: number): SeaEvent[] => { const g = meet(a, 'span', 'ram', 3, d); g.order({ kind: 'halt', squad: 0 }); g.ships[0]!.speed = 0; return run(g, 45); };
+  it('fly by themselves, at close range from every ship and from afar from the largest', () => {
+    for (const n of NAVIES) { expect(kinds(lie(n, ARROWS.range - 15)), n).toContain('arrows'); expect(kinds(lie(n, BOLT.range + 40)), n).toEqual([]); expect(kinds(lie(n, BOLT.range - 30)).includes('bolt'), n).toBe(n === BOLT.navy); }
+  });
+  it('cost marines, a third or so of a crew that lies still for two minutes, and sink nobody', () => {
+    let lost = 0;
+    for (let seed = 1; seed <= 12; seed++) {
+      const g = meet('sunbeak', 'span', 'ram', seed, 50), x = g.ships[3]!; g.order({ kind: 'halt', squad: 0 }); g.ships[0]!.speed = 0; let fell = 0;
+      for (const e of run(g, 120)) if ((e.kind === 'arrows' || e.kind === 'bolt') && e.ship === 3) fell += e.fell;
+      expect(CRAFT.span.men - x.men).toBe(fell); expect(x.hull).toBeGreaterThan(50); lost += fell / 12;
+    }
+    expect(lost).toBeGreaterThan(3); expect(lost).toBeLessThan(CRAFT.span.men / 2);
+  });
+});
+
+describe('the rowers', () => {
+  const chase = (fresh: number): SeaBattle => { const g = new SeaBattle({ seed: 1, fleets: [['fin'], ['span']], wind: CALM }); for (const s of g.ships.slice(0, 3)) s.fresh = fresh; g.order({ kind: 'course', squad: 0, points: [], target: 1 }); return g; };
+  it('tire in a chase and rest when they wait', () => {
+    const g = chase(1), s = g.ships[0]!; run(g, 30); const tired = s.fresh; expect(tired).toBeLessThan(0.95);
+    g.order({ kind: 'halt', squad: 0 }); run(g, 30); expect(s.fresh).toBeGreaterThan(tired);
+  });
+  it('are slower without breath', () => {
+    const far = (fresh: number): number => { const g = chase(fresh), z = g.ships[0]!.z; run(g, 25); return Math.abs(g.ships[0]!.z - z); };
+    expect(far(0)).toBeLessThan(far(1) * 0.85); expect(far(0)).toBeGreaterThan(far(1) * 0.4);
+  });
+});
+
+describe('a beaten squadron', () => {
+  it('flees with its last ship to its own edge, takes no orders and is gone there', () => {
+    const g = new SeaBattle({ seed: 1, fleets: [['fin', 'fin'], ['span']], wind: CALM }), s = g.ships[0]!; g.ships[1]!.hull = g.ships[2]!.hull = 0; s.hull = 30;
+    expect(kinds(run(g, 1))).toContain('flees'); expect(g.order({ kind: 'halt', squad: 0 })).toBe('This squadron flees and takes no orders.');
+    const e = run(g, 150, y => y.kind === 'escapes'); expect(e.at(-1)).toMatchObject({ kind: 'escapes', ship: 0 }); expect(s.z).toBeLessThan(-SEA[1] + 15); expect([s.gone, fit(s)]).toEqual([true, false]); expect(g.afloat(0)).toEqual([]);
+  });
+});
+
+describe('whole battles', () => {
+  it('end, for every pair of navies, and prizes and ships that fled are not counted as afloat', () => {
+    const seen = new Set<string>();
+    for (const a of NAVIES) for (const b of NAVIES) {
+      const g = new SeaBattle({ seed: 7, fleets: [six(a), six(b)], computer: [true, true] });
+      while (g.winner === null && g.tick < 1200 / DT) { g.step(); for (const e of g.events()) seen.add(e.kind); }
+      expect(g.winner, `${a} ${b}`).not.toBeNull();
+      for (const s of g.ships) { expect(s.men).toBeGreaterThanOrEqual(0); expect(s.men).toBeLessThanOrEqual(CRAFT[s.navy].men); expect(s.fresh).toBeGreaterThanOrEqual(0); expect(s.fresh).toBeLessThanOrEqual(1); if (s.grip !== null) expect(fit(s)).toBe(true); if (!fit(s)) expect(g.afloat(s.squad)).not.toContain(s); }
+    }
+    for (const k of ['boards', 'taken', 'thrown', 'arrows', 'bolt', 'flees', 'ram']) expect(seen, k).toContain(k);
+  });
+  it('are fought again from their orders, boardings too', () => {
+    const setup: SeaSetup = { seed: 11, fleets: [six('span'), six('sunbeak')], computer: [false, true] }, g = new SeaBattle(setup);
+    for (let i = 0; i < 6; i++) g.order({ kind: 'course', squad: i, points: [], target: 11 - i, how: i % 2 ? 'ram' : 'board' });
+    const e = run(g, 120); expect(kinds(e)).toContain('boards'); g.order({ kind: 'halt', squad: 0 }); run(g, 10);
+    expect(replay(setup, g.log, g.tick).hash()).toBe(g.hash());
+  });
+});

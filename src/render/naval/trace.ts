@@ -21,7 +21,8 @@ export const paceColor = (pace: number): string => (pace >= 1.05 ? '#7fd08a' : p
 /** Seconds before a ram from which on its part and its force are told. Before that the enemy moves too much to promise more than the aim. */
 export const SURE = 8;
 /** How a ram would go, in a few words: far off only what it aims at and how long it takes, shortly before it what it will do. */
-export function strikeWords(s: { readonly part: 'side' | 'bow' | 'stern'; readonly harm: number; readonly t: number }): string {
+export function strikeWords(s: { readonly part: 'side' | 'bow' | 'stern' | 'board'; readonly harm: number; readonly t: number; readonly men?: readonly [number, number] }): string {
+  if (s.part === 'board') return `${s.t > SURE ? `Boards, ${s.t < 95 ? `about ${Math.max(10, Math.round(s.t / 10) * 10)} s` : 'a long way'}` : 'Boards'}${s.men ? `, ${s.men[0]} marines against ${s.men[1]}` : ''}`;
   if (s.t > SURE) return `Aims at the ${s.part}, ${s.t < 95 ? `about ${Math.max(10, Math.round(s.t / 10) * 10)} s` : 'a long way'}`;
   return `Rams the ${s.part}, ${s.harm >= 100 ? 'can sink a ship' : `about ${Math.max(5, Math.round(s.harm / 5) * 5)} of 100 hull`}`;
 }

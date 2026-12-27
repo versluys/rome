@@ -2,6 +2,8 @@
 // src/render/naval only reads what is here. Metres, seconds and radians. A heading is measured from +z toward +x, as the ship models do.
 export type Navy = 'span' | 'sunbeak' | 'fin';
 export type Side = 0 | 1;
+/** Drive the ram in, or come alongside and send the marines over. */
+export type How = 'ram' | 'board';
 export type Point = readonly [x: number, z: number];
 
 /** One ship. Three of them make a squadron. */
@@ -20,6 +22,16 @@ export interface Vessel {
   readonly lean: 1 | -1;
   /** Seconds since it was last hit, for the drawing. */
   readonly struckAgo: number;
+  /** Marines who can still fight. */
+  readonly men: number;
+  /** The breath of its rowers, from 1 down to 0. */
+  readonly fresh: number;
+  /** The ship it has boarded, and the seconds since the bridge or the hooks held. Null: it holds none. */
+  readonly grip: number | null; readonly held: number;
+  /** The side that took it. It lies there and is out of the fight. */
+  readonly taken: Side | null;
+  /** It fled over the edge of the map. */
+  readonly gone: boolean;
 }
 export interface Squad {
   readonly id: number; readonly side: Side; readonly navy: Navy;
@@ -28,12 +40,16 @@ export interface Squad {
   readonly course: readonly Point[];
   /** The squadron it is to ram at the end of the course, and keeps after until it has a new order. */
   readonly target: number | null;
+  /** What it does when it gets there. */
+  readonly how: How;
+  /** Beaten: it rows for its own edge of the map and takes no orders. */
+  readonly flees: boolean;
 }
 /** `to`: where it blows to. `force`: 0 a calm, 1 as strong as the oars. */
 export interface Wind { readonly to: number; readonly force: number }
 
 export type SeaOrder =
-  | { readonly kind: 'course'; readonly squad: number; readonly points: readonly Point[]; readonly target?: number }
+  | { readonly kind: 'course'; readonly squad: number; readonly points: readonly Point[]; readonly target?: number; /** Left out: what this navy is built for. */ readonly how?: How }
   | { readonly kind: 'halt'; readonly squad: number };
 
 export type SeaEvent =
@@ -44,6 +60,13 @@ export type SeaEvent =
   /** It has lost its last oars: from now on it sails by the wind or drifts. */
   | { readonly kind: 'adrift'; readonly tick: number; readonly ship: number }
   | { readonly kind: 'sinks'; readonly tick: number; readonly ship: number }
+  /** The marines of `by` go over to `ship`. Then she is taken, or they are thrown off, or the ships come apart before that. */
+  | { readonly kind: 'boards' | 'taken' | 'thrown'; readonly tick: number; readonly by: number; readonly ship: number }
+  /** Arrows and javelins, `shots` of them, or one bolt of the machine on deck. `fell`: marines who fell. */
+  | { readonly kind: 'arrows' | 'bolt'; readonly tick: number; readonly by: number; readonly ship: number; readonly shots: number; readonly fell: number; readonly hit: boolean }
+  /** The rest of a beaten squadron turns for home, and a ship of it is over the edge. */
+  | { readonly kind: 'flees'; readonly tick: number; readonly ship: number }
+  | { readonly kind: 'escapes'; readonly tick: number; readonly ship: number }
   | { readonly kind: 'over'; readonly tick: number; readonly winner: Side | -1 };
 
 export interface SeaSetup {
@@ -61,7 +84,7 @@ export interface Mark {
   readonly pace: number;
 }
 /** How the ram would strike if the other holds its heading. */
-export interface Strike { readonly part: 'side' | 'bow' | 'stern'; readonly square: number; /** Hull it would cost, in a hundred. */ readonly harm: number; readonly t: number }
+export interface Strike { readonly part: 'side' | 'bow' | 'stern' | 'board'; readonly square: number; /** Hull it would cost, in a hundred. */ readonly harm: number; readonly t: number; /** For boarding: marines, his and theirs. */ readonly men?: readonly [number, number] }
 export interface Foretold { readonly track: readonly Mark[]; readonly strike: Strike | null; /** It gets there. If not, the way is longer than the line looks ahead. */ readonly ends: boolean }
 /** Two squadrons of one side would come this close at the same moment. */
 export interface Crossing { readonly a: number; readonly b: number; readonly x: number; readonly z: number; readonly t: number }
