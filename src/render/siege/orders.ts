@@ -3,7 +3,7 @@
 // so he reads it before he gives the order. A tap on a line of the panel gives the same order as a tap on the thing itself.
 import type { Scene } from '@babylonjs/core/scene';
 import type { EngineView, Side, SiegeState, SiegeTarget, Wall } from '../../shared/battle';
-import { plural, SIM } from '../../sim';
+import { SIM } from '../../sim';
 import { h } from '../../ui/aar/dom';
 import { mark } from '../../ui/tip';
 import type { BattleCamera } from '../camera/camera';
@@ -15,7 +15,7 @@ import type { Selection } from '../selection';
 import type { Session } from '../session';
 import type { UnitView } from '../sim-view';
 import type { SiegeScene } from './scene';
-import { engineRow, gateRow, GENERAL, helpFor, NO_FIRE, offer, raised, said, SHIELDS, SOON, STILL, summed, whyNot, type Plan } from './words';
+import { engineRow, gateRow, GENERAL, helpFor, leaves, NO_FIRE, offer, raised, said, SHIELDS, SOON, STILL, summed, whyNot, type Plan } from './words';
 import { siegeStyles } from './css';
 
 /** Half of the 44 px a finger needs. */
@@ -189,7 +189,7 @@ export class SiegeOrders {
       hide(l.el, old(`e${e.id}`, e.state === 'burned' || e.state === 'done'));
       const light = this.me === 0 && e.state === 'ready' && own && e.crew > 0 && this.live, drop = !light && own && this.live && this.d.sel.has(u!); hide(l.extra, !light && !drop); l.extra.classList.toggle('hot', light);
       if (light) { put(l.extra, 'Light the props'); l.extra.dataset.tip = 'The timber that holds up the wall burns for a minute, and then the wall falls. Nothing stops it any more.'; l.more = () => { SIM.orderLight!(e.id); this.d.hud.toast('The props burn. The wall falls in a minute'); this.wait = 0; }; }
-      else if (drop) { put(l.extra, 'Leave it'); l.extra.dataset.tip = e.kind === 'ram' ? 'The unit lets go of the ram. Another one can take it up.' : 'The unit comes out. The tunnel stays, and another unit can take it over.'; l.more = () => { SIM.orderDrop!([u!]); this.d.hud.toast(`${u!.name} ${plural(u!.name) ? 'leave' : 'leaves'} the ${e.kind === 'ram' ? 'ram' : 'digging'}`); this.wait = 0; }; }
+      else if (drop) { put(l.extra, 'Leave it'); l.extra.dataset.tip = e.kind === 'ram' ? 'The unit lets go of the ram. Another one can take it up.' : 'The unit comes out. The tunnel stays, and another unit can take it over.'; l.more = () => { SIM.orderDrop!([u!]); this.d.hud.toast(leaves(u!.name, e.kind)); this.wait = 0; }; }
     }
     this.advice(g.state === 'down' ? !old('advice', true, STILL) : !old('advice', false) && g.eta !== null && g.eta < SOON);
     if ([...this.lines.values()].every(l => l.el.hidden)) hide(this.el, true);

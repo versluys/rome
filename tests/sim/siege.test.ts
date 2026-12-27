@@ -192,7 +192,7 @@ describe('the ram', () => {
   });
 
   it('a sally sets fire to a ram that nobody guards', () => {
-    begin([at('heavy', 0, 10, 30), at('heavy', 0, -280)], [at('rr_horse', 0, 110), at('heavy', 0, 280, 20)], RAM); calm(); SIM.orderSiege!([units()[0]!], { kind: 'gate' }); run(90, () => ram().state === 'working');
+    begin([at('heavy', 0, 10, 30), at('heavy', 0, -280, 30)], [at('rr_horse', 0, 110), at('heavy', 0, 280, 20)], RAM); calm(); SIM.orderSiege!([units()[0]!], { kind: 'gate' }); run(90, () => ram().state === 'working');
     expect(SIM.siegeWork!(units()[2]!, { kind: 'engine', id: 0 })!.does).toBe('sally');
     SIM.orderSiege!([units()[2]!], { kind: 'engine', id: 0 }); run(150, () => ram().state === 'burned'); expect(ram().state).toBe('burned');
     run(90); expect(units()[2]!.mz).toBeGreaterThan(80); expect(siege().gate.state).toBe('shut');

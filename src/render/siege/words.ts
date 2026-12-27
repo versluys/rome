@@ -104,6 +104,8 @@ export function said(plans: readonly Plan[], at: SiegeTarget['kind']): string {
 export const SOON = 45, STILL = 40;
 /** What that is: the holder raises his shields, the attacker keeps the man who can call them back. */
 export const SHIELDS = { name: 'Shields', note: 'Raised', verb: 'Raise the shield wall', takes: 'It holds them in the gateway' } as const;
+/** What he is told when a unit lets go of an engine. */
+export const leaves = (who: string, kind: EngineView['kind']): string => `${who} ${plural(who) ? 'leave' : 'leaves'} the ${kind === 'ram' ? 'ram' : 'digging'}`;
 /** What he is told once he pressed it. */
 export const raised = (names: readonly string[]): string => (names.length === 1 ? `${names[0]} raise${plural(names[0]!) ? '' : 's'} the shield wall` : `${names.length} units raise the shield wall`);
 export const GENERAL = { name: 'General', note: 'Keep him back. Rally brings men back' } as const;
