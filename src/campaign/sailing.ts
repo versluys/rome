@@ -8,7 +8,7 @@ import { SIGHT_ARMY } from './rules';
 import { fightAtSea } from './seabattle';
 import { paceOf } from './ships';
 import { atMercy, brave, exposed, outside, risk, storms } from './weather';
-import { chart, holds, mayEnter, price, type Port, type Sailor, type Voyage } from './water';
+import { chart, holds, mayPass, price, type Port, type Sailor, type Voyage } from './water';
 
 const sailor = (s: CampaignState, f: CampaignFleet): Sailor => ({ faction: f.faction, speed: paceOf(f), season: seasonOf(s.turn) });
 /** No fleet lies in the hex of a capital or town that others hold. It may pass by. */
@@ -18,7 +18,7 @@ interface Course extends Voyage { /** The fleet in the goal, attacked from the l
 
 /** The cheapest way that keeps out of the water `foes` guard. With no such way, up to that water. An `aimed` fleet in the goal is attacked, from water that no other hex of theirs guards if there is any: so fleets that guard each other can still be attacked, one hex after the other. */
 function course(l: Land, s: CampaignState, f: CampaignFleet, to: string, foes: readonly CampaignFleet[], aimed: boolean): Course | null {
-  const w = l.water, who = sailor(s, f), leave = (h: string): boolean => mayEnter(w, s, f.faction, h), foe = foes.find(x => x.hex === to);
+  const w = l.water, who = sailor(s, f), leave = (h: string): boolean => mayPass(w, s, f, h), foe = foes.find(x => x.hex === to);
   const guards = new Map<string, CampaignFleet>();
   for (const x of foes) for (const h of guarded(l, s, x)) if (h !== f.hex && !guards.has(h)) guards.set(h, x);
   if (foe && aimed) {
@@ -49,7 +49,7 @@ function noWater(l: Land, s: CampaignState, f: CampaignFleet, to: string, news: 
   const w = l.water, who = sailor(s, f), place = l.placeAt.get(to);
   if (!w.steps.has(to)) return 'There is no water there for a ship.';
   // The mouth that would open the way if he held it. With two in the way, the first of the list.
-  const open = (...hexes: string[]): boolean => chart(w, f.hex, who, h => hexes.includes(h) || mayEnter(w, s, f.faction, h)).cost.has(to), others = w.passages.filter(p => holds(s, p.port) !== f.faction);
+  const open = (...hexes: string[]): boolean => chart(w, f.hex, who, h => hexes.includes(h) || mayPass(w, s, f, h)).cost.has(to), others = w.passages.filter(p => !mayPass(w, s, f, p.hex));
   const free = open(), shut = free ? undefined : others.find(p => open(p.hex)) ?? (open(...others.map(p => p.hex)) ? others[0] : undefined);
   if (shut) return `${FACTION_NAMES[holds(s, shut.port)]} holds ${shut.name}, and lets nobody else through.`;
   if (place && !berth(l, s, f, to)) return `${news.knows(to) ? place.name : 'That harbor'} is not yours. Sail to a hex beside it.`;
@@ -159,7 +159,7 @@ export function planVoyage(l: Land, s: CampaignState, id: number, to: string): V
 export function reachBySea(l: Land, s: CampaignState, id: number): Map<string, number> {
   const f = fleetById(s, id);
   if (f?.faction !== s.player) return new Map();
-  const foes = known(l, s), guards = new Set(foes.flatMap(x => guarded(l, s, x)).filter(h => h !== f.hex)), { cost } = chart(l.water, f.hex, sailor(s, f), h => !guards.has(h) && mayEnter(l.water, s, f.faction, h));
+  const foes = known(l, s), guards = new Set(foes.flatMap(x => guarded(l, s, x)).filter(h => h !== f.hex)), { cost } = chart(l.water, f.hex, sailor(s, f), h => !guards.has(h) && mayPass(l.water, s, f, h));
   const out = new Map([...cost].filter(([h, c]) => c <= f.left && berth(l, s, f, h)));
   for (const x of foes) { const c = course(l, s, f, x.hex, foes, true), all = c?.foe ? c.costs.at(-1)! + c.strike! : Infinity; if (all <= f.left) out.set(x.hex, all); }
   return out;
@@ -174,7 +174,7 @@ export function refuge(l: Land, s: CampaignState, id: number): ReturnType<NonNul
   const f = fleetById(s, id);
   if (f?.faction !== s.player || !exposed(l, f.hex)) return null;
   const news = new News(l, s), port = (h: string): Port | undefined => { const p = l.water.portAt.get(h); return p && news.knew(h) ? p : undefined; }, sheltered = (h: string): boolean => !!port(h) || !atMercy(l, h);
-  const guards = new Set(known(l, s).flatMap(x => guarded(l, s, x)).filter(h => h !== f.hex)), map = chart(l.water, f.hex, sailor(s, f), h => !guards.has(h) && mayEnter(l.water, s, f.faction, h));
+  const guards = new Set(known(l, s).flatMap(x => guarded(l, s, x)).filter(h => h !== f.hex)), map = chart(l.water, f.hex, sailor(s, f), h => !guards.has(h) && mayPass(l.water, s, f, h));
   let best: { to: string; rank: readonly number[]; way: Voyage; stops: readonly number[] } | undefined;
   for (const [to, cost] of map.cost) {
     if (!sheltered(to) || !berth(l, s, f, to)) continue;

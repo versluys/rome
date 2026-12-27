@@ -22,6 +22,8 @@ export function stanceOf(s: CampaignState, a: FactionCode, b: FactionCode): Stan
 }
 /** Two factions that do not fight, by peace or by a truce. */
 export const atPeace = (s: CampaignState, a: FactionCode, b: FactionCode): boolean => a !== b && stanceOf(s, a, b) !== 'war';
+/** `by` has given `to` his word: by a truce, or by something he promised in a treaty that still runs. War would break it. */
+export const bound = (s: CampaignState, by: FactionCode, to: FactionCode): boolean => stanceOf(s, by, to) === 'truce' || (stanceOf(s, by, to) === 'peace' && !!s.pacts?.some(p => p.by === by && p.to === to && p.until >= s.turn));
 /** Those a faction is at war with. */
 export const warsOf = (s: CampaignState, f: FactionCode): FactionCode[] => (s.out?.[f] !== undefined ? [] : FACTIONS.filter(x => x !== f && s.out?.[x] === undefined && stanceOf(s, f, x) === 'war'));
 
@@ -60,8 +62,8 @@ export function openMap(l: Land, s: CampaignState, a: { readonly faction: Factio
 
 /** War from the next turn on. Whoever still has a truce breaks his word. */
 export function declare(s: CampaignState, by: FactionCode, on: FactionCode, news: News, where?: string): CampaignState {
-  const broken = stanceOf(s, by, on) === 'truce', r = relationOf(s, by, on)!, me = s.player, who = by === me ? 'You declare' : `${FACTION_NAMES[by]} declares`, whom = on === me ? 'you' : FACTION_NAMES[on];
-  news.add({ kind: 'treaty', treaty: broken ? 'broken' : 'declared', faction: by, on, ...(where && { hex: where }), text: `${who} war on ${whom}. It begins next turn.${broken ? ` ${by === me ? 'You break your' : 'It breaks its'} word: the truce still held.` : ''}` });
+  const broken = bound(s, by, on), r = relationOf(s, by, on)!, me = s.player, who = by === me ? 'You declare' : `${FACTION_NAMES[by]} declares`, whom = on === me ? 'you' : FACTION_NAMES[on];
+  news.add({ kind: 'treaty', treaty: broken ? 'broken' : 'declared', faction: by, on, ...(where && { hex: where }), text: `${who} war on ${whom}. It begins next turn.${broken ? ` ${by === me ? 'You break your' : 'It breaks its'} word: ${stanceOf(s, by, on) === 'truce' ? 'the truce' : 'a treaty'} still held.` : ''}` });
   return { ...withRelation(s, by, on, { ...r, war: s.turn + 1 }), ...(broken && { broken: [...(s.broken ?? []), { by, to: on, turn: s.turn }] }) };
 }
 

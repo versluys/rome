@@ -1,18 +1,20 @@
 // Envoys (Eric, Dec 26, #378): somebody walks to a foreign city, makes an offer there and goes home. They walk anywhere,
 // also through closed land. An army at war with them sends them home, unless it belongs to those they are sent to.
-import { FACTION_NAMES, FACTIONS, seasonOf, type CampaignState, type Envoy, type EnvoyView, type PlaceId, type Reason, type RelationView, type Term } from '../shared/campaign';
+import { FACTION_NAMES, FACTIONS, seasonOf, type CampaignState, type Envoy, type EnvoyView, type MouthView, type PlaceId, type Reason, type RelationView, type Term } from '../shared/campaign';
 import type { FactionCode } from '../shared/hexmap';
 import { findPath, reach, turnStops, type Path } from '../shared/march';
-import { goalOf, withAim } from './aims';
+import { nearWin, withAim } from './aims';
 import { apart, type Land, type Place } from './land';
 import type { News } from './news';
 import { trades } from './partners';
-import { atPeace, mayDeclare, relationOf, stanceOf, truce, warsOf } from './peace';
+import { atPeace, bound, mayDeclare, relationOf, stanceOf, warsOf } from './peace';
 import { garrisonOf, holderOf } from './places';
-import { TREATY, WIN } from './rules';
+import { roll } from './rng';
+import { TREATY } from './rules';
 import { strength } from './settle';
 import { eyes } from './sight';
-import { holds } from './water';
+import { agree, coinWords, offerWords, sound, termOf, termWords, unitOf, wantsMouth, worthOf } from './terms';
+import { holds, passes } from './water';
 
 const withEnvoys = (s: CampaignState, envoys: readonly Envoy[]): CampaignState => { const { envoys: _, ...rest } = s; return envoys.length ? { ...rest, envoys } : rest; };
 const changed = (s: CampaignState, e: Envoy): CampaignState => withEnvoys(s, s.envoys!.map(x => (x.id === e.id ? e : x)));
@@ -22,9 +24,10 @@ const wayOf = (l: Land, s: CampaignState, f: FactionCode, from: string, to: stri
 
 /** He turns round and walks to the nearest capital of his own. With none left he is gone. */
 function home(l: Land, s: CampaignState, e: Envoy): CampaignState {
+  const { brings: _, there: __, asks: ___, ...bare } = e;
   const cost = reach(l.map, e.hex, Infinity, { season: seasonOf(s.turn), faction: e.faction });
   const best = l.places.filter(p => p.kind === 'capital' && holderOf(s, p) === e.faction && cost.has(p.hex)).reduce<Place | undefined>((x, y) => (x && cost.get(x.hex)! <= cost.get(y.hex)! ? x : y), undefined);
-  return best && best.hex !== e.hex ? changed(s, { ...e, goal: best.id, way: wayOf(l, s, e.faction, e.hex, best.hex)!.slice(1), home: true }) : without(s, e.id);
+  return best && best.hex !== e.hex ? changed(s, { ...bare, goal: best.id, way: wayOf(l, s, e.faction, e.hex, best.hex)!.slice(1), home: true }) : without(s, e.id);
 }
 
 /** The player's order to send one. */
@@ -57,7 +60,14 @@ export function travel(l: Land, start: CampaignState, news: News): CampaignState
     const own = was.faction === s.player, goal = l.placeById.get(was.goal)!, tell = (hex: string, text: string): void => { if (own) news.add({ kind: 'treaty', treaty: 'envoy', envoy: was.id, on: was.to, hex, text }); };
     if (!was.home && holderOf(s, goal) !== was.to) { tell(was.hex, `${goal.name} is no longer held by ${FACTION_NAMES[was.to]}. The ${was.name} turns back.`); s = home(l, s, was); continue; }
     if (was.home && holderOf(s, goal) !== was.faction) { s = home(l, s, was); continue; }
-    if (!was.way.length) continue;
+    if (!was.way.length) {
+      // One who brings an offer waits for some turns. When war has come meanwhile, or nobody answers, he goes.
+      if (was.brings && s.turn - was.there! >= TREATY.waits) {
+        news.add({ kind: 'treaty', treaty: 'envoy', envoy: was.id, faction: was.faction, on: was.to, hex: was.hex, text: `The envoy of ${FACTION_NAMES[was.faction]} leaves ${goal.name} without an answer.` });
+        s = home(l, s, was);
+      }
+      continue;
+    }
     // Snow may have closed the way since, or opened a shorter one.
     const who = { season: seasonOf(s.turn), faction: was.faction }, path = findPath(l.map, was.hex, goal.hex, who);
     if (!path) continue;
@@ -74,6 +84,13 @@ export function travel(l: Land, start: CampaignState, news: News): CampaignState
     const e: Envoy = { ...was, hex: path.hexes[end]!, way: path.hexes.slice(end + 1) };
     if (e.way.length) { s = changed(s, e); continue; }
     if (was.home) { s = without(s, was.id); continue; }
+    if (was.brings) {
+      // Much may have happened on his way. What can no longer be offered he does not offer.
+      if (sound(l, s, was.faction, was.brings) !== true) { s = home(l, changed(s, e), e); continue; }
+      news.add({ kind: 'treaty', treaty: 'offer', envoy: was.id, faction: was.faction, on: was.to, hex: goal.hex, text: `An envoy of ${FACTION_NAMES[was.faction]} is in ${goal.name} with an offer. ${offerWords(l, s, was.brings)}` });
+      s = changed(s, { ...e, there: s.turn });
+      continue;
+    }
     tell(goal.hex, `The ${was.name} is in ${goal.name} and waits for your offer.`);
     s = changed(s, e);
   }
@@ -83,10 +100,6 @@ export function travel(l: Land, start: CampaignState, news: News): CampaignState
 // ---- What they think of it ----
 
 const forceOf = (l: Land, s: CampaignState, f: FactionCode): number => strength([...s.armies.filter(a => a.faction === f).flatMap(a => a.units), ...l.places.filter(p => holderOf(s, p) === f).flatMap(p => garrisonOf(s, p.id))]);
-const nearWin = (l: Land, s: CampaignState): boolean => {
-  const n = Object.values(s.regions).filter(f => f === s.player).length, goal = goalOf(l, s.player);
-  return n >= WIN.regions - TREATY.near || (!!goal && holds(s, goal) === s.player && n >= WIN.withGoal - 2);
-};
 /** Cities `f` had at the start that `by` holds now. */
 const taken = (l: Land, s: CampaignState, f: FactionCode, by: FactionCode): number => l.places.filter(p => p.kind === 'capital' && p.home === f && holderOf(s, p) === by).length;
 
@@ -115,43 +128,123 @@ export function mood(l: Land, s: CampaignState, f: FactionCode): Reason[] {
 }
 
 /** Whether these terms can be offered here and now. */
-export function canOffer(s: CampaignState, id: number, terms: readonly Term[]): true | string {
+export function canOffer(l: Land, s: CampaignState, id: number, terms: readonly Term[]): true | string {
   const e = mine(s, id);
   if (typeof e === 'string') return e;
   if (e.home) return `The ${e.name} is on the way home.`;
   if (e.way.length) return `The ${e.name} is still on the way.`;
-  const t = terms[0];
-  if (terms.length !== 1 || t?.t !== 'truce') return 'For now an envoy can offer a truce and nothing else.';
-  if (!Number.isInteger(t.turns) || t.turns < TREATY.least || t.turns > TREATY.most) return `A truce is for ${TREATY.least} to ${TREATY.most} turns.`;
-  const r = relationOf(s, s.player, e.to);
-  return stanceOf(s, s.player, e.to) === 'truce' && r?.war === undefined && r!.until! >= s.turn + t.turns - 1 ? `Your truce with ${FACTION_NAMES[e.to]} holds longer than that already.` : true;
+  return sound(l, s, e.to, terms);
 }
 
-/** They take it or they do not, and say why. The envoy goes home either way. */
+/** Every reason for and against these terms. Without a truce in them it does not matter how they think of one: only his word counts, and that he is close to winning. */
+function weigh(l: Land, s: CampaignState, f: FactionCode, terms: readonly Term[]): Reason[] {
+  const t = termOf(terms, 'truce'), longer = t ? Math.floor(Math.max(0, t.turns - TREATY.usual) / 4) : 0, all = mood(l, s, f);
+  return [...(t ? all : all.filter(x => x.leans <= -6)), ...(longer ? [{ leans: -longer, text: 'That is too long for them.' }] : []), ...worthOf(l, s, f, terms)].sort((a, b) => Math.abs(b.leans) - Math.abs(a.leans));
+}
+const sum = (all: readonly Reason[]): number => all.reduce((n, x) => n + x.leans, 0);
+
+/** What they would agree to in place of terms they refuse: the same without the coin he asks for, or with so much coin of his. Nothing when no coin would do. */
+function counter(l: Land, s: CampaignState, f: FactionCode, terms: readonly Term[]): readonly Term[] | undefined {
+  const rest = terms.filter(x => x.t !== 'coin'), base = sum(weigh(l, s, f, rest));
+  if (!rest.length || sound(l, s, f, rest) !== true) return undefined;
+  if (base > 0) return rest;
+  const coin = Math.ceil(((1 - base) * unitOf(l, s, f)) / 50) * 50, more: Term[] = [...rest, { t: 'coin', by: s.player, coin }];
+  return sum(weigh(l, s, f, more)) > 0 ? more : undefined;
+}
+
+/** Both have said yes to an offer. */
+function sealed(l: Land, s: CampaignState, f: FactionCode, terms: readonly Term[]): CampaignState {
+  const next = agree(l, s, f, terms), aim = next.aims?.[f], p = aim && l.placeById.get(aim.place);
+  return p && holderOf(next, p) === s.player && bound(next, f, s.player) ? withAim(next, f, undefined) : next;
+}
+
+/** They take it or they do not, and say why. When coin would change their mind they name a price once, and the envoy waits for one more offer. Else he goes home. */
 export function offer(l: Land, s: CampaignState, id: number, terms: readonly Term[], news: News): CampaignState | string {
-  const ok = canOffer(s, id, terms);
+  const ok = canOffer(l, s, id, terms);
   if (ok !== true) return ok;
-  const e = mine(s, id) as Envoy, turns = (terms[0] as Extract<Term, { t: 'truce' }>).turns, name = FACTION_NAMES[e.to], why = mood(l, s, e.to), longer = Math.floor(Math.max(0, turns - TREATY.usual) / 4);
-  const sum = why.reduce((n, x) => n + x.leans, 0), yes = sum - longer > 0, at = { hex: e.hex, faction: e.to, on: s.player, envoy: e.id };
-  if (!yes) {
-    const text = sum > 0 ? 'That is too long for them.' : why.find(x => x.leans < 0)!.text;
-    news.add({ kind: 'treaty', treaty: 'no', ...at, text: `${name} refuses the truce. ${text}` });
-    return home(l, s, e);
+  const e = mine(s, id) as Envoy, name = FACTION_NAMES[e.to], why = weigh(l, s, e.to, terms), at = { hex: e.hex, faction: e.to, on: s.player, envoy: e.id }, only = terms.length === 1 ? termOf(terms, 'truce') : undefined;
+  if (sum(why) > 0) {
+    news.add({ kind: 'treaty', treaty: 'yes', ...at, text: `${name} agrees${only ? ` to a truce of ${only.turns} turns` : ''}. ${only ? why.find(x => x.leans > 0)!.text : offerWords(l, s, terms)}` });
+    return home(l, sealed(l, s, e.to, terms), e);
   }
-  news.add({ kind: 'treaty', treaty: 'yes', ...at, text: `${name} agrees to a truce of ${turns} turns. ${why.find(x => x.leans > 0)!.text}` });
-  let next = truce(s, s.player, e.to, turns);
-  const aim = next.aims?.[e.to], p = aim && l.placeById.get(aim.place);
-  if (p && holderOf(next, p) === s.player) next = withAim(next, e.to, undefined);
-  return home(l, next, e);
+  const asks = e.asks ? undefined : counter(l, s, e.to, terms);
+  news.add({ kind: 'treaty', treaty: 'no', ...at, text: `${name} refuses${only ? ' the truce' : ''}. ${why.find(x => x.leans < 0)?.text ?? 'There is nothing in it for them.'}${asks ? ` They would agree to this: ${offerWords(l, s, asks)}` : ''}` });
+  return asks ? changed(s, { ...e, asks }) : home(l, s, e);
+}
+
+// ---- Those who come to him ----
+
+/** What a faction would like from the player now, or nothing: an end to a war that goes badly or beside another one, quiet at his border, or a way past a mouth he holds. */
+function wish(l: Land, s: CampaignState, f: FactionCode): readonly Term[] | undefined {
+  const me = s.player, war = stanceOf(s, f, me) === 'war', wars = warsOf(s, f).filter(x => x !== me).length, unit = unitOf(l, s, f), purse = Math.floor((s.economy!.treasury[f].coin * TREATY.purse) / 100), round = (n: number): number => Math.floor(n / 50) * 50;
+  const truce: Term = { t: 'truce', turns: TREATY.usual }, likes = sum(mood(l, s, f)), worse = taken(l, s, f, me) > 0 || forceOf(l, s, me) * 100 >= forceOf(l, s, f) * TREATY.stronger;
+  if (war) {
+    if (likes <= 0 || !(worse || wars)) return undefined;
+    const coin = worse ? round(Math.min(purse, (likes - 1) * unit)) : 0;
+    return coin >= 100 ? [truce, { t: 'coin', by: f, coin }] : [truce];
+  }
+  const mouth = l.water.passages.find(p => holds(s, p.port) === me && wantsMouth(l, s, f, p) && !passes(s, p.port, f)), each = round(Math.min(purse, Math.floor((4 * unit) / TREATY.usual)));
+  if (mouth && each >= 50) return [{ t: 'passage', by: me, harbor: mouth.port.id, turns: TREATY.usual }, { t: 'coin', by: f, coin: each, turns: TREATY.usual }];
+  if (stanceOf(s, f, me) === 'truce' || likes <= 0) return undefined;
+  return wars || trades(l, f, me) ? [truce] : undefined;
+}
+
+/** When a turn begins: who wants something from the player sends him an envoy, but not every season, and not while he is after a place of his. */
+export function approach(l: Land, start: CampaignState): CampaignState {
+  let s = start;
+  if (!s.relations || nearWin(l, s)) return s;
+  for (const f of FACTIONS) {
+    if (f === s.player || s.out?.[f] !== undefined || s.turn - (s.approached?.[f] ?? 1 - TREATY.again) < TREATY.again || relationOf(s, f, s.player)?.war !== undefined) continue;
+    if (s.envoys?.some(e => (e.faction === f && !e.home) || (e.faction === s.player && e.to === f && !e.home))) continue;
+    const aim = s.aims?.[f], p = aim && l.placeById.get(aim.place);
+    const plans = !!p && holderOf(s, p) === s.player && stanceOf(s, f, s.player) !== 'war', terms = wish(l, s, f);
+    // Who is after a place of his asks for no truce. But for a way past his mouth it would rather pay than fight, and when he agrees it drops the plan.
+    if (!terms || (plans && (aim.stage === 'attack' || !termOf(terms, 'passage'))) || sound(l, s, f, terms) !== true || sum(weigh(l, s, f, terms)) <= 0) continue;
+    const luck = roll(s.rng);
+    s = { ...s, rng: luck.rng };
+    if (luck.value % 100 >= TREATY.sends) continue;
+    const way = between(l, s, f, s.player);
+    if (!way) continue;
+    const from = l.placeById.get(way.from)!, to = l.placeById.get(way.to)!, e: Envoy = { id: s.nextId, faction: f, name: `envoy of ${FACTION_NAMES[f]}`, hex: from.hex, goal: to.id, to: s.player, way: wayOf(l, s, f, from.hex, to.hex)!.slice(1), brings: terms };
+    s = { ...withEnvoys(s, [...(s.envoys ?? []), e]), nextId: s.nextId + 1, approached: { ...s.approached, [f]: s.turn } };
+  }
+  return s;
+}
+
+/** Whether the player can say yes to an envoy who waits for him. */
+const mayAgree = (l: Land, s: CampaignState, e: Envoy): true | string => {
+  const coin = termOf(e.brings!, 'coin');
+  return coin && coin.by === e.faction && s.economy!.treasury[e.faction].coin < coin.coin ? `${FACTION_NAMES[e.faction]} no longer has the coin.` : sound(l, s, e.faction, e.brings!);
+};
+/** The player's yes or no to an envoy who has come to him. */
+export function answer(l: Land, s: CampaignState, id: number, yes: boolean, news: News): CampaignState | string {
+  const e = s.envoys?.find(x => x.id === id && x.to === s.player && x.faction !== s.player);
+  if (!e?.brings || e.there === undefined) return 'That envoy is no longer here.';
+  const ok = yes ? mayAgree(l, s, e) : true, name = FACTION_NAMES[e.faction];
+  if (ok !== true) return ok;
+  news.add({ kind: 'treaty', treaty: yes ? 'yes' : 'no', envoy: e.id, faction: e.faction, on: s.player, hex: e.hex, text: yes ? `You agree with ${name}. ${offerWords(l, s, e.brings)}` : `You refuse the offer of ${name}.` });
+  return home(l, yes ? sealed(l, s, e.faction, e.brings) : s, e);
 }
 
 // ---- What the player sees ----
+
+/** What runs between them, what could be offered, and what an envoy of theirs has brought. */
+function more(l: Land, s: CampaignState, f: FactionCode): Pick<RelationView, 'pacts' | 'mouths' | 'brings'> {
+  const me = s.player, pacts = (s.pacts ?? []).filter(p => p.until >= s.turn && ((p.by === me && p.to === f) || (p.by === f && p.to === me))).sort((a, b) => a.until - b.until);
+  const mouths = l.water.passages.flatMap((p): MouthView[] => { const by = holds(s, p.port); return by === me || by === f ? [{ harbor: p.port.id, name: p.name, mine: by === me }] : []; });
+  const e = s.envoys?.find(x => x.faction === f && x.brings && x.there !== undefined && !x.home);
+  return {
+    ...(pacts.length && { pacts: pacts.map(p => { const turns = p.until - s.turn + 1; return { mine: p.by === me, turns, words: p.coin ? `${p.by === me ? 'You pay' : 'They pay'} ${coinWords(p.coin)} a turn` : `${p.by === me ? 'Their' : 'Your'} ships may pass ${l.water.passages.find(x => x.port.id === p.harbor)?.name}` }; }) }),
+    ...(mouths.length && { mouths }),
+    ...(e && { brings: { envoy: e.id, at: e.goal, hex: e.hex, words: e.brings!.map(x => termWords(l, s, x)), turns: Math.max(1, TREATY.waits - (s.turn - e.there!)), may: mayAgree(l, s, e) } }),
+  };
+}
 
 export function relations(l: Land, s: CampaignState): RelationView[] {
   if (!s.relations) return [];
   return FACTIONS.filter(f => f !== s.player && s.out?.[f] === undefined).map(faction => {
     const r = relationOf(s, s.player, faction)!, stance = stanceOf(s, s.player, faction);
-    return { faction, stance, ...(stance === 'truce' && { turns: r.until! - s.turn + 1 }), ...(stance !== 'war' && r.war !== undefined && { war: true as const }), wars: warsOf(s, faction).filter(f => f !== s.player), mood: mood(l, s, faction), bound: stance === 'truce', mayDeclare: mayDeclare(l, s, faction) };
+    return { faction, stance, ...(stance === 'truce' && { turns: r.until! - s.turn + 1 }), ...(stance !== 'war' && r.war !== undefined && { war: true as const }), wars: warsOf(s, faction).filter(f => f !== s.player), mood: mood(l, s, faction), bound: bound(s, s.player, faction), mayDeclare: mayDeclare(l, s, faction), ...more(l, s, faction) };
   });
 }
 
@@ -159,16 +252,17 @@ export function envoyViews(l: Land, s: CampaignState): Map<number, EnvoyView> {
   const out = new Map<number, EnvoyView>(), see = s.envoys?.length ? eyes(l, s) : null;
   for (const e of s.envoys ?? []) {
     const own = e.faction === s.player;
-    if (!own && !see!(e.hex)) continue;
+    const waits = !own && e.to === s.player && e.there !== undefined && !e.home;
+    if (!own && !waits && !see!(e.hex)) continue;
     const goal = l.placeById.get(e.goal)!, path = own && e.way.length ? findPath(l.map, e.hex, goal.hex, { season: seasonOf(s.turn), faction: e.faction }) : null;
-    out.set(e.id, { id: e.id, faction: e.faction, name: e.name, hex: e.hex, mine: own, ...(own && { to: e.to, goal: e.goal, way: e.way, turns: e.way.length ? (path ? turnsOf(l, path) : e.way.length) : 0, ...(e.home && { home: true as const }) }) });
+    out.set(e.id, { id: e.id, faction: e.faction, name: e.name, hex: e.hex, mine: own, ...(waits && { waits: true as const, goal: e.goal }), ...(own && { to: e.to, goal: e.goal, way: e.way, turns: e.way.length ? (path ? turnsOf(l, path) : e.way.length) : 0, ...(e.home && { home: true as const }), ...(e.asks && { asks: { terms: e.asks, words: offerWords(l, s, e.asks) } }) }) });
   }
   return out;
 }
 /** The shortest way for an envoy to a capital of that faction. The nearest pairs of cities as the crow flies are looked at first; when snow shuts all of those, every city he can walk to from the first of them. */
-export function route(l: Land, s: CampaignState, to: FactionCode): { from: PlaceId; to: PlaceId; turns: number } | null {
-  if (!s.relations || to === s.player || s.out?.[to] !== undefined) return null;
-  const who = { season: seasonOf(s.turn), faction: s.player }, held = (f: FactionCode): Place[] => l.places.filter(p => p.kind === 'capital' && holderOf(s, p) === f), mine = held(s.player), theirs = held(to);
+export const route = (l: Land, s: CampaignState, to: FactionCode): ReturnType<typeof between> => (!s.relations || to === s.player || s.out?.[to] !== undefined ? null : between(l, s, s.player, to));
+function between(l: Land, s: CampaignState, by: FactionCode, to: FactionCode): { from: PlaceId; to: PlaceId; turns: number } | null {
+  const who = { season: seasonOf(s.turn), faction: by }, held = (f: FactionCode): Place[] => l.places.filter(p => p.kind === 'capital' && holderOf(s, p) === f), mine = held(by), theirs = held(to);
   const pairs = mine.flatMap(a => theirs.map(b => ({ a, b, far: apart(a.hex, b.hex) }))).sort((x, y) => x.far - y.far || (x.a.id + x.b.id < y.a.id + y.b.id ? -1 : 1));
   let best: { from: PlaceId; to: PlaceId; turns: number; cost: number } | null = null;
   const look = (a: Place, b: Place): void => { const path = findPath(l.map, a.hex, b.hex, who); if (path && (!best || path.total < best.cost)) best = { from: a.id, to: b.id, turns: turnsOf(l, path), cost: path.total }; };
