@@ -17,7 +17,7 @@ type Stands = NonNullable<CityLife['stands']>;
 /** How each place is when a campaign begins. */
 export interface First { size(id: PlaceId): SettlementSize | undefined; holder(id: PlaceId): FactionCode | undefined; stands(id: PlaceId): Stands }
 
-const standsIn = (api: Pick<Engine, 'city'>, s: CampaignState, id: PlaceId): Stands => Object.fromEntries((api.city(s, id)?.buildings ?? []).flatMap(b => (b.level ? [[b.building, b.level]] : [])));
+const standsIn = (api: Pick<Engine, 'city'>, s: CampaignState, id: PlaceId): Stands => Object.fromEntries((api.city(s, id)?.buildings ?? []).flatMap(b => (b.level && b.building !== 'wall' ? [[b.building, b.level]] : []))); // everybody sees a wall, so `places` tells of it
 
 /** The first turn as the engine has it. A fresh campaign is only asked for when something has been built. `sizes`: of the settlement file. */
 export function firstOf(api: Engine, sizes: ReadonlyMap<PlaceId, SettlementSize>): First {
@@ -45,8 +45,8 @@ export function citiesOf(api: Engine, s: CampaignState, first: First, all = SHOW
     const c = !quiet && p.faction === s.player ? api.city(s, p.id) : null, now: Stands = c ? standsIn({ city: () => c }, s, p.id) : {};
     const stands = !c || (!c.work && !Object.keys(now).length) ? {} : p.founded ? now : shownOf(now, first.stands(p.id), first.holder(p.id) !== p.faction, all), g = c?.growth?.now;
     const lit = c?.smiths?.flatMap(x => (stands[x.building] && Object.values(x.makes).some(n => n > 0) ? [x.building] : []));
-    const city: City = { id: p.id, size: p.size, ...(Object.keys(stands).length && { stands }), ...(c?.work && { work: { building: c.work.building, level: c.work.level, turns: c.work.turnsLeft } }), ...(g && { grows: { size: g.size, turns: g.turnsLeft } }), ...(lit?.length && { lit }) };
-    if (city.stands || city.work || city.grows || (!p.founded && first.size(p.id) !== p.size)) out.push(city);
+    const city: City = { id: p.id, size: p.size, ...(p.walled && { walled: true as const }), ...(Object.keys(stands).length && { stands }), ...(c?.work && { work: { building: c.work.building, level: c.work.level, turns: c.work.turnsLeft } }), ...(g && { grows: { size: g.size, turns: g.turnsLeft } }), ...(lit?.length && { lit }) };
+    if (city.walled || city.stands || city.work || city.grows || (!p.founded && first.size(p.id) !== p.size)) out.push(city);
   }
   return out.sort((a, b) => (a.id < b.id ? -1 : 1));
 }

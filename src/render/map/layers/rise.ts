@@ -14,7 +14,7 @@ export interface Riser {
   /** Its breadth at a moment. */ readonly width: (t: number) => number;
   /** Its numbers for the graphics card, kept by the layer. */ at?: { readonly m: Float32Array; readonly c: Float32Array };
 }
-const HOME: ReadonlySet<AnyPart> = new Set(['hut', 'house', 'house2']), RING: ReadonlySet<AnyPart> = new Set(['wall', 'tower', 'gate', 'course']), GREAT: ReadonlySet<AnyPart> = new Set(['landmark', 'second', 'hall', 'market']);
+const HOME: ReadonlySet<AnyPart> = new Set(['hut', 'house', 'house2']), RING: ReadonlySet<AnyPart> = new Set(['wall', 'tower', 'gate', 'course', 'rampart', 'bastion', 'portal']), GREAT: ReadonlySet<AnyPart> = new Set(['landmark', 'second', 'hall', 'market']);
 /** Parts that lie over another on the same spot. */
 const OVER: ReadonlySet<AnyPart> = new Set(['cover', 'band', 'flag']);
 const FRAME: ReadonlySet<AnyPart> = new Set(['plot', 'bones', 'shell', 'cover', 'scaffold']);
@@ -35,7 +35,7 @@ export function rise(before: readonly Item[], after: readonly Item[], at: { read
   const plain = come.filter(i => !RING.has(i.part)), far = Math.max(0.1, ...plain.map(off)), span = Math.min(3, 0.05 * plain.length + 0.2);
   /** 0 behind the place, 1 before it, for a wall that closes at the front gate. */
   const round = (i: Item): number => { const [x, z] = mid(i); return 1 - Math.abs(Math.atan2(at.x - x, at.z - z)) / Math.PI; };
-  const ring = come.some(i => i.part === 'wall' || i.part === 'course') ? 2.2 : 0, after_ = plain.length ? span * 0.45 : 0;
+  const ring = come.some(i => i.part === 'wall' || i.part === 'rampart' || i.part === 'course') ? 2.2 : 0, after_ = plain.length ? span * 0.45 : 0;
   const add = (item: Item, height: Riser['height'], width: Riser['width'] = one): void => { risers.push({ item, style, height, width }); };
   /** What was at this spot before, such as the frame of the house that stands there now. */
   const was = (i: Item): Item | undefined => gone.find(g => FRAME.has(g.part) && !g.to && Math.hypot(g.x - i.x, g.z - i.z) < 0.4 * i.scale);

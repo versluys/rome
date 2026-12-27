@@ -174,7 +174,10 @@ body.wide #battle :is(.brwatch,.brstrip){border-left:3px solid var(--ember);bord
 body.wide #battle #startOv .box{width:1000px;padding:0 0 26px;display:flex;flex-wrap:wrap;align-items:center;column-gap:26px;align-content:flex-start}
 body.wide #startOv .box>*{margin-left:30px;margin-right:30px}
 body.wide #startOv .box>:is(h1,.sub,.vs,.act,.loss,.brstrip,.aarq){flex:1 1 calc(100% - 60px)}
-body.wide #battle #startOv h1{order:-2;margin:0;padding:min(12vh,96px) 30px 0;font-size:44px;text-shadow:0 2px 10px #141318;background:linear-gradient(transparent 20%,rgb(34 39 52/.55) 70%,#232936),var(--ridge) 50% 42%/cover;flex-basis:100%!important;box-shadow:inset 0 -1px 0 transparent}
+body.wide #battle #startOv h1{order:-2;margin:0;padding:min(12vh,96px) 30px 0;font-size:44px;text-shadow:0 2px 10px #141318;position:relative;isolation:isolate;flex-basis:100%!important}
+/* the painting reaches every edge of the card, and fades into it below the title with no seam */
+body.wide #startOv h1::before{content:'';position:absolute;z-index:-1;inset:0 0 -84px;background:linear-gradient(transparent 20%,rgb(34 39 52/.5) 70%),var(--ridge) 50% 58%/cover;-webkit-mask:linear-gradient(#000 52%,transparent);mask:linear-gradient(#000 52%,transparent);pointer-events:none}
+body.wide #startOv .box>:not(h1,.act){position:relative}
 body.wide #startOv .sub{order:-1;margin-top:2px;margin-bottom:2px;font-size:17px}
 body.wide #startOv .brstrip{margin-top:12px;margin-bottom:0}body.wide .brstrip span{font-size:16px}
 body.wide #startOv .where{margin-top:8px;margin-bottom:0;flex:0 1 auto}
@@ -196,7 +199,7 @@ body.wide #eTables{display:grid;grid-template-columns:1fr 1fr;grid-auto-flow:col
 body.wide #battle table{font-size:15.5px}body.wide #battle #eTables :is(th,td){padding:3px 6px;line-height:1.3}body.wide #battle :is(th,td){border-color:rgb(255 245 224/.1)}body.wide #battle th{color:var(--quiet)}body.wide #battle .tot td{border-top-color:var(--gold);color:var(--light)}
 body.wide #battle .keysbox{width:1180px}body.wide #battle table.keys td{font-size:16px}body.wide #battle kbd{font-size:14px;color:var(--light);background:#101218;border-color:rgb(224 169 58/.5);border-radius:2px}body.wide .kprof{font-size:15px}
 body.wide #battle .mmbox{width:auto;padding:18px 22px 20px}body.wide .mmbox h2{font-size:24px;color:var(--light)}body.wide #mmBigC{border-radius:0;width:min(84vw,76vh);height:min(84vw,76vh)}body.wide .legend{font-size:15px}
-body.wide #loading{background:linear-gradient(transparent,rgb(20 19 24/.55) 55%,#141318),var(--ridge) 50% 40%/cover;justify-content:flex-end;padding-bottom:14vh;color:var(--light);font-size:32px;text-shadow:0 2px 12px #000}body.wide #loading small{font-size:18px;color:var(--ink)}
+body.wide #loading{background:linear-gradient(transparent,rgb(20 19 24/.55) 55%,#141318),var(--ridge) 50% 58%/cover;justify-content:flex-end;padding-bottom:14vh;color:var(--light);font-size:32px;text-shadow:0 2px 12px #000}body.wide #loading small{font-size:18px;color:var(--ink)}
 
 /* ---------- the generals of a grand battle have panels of their own (../../command/command.css) ---------- */
 body.wide.grand #bottom{inset:auto 0 calc(max(14px,env(safe-area-inset-bottom)) + 104px);display:flex}

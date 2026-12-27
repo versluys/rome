@@ -9,6 +9,7 @@ import { buildingsOf, picture } from './buildings';
 import { eliteCard, eliteMark, elitesIn, isElite, leadOf, theElite, wreath, type Ways } from './elites';
 import { growthOf, type Garden } from './growth';
 import { button, explained, keyed, type Page } from './page';
+import { roadsOf, type Paver } from './roads';
 import { armingOf, cap, kitChoice, kitLines, kitMarks, kitOf, kitsTold, listed, wanted, type Piece } from './smiths';
 import { storesOf, type TradeBook } from './trade';
 
@@ -34,6 +35,8 @@ export interface CityInput {
   toGrowth(): void;
   /** Stop what is going up, or stop growing. */
   abandon(): void;
+  /** Its roads: have one paved, or give that up. */
+  readonly paver: Paver;
   /** Units inside that he picked, to send them out as an army. */
   readonly picked: ReadonlySet<number>;
   pick(units: readonly number[]): void;
@@ -184,7 +187,7 @@ export function cityPage(i: CityInput): Page {
   const full = new Set(c.smiths?.some(s => s.why) ? i.trade?.chain?.().works.filter(w => w.place === at.id && w.full).map(w => w.building) : []);
   const growth = growthOf(c, garden), building = buildingsOf(c, { garden, picked: i.building, pick: b => i.look(b), erect: b => i.erect(b), abandon: () => i.abandon(), full, ...(best?.lacks?.here && { elite: { building: best.lacks.building, line: () => h('p', { class: 'crowns' }, wreath(), `With level ${best.lacks!.level} it trains ${theElite(best.t)}.`) } }), ...(i.arsenal && { arsenal: () => i.arsenal!('building') }) });
   // On a phone the third column is no box of its own: buildings stand between the units in training and the rest, beside the table.
-  const rest = [c.slots > 0 && training, arming, men, refill, inside, brings].filter((x): x is HTMLElement => !!x);
+  const rest = [c.slots > 0 && training, arming, men, refill, inside, roadsOf(c.roads, i.paver), brings].filter((x): x is HTMLElement => !!x);
   return {
     title: at.name, backLabel: 'Back to map', cls: 'house place', wrong: i.wrongAt ? '' : i.wrong,
     under: `${at.kind === 'capital' ? 'Capital' : 'Town'}${c.growth ? `, size ${c.growth.size}` : ''}${lord && at.kind === 'town' ? `${c.growth ? ',' : ''} in the ${lord.at.name} region` : ''}`,

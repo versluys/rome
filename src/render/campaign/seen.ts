@@ -5,7 +5,7 @@
 // so nothing can print them.
 import { TYPES } from '../../data/units';
 import type { Kit, UnitClass } from '../../shared/battle';
-import type { CampaignApi, CampaignArmy, CampaignEvent, CampaignState, CampaignUnit, PlaceId } from '../../shared/campaign';
+import type { CampaignApi, CampaignArmy, CampaignEvent, CampaignState, CampaignUnit, PlaceId, SiegeEngine } from '../../shared/campaign';
 import type { FactionCode } from '../../shared/hexmap';
 
 export interface SeenUnit {
@@ -20,6 +20,7 @@ interface Known {
   readonly id: number; readonly faction: FactionCode; readonly name: string; readonly hex: string;
   /** The engine's words for how big it is. Empty when it is only passing and he did not get a proper look. */
   readonly size: string;
+  readonly camp?: SeenCamp;
 }
 export interface RoughArmy extends Known { readonly detail: 'rough'; readonly mine: false }
 /** Another faction's army near enough to count. What it has left of its march, and where it is going, stay its own business. */
@@ -29,10 +30,14 @@ export type SeenArmy = RoughArmy | CountedArmy | OwnArmy;
 /** Whoever stands on one side of a battle: an army, the garrison of a place, or everybody inside a city together. */
 export type Force = Pick<SeenArmy, 'faction' | 'name' | 'size' | 'mine'> & { /** Who they are, when there is more than one of them. */ readonly parts?: readonly Force[] } & ({ readonly detail: 'rough' } | { readonly detail: 'full'; readonly units: readonly SeenUnit[] });
 
+/** Of an army that is camped before a walled city (#373). */
+export interface SeenCamp { readonly place: PlaceId; /** What it builds, and the turns until that stands, 0 when it does. Only of an army whose units he can count. */ readonly works?: { readonly builds: SiegeEngine; readonly turns: number } }
+
 /** A capital, or a town he has found. */
 export interface SeenPlace {
   readonly id: PlaceId; readonly kind: 'capital' | 'town'; readonly name: string; readonly hex: string; readonly region: string;
   readonly faction: FactionCode; readonly mine: boolean;
+  /** It has a wall of stone. Everybody knows that, whoever holds it. */ readonly walled?: true;
   /** What he sees of the garrison: nothing from here, that nobody is inside, a size in words, or every unit. */
   readonly inside: 'unseen' | 'nobody' | 'rough' | 'full';
   /** The engine's words for its size, when he sees that there is one. */
@@ -56,10 +61,12 @@ export function called(name: string): string {
 /** Every army the player sees, by id. */
 export function look(api: Pick<CampaignApi, 'sight'>, s: CampaignState): SeenArmy[] {
   const sight = api.sight(s), out: SeenArmy[] = [];
+  // Whoever sees an army sees its tents. What stands between them he makes out as near as the units themselves.
+  const camp = (a: CampaignArmy, full: boolean): { camp?: SeenCamp } => (a.camp ? { camp: { place: a.camp.place, ...(full && { works: { builds: a.camp.builds, turns: Math.max(0, a.camp.ready - s.turn) } }) } } : {});
   for (const a of s.armies) {
     const see = sight.get(a.id);
     if (!see) continue;
-    const known: Known = { id: a.id, faction: a.faction, name: a.name, hex: a.hex, size: see.size };
+    const known: Known = { id: a.id, faction: a.faction, name: a.name, hex: a.hex, size: see.size, ...camp(a, a.faction === s.player || see.detail === 'full') };
     if (a.faction === s.player) out.push({ ...known, detail: 'full', mine: true, units: unitsOf(a), left: a.left, ...(a.goal && { goal: a.goal }), ...(a.stand && { stand: true }) });
     else if (see.detail === 'full') out.push({ ...known, detail: 'full', mine: false, units: unitsOf(a) });
     else out.push({ ...known, detail: 'rough', mine: false });
@@ -73,7 +80,7 @@ export function lookPlaces(api: Pick<CampaignApi, 'places'>, s: CampaignState): 
     const g = p.garrison, units = g?.detail === 'full' ? unitsOf({ units: g.units ?? [] }) : [];
     // An empty place is empty at both details, and the contract's words for it are "nobody".
     const inside = !g ? 'unseen' : g.size === NOBODY || (g.detail === 'full' && !units.length) ? 'nobody' : g.detail;
-    return [id, { id, kind: p.kind, name: p.name, hex: p.hex, region: p.region, faction: p.faction, mine: p.faction === s.player, inside, size: g && inside !== 'nobody' ? g.size : '', units }];
+    return [id, { id, kind: p.kind, name: p.name, hex: p.hex, region: p.region, faction: p.faction, mine: p.faction === s.player, ...(p.walled && { walled: true as const }), inside, size: g && inside !== 'nobody' ? g.size : '', units }];
   }));
 }
 /** The generals inside, as far as he can see who is there. */

@@ -47,7 +47,7 @@ import { MomentLayer, type Moment } from './layers/moment';
 import { FACTION_COLORS, RegionLayer } from './layers/regions';
 import { ReliefLayer } from './layers/relief';
 import { RiverLayer } from './layers/rivers';
-import { RoadLayer } from './layers/roads';
+import { RoadLayer, type RoadLook } from './layers/roads';
 import { SeaLayer } from './layers/sea';
 import { SettlementLayer } from './layers/settlements';
 import { SnowLayer } from './layers/snow';
@@ -56,6 +56,7 @@ import { surveyRows } from './surveys';
 import { riverNames } from './rivers';
 import { clearKm, RADIUS, settle, type Place } from './settlements/layout';
 import type { City } from './settlements/grown';
+import { campSpot, type MapCamp } from './settlements/camp';
 import { townSpot, type NewTown } from './settlements/works';
 import { ALL, capitalNear, holderOf, holdingRows, type Known } from './holdings';
 import { mineRadius, minesOf } from './settlements/mines';
@@ -63,10 +64,10 @@ import { harborsOf, landSite, placesOf } from './settlements/places';
 import { TreeLayer, type Clear } from './layers/trees';
 import { GroundSource } from './ground';
 import type { MapContext } from './layers/layer';
-import { MapUi } from './ui';
+import { MapUi, type RoadWords } from './ui';
 import { seaMask, stormHexes } from './winter-sea';
 import { riverPlaces } from './river-places';
-import { HEX_MILES, type FactionCode, type HexRecord, type HexTerrain, type RegionsFile } from '../../shared/hexmap';
+import { HEX_MILES, type FactionCode, type HexRecord, type HexTerrain, type RegionsFile, type RoadRecord } from '../../shared/hexmap';
 
 /** Opening size: the campaign's. `?hex=15` opens another; the toggle keeps the rest for comparison. */
 const DEFAULT_SIZE: HexSize = MAP_HEX_SIZES.find(s => s === HEX_MILES) ?? 10;
@@ -110,11 +111,15 @@ export interface MapOptions {
   files: MapFiles;
   /** The regions, each with the faction that holds it now. */ regions: RegionsFile;
   /** Who holds each town now, by town id. */ towns: Readonly<Record<string, FactionCode>>;
+  /** The camps before walled cities that he sees. */ camps?: readonly MapCamp[];
   /** The towns founded in this campaign and those being built, that the player knows of. */ founded?: readonly NewTown[];
   /** The capitals and towns that are not as their files have them: grown, building, or with something built. */ cities?: readonly City[];
+  /** The roads that are paved, and those he is having paved (#306). */ roads?: Roads;
   /** Who moves the armies. */ armies(i: ArmiesInput): MapArmies;
   /** Where the camera starts. */ view(): MapPlace;
 }
+/** `by`: whose works those are. */
+export interface Roads { readonly list: readonly RoadLook[]; readonly by: FactionCode }
 /** What the camera looks at, km, and from how far. */
 export interface MapPlace { x: number; z: number; dist: number }
 
@@ -122,8 +127,13 @@ export interface MapView {
   readonly camera: MapCamera;
   /** Draw again. */ redraw(): void;
   /** Regions or towns have changed hands: borders, names and buildings follow. */ setHolders(f: RegionsFile, towns: Readonly<Record<string, FactionCode>>): void;
+  /** The camps before walled cities that he sees (#373): these and no others. */ setCamps(list: readonly MapCamp[]): void;
   /** Towns founded in this campaign, and those being built (#316): these and no others. */ setFounded(list: readonly NewTown[]): void;
   /** The places that have grown or built something, or are at it (#352): these and no others. Each changes before his eyes once it is on the screen. */ setCities(list: readonly City[]): void;
+  /** Which roads are paved now, and which he is having paved: these and no others. One that has just been paved shows it. */ setRoads(r: Roads): void;
+  /** Go to the middle of a road, near enough to see what it is made of, and show once more that it has been paved. */ visitRoad(id: string, paved: boolean): void;
+  /** What each region and its capital are called now, by region id: names, cards and words follow at once (#202). */ setNames(names: ReadonlyMap<string, string>): void;
+  /** A place has something to show that is not a building: over the city, as when it has grown. */ hail(id: string, what: Moment): void;
   /** Go near enough to a place to see it, with its name, and show once more how it changed last (#352). `hex`: where to go when nothing is drawn of it. */ visit(id: string, hex: string, what?: Moment): void;
   /** Put up the card of a hex, as a tap on it would. */ pin(hex: string): void;
   /** A card lies over the map: changes wait until it is gone. */ cover(on: boolean): void;
@@ -228,7 +238,7 @@ export async function openMap(o?: MapOptions): Promise<MapView> {
   let regions = new RegionLayer(ctx, networkGrid, network.regions, bladeTop);
   rivers = new RiverLayer(ctx, network.rivers, network.riverHexes.meta.bigCfs, (x, z) => hf.isSea(x, z) || !!lakes.lakeAt(x, z));
   barriers = new BarrierLayer(ctx, network.riverHexes.blocked, networkGrid.meta.radiusM / 1000);
-  roads = new RoadLayer(ctx, network.roads);
+  roads = new RoadLayer(ctx, network.roads, network.regions.regions, networkGrid.meta.radiusM);
   const site = landSite(ctx.groundY, (x, z) => ground.isWater(x, z) || hf.isSea(x, z), network.roads, network.rivers);
   /** Whether a point lies in the same hex as a place: what is drawn stays in the hex whose card names it. */
   const sameHex = (p: { x: number; z: number }) => { const R = networkGrid.meta.radiusM, home = hexAt(p.x * 1000, p.z * 1000, R).join(); return (x: number, z: number) => hexAt(x * 1000, z * 1000, R).join() === home; };
@@ -240,7 +250,7 @@ export async function openMap(o?: MapOptions): Promise<MapView> {
   const labels = new LabelLayer(ctx, ui.root, camera, network.peaks.peaks, network.regions.regions, network.regions.candidates, { names: riverNames(network.rivers.rivers, 260), crossings: network.riverHexes.crossings });
   let quays: (readonly [number, number])[] = [];
   const capitalPlaces = new Map(places.filter(p => p.id.startsWith('capital:')).map(p => [p.id.slice(8), p]));
-  const townNames = (settlementsFile?.towns ?? []).flatMap(t => { const p = places.find(q => q.id === `town:${t.id}`); return p ? [{ id: p.id, hex: t.hex, name: t.name, x: p.x, z: p.z, edge: () => (size === NETWORK_SIZE ? towns?.radius(p) ?? 0 : 0) }] : []; });
+  const townNames = (settlementsFile?.towns ?? []).flatMap((t): TownName[] => { const p = places.find(q => q.id === `town:${t.id}`); return p ? [{ id: p.id, hex: t.hex, name: t.name, x: p.x, z: p.z, edge: () => (size === NETWORK_SIZE ? towns?.radius(p) ?? 0 : 0) }] : []; });
   labels.edge = id => { const p = capitalPlaces.get(id); return p && size === NETWORK_SIZE ? towns?.radius(p) ?? 0 : 0; };
   surveyFiles.movement = movement;
   const cardRows = surveyRows(surveyFiles), rowsWith = (list: readonly NewTown[]) => holdingRows({ ...surveyFiles, settlements: settlementsFile, regions: network.regions, founded: list });
@@ -256,7 +266,7 @@ export async function openMap(o?: MapOptions): Promise<MapView> {
   let known: Known = o ? () => false : ALL;
   const showKnown = () => {
     towns?.setKnown(known); trees?.setKnown(known); if (o) survey.setKnown(known);
-    labels.setTowns([...newNames, ...townNames].filter(t => known(t.hex!)));
+    labels.setTowns([...newNames, ...roadNotes, ...campNotes, ...townNames].filter(t => t.road || known(t.hex!)));
     const { ports, mines } = towns!.sites();
     quays = [...ports.map(p => [p.at.x + p.at.dx, p.at.z + p.at.dz] as const), ...mines.flatMap(m => [-0.6, 0, 0.6].map(k => [m.x + k * mineRadius(m), m.z] as const))];
   };
@@ -266,6 +276,8 @@ export async function openMap(o?: MapOptions): Promise<MapView> {
    */
   let newTowns: readonly NewTown[] = [];
   let newNames: readonly TownName[] = [];
+  /** The signs on the roads he is having paved. */
+  let roadNotes: readonly TownName[] = [], roadLooks: ReadonlyMap<string, RoadLook> = new Map();
   const spots = new Map<string, readonly [number, number]>(), made = new Map<string, { key: string; p: Place }>(), named = new Map<string, { key: string; n: TownName }>(), felled = new Map<string, readonly [number, number, number]>();
   const styles = (f: RegionsFile) => (settlementsFile && movement ? harborsOf(movement.harbors, f, settlementsFile.towns, newTowns) : []);
   const spotOf = (t: NewTown): readonly [number, number] => {
@@ -277,6 +289,7 @@ export async function openMap(o?: MapOptions): Promise<MapView> {
     }
     return s;
   };
+  let camps: readonly MapCamp[] = [], campNotes: readonly TownName[] = [];
   let cities: readonly City[] = [];
   const cleared = new Map<string, readonly [number, number, number]>();
   const clearTrees = (): void => { for (const c of towns?.cuts() ?? []) cleared.set(c.map(v => v.toFixed(1)).join(), c); trees?.setCut([...felled.values(), ...cleared.values()]); };
@@ -295,7 +308,7 @@ export async function openMap(o?: MapOptions): Promise<MapView> {
   const showOwn = (live: boolean): void => {
     const holder = new Map(placesNow(regionsNow, heldNow).map(p => [p.id, p.style])), of = new Map(cities.map(c => [c.id, c])), list: Place[] = [];
     const one = (id: string, about: unknown, make: () => Place): void => { const key = JSON.stringify(about), have = made.get(id); if (have?.key === key) { list.push(have.p); return; } const p = make(); made.set(id, { key, p }); list.push(p); };
-    const life = ({ id: _, size: __, lit: ___, ...rest }: City): Pick<Place, 'city'> => { const { shipyard, ...stands } = rest.stands ?? {}, land = { ...rest, stands, ...(rest.work?.building === 'shipyard' && { work: undefined }) }; return Object.keys(stands).length || land.work || land.grows || land.burnt ? { city: land } : {}; };
+    const life = ({ id: _, size: __, lit: ___, ...rest }: City): Pick<Place, 'city'> => { const { shipyard, ...stands } = rest.stands ?? {}, land = { ...rest, stands, ...(rest.work?.building === 'shipyard' && { work: undefined }) }; return Object.keys(stands).length || land.work || land.grows || land.burnt || land.walled ? { city: land } : {}; };
     for (const t of newTowns) {
       const c = of.get(`town:${t.id}`);
       const size = c?.size ?? t.size;
@@ -318,9 +331,33 @@ export async function openMap(o?: MapOptions): Promise<MapView> {
       const q = towns!.ports.filter(p => all.includes(p.h.id)).sort((a, b) => far(a) - far(b))[0];
       if (q) one(`slip:${q.h.id}`, [yard, by], () => ({ id: `slip:${q.h.id}`, slip: q.h.id, x: q.at.x, z: q.at.z, size: 1, style: by, ...(q.h.hex && { hex: q.h.hex }), city: yard }));
     }
+    for (const c of camps) {
+      const { post, city } = campEnds(c), id = campId(c);
+      one(id, c, () => { const [x, z] = campAt(c); return { id, x, z, size: 1, style: c.by, hex: c.hex, color: FACTION_COLORS[c.by], post, camp: { face: [city[0] - x, city[1] - z], ...(c.works && { works: c.works }) } }; });
+    }
     towns?.setOwn(list, live);
     towns?.setLit(new Map(cities.flatMap(c => (c.lit ? [[c.id, c.lit] as const] : []))));
     clearTrees();
+    moved = dirty = true;
+  };
+  const middleKm = (hex: string): readonly [number, number] => { const [x, z] = hexCenter(...(hex.split(',').map(Number) as [number, number]), networkGrid.meta.radiusM); return [x / 1000, z / 1000]; };
+  const campId = (c: MapCamp): string => `camp:${c.id}@${c.hex}`;
+  const campEnds = (c: MapCamp) => { const post = middleKm(c.hex), at = towns?.drawnAt(c.place); return { post, city: at ? [at.x, at.z] as const : [post[0], post[1] + 1] as const }; };
+  const campSpots = new Map<string, [number, number]>();
+  /** The same spot for as long as it lies there. */
+  const campAt = (c: MapCamp): [number, number] => {
+    const key = `${campId(c)}|${c.place}`, have = campSpots.get(key); if (have) return have;
+    const { post, city } = campEnds(c), at = campSpot(post, city, towns?.drawnAt(c.place)?.km ?? 6, site, (x, z) => hexAt(x * 1000, z * 1000, networkGrid.meta.radiusM).join() === c.hex);
+    campSpots.set(key, at); return at;
+  };
+  const setCamps = (list: readonly MapCamp[], live = true): void => {
+    camps = list;
+    campNotes = list.map((c): TownName => {
+      const [x, z] = campAt(c), w = c.works, at: Place = { id: campId(c), x, z, size: 1, style: c.by };
+      return { camp: true, hex: c.hex, name: !w ? 'Camp' : w.builds === 'ram' ? 'Ram' : 'Sappers', x, z, edge: () => (size === NETWORK_SIZE ? towns?.radius(at) ?? 0 : 0), ...(w && { building: { color: FACTION_COLORS[c.by], says: !w.turns ? 'ready' : w.turns === 1 ? '1 turn' : `${w.turns} turns`, ...(!w.turns && { ready: true as const }) } }) };
+    });
+    showOwn(live);
+    showKnown();
     moved = dirty = true;
   };
   const setCities = (list: readonly City[], live = true): void => { cities = list; showOwn(live); };
@@ -344,6 +381,23 @@ export async function openMap(o?: MapOptions): Promise<MapView> {
   let regionsNow = network.regions, heldNow = o?.towns;
   if (o?.cities?.length) cities = o.cities;
   if (o?.founded?.length) setFounded(o.founded, false); else { if (cities.length) showOwn(false); showKnown(); }
+  /** Half of a sign on a road, km: how far the name keeps off the road's middle. */
+  const SIGN_KM = 1.6;
+  const setRoads = ({ list, by }: Roads, live = true): void => {
+    const was = roadLooks;
+    roadLooks = new Map(list.map(x => [x.id, x]));
+    roads!.setRoads(list);
+    roadNotes = list.flatMap((x): TownName[] => {
+      const at = x.works && roads!.middle(x.id);
+      return at ? [{ road: true, hex: hexAt(at[0] * 1000, at[1] * 1000, networkGrid.meta.radiusM).join(), name: 'Road', x: at[0], z: at[1], edge: () => (size === NETWORK_SIZE ? SIGN_KM : 0), building: { color: FACTION_COLORS[by], says: x.works!.turns === 1 ? '1 turn' : `${x.works!.turns} turns` } }] : [];
+    });
+    if (live) for (const x of list) { const at = x.paved && !was.get(x.id)?.paved && was.get(x.id)?.works && roads!.middle(x.id); if (at) moments.show(`road:${x.id}`, at[0], at[1], by, 'road', SIGN_KM); }
+    showKnown();
+    moved = dirty = true;
+  };
+  const holder = (): FactionCode => o?.roads?.by ?? 'valley';
+  if (o?.roads?.list.length) setRoads(o.roads, false);
+  if (o?.camps?.length) setCamps(o.camps, false);
   let seen: ReadonlySet<string> = new Set();
   let armies: MapArmies | null = null;
   // Regions and roads are built on the campaign's hexes, so other sizes hide them.
@@ -363,9 +417,11 @@ export async function openMap(o?: MapOptions): Promise<MapView> {
   ui.onBarriers = on => { barriersOn = on; showNetwork(); };
   ui.onRivers = on => { riversOn = on; showNetwork(); };
   ui.onRoads = on => { roadsOn = on; showNetwork(); };
-  const roadNames = new Map<string, string[]>(); // hex id -> the roads through it, by their capitals' names
-  const capName = new Map(network.regions.regions.map(r => [r.id, r.name]));
-  for (const r of network.roads.roads) for (const h of r.hexes) roadNames.set(h, [...(roadNames.get(h) ?? []), `${capName.get(r.from) ?? r.from} to ${capName.get(r.to) ?? r.to}`]);
+  const roadsAt = new Map<string, RoadRecord[]>(); // hex id -> the roads through it
+  const capOf = new Map(network.regions.regions.map(r => [r.id, r]));
+  for (const r of network.roads.roads) for (const h of r.hexes) roadsAt.set(h, [...(roadsAt.get(h) ?? []), r]);
+  /** "Clearwater to Palouse", and whether it is stone. */
+  const roadWords = (hex: string): RoadWords[] | undefined => roadsAt.get(hex)?.map(r => { const look = roadLooks.get(r.id); return { name: `${capOf.get(r.from)?.name ?? r.from} to ${capOf.get(r.to)?.name ?? r.to}`, ...(look?.paved && { paved: true as const }), ...(look?.works && { turns: look.works.turns }) }; });
   const ferryAt = new Map<string, string>();
   for (const r of network.roads.roads) for (const f of r.ferries ?? []) ferryAt.set(f.hex, f.name ?? 'Crossing');
   const riverAt = riverPlaces(network.riverHexes);
@@ -385,7 +441,7 @@ export async function openMap(o?: MapOptions): Promise<MapView> {
   let terrainById = new Map<string, HexTerrain>();
   const refreshInfo = () => {
     const h = pinned ?? hovered, lake = pinned ? pinnedLake : hoveredLake;
-    const place = h && size === NETWORK_SIZE ? { region: regions.at(h.id), roads: roadNames.get(h.id), peaks: peakAt.get(h.id), ferry: ferryAt.get(h.id), river: riverAt.get(h.id), holdings: holdings(h.id, known), sight: armies?.sightOf?.(h.id), held: armies?.rowsOf?.(h.id), more: cardRows(h.id, known) } : undefined;
+    const place = h && size === NETWORK_SIZE ? { region: regions.at(h.id), roads: roadWords(h.id), peaks: peakAt.get(h.id), ferry: ferryAt.get(h.id), river: riverAt.get(h.id), holdings: holdings(h.id, known), sight: armies?.sightOf?.(h.id), held: armies?.rowsOf?.(h.id), more: cardRows(h.id, known) } : undefined;
     ui.showHex(h, !!pinned, h && terrainById.get(h.id), lake?.rec, place);
   };
 
@@ -452,6 +508,7 @@ export async function openMap(o?: MapOptions): Promise<MapView> {
     ...(o && { water: { wet: (x: number, z: number) => hf.isSea(x, z) || ground.isWater(x, z), rivers: network.riverHexes.navigable ?? [], ports: towns.ports.flatMap(p => (p.h.hex ? [{ id: p.h.id, hex: p.h.hex, ...p.at }] : [])) } }),
     gone,
   });
+  const visitKm = (): number => Math.max(camera.minDist, ui.canvas.clientHeight / (2 * Math.tan(camera.cam.fov / 2) * (small ? VISIT_PX_SMALL : VISIT_PX)));
   const input = new MapInput(ui.canvas, camera, {
     panned: () => armies?.released(),
     hover: (px, py) => {
@@ -532,7 +589,7 @@ export async function openMap(o?: MapOptions): Promise<MapView> {
 
   // For QA scripts: the camera and current state, read-only by convention. The page of a campaign is public, so
   // what holds places the player has not found is there only on the open map, in the dev server and in a QA build.
-  const all = !o || import.meta.env.MODE !== 'production' ? { towns, places, trees, labels, setFounded, setCities } : {};
+  const all = !o || import.meta.env.MODE !== 'production' ? { towns, places, trees, labels, setFounded, setCities, setRoads, setCamps, moments } : {};
   (window as unknown as { __map: unknown }).__map = { ...all, camera, pick: (px: number, py: number) => camera.pickAt(px, py, hf), armies: armies.qa, survey: (id: Parameters<SurveyLayer['show']>[0]) => survey.show(id), exaggeration, toWorld, get size() { return size; }, get pinned() { return pinned; }, get pinnedLake() { return pinnedLake?.rec.id; }, lakeTriangles: lakes.triangles, /** Ground in the window within 300 km that lacks its close-up picture, by picking a grid of screen points. */
     unsharp: () => {
       const out = { n: 0, bad: 0, near: Infinity }, w = ui.canvas.clientWidth, h = ui.canvas.clientHeight, e = camera.cam.position;
@@ -557,6 +614,22 @@ export async function openMap(o?: MapOptions): Promise<MapView> {
     },
     setFounded(list) { setFounded(list); refreshInfo(); },
     setCities(list) { setCities(list); refreshInfo(); },
+    setRoads(r) { setRoads(r); refreshInfo(); },
+    setCamps(list) { setCamps(list); refreshInfo(); },
+    visitRoad(id, paved) {
+      const at = roads!.middle(id);
+      if (!at) return;
+      const there = (): void => { if (paved && size === NETWORK_SIZE) moments.show(`road:${id}`, at[0], at[1], holder(), 'road', SIGN_KM); moved = dirty = true; };
+      if (armies?.visit) armies.visit([at[0], at[1]], visitKm(), there); else there();
+    },
+    setNames(names) {
+      let changed = false;
+      // The records are this campaign's own copies, and whoever writes a name on the map reads it from them when it is written.
+      for (const list of [network.regions.regions, regionsNow.regions]) for (const r of list) { const n = names.get(r.id); if (n && n !== r.name) { r.name = n; changed = true; } }
+      if (!changed) return;
+      labels.setNames(names); refreshInfo(); moved = dirty = true;
+    },
+    hail(id, what) { const p = towns!.drawnAt(id); if (p && size === NETWORK_SIZE) { moments.show(id, p.x, p.z, p.style, what, p.km); dirty = true; } },
     visit(id, hex, what) {
       const t = towns!, slip = what === 'shipyard' ? harborsAt(id).map(h => `slip:${h}`).find(s => t.drawnAt(s)) : undefined, own = slip ?? id, seat = t.drawnAt(id), [hx, hz] = hexCenter(...(hex.split(',').map(Number) as [number, number]), networkGrid.meta.radiusM), at = [seat?.x ?? hx / 1000, seat?.z ?? hz / 1000] as const, yard = slip && t.drawnAt(slip);
       const rises = t.again(own), there = (): void => {
@@ -567,7 +640,7 @@ export async function openMap(o?: MapOptions): Promise<MapView> {
       };
       // A shipyard may lie some way off at its harbor. Then he sees both.
       const to: [number, number] = yard ? [(at[0] + yard.x) / 2, (at[1] + yard.z) / 2] : [at[0], at[1]];
-      if (armies?.visit) armies.visit(to, Math.max(camera.minDist, ui.canvas.clientHeight / (2 * Math.tan(camera.cam.fov / 2) * (small ? VISIT_PX_SMALL : VISIT_PX))), there); else there();
+      if (armies?.visit) armies.visit(to, visitKm(), there); else there();
     },
     pin,
     cover(on) { towns?.hold(on ? 'all' : null); },

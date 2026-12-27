@@ -14,10 +14,19 @@ const of = (s: CampaignState, id: PlaceId, all = false) => citiesOf(api, s, firs
 const A = own[0]!.id, big = own.at(-1)!.id;
 
 describe('the cities the map draws anew', () => {
-  it('are none when nothing has grown', () => { expect(citiesOf(api, begin, first)).toEqual([]); });
+  it('are only those with a wall of stone when nothing has grown', () => {
+    const walled = [...api.places(begin).values()].filter(p => p.walled);
+    expect(citiesOf(api, begin, first)).toEqual(expect.arrayContaining(walled.map(p => ({ id: p.id, size: p.size, walled: true }))));
+    expect(citiesOf(api, begin, first)).toHaveLength(walled.length);
+  });
   it('are those that have grown, his own and those of others, and of others nothing more', () => {
     const up = Math.min(5, sizes.get(A)! + 1) as SettlementSize, s = having({ sizes: { [A]: up, [other.id]: 5 }, built: { [other.id]: { market: 2 } }, works: { [other.id]: { building: 'granary', level: 1, ready: 9 } } });
     expect(of(s, A)).toEqual({ id: A, size: up }); expect(of(s, other.id)).toEqual(sizes.get(other.id) === 5 ? undefined : { id: other.id, size: 5 });
+  });
+  it('are those with a wall of stone, whoever holds them, and with nothing more told of others (#202)', () => {
+    const s = having({ built: { [A]: { wall: 1 }, [other.id]: { wall: 1, forge: 2 } } });
+    expect(of(s, A)).toEqual({ id: A, size: sizes.get(A), walled: true });
+    expect(of(s, other.id)).toEqual({ id: other.id, size: sizes.get(other.id), walled: true });
   });
   it('show what is going up and what is growing in his own', () => {
     const s = having({ works: { [big]: { building: 'market', level: 1, ready: begin.turn + 2 } }, growing: { [A]: { size: sizes.get(A)! + 1, ready: begin.turn + 3 } } });

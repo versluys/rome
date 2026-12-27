@@ -2,6 +2,7 @@
 // words, and the card when two armies meet. How things work is in tooltips (src/ui/tip.ts, #300). Colors come from the screens around it (src/screens/look.ts,
 // after docs/screens/design-guide.md) through their CSS variables. The march panel and the End turn box
 // are the map's own (../map/army/panel.ts); here they only get the campaign's sizes and colors.
+import type { SiegeSpec } from '../../shared/battle';
 import { FACTION_NAMES, type AccountLine, type CampaignEvent, type CampaignState, type RealmView, type SettleOffer, seasonOf, yearOf } from '../../shared/campaign';
 import { h } from '../../ui/aar/dom';
 import { joinTips, mark, term } from '../../ui/tip';
@@ -20,9 +21,46 @@ import { SEA_CSS } from './sea';
 import { CAPTION_CSS } from './sea-caption';
 import { REPORT_CSS } from './sea-report';
 import { SHOW_CSS } from './sea-show';
+import { gatePic, gateWords, SIEGE_CSS } from './siege';
 import { SQUALL_CSS } from './squall';
 import { count, menOf, type Force } from './seen';
 import type { Choice } from './turns';
+
+/** A phone held upright (402 x 714): the bar takes two rows, and the panel lies across the window over the turn box, which is one row. */
+const UPRIGHT_CSS = `
+@media (max-width:600px){
+  #mapRoot.play{--l:max(8px,env(safe-area-inset-left));--r:max(8px,env(safe-area-inset-right));--b:max(8px,env(safe-area-inset-bottom))}
+  #mapRoot.play button{min-width:44px;padding:0 12px;font-size:15px}
+  #mapRoot.play .cbar{left:var(--l);right:var(--r);flex-wrap:wrap;gap:6px 8px;padding:5px 6px}
+  #mapRoot.play .cbar .who{flex:1 1 90px}
+  #mapRoot.play .cbar .purse{flex:none;font-size:14px;padding:2px 8px}
+  #mapRoot.play .mbar{top:calc(max(8px,env(safe-area-inset-top)) + 116px);left:var(--l);right:var(--r);max-width:none}
+  #mapRoot.play .news,#mapRoot.play .news.low{left:var(--l);right:var(--r);top:calc(max(8px,env(safe-area-inset-top)) + 116px);width:auto;max-height:26%}
+  #mapRoot.play .back,#mapRoot.play .back.low{top:calc(max(8px,env(safe-area-inset-top)) + 116px)}
+  #mapRoot.play .minfo{left:var(--l);right:var(--r);bottom:calc(var(--b) + 66px);width:auto;max-height:34%}
+  #mapRoot.army .minfo{display:none}
+  #mapRoot.play .mturn{left:var(--l);right:var(--r);bottom:var(--b);display:flex;align-items:center;gap:8px;padding:5px 5px 5px 12px}
+  #mapRoot.play .mturn div{min-width:0;font-size:16px}
+  #mapRoot.play .mturn .mnext{order:0;flex:1;margin:0}
+  #mapRoot.play .mturn>button:not(.mnext){order:1}
+  #mapRoot.play .mmarch,#mapRoot.play .mmarch.cards{left:var(--l);right:var(--r);bottom:calc(var(--b) + 66px);width:auto;min-width:0!important;max-width:none;max-height:56%;transform:none;overflow-y:auto;touch-action:pan-y;padding:8px 10px}
+  #mapRoot.play .mmarch.mini .mwords{display:grid;grid-template-columns:auto 1fr;gap:6px 10px}
+  #mapRoot.play .mmarch.mini .mside{grid-column:1/3;justify-content:flex-end;gap:8px}
+  #mapRoot.play .mmarch.mini .mside .btns{flex:1}
+  #mapRoot.play .mmarch.mini .mside .btns button{flex:1 1 auto}
+  #mapRoot.play .mmarch ul{max-height:none}
+  #mapRoot.play .ways{grid-auto-flow:row;gap:7px}
+  #mapRoot.play .way{grid-template:auto auto/52px 1fr auto;min-height:72px;padding:8px 12px;font-size:15px;column-gap:12px;row-gap:1px}
+  #mapRoot.play .way svg{grid-area:1/1/3/2;width:52px;height:44px;align-self:center}
+  #mapRoot.play .way b{font-size:16px}
+  #mapRoot.play .way .does{grid-area:2/2/3/4}
+  #mapRoot.play .way .when{grid-area:1/3}
+  #mapRoot.play.facing .news{display:none}
+  #mapRoot.play .meet{width:calc(100% - 16px);padding:14px}
+  #mapRoot.play .meet .sides{grid-template-columns:1fr;gap:8px}
+  #mapRoot.play .meet .row button{flex:1;min-width:0}
+}
+`;
 
 const CSS = `
 #mapRoot.play{-webkit-tap-highlight-color:transparent;--bronze2:var(--gold);--ink:var(--text);--mute:var(--quiet);font:16px/1.35 "Alegreya Sans",system-ui,sans-serif;color:var(--text)}
@@ -71,7 +109,7 @@ const CSS = `
 #mapRoot.play .news>button{position:sticky;top:0;z-index:2;background:var(--panel)}
 #mapRoot.play .news .no{color:var(--ember);font-weight:700}
 #mapRoot.play .news button{flex:none;min-width:46px;padding:0}
-#mapRoot.play .news .go{display:block;width:100%;min-height:0;padding:3px 0;border:0;border-radius:0;font:16px/1.35 "Alegreya Sans",system-ui,sans-serif;text-align:left;text-decoration:underline;text-decoration-color:var(--dusk);text-underline-offset:3px}
+#mapRoot.play .news .go{display:block;width:100%;max-width:none;min-height:0;padding:3px 0;border:0;border-radius:0;font:16px/1.35 "Alegreya Sans",system-ui,sans-serif;text-align:left;text-decoration:underline;text-decoration-color:var(--dusk);text-underline-offset:3px}
 #mapRoot.play .meet{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:min(620px,calc(100% - 32px));max-height:calc(100% - 16px);overflow-y:auto;touch-action:pan-y;padding:18px 20px;display:flex;flex-direction:column;gap:12px;border-color:var(--gold);background:var(--panel)}
 #mapRoot.play .meet header{display:flex;align-items:center;justify-content:space-between;gap:12px}
 #mapRoot.play .meet .loss{color:var(--ember);font-weight:700}
@@ -121,7 +159,7 @@ const CSS = `
   #mapRoot.play .meet h2{font-size:20px}
   #mapRoot.play .meet .side{padding:8px 10px}
 }
-${ROSTER_CSS}${SEA_CSS}${REPORT_CSS}${SQUALL_CSS}${CAPTION_CSS}${SHOW_CSS}${CARAVAN_CSS}${ENVOY_CSS}`;
+${ROSTER_CSS}${SIEGE_CSS}${SEA_CSS}${REPORT_CSS}${SQUALL_CSS}${CAPTION_CSS}${SHOW_CSS}${CARAVAN_CSS}${ENVOY_CSS}${UPRIGHT_CSS}`;
 
 const SHOW_TIP = 'Picks what the map shows: regions, rivers, roads and names, or a survey of the land.';
 const TREATIES_TIP = 'War, peace and treaties with the other factions, your envoys to them, and what theirs bring you.';
@@ -255,19 +293,20 @@ export class CampaignHud {
   // ---- two armies meet ----
 
   /** Who meets whom, and Fight. With an offer, Settle beside it. Comes back with the one the player presses. */
-  meet(m: Meeting, place: string, offer: SettleOffer | null = null, ground: GroundWords | null = null): Promise<Choice> {
+  meet(m: Meeting, place: string, offer: SettleOffer | null = null, ground: GroundWords | null = null, siege?: SiegeSpec): Promise<Choice> {
     this.unmeet();
     const side = (k: 0 | 1) => {
       const x = m.armies[k], el = h('div', { class: 'side' }, h('i', { 'aria-hidden': 'true' }), h('div', {}, ...partsOf(x).flatMap(f => [h('strong', { text: upper(f.name) }), ...(f.detail === 'full' ? [h('b', { text: menOf(f).toLocaleString('en-US') }), ` men in ${count(f.units.length, 'unit')}`, ...arms(f)] : [upper(f.size)]), h('br')]), standsAt(m, k)));
       el.style.setProperty('--lead', FACTION_COLORS[x.faction].lead); el.style.setProperty('--trim', FACTION_COLORS[x.faction].trim);
       return el;
     };
+    const gate = (g: SiegeSpec) => { const w = gateWords(g, m.me === 0), p = h('p', { class: 'gate' }), pic = h('i', { 'aria-hidden': 'true' }); pic.innerHTML = gatePic(g); p.append(pic, term(w.text, w.tip, true)); return p; };
     return new Promise(done => {
       const fight = h('button', { type: 'button', class: 'main', text: 'Fight', 'data-tip': NO_RETREAT, onclick: () => { fight.disabled = true; if (settle) settle.disabled = true; fight.textContent = 'Saving'; done('fight'); } });
       const settle = offer && h('button', { type: 'button', text: 'Settle', 'data-tip': joinTips(settleTip(offer), SETTLE_LOSS), onclick: () => { this.unmeet(); done('settle'); } });
-      this.card = h('section', { class: 'meet panel', 'aria-labelledby': 'meetTitle' }, h('header', {}, h('h2', { id: 'meetTitle', text: battleTitle(place) }), mark(joinTips(battleHelp(m), offer && `Settle\t${settleTip(offer)} ${SETTLE_LOSS}`), 'About this battle')),
+      this.card = h('section', { class: 'meet panel', 'aria-labelledby': 'meetTitle' }, h('header', {}, h('h2', { id: 'meetTitle', text: battleTitle(place) }), mark(joinTips(battleHelp(m, siege), offer && `Settle\t${settleTip(offer)} ${SETTLE_LOSS}`), 'About this battle')),
         ground && h('p', { class: 'where' }, 'Fought on: ', term(ground.place, ground.tip, true)),
-        h('div', { class: 'sides' }, side(0), side(1)), loss(m) && h('p', { class: 'loss', text: loss(m) }), offer && h('div', { class: 'settled' }, ...settleWords(offer, m.me).map(text => h('p', { text }))),
+        h('div', { class: 'sides' }, side(0), side(1)), siege && gate(siege), loss(m) && h('p', { class: 'loss', text: loss(m) }), offer && h('div', { class: 'settled' }, ...settleWords(offer, m.me).map(text => h('p', { text }))),
         h('div', { class: 'row' }, h('button', { type: 'button', text: 'Menu', onclick: () => this.i.menu() }), settle, fight));
       this.i.root.append(this.card);
       this.i.root.classList.add('facing'); clearTimeout(this.timer);
