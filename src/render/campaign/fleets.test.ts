@@ -1,6 +1,6 @@
 // Fleets and harbors on the page (#316). The real map and the real engine, and a page that only writes down what it is
 // told: an enemy fleet out of sight leaves no trace, one seen roughly gets no number, and every order is one press.
-import { hurt, wearOn } from './sea';
+import { fleetCards, hurt, reportWords, wearOn } from './sea';
 import { describe, expect, it, vi } from 'vitest';
 import { createCampaign } from '../../campaign';
 import type { CampaignEvent, CampaignFleet, CampaignState, SeaApi } from '../../shared/campaign';
@@ -508,5 +508,20 @@ describe('run for harbor (#319)', () => {
     m.armies.next();
     expect(m.armies.qa.ships().selected).toBeNull();
     expect(m.armies.qa.state().selected).not.toBeNull();
+  });
+});
+
+describe('fleets of several kinds (Eric, Dec 27)', () => {
+  const types = new Map(createCampaign(realWorld()).sea!.ships().map(t => [t.t, t])), cards = (...kinds: string[]): string =>
+    fleetCards({ id: 1, name: 'Morivik fleet', faction: 'cascadia', hex: '0,0', mine: true, detail: 'full', ships: kinds.map((t, i) => ({ id: i, t, name: `Avalon ${types.get(t)!.label} 2`, hull: 100 })) } as never, types)!;
+  it('name the kind on the card, and in a fleet of one kind the harbor', () => {
+    const names = (html: string): string[] => [...html.matchAll(/class="nm">([^<]*)</g)].map(m => m[1]!);
+    expect(names(cards('fin', 'fin'))).toEqual(['Avalon 2', 'Avalon 2']);
+    expect(names(cards('sunbeak', 'fin'))).toEqual(['Sunbeaks', 'Fin Boats']);
+  });
+  it('say in the report how many squadrons were captured', () => {
+    const side = (faction: FactionCode, more: object) => ({ fleet: 1, faction, name: `${faction} fleet`, ships: 4, sunk: 2, aboard: 0, drowned: 0, ...more });
+    const w = reportWords({ winner: 0, sides: [side('valley', { sunk: 0, prizes: 2 }), side('cascadia', {})] } as never);
+    expect(w.sides.map(x => x.prizes)).toEqual(['2 squadrons captured', '']);
   });
 });

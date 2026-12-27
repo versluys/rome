@@ -65,15 +65,15 @@ export const SHIP_ICON = '<svg viewBox="0 0 32 32"><path d="M3 20H29L25 27H7ZM16
 const esc = (t: string): string => t.replace(/[&<>"]/g, c => `&#${c.charCodeAt(0)};`);
 const colors = (f: FactionCode): string => `--lead:${FACTION_COLORS[f].lead};--on:${FACTION_COLORS[f].ink}`;
 
-/** "Carquinez 2" for the Carquinez Span Galleys 2: the card is narrow, and the kind is in the heading and the tooltip. */
-const shortShip = (x: SeenShip, t: ShipView | undefined): string => (t ? x.name.replace(` ${t.label}`, '') : x.name);
-function shipCard(x: SeenShip, types: ReadonlyMap<string, ShipView>, pick: boolean): string {
+/** "Carquinez 2" for the Carquinez Span Galleys 2: the card is narrow, and the whole name is in the tooltip. In a fleet of several kinds the card says the kind instead. */
+const shortShip = (x: SeenShip, t: ShipView | undefined, mixed: boolean): string => (!t ? x.name : mixed ? t.label : x.name.replace(` ${t.label}`, ''));
+function shipCard(x: SeenShip, types: ReadonlyMap<string, ShipView>, pick: boolean, mixed: boolean): string {
   const word = damage(x), t = types.get(x.t);
   return `<li class="uc${word ? (word === 'Damaged' ? ' hurt' : ' hurt bad') : ''}"${tipAttr(joinTips(`${x.name}\tHulls at ${x.hull} of 100.`, t && ratings(t), word && `${word}\t${DAMAGE[word]} ${MEND}`))}${pick ? ` data-unit="${x.id}" role="button" tabindex="0" aria-pressed="false"` : ''}>`
-    + `<span class="ic" aria-hidden="true">${SHIP_ICON}</span><span class="nm">${esc(shortShip(x, t))}</span><span class="ct"><b>${x.hull}</b>%</span><span class="bar" aria-hidden="true"><i style="width:${Math.max(4, x.hull)}%"></i></span><span class="wd">${word}</span></li>`;
+    + `<span class="ic" aria-hidden="true">${SHIP_ICON}</span><span class="nm">${esc(shortShip(x, t, mixed))}</span><span class="ct"><b>${x.hull}</b>%</span><span class="bar" aria-hidden="true"><i style="width:${Math.max(4, x.hull)}%"></i></span><span class="wd">${word}</span></li>`;
 }
 /** The squadrons of a fleet he can count, as cards. `pick`: he can pick them, to split them off. */
-export const fleetCards = (f: SeenFleet, types: ReadonlyMap<string, ShipView>, pick = false): string | undefined => (f.detail === 'full' ? `<ul ${pick ? 'role="group"' : 'tabindex="0"'} aria-label="Squadrons of the ${esc(f.name)}" style="${colors(f.faction)}">${f.ships.map(x => shipCard(x, types, pick)).join('')}</ul>` : undefined);
+export const fleetCards = (f: SeenFleet, types: ReadonlyMap<string, ShipView>, pick = false): string | undefined => (f.detail === 'full' ? `<ul ${pick ? 'role="group"' : 'tabindex="0"'} aria-label="Squadrons of the ${esc(f.name)}" style="${colors(f.faction)}">${f.ships.map(x => shipCard(x, types, pick, f.ships.some(y => y.t !== x.t))).join('')}</ul>` : undefined);
 
 /** The panel for a fleet that is not his. */
 export function inspectFleet(f: SeenFleet, types: ReadonlyMap<string, ShipView>): PanelState {
