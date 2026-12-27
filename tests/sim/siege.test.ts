@@ -370,8 +370,9 @@ describe('what a player\'s units do by themselves', () => {
 
   it('a sally waits behind the door while the ram is far out, and turns back when it is being cut down', () => {
     begin([at('heavy', 0, -60), at('heavy', -45, 5), at('heavy', 45, 5), at('heavy', 0, -90)], [at('rr_horse', 0, 110), at('heavy', 0, 280, 20)], RAM); const riders = units()[4]!, ram = units().find(u => u.tow)!; if (ram !== units()[0]) SIM.orderSiege!([units()[0]!], { kind: 'engine', id: 0 });
+    expect(SIM.siegeWork!(riders, { kind: 'engine', id: 0 })).toEqual({ does: 'sally', eta: null, waits: true });
     SIM.orderSiege!([riders], { kind: 'engine', id: 0 }); run(25); expect(riders.order.does).toBe('sally'); expect(riders.mz).toBeGreaterThan(66); expect(siege().gate.state).toBe('shut');
-    SIM.orderSiege!([units()[0]!], { kind: 'gate' }); let out = 0; run(170, () => { if (riders.mz < 60 && !out++) SIM.orderAttack([units()[1]!, units()[2]!], riders); if (riders.order.kind === 'move') SIM.orderHalt([units()[1]!, units()[2]!]); return false; }); // nobody hunts them to the door
+    SIM.orderSiege!([units()[0]!], { kind: 'gate' }); let out = 0; run(170, () => { if (riders.mz < 60 && !out) expect(SIM.siegeWork!(riders, { kind: 'engine', id: 0 })).not.toHaveProperty('waits'); if (riders.mz < 60 && !out++) SIM.orderAttack([units()[1]!, units()[2]!], riders); if (riders.order.kind === 'move') SIM.orderHalt([units()[1]!, units()[2]!]); return false; }); // nobody hunts them to the door
     expect(out).toBeGreaterThan(30); expect(riders.mz).toBeGreaterThan(66); expect(riders.n).toBeGreaterThan(10);
   });
 

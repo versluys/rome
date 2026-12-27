@@ -15,7 +15,7 @@ import type { Selection } from '../selection';
 import type { Session } from '../session';
 import type { UnitView } from '../sim-view';
 import type { SiegeScene } from './scene';
-import { engineRow, gateRow, helpFor, NO_FIRE, offer, said, summed, whyNot, type Plan } from './words';
+import { engineRow, gateRow, GENERAL, helpFor, NO_FIRE, offer, said, SHIELDS, SOON, STILL, summed, whyNot, type Plan } from './words';
 import { siegeStyles } from './css';
 
 /** Half of the 44 px a finger needs. */
@@ -168,11 +168,11 @@ export class SiegeOrders {
     const Z = this.Z, S = this.d.session.S; hide(this.el, !Z || !S.started); hide(this.drop, !this.live || !this.d.session.config.siege?.trial);
     this.drop.classList.toggle('on', this.dropping); put(this.drop, this.dropping ? 'Tap the wall' : 'Drop a wall'); if (!Z) return;
     /** Work that is over leaves the panel after a while. */
-    const old = (key: string, over: boolean): boolean => { if (!over) { this.ended.delete(key); return false; } const t = this.ended.get(key) ?? S.t; this.ended.set(key, t); return S.t - t > 15; };
+    const old = (key: string, over: boolean, stays = 15): boolean => { if (!over) { this.ended.delete(key); return false; } const t = this.ended.get(key) ?? S.t; this.ended.set(key, t); return S.t - t > stays; };
     const fill = (l: Line, r: { note: string; bar: number | null; mood: string }, hit: Hit | null, look: () => void): void => {
       const p = hit ? this.plans(hit.at) : [], s = summed(p), o = hit && offer(p, hit.at.kind, this.kindOf(hit.at)), ordered = !!hit && !!s && this.d.sel.ready().every(u => this.busy(u, hit));
       put(l.note, r.note); l.el.dataset.mood = r.mood; hide(l.bar, r.bar === null); if (r.bar !== null) l.fill.style.width = `${Math.round(r.bar * 100)}%`;
-      const can = !!s && !ordered; l.el.classList.toggle('can', can); hide(l.act, !can); if (can) { put(l.act, o!.verb); l.act.dataset.t = o!.takes; l.act.dataset.s = s!.does === 'sally' || s!.does === 'wreck' || !o!.takes ? r.note : o!.takes; }
+      const can = !!s && !ordered; l.el.classList.toggle('can', can); hide(l.act, !can); if (can) { put(l.act, o!.verb); l.act.dataset.t = o!.takes; l.act.dataset.s = (s!.does === 'sally' && !s!.waits) || s!.does === 'wreck' || !o!.takes ? r.note : o!.takes; }
       l.press = can ? () => { this.give(hit!); } : look;
       l.main.setAttribute('aria-label', can ? `${l.act.textContent}. ${l.act.dataset.t}` : `${l.name.textContent}: ${r.note}`);
     };
@@ -184,15 +184,32 @@ export class SiegeOrders {
     for (const e of Z.engines) {
       const l = this.line(`e${e.id}`, e.kind === 'ram' ? 'Ram' : 'Sappers'), u = e.unit === null ? undefined : S.units[e.unit] as UnitView, own = !!u && u.side === this.me;
       const work = e.kind === 'roof' && u && this.d.sel.has(u) && !e.tunnel ? this.aimed() : { at: { kind: 'engine', id: e.id } as const, x: e.x, z: e.z };
-      fill(l, engineRow(e, this.me, u?.name ?? null), ['burned', 'done', 'lit'].includes(e.state) || (work?.at.kind === 'engine' && own && e.crew >= 8) ? null : work, () => this.look(e.x, e.z, own ? u : undefined));
+      fill(l, engineRow(e, this.me, u?.name ?? null, this.waiter(e)), ['burned', 'done', 'lit'].includes(e.state) || (work?.at.kind === 'engine' && own && e.crew >= 8) ? null : work, () => this.look(e.x, e.z, own ? u : undefined));
       hide(l.el, old(`e${e.id}`, e.state === 'burned' || e.state === 'done'));
       const light = this.me === 0 && e.state === 'ready' && own && e.crew > 0 && this.live, drop = !light && own && this.live && this.d.sel.has(u!); hide(l.extra, !light && !drop); l.extra.classList.toggle('hot', light);
       if (light) { put(l.extra, 'Light the props'); l.extra.dataset.tip = 'The timber that holds up the wall burns for a minute, and then the wall falls. Nothing stops it any more.'; l.more = () => { SIM.orderLight!(e.id); this.d.hud.toast('The props burn. The wall falls in a minute'); this.wait = 0; }; }
       else if (drop) { put(l.extra, 'Leave it'); l.extra.dataset.tip = e.kind === 'ram' ? 'The unit lets go of the ram. Another one can take it up.' : 'The unit comes out. The tunnel stays, and another unit can take it over.'; l.more = () => { SIM.orderDrop!([u!]); this.d.hud.toast(`${u!.name} leaves the ${e.kind === 'ram' ? 'ram' : 'digging'}`); this.wait = 0; }; }
     }
+    this.advice(g.state === 'down' ? !old('advice', true, STILL) : !old('advice', false) && g.eta !== null && g.eta < SOON);
     if ([...this.lines.values()].every(l => l.el.hidden)) hide(this.el, true);
     // the cards of units that have an engine
     for (const c of $('cards').children) { const u = this.d.hud.unitOfCard(c), k = this.me === 0 ? u?.tow?.kind : undefined, was = (c as HTMLElement).dataset.tow; if (was !== k) { if (k) (c as HTMLElement).dataset.tow = k; else delete (c as HTMLElement).dataset.tow; } }
+  }
+  /** The unit of his that waits behind the door for this engine. */
+  private waiter(e: EngineView): string | null {
+    if (this.me !== 1) return null;
+    return this.d.session.S.units.find(u => { const o = u.order as { kind: string; does?: string; e?: unknown }; return u.side === 1 && o.kind === 'siege' && o.does === 'sally' && o.e === e && !!SIM.siegeWork!(u, { kind: 'engine', id: e.id })?.waits; })?.name ?? null;
+  }
+  /** When the gate is about to fall, and for a while after: the one thing that decides the fight behind it, which nothing else on the page tells him. */
+  private advice(on: boolean): void {
+    const S = this.d.session.S, g = this.Z!.gate, near = (u: UnitView): boolean => Math.hypot(u.mx - g.x, u.mz - g.z) < 90;
+    const us = !on || !this.live ? [] : S.units.filter(u => u.side === this.me && SIM.active(u) && (this.me === 1 ? u.T.special === 'wall' && near(u) : u.T.cls === 'cap')) as UnitView[], had = this.lines.get('advice');
+    if (!us.length) { if (had) hide(had.el, true); return; }
+    const l = had ?? this.line('advice', this.me === 1 ? SHIELDS.name : GENERAL.name), low = this.me === 1 ? us.filter(u => u.form !== 'wall') : [], can = low.length > 0; hide(l.el, false); hide(l.bar, true);
+    put(l.note, this.me === 1 ? SHIELDS.note : GENERAL.note); l.el.dataset.mood = 'good'; l.el.classList.toggle('can', can); hide(l.act, !can);
+    if (can) { put(l.act, SHIELDS.verb); l.act.dataset.t = l.act.dataset.s = SHIELDS.takes; put(l.note, `${low.length} ${low.length === 1 ? 'unit' : 'units'} near the gate`); }
+    l.press = can ? () => { SIM.setSpecial(low, true); this.d.hud.toast(`${low.length === 1 ? `${low[0]!.name} raises` : `${low.length} units raise`} the shield wall`); this.wait = 0; } : () => { const u = us[0]!; this.look(u.mx, u.mz, u); };
+    l.main.setAttribute('aria-label', can ? `${SHIELDS.verb}. ${SHIELDS.takes}` : `${l.name.textContent}: ${l.note.textContent}`);
   }
   /** It already does this, so there is nothing to offer. */
   private busy(u: UnitView, hit: Hit): boolean {

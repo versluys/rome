@@ -57,5 +57,10 @@ describe('orders in words', () => {
     expect(whyNot([sappers], { kind: 'gate' })).toBe(staysWith('Legion I')); expect(whyNot([sappers, foot], { kind: 'gate' })).toBeNull();
   });
   it('tells him why sappers stay with their roof', () => { expect(staysWith('Legion I')).toBe('Legion I has the sappers\u2019 roof. Press Leave it first'); });
+  it('say when a sally waits behind the door, before the order and after it', () => {
+    const far = { u: { name: 'Warband I' } as Unit, w: { does: 'sally', eta: null, waits: true } } as Plan, near = plan('Warband II', 'sally', null);
+    expect(offer([far], 'engine', 'ram')!.takes).toMatch(/wait at the door/); expect(offer([near], 'engine', 'ram')!.takes).toBe('Out, fight, and home again'); expect(offer([far, near], 'engine', 'ram')!.takes).toBe('Out, fight, and home again');
+    expect(said([far], 'engine')).toBe('Warband I waits at the door until it is near'); expect(engineRow(engine({ kind: 'ram', state: 'rolling', tunnel: undefined }), 1, null, 'Warband I').note).toBe('Warband I waits for it at the door');
+  });
   it('are plain, without dashes', () => { expect(JSON.stringify([said([plan('X', 'sally', null)], 'gate'), verb('sally', 'gate')])).not.toMatch(/\u2014/); });
 });

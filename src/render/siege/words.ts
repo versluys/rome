@@ -28,13 +28,15 @@ export function gateRow(g: GateView, me: Side): Row {
 /** What the holder makes of the heap beside the roof. It is all he sees of the digging. */
 const heap = (dug: number): string => (dug < 0.08 ? 'Digging has begun' : dug < 0.4 ? 'The heap grows' : dug < 0.75 ? 'The heap is large' : 'The heap is very large');
 
-export function engineRow(e: EngineView, me: Side, unitName: string | null): Row {
+/** `waiter`: the holder's unit that stands behind the door and goes for this engine once it is near. */
+export function engineRow(e: EngineView, me: Side, unitName: string | null, waiter: string | null = null): Row {
   const name = nameOf(e), hurt = e.strength / e.full, row = (note: string, bar: number | null = hurt < 0.995 ? hurt : null, mood: Row['mood'] = 'plain'): Row => ({ name, note, bar, mood });
   if (e.state === 'burned') return row(e.kind === 'ram' ? 'Burned down' : 'Roof burned down', null, me === 0 ? 'bad' : 'good');
   if (e.state === 'done') return row(e.kind === 'ram' ? 'Its work is done' : 'The wall is down', null);
   if (e.tunnel?.falls != null) return row(`Wall falls in ${clock(e.tunnel.falls)}`, null, me === 0 ? 'good' : 'bad');
   if (e.fire > 0) return row(`On fire, lost in ${clock(e.fire)}`, hurt, me === 0 ? 'bad' : 'good');
   if (me === 1) {
+    if (waiter) return row(`${waiter} wait${waiter.endsWith('s') ? '' : 's'} for ${e.kind === 'ram' ? 'it' : 'them'} at the door`);
     if (e.tunnel) return e.tunnel.heard ? row(e.tunnel.countered ? 'Heard. You dig against them' : 'Heard. The place is marked', null, 'bad') : row(heap(e.tunnel.dug), null);
     if (e.state === 'idle') return row(e.unit === null ? 'Left standing' : 'Stands');
     return e.crew < CREW_LEAST ? row('Stands still, its men are not in their places') : row(e.state === 'rolling' ? 'Rolls toward you' : 'Strikes the gate', undefined, e.state === 'working' ? 'bad' : 'plain');
@@ -60,7 +62,8 @@ export function verb(does: Works, at: SiegeTarget['kind'], kind?: EngineView['ki
   return VERB[does];
 }
 /** What the time beside it means. Nothing when it cannot be said. */
-export const takes = (does: Works, at: SiegeTarget['kind'], eta: number | null): string => {
+export const takes = (does: Works, at: SiegeTarget['kind'], eta: number | null, waits = false): string => {
+  if (waits) return 'They wait at the door until it is near';
   if (eta === null) return does === 'shoot' ? 'No stones fall while they duck' : does === 'sally' ? 'Out, fight, and home again' : does === 'wreck' ? 'Five men with torches do it' : '';
   if (does === 'take') return `There in ${about(eta).replace('about ', '')}`;
   return `${at === 'wall' ? 'Wall' : 'Gate'} falls in ${about(eta)}`;
@@ -69,18 +72,18 @@ export const takes = (does: Works, at: SiegeTarget['kind'], eta: number | null):
 /** One unit and what it would do. */
 export interface Plan { readonly u: Unit; readonly w: SiegeWork }
 /** The one line for several units that do different things: the work of most of them, with the shortest time. */
-export function summed(plans: readonly Plan[]): { readonly does: Works; readonly eta: number | null; readonly n: number } | null {
+export function summed(plans: readonly Plan[]): { readonly does: Works; readonly eta: number | null; readonly n: number; readonly waits?: true } | null {
   const by = new Map<Works, Plan[]>(); for (const p of plans) by.set(p.w.does, [...(by.get(p.w.does) ?? []), p]);
   const most = [...by.values()].sort((a, b) => b.length - a.length)[0]; if (!most) return null;
   const etas = most.map(p => p.w.eta).filter((e): e is number => e !== null);
-  return { does: most[0]!.w.does, eta: etas.length ? Math.min(...etas) : null, n: most.length };
+  return { does: most[0]!.w.does, eta: etas.length ? Math.min(...etas) : null, n: most.length, ...(most.every(p => p.w.waits) && { waits: true as const }) };
 }
 const PART: Readonly<Partial<Record<Works, string>>> = { bring: 'the ram', cut: 'axes', shoot: 'arrows' };
 /** What the button and the card under the mouse say. Units that do different things at the gate are named by what they bring: "At the gate with the ram, axes and arrows". */
 export function offer(plans: readonly Plan[], at: SiegeTarget['kind'], kind?: EngineView['kind']): { readonly verb: string; readonly takes: string } | null {
   const s = summed(plans); if (!s) return null;
   const parts = (['bring', 'cut', 'shoot'] as const).filter(d => plans.some(p => p.w.does === d)).map(d => PART[d]!), etas = plans.flatMap(p => (p.w.eta === null ? [] : [p.w.eta]));
-  if (at !== 'gate' || parts.length < 2) return { verb: verb(s.does, at, kind), takes: takes(s.does, at, s.eta) };
+  if (at !== 'gate' || parts.length < 2) return { verb: verb(s.does, at, kind), takes: takes(s.does, at, s.eta, s.waits) };
   return { verb: `At the gate with ${parts.slice(0, -1).join(', ')} and ${parts[parts.length - 1]}`, takes: takes('cut', at, etas.length ? Math.min(...etas) : null) };
 }
 const SAYS: Readonly<Record<Works, (who: string, s: string) => string>> = {
@@ -92,8 +95,15 @@ export function said(plans: readonly Plan[], at: SiegeTarget['kind']): string {
   const s = summed(plans); if (!s) return '';
   if (at === 'gate' && plans.some(p => p.w.does !== s.does)) return `${plans.length} units go to work at the gate`;
   const who = s.n === 1 ? plans.find(p => p.w.does === s.does)!.u.name : `${s.n} units`, one = s.n === 1 ? 's' : '';
+  if (s.waits) return `${who} wait${one} at the door until it is near`;
   return at === 'wall' && s.does === 'bring' ? `${who} roll${one} the roof up and dig${one}` : SAYS[s.does](who, one);
 }
+
+/** Seconds before the gate falls at which the panel says what wins the fight behind it, and how long after the fall it still does. */
+export const SOON = 45, STILL = 40;
+/** What that is: the holder raises his shields, the attacker keeps the man who can call them back. */
+export const SHIELDS = { name: 'Shields', note: 'Raised', verb: 'Raise the shield wall', takes: 'It holds them in the gateway' } as const;
+export const GENERAL = { name: 'General', note: 'Keep him back. Rally brings men back' } as const;
 
 /** Why a jar of fire does not fly now, or nothing when it does. */
 export const NO_FIRE: Readonly<Record<'none' | 'wait' | 'empty' | 'down', string>> = { none: 'No jars left', wait: 'The next jar is being lit', empty: 'Nobody stands under the gate', down: 'The gate is down' };
@@ -114,11 +124,11 @@ export const staysWith = (who: string): string => `${who} has the sappers\u2019 
 /** Behind the mark on the panel. */
 export const helpFor = (me: Side): string => me === 0 ? [
   'Your orders\tPick a unit, then tap the gate or an engine, or use the buttons here. Each button says what would happen and how long it takes.',
-  'The gate\tAxes, or the ram, wear it down until all of it falls at once. The men above it drop stones on whoever stands under it. Archers sent at the gate make them duck. When it falls, the units at work there run in together. A unit that is alone waits for you.',
+  'The gate\tAxes, or the ram, wear it down until all of it falls at once. The men above it drop stones on whoever stands under it. Archers sent at the gate make them duck. When it falls, the units at work there run in together. A unit that is alone waits for you. Keep your general behind them: men who run come back when he calls the rally.',
   'The ram\t24 men work it. Without enough men it stands. If it burns, twelve men beside it put the fire out. Nobody walks through it: men go round.',
   'Sappers\tTheir roof stops 40 m before the wall. They dig to the piece you chose and prop it up. When it is ready you light the props, and a minute later the wall falls. The enemy sees only the heap of earth, until his men hear the digging or see the smoke.',
 ].join('\n') : [
-  'Your orders\tPick a unit, then tap the gate or an engine outside. It goes out through the small door, fights, and comes home by itself.',
-  'The gate\tStones fall by themselves on whoever stands under it. Fire is yours to throw: it burns men, and a ram.',
+  'Your orders\tPick a unit, then tap the gate or an engine outside. It goes out through the small door, fights, and comes home by itself. If an engine is still far off, it waits at the door until that is near.',
+  'The gate\tStones fall by themselves on whoever stands under it. Fire is yours to throw: it burns men, and a ram. When the gate is about to fall, meet them behind it with a raised shield wall.',
   'The roof\tIf it stops short of the wall they are digging, and the heap shows how far they are. A unit on foot near the right piece of wall hears them after a while, and slows them as long as it stays.',
 ].join('\n');

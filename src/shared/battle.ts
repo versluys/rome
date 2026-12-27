@@ -199,6 +199,7 @@ export type SiegeTarget = { readonly kind: 'gate' } | { readonly kind: 'engine';
 export interface SiegeWork {
   readonly does: 'bring' | 'cut' | 'shoot' | 'take' | 'wreck' | 'sally';
   /** Seconds until it is done, or null when that cannot be said. */ readonly eta: number | null;
+  /** A sally at an engine that is still too far out: they wait behind the shut door and go when it is nearer. */ readonly waits?: true;
 }
 
 /** What grows on a piece of ground, or that it is water. The numbers in `Ground.cover` count along this list. Same names and order as the battlefield files. */

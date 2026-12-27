@@ -602,7 +602,8 @@ export function siegeRules(B: Host) {
     if (at.kind === 'engine') {
       const e = Z.engines.find(k => k.id === at.id); if (!e || over(e)) return null;
       if (u.side === 0) return e.u === u || !foot(u) || !reaches(u, e.x, e.z) ? null : { does: 'take', eta: secondsTo(u, e.x, e.z) };
-      return { does: reaches(u, e.x, e.z) ? 'wreck' : 'sally', eta: null };
+      if (reaches(u, e.x, e.z)) return { does: 'wreck', eta: null };
+      return { does: 'sally', eta: null, ...(out(u.cx, u.cz) < 0 && u.order.t === undefined && out(e.x, e.z) > SALLY_FAR && { waits: true as const }) };
     }
     if (at.kind === 'wall') {
       const e = u.tow, p = e?.kind === 'roof' && !e.tunnel ? wallPiece(at.x, at.z) : null, to = p && digFrom(e!, p); if (!to) return null;
