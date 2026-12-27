@@ -3,6 +3,7 @@
 // forms its line first instead of charging in the first second (#266).
 import { afterAll, describe, expect, it } from 'vitest';
 import type { ArmySlot, ArmySpec, Unit, UnitType } from '../../src/shared/battle';
+import { ARMIES, FACTION_LISTS } from '../../src/data/units';
 import { SIM } from '../../src/sim';
 import { chargeShock, FORM_FAR, FORM_NEAR, keepsFormation, phalanxFront, PHX_SPEED, PHX_TURN } from '../../src/sim/battle';
 
@@ -176,5 +177,23 @@ describe('a small army against a big one (#266)', () => {
     run(40, () => { for (const u of mine) expect(u.order.kind).not.toBe('attack'); });
     expect(mine.every(u => u.mz > -90 && u.mz < -50), 'they stand in line').toBe(true);
     run(40, () => mine.some(u => u.order.kind === 'attack')); expect(mine.some(u => u.order.kind === 'attack')).toBe(true);
+  });
+
+  // Every roster with part of its list: at 1 to 2 against its own full list, at 2 to 3 against the next one's.
+  const LISTS = [ARMIES[0], { ...ARMIES[1], units: ARMIES[1].units.map(u => ({ ...u, x: -u.x, z: -u.z })) }, FACTION_LISTS.basin, FACTION_LISTS.southland];
+  const kind = (u: ArmySlot) => TYPES[u.t]!.cls;
+  const part = (list: ArmySpec, foot: number, horse: number): ArmySlot[] => {
+    const first = (c: string, n: number) => list.units.filter(u => kind(u) === c).sort((a, b) => Math.abs(a.x) - Math.abs(b.x)).slice(0, n);
+    return [...first('cap', 1), ...first('skirm', 1), ...first('inf', foot), ...first('archer', 1), ...first('cav', horse)];
+  };
+  it.each(LISTS.flatMap((l, i) => [{ who: l.name, i, foot: 2, horse: 0, odds: '1 to 2' }, { who: l.name, i, foot: 2, horse: 1, odds: '2 to 3' }]))('$who at $odds stands in line and shoots first', ({ i, foot, horse }) => {
+    const small = part(LISTS[i]!, foot, horse), big = LISTS[(i + horse) % 4]!.units.map(u => ({ ...u, x: -u.x, z: -u.z }));
+    begin(1, small, big, true, true, false);
+    const us = units().filter(u => u.side === 0), mine = us.filter(u => u.T.cls === 'inf'), shots = () => us.reduce((n, u) => n + SIM.unitAmmo(u), 0), full = shots();
+    expect(SIM.S.str[0]! / SIM.S.str[1]!).toBeLessThan(0.8); // the case the old rule got wrong
+    let rushed = 0; run(30, () => { if (mine.some(u => u.order.kind === 'attack')) rushed++; });
+    expect(rushed, 'seconds of a charge before the lines are near').toBe(0);
+    for (const u of mine) expect(Math.abs(u.mz + 70), u.name).toBeLessThan(12);
+    run(20); expect(shots(), 'it has shot').toBeLessThan(full);
   });
 });
