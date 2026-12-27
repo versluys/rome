@@ -107,7 +107,7 @@ export class Command implements FieldTaps {
   private seen: Session['S'] | null = null;
   reset(): void {
     this.seen = this.S; this.leading = null; this.sync();
-    this.picked = this.leading = this.given = this.aimed = this.held = this.cry = this.info = this.verdict = null; this.news = []; this.heard = 0; this.stand = 'side';
+    this.picked = this.leading = this.given = this.aimed = this.held = this.cry = this.info = this.verdict = this.lostAt = null; this.news = []; this.heard = 0; this.stand = 'side';
     this.marks.clear(); this.struck.clear(); this.looks.clear(); this.strips.rebuild(this.S.units); this.home = this.own.map(c => [c.x, c.z]); this.was = this.own.map(c => c.order); this.went = [];
     this.pollT = this.drawT = 0; this.high(false);
   }
@@ -115,7 +115,7 @@ export class Command implements FieldTaps {
   takeField(): void { hideStart(); this.high(false); this.pollT = this.drawT = 0; }
   /** All the armies at once, as large as fits, with their standards clear of the panels. Only when he asks: the camera never moves by itself. */
   high(fly = true): void { this.outline(); this.put = this.best(); this.d.camera.high(this.put, fly); this.staleT = 2; flip(this.panel.q('[data-do=high]'), 'stale', false); }
-  private verdict: 'foe' | 'own' | null = null;
+  private verdict: 'foe' | 'own' | null = null; private lostAt: number | null = null;
   private put: View | null = null;
   /** The view is still the one that `high` gave. */
   private get untouched(): boolean { const v = this.put, { cam } = this.d.camera; return !!v && Math.abs(cam.radius - v.radius) < 2 && Math.hypot(cam.target.x - v.x, cam.target.z - v.z) < 2 && Math.abs(cam.alpha - v.alpha) < 0.02; }
@@ -355,7 +355,7 @@ export class Command implements FieldTaps {
 this.outline();
     if (live) this.listen();
     // The bar at the top.
-    let a = 0, b = 0, na = 0, nb = 0; for (const u of S.units) { const v = u.state === 'ready' ? u.n * u.T.val : 0; if (u.side === me) { a += v; na += u.n; } else { b += v; nb += u.n; } }
+    let a = 0, b = 0, na = 0, nb = 0; for (const u of S.units) { if (u.state !== 'ready') continue; const v = u.n * u.T.val; if (u.side === me) { a += v; na += u.n; } else { b += v; nb += u.n; } } // men who run do not count, as on the cards
     words(q('[data-t=men0]'), na.toLocaleString('en-US')); words(q('[data-t=men1]'), nb.toLocaleString('en-US')); q('[data-w=str]').style.width = Math.round(a / (a + b || 1) * 100) + '%';
     words(q('[data-t=clock]'), fmtTime(tickSeconds(S.tick)));
     const speed = this.d.session.speed; for (const v of [1, 2, 4]) flip(q(`[data-do="speed:${v}"]`), 'on', speed === v); flip(q('[data-do=pause]'), 'on', !speed); if (speed) words(q('.cycle span'), speed + 'x'); flip(q('[data-do=auto]'), 'on', S.aiSides[me]);
@@ -374,7 +374,10 @@ this.outline();
     this.panel.q('.rear').hidden = !phone || before || this.picked === null || !this.above || this.own[this.picked]!.state === 'broken';
     // All of one side's armies are broken: he hears it once, before what is left leaves the field.
     const lost = live && !S.over ? this.foe.every(c => c.state === 'broken') ? 'foe' : this.own.every(c => c.state === 'broken') ? 'own' : null : null;
-    if (lost && lost !== this.verdict) { this.verdict = lost; this.struck.say(lost === 'foe', lost === 'foe' ? 'The enemy line is broken' : 'Your line is broken', 'What is left runs, or strikes once more'); }
+    if (lost && lost !== this.verdict) {
+      const runs = S.events.some(e => e.kind === 'flight' && e.side === (lost === 'own' ? this.me : 1 - this.me)); this.lostAt ??= S.t; // the Sim decides within a moment whether they run or come once more
+      if (runs || S.t - this.lostAt > 2) { this.verdict = lost; this.lostAt = null; this.struck.say(lost === 'foe', lost === 'foe' ? 'The enemy line is broken' : 'Your line is broken', runs ? 'What is left leaves the field' : 'What is left strikes once more'); }
+    }
     this.slip(); this.sayings(live); this.hand();
   }
 
