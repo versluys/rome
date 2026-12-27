@@ -7,7 +7,7 @@ import { after, loosePose, turnAbout, type Loose, type Pose, type Quat } from '.
 type HeightFn = (x: number, z: number) => number;
 /** The wall as scene/wall-shape.ts draws it: half its thickness, the walk on it, parapet and teeth. */
 const THICK = 1, WALK = 4.6, PARAPET = 0.7, TOOTH = 0.7;
-const STONE: Col = [0.66, 0.58, 0.45], FOOT: Col = [0.5, 0.43, 0.33], INNER: Col = [0.56, 0.5, 0.41], EARTH: Col = [0.44, 0.36, 0.26];
+const STONE: Col = [0.66, 0.58, 0.45], FOOT: Col = [0.5, 0.43, 0.33], INNER: Col = [0.56, 0.5, 0.41], PALE: Col = [0.74, 0.68, 0.56], EARTH: Col = [0.44, 0.36, 0.26];
 /** The heap reaches this far to each side of the wall's line, and is this high in the middle (metres). Men climb 4 m to each side at half pace (docs/sim-spec.md). */
 const DEEP = 5.4, HIGH = 1.3;
 /** Seconds after the fall over which the heap grows. */
@@ -52,7 +52,7 @@ export function stonesOf(s: Span, H: HeightFn, small = 80): Stone[] {
     add(u, THICK - 0.28, WALK + PARAPET / 2, wide - 0.02, PARAPET, 0.55, STONE);
     if (c % 2) add(u, THICK - 0.28, WALK + PARAPET + TOOTH / 2, 1.1, TOOTH, 0.55, STONE);
   }
-  for (let i = 0; i < small; i++) { const r = (k: number): number => hash(i, k + 200), k = 0.16 + 0.42 * r(1) ** 2; add((r(2) - 0.5) * 2 * s.half, (r(3) - 0.5) * 1.2, 0.5 + 3.6 * r(4), k * (1 + 0.6 * r(5)), k, k * (1 + 0.4 * r(6)), r(7) < 0.4 ? INNER : STONE, false); }
+  for (let i = 0; i < small; i++) { const r = (k: number): number => hash(i, k + 200), k = i % 13 === 5 ? 0.75 + 0.45 * r(1) : 0.12 + 0.4 * r(1) ** 3; add((r(2) - 0.5) * 2 * s.half, (r(3) - 0.5) * 1.2, 0.5 + 3.6 * r(4), k * (1 + 0.6 * r(5)), k, k * (1 + 0.4 * r(6)), r(7) < 0.4 ? INNER : r(7) < 0.6 ? PALE : STONE, false); }
   return out;
 }
 
@@ -68,10 +68,10 @@ export function stonePose(s: Span, b: Stone, t: number, lean: number): Pose & { 
 /** The broken ends of the wall on both sides of the hole, a few steps lower and lower. */
 export function endsShape(s: Span, H: HeightFn): Shape {
   const g = new Shape();
-  for (const e of [-1, 1]) [[0.0, 0.75, 4.3], [0.75, 1.35, 3.0], [1.35, 1.95, 1.7]].forEach(([a, b, up], i) => {
+  for (const e of [-1, 1]) [[0.0, 0.5, 4.75], [0.5, 0.95, 3.9], [0.95, 1.45, 2.7], [1.45, 2.05, 1.5]].forEach(([a, b, up], i) => {
     for (const v of [-0.5, 0.5]) {
-      const h = up! - 0.7 * hash(i, 4 + v * 2 + e), u0 = e * (s.half - a!), u1 = e * (s.half - b! - 0.3 * hash(i, 9 + e + v)), P = (u: number, d: number, y: number): V => { const x = s.x + s.ux * u + s.nx * (v + d), z = s.z + s.uz * u + s.nz * (v + d); return [x, H(x, z) + y, z]; };
-      g.solid([P(u0, -0.5, -0.6), P(u1, -0.5, -0.6), P(u1, 0.5, -0.6), P(u0, 0.5, -0.6), P(u0, -0.5, h), P(u1, -0.5, h - 0.25), P(u1, 0.5, h - 0.4), P(u0, 0.5, h)], shade(INNER, 0.9 + 0.2 * hash(i, v)));
+      const h = up! - 1.15 * hash(i, 4 + v * 2 + e), u0 = e * (s.half - a!), u1 = e * (s.half - b! - 0.3 * hash(i, 9 + e + v)), P = (u: number, d: number, y: number): V => { const x = s.x + s.ux * u + s.nx * (v + d), z = s.z + s.uz * u + s.nz * (v + d); return [x, H(x, z) + y, z]; };
+      g.solid([P(u0, -0.5, -0.6), P(u1, -0.5, -0.6), P(u1, 0.5, -0.6), P(u0, 0.5, -0.6), P(u0, -0.5, h), P(u1, -0.5, h - 0.25), P(u1, 0.5, h - 0.4), P(u0, 0.5, h)], shade(hash(i * 3 + e, v + 5) < 0.55 ? PALE : INNER, 0.88 + 0.2 * hash(i, v)));
     }
   });
   return g;

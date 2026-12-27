@@ -14,9 +14,9 @@ import { hex } from '../style/palettes';
 import { Air } from './air';
 import { Blocks } from './blocks';
 import { Marks } from './marks';
-import { ENGINE, GATE, makeEngine, makeGate, solidMesh, strokes, swingAt, STROKE, STRIKES_AT, FRESH, IRON, type EngineProp, type GateProp } from './props';
+import { ENGINE, GATE, makeEngine, makeGate, solidMesh, strokes, swingAt, STROKE, STRIKES_AT, FRESH, IRON, makeSpoil, type EngineProp, type GateProp, type SpoilProp } from './props';
 import { endsShape, heapHeight, heapMesh, spanOf, stonePose, stonesOf, type Span, type Stone } from './rubble';
-import { hash, shade, Shape, type Col, type V } from './shape';
+import { hash, shade, type Col, type V } from './shape';
 import { after, turnAbout } from './tumble';
 import { Watch } from './watch';
 import { seesTunnel } from './words';
@@ -28,17 +28,9 @@ const LEANS = 16, HEAP_AT = 10.4;
 /** Height of the walk the stones come from, metres. */
 const FROM = GATE.walk + 1.4;
 
-interface Machine { readonly prop: EngineProp; readonly heap: Mesh | null; rolled: number; x: number; z: number; dug: number; char: number; burnt: number | null; hits: number; heapX: number; heapZ: number }
+interface Machine { readonly prop: EngineProp; readonly heap: SpoilProp | null; rolled: number; x: number; z: number; dug: number; char: number; burnt: number | null; hits: number; heapX: number; heapZ: number }
 interface Fall { readonly span: Span; readonly stones: Blocks; readonly parts: readonly Stone[]; readonly t: number | null; heap: Mesh | null; key: string }
 interface Chip { x: number; y: number; z: number; vx: number; vy: number; vz: number; t: number; size: number; long: number; col: Col; k: number }
-
-/** Earth out of a tunnel, 1 m high and 1.9 m wide each way from its middle. */
-function earth(): Shape {
-  const g = new Shape(), n = 16, m = 5, P = (i: number, j: number): V => { const a = (i / n) * Math.PI * 2, k = j / m, w = 1.9 * k * (1 + 0.12 * Math.sin(a * 3 + 1) + 0.07 * Math.sin(a * 7)); return [Math.cos(a) * w, (1 - k) ** 1.15 * (1 + 0.1 * Math.sin(a * 4) * k) - (j === m ? 0.06 : 0), Math.sin(a) * w]; };
-  for (let j = 0; j < m; j++) for (let i = 0; i < n; i++) g.face(P(i, j), P(i + 1, j), P(i + 1, j + 1), P(i, j + 1), shade(EARTH, 0.8 + 0.42 * hash(i, j)), [0, -2, 0]);
-  for (let i = 0; i < 46; i++) { const a = hash(i, 1) * 6.28, k = 0.15 + 0.9 * hash(i, 2), r = 0.05 + 0.09 * hash(i, 3); g.box(Math.cos(a) * 1.85 * k, Math.max(0.02, (1 - Math.min(1, k)) ** 1.15), Math.sin(a) * 1.85 * k, r * 2, r * 1.5, r * 2, shade(EARTH, 0.7 + 0.6 * hash(i, 4))); }
-  return g;
-}
 
 export class SiegeScene {
   private readonly air: Air; private readonly marks: Marks; private readonly gate: GateProp; private readonly watch: Watch; private readonly machines: Machine[]; private readonly flying: Blocks; private readonly chips: Blocks;
@@ -57,7 +49,7 @@ export class SiegeScene {
     this.watch = new Watch(kit, S, G, this.inward, H, baked, phone);
     const cloth = { field: hex(SIDE[0].palette.banner.field), trim: hex(SIDE[0].palette.banner.trim) };
     this.machines = this.siege.engines.map(e => {
-      const heap = e.kind === 'roof' ? solidMesh(kit, 'earth', earth(), kit.vmat) : null; heap?.setEnabled(false);
+      const heap = e.kind === 'roof' ? makeSpoil(kit) : null;
       return { prop: makeEngine(kit, e.kind, cloth), heap, rolled: 0, x: e.x, z: e.z, dug: 0, char: 0, burnt: null, hits: strokes(S.tick), heapX: e.x, heapZ: e.z };
     });
     this.air = new Air(kit.scene, phone ? 420 : 1000); this.marks = new Marks(kit); this.flying = new Blocks(kit, 'falling', 48); this.chips = new Blocks(kit, 'chips', 160);
@@ -178,7 +170,7 @@ export class SiegeScene {
   private digFrame(e: EngineView, m: Machine, step: number, y: number): void {
     const T = e.tunnel, H = this.H, R = this.air; if (!m.heap) return;
     if (T) { m.dug = T.dug; m.heapX = e.x + Math.cos(e.facing) * HEAP_AT; m.heapZ = e.z - Math.sin(e.facing) * HEAP_AT; } else if (e.state === 'rolling' || (e.state === 'idle' && !m.dug)) m.dug = 0;
-    m.heap.setEnabled(m.dug > 0.01); if (m.dug > 0.01) { const k = Math.cbrt(m.dug); m.heap.position.set(m.heapX, H(m.heapX, m.heapZ), m.heapZ); m.heap.scaling.set(2.1 * k, 2.15 * k, 2.1 * k); }
+    m.heap.place(m.heapX, H(m.heapX, m.heapZ), m.heapZ, e.facing); m.heap.show(m.dug);
     if (e.state === 'working' && e.crew >= 8) for (let i = this.due('dig', 2.5, step); i > 0; i--) { const x = m.heapX + (R.rand() - 0.5) * 3, z = m.heapZ + (R.rand() - 0.5) * 3; this.smoke(x, H(x, z) + 1.2 * Math.cbrt(m.dug), z, H(x, z), 0.35, EARTH, 0.3); }
     if (T?.falls == null) return;
     // out of the mouth under the roof, and out of cracks in the ground all the way to the wall, more and more
