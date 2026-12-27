@@ -33,6 +33,18 @@ describe('the window with the other factions', () => {
     t.press(/^Declare war$/);
     expect([t.asked, t.given]).toEqual([['valley'], []]); // it asks first
   });
+  it('says before he pays for their metal that they sell already, and why none comes while the promise lasts', () => {
+    const t = table(api.newGame({ seed: 7, faction: 'southland', peace: true }));
+    t.press(/^Send an envoy/);
+    const e = t.state().envoys![0]!;
+    t.set({ ...t.state(), envoys: [{ ...e, hex: api.places(t.state()).get(e.goal)!.hex, way: [] }] });
+    expect(t.text()).not.toContain('sells to you already');
+    t.press(/^Metal to you$/);
+    expect(t.text()).toMatch(/Aquilar sells to you already\. A promise only keeps it from stopping\. No load would come now\./);
+    t.set({ ...t.state(), pacts: [{ by: 'valley', to: 'southland', metal: true, until: t.state().turn + 7 }] });
+    expect(t.text()).toContain('They sell you metal, 8 turns left');
+    expect(t.text()).toContain('No load is on the way. Your cities buy where it costs least');
+  });
   it('leads from the envoy to the offer and the answer', () => {
     const t = table(fresh());
     t.press(/^Send an envoy/);
