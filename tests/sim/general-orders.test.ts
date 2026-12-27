@@ -27,6 +27,17 @@ describe('the six orders', () => {
     begin(config(3, armies(0, ABREAST, [{ kind: 'attack', foe: 1 }, { kind: 'attack', foe: 1 }, { kind: 'attack', foe: 1 }]), armies(1, ABREAST, holding(1)))); expect(until(500, () => view(1, 1).state === 'broken')).toBeGreaterThan(0);
     run(SIM.S.t + 35); expect([0, 1, 2].every(i => view(0, i).state === 'broken' || view(0, i).order.kind === 'hold')).toBe(true); expect([0, 1, 2].some(i => said(0, i, 'done').length > 0)).toBe(true);
   });
+  it('attack: goes in too when an enemy who only stands there has skirmishers out beside his line, with nothing left to throw', () => {
+    const kit = [['heavy', -34, 0, 40], ['heavy', 0, 0, 40], ['heavy', 34, 0, 40], ['rr_legate', 0, 42, 16], ['skirm', 88, -30, 20]] as const, mids: Mids = [[0, 110]];
+    begin(config(1, armies(0, mids, [{ kind: 'attack', foe: 0 }], {}, kit.slice(0, 4)), armies(1, mids, holding(1, mids), {}, kit)));
+    for (const s of unitsOf(1, 0).find(u => u.T.cls === 'skirm')!.soldiers as unknown as { ammo: number }[]) s.ammo = 0;
+    expect(until(150, () => foot(unitsOf(0, 0)).some(u => u.engaged))).toBeGreaterThan(0);
+  });
+  it('attack: goes after an enemy who leaves while the javelins fly', () => {
+    const mids: Mids = [[0, 110]]; begin(config(1, armies(0, mids, [{ kind: 'attack', foe: 0 }]), armies(1, mids, holding(1, mids)))); expect(until(150, () => view(0, 0).state === 'even')).toBeGreaterThan(0);
+    for (const u of unitsOf(1, 0) as unknown as { mx: number; mz: number; cz: number; soldiers: { z: number }[] }[]) { u.cz += 150; u.mz += 150; for (const s of u.soldiers) s.z += 150; } SIM.orderArmy!(1, 0, { kind: 'hold', x: 0, z: 300 });
+    const z = view(0, 0).z; run(SIM.S.t + 40); expect(view(0, 0).z).toBeGreaterThan(z + 30);
+  });
   it('round: left and right are two ways, wide of the enemy, and the last leg comes in from that side', () => {
     begin(config(1, armies(0, [[0, 110]]), armies(1, [[0, 110]], holding(1, [[0, 110]])))); const [l, r] = (['left', 'right'] as const).map(hand => SIM.previewArmy!(0, 0, { kind: 'round', foe: 0, hand })); const e = view(1, 0);
     for (const [p, s] of [[l!, -1], [r!, 1]] as const) { // he looks north, so his right is the east

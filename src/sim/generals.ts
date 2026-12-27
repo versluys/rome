@@ -898,7 +898,9 @@ export function makeGenerals(E: Engine) {
         if (struck || (us.some(u => u.engaged) && S.t - C.hotT > 25)) { goOver(C, { kind: 'attack', foe: o.foe }, struck ? 'done' : 'cannot'); C.charge = true; }
       }
       const shots = us.some(u => u.T.mis && E.unitAmmo(u) > 0);
-      if (!C.charge && gap < STANDOFF) { C.volleyT++; if (!shots || C.volleyT > VOLLEYS || gap < 55 || us.some(u => u.engaged)) C.charge = true; }
+      const there = S.t - C.since > 5 && gap < STANDOFF + 40 && !footOf(us).some(u => u.moving || u.order.kind === 'move'); // they came to a stop a step too early
+      if (!C.charge && gap >= STANDOFF + 40) C.volleyT = 0; // he has gone: after him
+      if (!C.charge && (gap < STANDOFF || there)) { C.volleyT++; if (!shots || C.volleyT > VOLLEYS || gap < 55 || us.some(u => u.engaged)) C.charge = true; }
       if (C.charge || C.hot) { C.eta = null; if (!C.hot) meet(C, near); const his = near.filter(([f, d]) => (f.army ?? 0) === o.foe && d < 200).map(([f]) => f), by = close(90).filter(f => !his.includes(f)); fight(C, us, [...his, ...by], near); return; }
       if (C.volleyT) { if (C.state !== 'broken') C.state = 'even'; C.eta = VOLLEYS - C.volleyT; const to = battleOrder(C, us, foes); for (const u of us) if (u.T.cls === 'inf' && u.order.kind === 'move') E.halt(u); shooters(C, us, near.map(([f]) => f), to); horse(C, us, to); return; }
     } else if (o.kind === 'support' && backUp(C, us, general(C.side, o.friend)!, near)) return;

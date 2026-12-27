@@ -982,6 +982,8 @@ An army on its way that has an enemy within 65 m of its foot stops and fights hi
 | `support` | Stands 95 m behind the friend. Goes in when the friend is losing, asks for help or has a fifth of its units wavering, and also once the friend has fought for 30 s without winning and no free enemy army is within 260 m (`SUPPORT_IN`). Until then he only relieves tired units | Never, or the friend is broken |
 | `fallBack` | Turns and walks. With the enemy within 130 m, one line walks 45 m back while the other faces him, then they change | He is there. Then he holds |
 
+**An attack never stands still.** If the line comes to a stop up to 40 m short of the 78 m, it goes in from there after the same 12 s. If the enemy goes away while the javelins fly, it follows him. Before Dec 26 an army could stand there with the order to attack until the battle ended, in both cases.
+
 **The fight.** Each unit of the first line takes the enemy that is nearest and that has the fewest friends on him already, counted over all armies of the side. An enemy who is busy and shows his side is worth a longer walk. The second line joins after 40 s (`COMMIT`). As long as another enemy army that nobody fights is within 260 m, half of it waits for him (`LOOM`).
 
 **Relief in the open field.** A unit in the fight that is shaken, wavers or has lost a quarter of its men makes room for one behind it with clearly more men left. The fresh one attacks first. The tired one leaves when he is there, and rests 45 m further back for at least 30 s.
