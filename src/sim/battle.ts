@@ -261,9 +261,11 @@ export const PHX_FRONT = 4, PHX_SPEED = 0.7, PHX_TURN = 0.4, PHX_FLANK = 2;
 /**
  * The computer raises a phalanx once enemy melee troops are within FORM_NEAR metres (their nearest man, from the middle of the unit), and
  * lowers it to march when none is within FORM_FAR and it is not in a fight. The gap between the two keeps it from flickering (#277).
- * A shield wall goes up for horse that rides at the front of the unit from as near as that, and comes down by the same rule.
+ * A shield wall goes up for horse that rides at the front of the unit from as near as that, and for foot that lives from its charge and runs
+ * at it from within WALL_FOOT metres. It comes down by the same rule, after a charge on foot in WALL_SHOCK seconds. Kept longer it
+ * moves Almadena up against all three others (docs/sim-spec.md).
  */
-export const FORM_NEAR = 45, FORM_FAR = 60;
+export const FORM_NEAR = 45, FORM_FAR = 60, WALL_FOOT = 25, WALL_SHOCK = 8;
 /** Should the computer's unit be in formation now? `up`: it is already, `near`: metres to the nearest enemy that matters. */
 export function keepsFormation(up: boolean, near: number, engaged: boolean): boolean { return near < FORM_NEAR || (up && (engaged || near < FORM_FAR)); }
 /**
@@ -858,7 +860,7 @@ export const SIM = (() => {
       engaged: false, noFightT: 0, fightN: 0, contactN: 0, pFightN: 0, pContactN: 0, fN: 0, fL: 0, fR: 0, pfN: 0, pfL: 0, pfR: 0, ptx: 0, ptz: 0, tgx: 0, tgz: 0, idleT: 0, lastContact: -99, charged: false,
       pursueT: 0, moving: false, soldiers: [], homeX: d.x, homeZ: d.z, formN: men, dirty: false, lag: 0, lagSum: 0, lagN: 0,
       skT: rnd() * 0.4, fireTarget: null, fireTarget0: null, lineSet: false, meleeT: 0, flankSide: 0, cavWait: 0,
-      coh: cohesionCap(discipline(T)), closeT: 0, shake: 0, volN: 1, volT: 0, volPost: null, give: 0, surgeA: 0, surged: false, waverT: 0, waverRun: 0, waverMin: 0,
+      wallT: -99, coh: cohesionCap(discipline(T)), closeT: 0, shake: 0, volN: 1, volT: 0, volPost: null, give: 0, surgeA: 0, surged: false, waverT: 0, waverRun: 0, waverMin: 0,
       high: H(d.x, d.z), slim: 0, way: null, pent: false, crowd: 0, room: 0, wade: 0, thinT: 0, firm: false, kept: false, opened: false, by: null, byT: 0, // real ground (#229)
       weary: 0, rested: machine(T) ? 1 : 0, packT: -1, aimT: 0, aimed: null, masked: false, maskT: 0, mark: null, shotBy: null, shotT: -99, rideTo: null, rideT: 0, rideX: 0, rideZ: 0, paced: false, preyT: 0, chaseT: 0, restT: 0, // a long fight with men in iron (#359)
       told: 0, halted: false, placed: false, nerve: 0, post: null, gate: null, wide: 0, stale: 0, stormT: -99, pressT: -99 }; // the stand and the walls (#301)
@@ -2784,7 +2786,8 @@ export const SIM = (() => {
         // under arrows with no enemy at hand: testudo for those who know it, loose order for the others.
         // Closed ranks, and the shield wall, when he comes.
         const shot = !u.moving && (dist > STAND_READY || (held && !u.front && !foes.some(inside))) && (u.fire > 2 || (u.fire > 0.5 && (u.loose || u.form === 'testudo')));
-        const form = shot ? (T.special === 'testudo' ? 'testudo' : 'normal') : T.special === 'wall' ? (dist < 45 ? 'wall' : 'normal') : T.special === 'phalanx' && keepsFormation(u.form === 'phalanx', dist, false) ? 'phalanx' : 'normal', loose = shot && form === 'normal';
+        const runs = !held && T.special === 'wall' && T.chg >= HOLD_CHARGERS && u.order.kind === 'attack' && ready(u.order.target) && !u.order.target.T.mounted; // sent at an enemy on foot in the open it drops the wall and charges, in a gate it keeps it (#277)
+        const form = shot ? (T.special === 'testudo' ? 'testudo' : 'normal') : T.special && T.special !== 'testudo' && !runs && keepsFormation(u.form === T.special, dist, false) ? T.special : 'normal', loose = shot && form === 'normal';
         if (u.form !== form || u.loose !== loose) { u.form = form; u.loose = loose; refreshForm(u, false); }
       } else if (T.cls === 'inf' && u.form === 'testudo') { u.form = 'normal'; refreshForm(u, false); }
       if (T.cls === 'cav') {
@@ -3025,17 +3028,25 @@ export const SIM = (() => {
     if (S.land && S.land.wet && !(A.engage && S.t > A.engageT + FORD_SHOTS)) { dryLand(S.land, u.mx, u.mz, x, z); x = S.land.x; z = S.land.z; if (hypot(x - u.mx, z - u.mz) < 5) return; } // not through a ford ahead of the foot (#229)
     moveTo(u, x, z, undefined, false);
   }
+  /** Does foot f, which lives from its charge, run at the front of unit u? */
+  function chargesAt(f, u) {
+    if (f.T.mounted || f.T.chg < HOLD_CHARGERS || f.order.kind !== 'attack' || f.order.target !== u || !f.moving || !f.running || !(f.F.chg > 0) || facingDot(u, f.mx, f.mz) <= 0.5) return false;
+    const m = nearestOf(f, u.mx, u.mz);
+    return !!m && hypot(m.x - u.mx, m.z - u.mz) < WALL_FOOT && !(S.nav && blocked(S.nav, m.x, m.z, u.mx, u.mz));
+  }
   /** The computer raises and lowers the phalanx and the shield wall of one unit of foot (#277). */
   function formUp(u, foes) {
     const T = u.T, up = u.form === T.special;
     let near = 1e9;
     if (T.special === 'phalanx') near = nearestMelee(u, u.mx, u.mz)[1];
     else {
-      // horse that rides at its front. A unit that lives from its charge and has foot to run at keeps running
-      const o = u.order, foot = o.kind === 'attack' && ready(o.target) && !o.target.T.mounted && !o.target.T.mis && udist(u, o.target) < FORM_FAR;
-      if (!up && (u.engaged || (T.chg >= HOLD_CHARGERS && foot))) return;
+      // horse that rides at its front. A unit that lives from its charge and has foot to run at keeps running, and lowers the wall for it unless horse still comes
+      const o = u.order, rush = T.chg >= HOLD_CHARGERS, foot = rush && !u.engaged && o.kind === 'attack' && ready(o.target) && !o.target.T.mounted && !o.target.T.mis && udist(u, o.target) < FORM_FAR;
+      if (!up && (u.engaged || foot)) return;
+      if (!rush && !u.engaged && foes.some(f => chargesAt(f, u))) u.wallT = S.t;
+      if (S.t - u.wallT < WALL_SHOCK) near = 0;
       for (const f of foes) {
-        if (!f.T.mounted || !(up || (f.moving && !f.engaged && facingDot(u, f.mx, f.mz) > 0.5 && facingDot(f, u.mx, u.mz) > 0.8))) continue;
+        if (!f.T.mounted || !((up && !foot) || (f.moving && !f.engaged && facingDot(u, f.mx, f.mz) > 0.5 && facingDot(f, u.mx, u.mz) > 0.8))) continue;
         const ns = nearestOf(f, u.mx, u.mz); if (ns && !(S.nav && blocked(S.nav, ns.x, ns.z, u.mx, u.mz))) near = Math.min(near, hypot(ns.x - u.mx, ns.z - u.mz));
       }
     }
@@ -3230,6 +3241,7 @@ export const SIM = (() => {
             if (u.form === 'phalanx') { /* he is near: closed ranks */ }
             else if (u.form !== 'normal' || u.loose !== open) { u.form = 'normal'; u.loose = u.opened = open; refreshForm(u, false); }
           } else if (T.special === 'phalanx') formUp(u, foes); // it gives no cover from arrows, so under fire alone it stays down
+          else if (T.special === 'wall' && !(u.fire > 2)) formUp(u, foes); // horse that comes at a line which still waits (#277)
           else if (T.special) { const want = u.fire > 2 ? T.special : 'normal'; if (u.form !== want) { u.form = want; refreshForm(u, false); } }
           if (!u.lineSet && t > 6 && !(S.nav && !open(S.nav, u.mx, u.mz, u.homeX, -dir * 70))) { u.lineSet = true; if (A.line) moveTo(u, u.homeX + A.line[0], u.homeZ + A.line[1], dir > 0 ? 0 : PI, false); else moveTo(u, u.homeX, -dir * 70, dir > 0 ? 0 : PI, false); }
         } else {

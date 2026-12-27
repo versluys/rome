@@ -416,9 +416,32 @@ Four points of defence are a lot, because a strike hits less than half of the ti
 
 Raised and not yet in a fight, it goes for the enemy melee unit that is nearest to it, whatever it was sent at before. Without that rule it turned after one enemy while another walked up to its side, and it was routed in the first seconds with 2 to 8% of its men lost: Tallas then won 6 of 20 against Aquilar, and 12 of 20 with it.
 
-**Shield wall.** It goes up when horse rides at the front of a unit that is not in a fight, from 45 m, and comes down when no horse is within 60 m. A unit that lives from its charge (charge of 8 or more: the Warband) and has enemy foot to run at within 60 m keeps running. As before, it also goes up under arrows before the attack, where it does little.
+**Shield wall** (`formUp`, `chargesAt`). The computer raises it for a unit that is not in a fight, in two cases:
 
-**Which battles changed.** Default battles (Aquilar against Morivik, seeds 1 to 20): 19 of 20 end with the same `SIM.hash`. In seed 4 a Warband raises its wall. With that rule switched off all 20 are the same. Battles with Almadena change, because Palm Shields raise their wall and because Kiln Riders are heavy horse. Battles between unequal armies change with #266.
+- Horse rides at its front, from 45 m. It comes down when no horse is within 60 m. This holds before the attack too, for a line that waits on high ground.
+- Foot that lives from its charge (charge of 8 or more: Warband, Quarry Swords, Torcbearers, the Mourned) runs at its front and is within 25 m (`WALL_FOOT`). It comes down when the shock is over, 8 s after the last second in which somebody ran at it (`WALL_SHOCK`).
+
+A unit that lives from its charge itself (the Warband) does the first and not the second: it answers a charge with its own. With enemy foot to run at within 60 m it keeps running, and it lowers the wall for him as soon as the horse no longer comes at its front. The wall is slow, so it is never up for a march without an enemy near. As before, it also goes up under arrows before the attack, where it does little.
+
+In an army that makes a stand, in the open or behind a gate, a unit raises it for any enemy within 45 m and lowers it when he is more than 60 m away. Without that gap it went up and down while he walked to and fro at 45 m. In the open a Warband that is sent at an enemy on foot lowers it and charges. In a gate it keeps it: there the wall is what holds him.
+
+**Tried and dropped,** because each moved Almadena up and one pair stands near the edge already:
+
+- The wall stays up for as long as the unit is in a fight. Palm Shields then stood behind it for about 80 s of their fights instead of 44, and in the same 49 battles a pair Almadena went from 51 to 59% against Tallas, from 51 to 56% against Aquilar and from 61 to 63% against Morivik.
+- 15 s after a charge on foot instead of 8. In the same 101 battles against Morivik Almadena won 60% with it, 53% with 8 s and 53% without the rule.
+
+**What the last step (Dec 27) did to the balance.** Computer against computer, starting lists, places swapped every other battle, on seeds that were not used to choose the 8 s:
+
+| Pair | Battles | First one wins, before | After | Battles that end the same (`SIM.hash`) |
+|---|---|---|---|---|
+| Tallas, Aquilar | 120 | 53% ±9 | the same | 30 of 30 |
+| Tallas, Morivik | 120 | 48% ±9 | 47% ±9 | 102 of 120 |
+| Tallas, Almadena | 120 | 46% ±9 | the same | 30 of 30 |
+| Almadena, Aquilar | 120 | 51% ±9 | the same | 30 of 30 |
+| Almadena, Morivik | 120 | 54% ±9 | 58% ±9 | 65 of 120 |
+| Aquilar, Morivik | 120 | 49% ±9 | the same | 30 of 30 |
+
+The pairs with Morivik used seeds 201 to 320. The others used 1 to 60 and 201 to 260, and 30 of them were played again with the new rule. Of the 55 battles of Almadena and Morivik that changed, 9 became wins for Almadena and 5 became losses, which is not more than chance. Its Palm Shields meet foot that lives from its charge only there: Aquilar and Tallas have none in their lists. The battles of Tallas and Morivik change because a Warband lowers its wall sooner. At a gate and in a siege the holder fights as before: he had the wall up each time a storm reached him, before and after.
 
 **One on one**, computer on both sides, 20 battles: Palm Shields now beat Kiln Riders and Cornel Lances 20 of 20 (5 and 9 before), and Hide Shields beat Citizen Horse and Kiln Riders 20 of 20 (8 before), because they raise the wall. The chart says even for most of these.
 
@@ -747,7 +770,7 @@ Why the rule was needed: the last unit on the field loses 6 morale and an army u
 **How the computer defends** (`standing`). A computer-led army that makes a stand does not attack:
 
 - In the open it takes the best ground within 40 m of where it started: the shift that leaves its foot highest above the ground 12 m in front of them (`goodGround`). It faces the nearest enemy and lets him come. Its foot is on guard and does not follow an enemy who steps back.
-- Under arrows with no enemy foot or riders within 55 m (`STAND_READY`), units that know the testudo form it and the others open into loose order, which gives the arrows fewer men to hit. They close up as he comes near. A phalanx goes up at 45 m and comes down when he is more than 60 m away. Units with a shield wall raise it at 45 m.
+- Under arrows with no enemy foot or riders within 55 m (`STAND_READY`), units that know the testudo form it and the others open into loose order, which gives the arrows fewer men to hit. They close up as he comes near. A phalanx goes up at 45 m and comes down when he is more than 60 m away. Units with a shield wall do the same.
 - A unit that is not fighting goes for an enemy who is fighting within 35 m of its place (`STAND_HELP`), and comes back once he is more than 55 m from it (`STAND_LEASH`).
 - Missile troops shoot from their places. Riders strike at enemies within 140 m of their place (`STAND_RIDE`) and return. The general stays behind the foot.
 - It goes over to the attack in three cases: 10 minutes have passed, both armies are the computer's and the standing one is by then the stronger (`LAST_LEG`), or 20 minutes have passed; the enemy is down to a quarter of its strength (`STAND_SALLY`), or the enemy is the computer's too and for 90 s nobody has fought or shot (`STAND_QUIET`). Without the last case two computer armies could wait for each other for ever. A player who attacks may take as long as he likes.
