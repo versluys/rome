@@ -12,14 +12,16 @@ concurrency:
   group: ci-${{ github.event.pull_request.number }}
   cancel-in-progress: true
 
+# Everything that can run at the same time does (Eric, Dec 26: "rewire the ci cycle for time improvements ...
+# Take it as far as you can"). Until then one line of jobs took up to 100 minutes: tests, preview, battles,
+# screenshots. The same tests and battles run now, shared over more machines, and the preview is up first.
+# Machines are free for a public repo, but only 20 run at a time for all PRs together: a PR that changes
+# battles uses up to 19 of them. (On Dec 17 the jobs were put in one line to save minutes that were billed then.)
 jobs:
-  # One job does the build, the gates, the QA classification and the preview upload. These used to be
-  # three jobs, and GitHub bills each job rounded up to a whole minute, so the two small ones cost a
-  # minute each for a few seconds of work and repeated checkout and npm ci (Dec 17 Actions review).
-  checks:
-    name: build, gates, ownership, preview
+  build:
+    name: build and preview
     runs-on: ubuntu-latest
-    timeout-minutes: 45  # 25 was cut off in PR 332: the tests alone took 23 minutes on GitHub's machine
+    timeout-minutes: 15
     outputs:
       battle: ${{ steps.paths.outputs.battle }}
       visual: ${{ steps.paths.outputs.visual }}
@@ -52,6 +54,10 @@ jobs:
         run: |
           echo "QA skipped: this PR changes no battle code, unit data, contract, drawing or page files, so no balance batch, matchup matrix or screenshots were run." > qa.md
           scripts/ci/upsert-comment.sh "$PR" qa-report qa.md
+      - name: Ownership check
+        env:
+          BRANCH: ${{ github.head_ref }}
+        run: node scripts/ci/ownership.mjs
       - uses: actions/setup-node@v5
         with: { node-version: 22, cache: npm }
       - run: npm ci
@@ -61,21 +67,10 @@ jobs:
           VITE_PR: ${{ github.event.pull_request.number }}
           VITE_SHA: ${{ github.event.pull_request.head.sha }}
         run: npm run build
-      - name: Gate tests (determinism, smoke battle, perf budget, gate rules)
-        run: npm test
-      - name: Pipeline tests (Phase 2, Python)
-        if: hashFiles('pipeline/requirements.txt') != ''
-        run: |
-          python3 -m pip install --quiet -r pipeline/requirements.txt pytest
-          python3 -m pytest -q pipeline
-      - name: Ownership check
-        env:
-          BRANCH: ${{ github.head_ref }}
-        run: node scripts/ci/ownership.mjs
       - uses: actions/upload-artifact@v4
         with: { name: dist, path: dist, retention-days: 7 }
       # QA runs off this flag, not the job result, so a failed preview upload (a Cloudflare problem)
-      # still fails this job but does not stop QA, as when preview was its own job.
+      # still fails this job but does not stop QA.
       - id: built
         run: echo "ok=true" >> "$GITHUB_OUTPUT"
       - name: Use main's latest playtest briefing
@@ -128,22 +123,117 @@ jobs:
           # Fail the job when there is no link, so a broken preview never shows as green.
           if [ -n "$CLOUDFLARE_API_TOKEN" ] && [ -z "$URL" ]; then exit 1; fi
 
-  qa:
-    name: QA balance and screenshots
-    needs: checks
-    if: ${{ !cancelled() && needs.checks.outputs.built == 'true' && (needs.checks.outputs.battle == 'true' || needs.checks.outputs.visual == 'true') }}
+  # The merge gates in tests/gates/ and all unit tests: vitest shares the files out.
+  tests:
+    name: tests ${{ matrix.part }} of 6
     runs-on: ubuntu-latest
-    timeout-minutes: 60  # 30 was cut off once battles slowed (#132) and matchup fights ran to 600 s (#136)
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix: { part: [1, 2, 3, 4, 5, 6] }
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - name: Gate tests (determinism, smoke battle, perf budget, gate rules) and unit tests
+        run: npm test -- --shard=${{ matrix.part }}/6
+
+  pipeline:
+    name: map pipeline tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+      - name: Pipeline tests (Phase 2, Python)
+        if: hashFiles('pipeline/requirements.txt') != ''
+        run: |
+          python3 -m pip install --quiet -r pipeline/requirements.txt pytest
+          python3 -m pytest -q pipeline
+
+  # Battle counts. To spend fewer machines' time, set the repository variables QA_BALANCE_BATTLES (for example
+  # 40) and QA_MATCHUP_BATTLES (for example 10) in Settings > Secrets and variables > Actions. Fewer battles
+  # means a wider margin of error in the report. Each machine runs one worker per core.
+  # Every unit against every unit. It grows with the roster: 29 minutes on one machine on Dec 26, and more than
+  # 49 a few hours later with the elite units.
+  matchups:
+    name: matchups ${{ matrix.part }} of 8
+    needs: build
+    if: ${{ !cancelled() && needs.build.outputs.built == 'true' && needs.build.outputs.battle == 'true' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      matrix: { part: [1, 2, 3, 4, 5, 6, 7, 8] }
+    env:
+      PR: ${{ github.event.pull_request.number }}
+      MATCHUP_BATTLES: ${{ vars.QA_MATCHUP_BATTLES || '20' }}
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - run: npm run -s qa:matchups -- pr-$PR $MATCHUP_BATTLES --part=${{ matrix.part }}/8
+      - uses: actions/upload-artifact@v4
+        with: { name: "qa-matchups-${{ matrix.part }}", path: reports/matchups/*.part-*.json, retention-days: 7, if-no-files-found: error }
+
+  balance:
+    name: balance ${{ matrix.part }} of 2
+    needs: build
+    if: ${{ !cancelled() && needs.build.outputs.built == 'true' && needs.build.outputs.battle == 'true' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      matrix: { part: [1, 2] }
+    env:
+      PR: ${{ github.event.pull_request.number }}
+      BALANCE_BATTLES: ${{ vars.QA_BALANCE_BATTLES || '100' }}
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - run: npm run -s qa:balance -- pr-$PR $BALANCE_BATTLES --part=${{ matrix.part }}/2
+      - uses: actions/upload-artifact@v4
+        with: { name: "qa-balance-${{ matrix.part }}", path: reports/balance/*.part-*.json, retention-days: 7, if-no-files-found: error }
+
+  screenshots:
+    name: screenshots
+    needs: build
+    if: ${{ !cancelled() && needs.build.outputs.built == 'true' && needs.build.outputs.visual == 'true' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    env:
+      PR: ${{ github.event.pull_request.number }}
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - uses: actions/download-artifact@v4
+        with: { name: dist, path: dist }
+      - run: npx playwright install --with-deps chromium
+      - name: Headless screenshots at phone (844x390) and desktop (1440x900) sizes
+        timeout-minutes: 20
+        run: npm run qa:visual -- pr-$PR
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: screenshots-pr-${{ github.event.pull_request.number }}
+          path: reports/visual
+          retention-days: 14
+
+  # Joins the parts into one report on the PR. A part that is missing fails it.
+  qa:
+    name: QA report
+    needs: [build, matchups, balance, screenshots]
+    if: ${{ !cancelled() && needs.build.outputs.built == 'true' && (needs.build.outputs.battle == 'true' || needs.build.outputs.visual == 'true') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
     env:
       GH_TOKEN: ${{ github.token }}
       PR: ${{ github.event.pull_request.number }}
-      BATTLE: ${{ needs.checks.outputs.battle }}
-      VISUAL: ${{ needs.checks.outputs.visual }}
-      # Battle counts. The balance batch runs one worker per CPU core, so it finishes about as many
-      # times faster as the runner has cores, with the same results. To spend fewer Actions minutes,
-      # set the repository variables QA_BALANCE_BATTLES (for example 40) and QA_MATCHUP_BATTLES
-      # (for example 10) in Settings > Secrets and variables > Actions. Fewer battles means a wider
-      # margin of error in the report.
+      BATTLE: ${{ needs.build.outputs.battle }}
+      VISUAL: ${{ needs.build.outputs.visual }}
       BALANCE_BATTLES: ${{ vars.QA_BALANCE_BATTLES || '100' }}
       MATCHUP_BATTLES: ${{ vars.QA_MATCHUP_BATTLES || '20' }}
     steps:
@@ -152,26 +242,16 @@ jobs:
         with: { node-version: 22, cache: npm }
       - run: npm ci
       - uses: actions/download-artifact@v4
-        if: env.VISUAL == 'true'
-        with: { name: dist, path: dist }
-      - if: env.VISUAL == 'true'
-        run: npx playwright install --with-deps chromium
-      - name: Balance batch (seeded battles, one worker per core)
         if: env.BATTLE == 'true'
-        run: npm run -s qa:balance -- pr-$PR $BALANCE_BATTLES > /dev/null
-      - name: Matchup matrix (every unit vs every unit)
+        with: { pattern: qa-balance-*, path: qa-parts/balance, merge-multiple: true }
+      - uses: actions/download-artifact@v4
         if: env.BATTLE == 'true'
-        run: npm run -s qa:matchups -- pr-$PR $MATCHUP_BATTLES > /dev/null
-      - name: Headless screenshots at phone (844x390) and desktop (1440x900) sizes
-        if: env.VISUAL == 'true'
-        timeout-minutes: 20
-        run: npm run qa:visual -- pr-$PR
-      - uses: actions/upload-artifact@v4
-        if: always() && env.VISUAL == 'true'
-        with:
-          name: screenshots-pr-${{ github.event.pull_request.number }}
-          path: reports/visual
-          retention-days: 14
+        with: { pattern: qa-matchups-*, path: qa-parts/matchups, merge-multiple: true }
+      - name: Join the balance batch and the matchup matrix
+        if: env.BATTLE == 'true'
+        run: |
+          npm run -s qa:balance -- pr-$PR $BALANCE_BATTLES --join=qa-parts/balance > /dev/null
+          npm run -s qa:matchups -- pr-$PR $MATCHUP_BATTLES --join=qa-parts/matchups > /dev/null
       - name: Post QA summary
         if: always()
         run: |

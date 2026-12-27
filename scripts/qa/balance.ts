@@ -7,14 +7,21 @@
 // is the same however many workers run it. Workers are this same script started with --seeds=i/n,
 // which runs every n-th seed starting at seed i+1 and prints those rows as JSON instead of writing
 // a report. Dealing seeds out in turn keeps the workers busy evenly when slow battles bunch together.
+//
+// --part=i/n runs only part i of n and writes its rows to reports/balance/<label>.part-i.json: CI shares the
+// batch over several machines. --join=<dir> fights nothing and writes the report from the parts in that
+// folder. It fails if a seed is missing.
 import { execFile } from 'node:child_process';
-import { mkdirSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { availableParallelism } from 'node:os';
 import { fileURLToPath } from 'node:url';
 import type { Side } from '../../src/shared/battle';
 import { runBattle, SIM } from '../../tests/gates/harness';
 
-const seedsArg = process.argv.find((a) => a.startsWith('--seeds='));
+const flag = (name: string) => process.argv.find((a) => a.startsWith(`--${name}=`))?.slice(name.length + 3);
+const unknown = process.argv.slice(2).filter((a) => a.startsWith('--') && !/^--(seeds|part|join)=/.test(a));
+if (unknown.length) throw new Error(`Unknown flag ${unknown.join(', ')}. Known: --part=i/n, --join=<dir>`);
+const seedsArg = flag('seeds'), partArg = flag('part'), joinDir = flag('join');
 const pos = process.argv.slice(2).filter((a) => !a.startsWith('--'));
 const label = pos[0] || 'local';
 const N = Number(pos[1] || 100);
@@ -44,7 +51,7 @@ const share = (i: number, n: number) => Array.from({ length: N }, (_, k) => k + 
 
 if (seedsArg) {
   // Worker mode: run this worker's share of the seeds and hand the rows back to the parent as JSON.
-  const [i, n] = seedsArg.slice('--seeds='.length).split('/').map(Number);
+  const [i, n] = seedsArg.split('/').map(Number);
   process.stdout.write(JSON.stringify(runSeeds(share(i!, n!))));
   process.exit(0);
 }
@@ -58,14 +65,33 @@ function runWorker(i: number, n: number): Promise<Row[]> {
   });
 }
 
-const workers = Math.max(1, Math.min(N, Number(process.env.QA_WORKERS) || availableParallelism()));
+let workers = Math.max(1, Math.min(N, Number(process.env.QA_WORKERS) || availableParallelism()));
+/** Part i of n of the seeds, dealt out over the cores of this machine. */
+const fightPart = async (i: number, n: number): Promise<Row[]> => (await Promise.all(Array.from({ length: workers }, (_, w) => runWorker(i + w * n, workers * n)))).flat();
 let rows: Row[];
-if (workers === 1) {
+if (partArg) {
+  const [i, n] = partArg.split('/').map(Number) as [number, number];
+  if (!(i >= 1 && i <= n)) throw new Error(`Bad part: ${partArg}. Use --part=1/2 to --part=2/2.`);
+  rows = await fightPart(i - 1, n);
+  mkdirSync('reports/balance', { recursive: true });
+  writeFileSync(`reports/balance/${label}.part-${i}.json`, JSON.stringify({ N, workers, rows }));
+  console.log(`Part ${i} of ${n}: ${rows.length} of ${N} battles.`);
+  process.exit(0);
+} else if (joinDir !== undefined) {
+  rows = [];
+  workers = 0;
+  for (const f of readdirSync(joinDir).filter((x) => x.startsWith(`${label}.part-`) && x.endsWith('.json'))) {
+    const p = JSON.parse(readFileSync(`${joinDir}/${f}`, 'utf8')) as { N: number; workers: number; rows: Row[] };
+    if (p.N !== N) throw new Error(`${f} is from a run of ${p.N} battles, not ${N}.`);
+    rows.push(...p.rows);
+    workers += p.workers;
+  }
+  rows.sort((a, b) => a.seed - b.seed);
+  if (rows.length !== N || rows.some((r, k) => r.seed !== k + 1)) throw new Error(`The parts hold ${rows.length} battles, not each of the seeds 1 to ${N} once: a part did not finish.`);
+} else if (workers === 1) {
   rows = runSeeds(share(0, 1));
 } else {
-  const jobs: Promise<Row[]>[] = [];
-  for (let i = 0; i < workers; i++) jobs.push(runWorker(i, workers));
-  rows = (await Promise.all(jobs)).flat().sort((a, b) => a.seed - b.seed);
+  rows = (await fightPart(0, 1)).sort((a, b) => a.seed - b.seed);
 }
 
 const pct = (x: number) => `${((100 * x) / N).toFixed(0)}%`;
