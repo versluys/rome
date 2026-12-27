@@ -7,6 +7,7 @@ import type { BattleResult } from './campaign/outcome';
 import { ARMY_FACTION } from './style/palettes';
 import type { FactionId } from './style';
 import { bigArmies, bigAsked, type BigConfig } from './big';
+import { ELITE, eliteArmies, elitesAsked } from './elite-trial';
 
 export interface BattleSetup {
   /** The side the player commands. The other side is the AI's. */
@@ -21,6 +22,8 @@ export interface BattleSetup {
   readonly site?: BattleSite | null;
   /** A grand battle, for testing (#369): men a side. Begin battle then hands the player's army to the AI too, until he takes it back. */
   readonly grand?: number;
+  /** The elite each side leads, in the battle to try them in (#359). */
+  readonly elites?: readonly [string, string];
   /** Only in a campaign battle. */
   readonly campaign?: CampaignBattle;
 }
@@ -54,10 +57,14 @@ export const SANDBOX: BattleSetup = {
   config: () => ({ seed: newSeed() }),
 };
 
-/** The battle at `/`: the sandbox's, or with `?big=5000` a grand battle of its two armies (#369). */
+/** The sandbox's battle, or with `?big=5000` a grand battle of its two armies (#369), or with `?elite=aquilar,tallas` one with an elite on each side (#359). */
 export function sandboxSetup(): BattleSetup {
   const men = bigAsked(location.search);
-  if (!men) return SANDBOX;
+  if (!men) {
+    const who = elitesAsked(location.search); if (!who) return SANDBOX;
+    const armies = eliteArmies(who);
+    return { ...SANDBOX, factions: who, names: [armies[0].name, armies[1].name], elites: [ELITE[who[0]][0], ELITE[who[1]][0]], config: () => ({ ...SANDBOX.config(), armies }) };
+  }
   // As wide a field as they need, if the sim can make one. Otherwise they stand closer together on the one it has.
   const want = bigArmies(SIM.ARMIES, SIM.TYPES, men, SIM.HALF).half; SIM.init({ half: want } as BigConfig);
   const { armies, half } = bigArmies(SIM.ARMIES, SIM.TYPES, men, SIM.HALF, SIM.HALF);

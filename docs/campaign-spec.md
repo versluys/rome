@@ -786,7 +786,7 @@ The rules are in `src/campaign/metal.ts` (mines, foundries, forges), `caravans.t
 - **A forge** makes 1 arms of 1 iron, up to 6 a turn. At level 2 it makes 10 pieces a turn, and also armor, 1 of 1 iron and 1 bronze.
 - **Morivik forges slower and gets 2 pieces out of each iron** (`SMITH_WAYS`): 4 arms a turn at level 1 and 7 pieces at level 2. An odd piece costs a whole iron. Smiths of its age twisted and welded strips of little and poor iron into good blades, which took them longer. It digs 2 iron a turn and has the rest over land and sea from others, so with everybody's forge smithing was a mistake for it, not only a weak side. Cheaper freight for iron alone would be a rule nobody could explain, and iron out of its bogs a mine that is not on the map.
 - **Arms or armor?** One piece after the other, each time the one its city has less of, and arms when it has as many of both. When only one can be made, because there is no bronze or no room, it makes that one.
-- **Bronze for men comes first.** Where a faction has men who need bronze, a forge leaves the last 16 it can draw on.
+- **Bronze for men comes first.** Where a faction has men who need bronze, a forge leaves the last 16 it can draw on. Aquilar's ordinary men need none and its elite does, so there it leaves the 4 of one unit, and sends for a load when it has fewer.
 - **Smiths take metal as cities take arms:** from their own store first, then from the nearest cities of the faction they are joined to through land of its own. So a forge need not stand at the mine, and one forge can work the iron of a whole country. Each foundry first uses what lies in its own city, so that no city loses its metal to a neighbor who could have used his own. Then foundries, and after them forges, go in the order of the places.
 - **At most 40 of each good in a place,** as ever. A forge with 40 arms in its city stops.
 - **At the start** a foundry of level 1 stands in every capital with a copper or tin mine in its region that belongs to a people whose men need bronze. That is read off the map and the unit list: six for Tallas and four for Almadena. Those are all the cities where metal was made into bronze or could be sent, so nobody makes less than before, whatever road is cut. Almadena's seat has a forge besides (see "What each faction begins with"). A steward builds them up again like the rest of the start.
@@ -828,6 +828,30 @@ The rules are in `src/campaign/metal.ts` (mines, foundries, forges), `caravans.t
 
 - **The first arms and the first armor** that his smiths make, when nobody of his has any yet. After that no news of smiths.
 - **A place that changes hands** says in its own line what goes with it: mines with what they give a turn, and what lies in its stores. "A mine of 6 iron a turn is lost with it. In its stores you lose 34 iron."
+
+### The elites
+
+Eric, Dec 26: "All four picks: A, D, G and J, one per general. Horse archers come last, they need a new rule." The designs are in `docs/units/elite-options.md`, their numbers and prices in `src/data/units.ts`, and the rules here in `src/campaign/elites.ts`.
+
+| Faction | Elite | Metal for a unit |
+|---|---|---|
+| Aquilar | Long Bolts | 4 bronze, 8 arms |
+| Tallas | Whistling Bows | 8 bronze. They shoot as they ride, by the rule in docs/sim-spec.md (`HORSE_ARCHERS`) |
+| Almadena | Sealed Men | 4 arms, 8 armor |
+| Morivik | The Mourned | 3 arms |
+
+- **Training** takes a forge of level 2, coin, grain, men and the metal, and four turns. One at a time in a city. The metal comes out of the stores as bronze does, and goes back with a stop in the same turn.
+- **Making up losses** takes the same share of the metal, each good rounded up, and the same forge.
+- **No kit on top.** Arms and armor are in its price and in its own numbers. "Arm all" passes it over. The supply chain counts it as armed.
+- **An army has room for one for each general in it,** so under a captain for none.
+- **A city has room for one,** and one more for each general inside. While that room is taken it trains no other.
+- **It leaves its city only with a general:** one who comes out with it, or one with room whose army stands at the gate. That army takes it in, and has no march left if the elite went inside in the same turn.
+- **Every order that puts men together asks this,** by land and by sea: `split`, `join`, `gather`, `garrison`, `muster` and `embark`. An army goes ashore whole, so `land` changes nothing. An order is refused when it leaves more elites without a general than before, and the reason is one sentence. A captain who still has an elite takes in nobody at all, by land or by sea, until he has brought it to a general or a city. An army that finds no room when it arrives stands beside the other one.
+- **What nobody ordered is never undone.** When a general falls, his elite stays with the captain, and the news says so. The captain can march with it, bring it into a city with room, or to a general with room. A beaten army that runs into a city stays there whole, also when that is one elite too many.
+- **The other factions** train one for each general they have, after the men and repairs they need, and lay aside the arms and armor for it. For its bread they spend the larger share they spend for a war aim. A general who stands in the city takes it along. It is never left behind as a garrison, and goes to war only with a general.
+- **In the supply chain,** when all of it lies ready and a general has none: "8 armor and 4 arms make one unit of Sealed Men, and they lie ready in Coronado."
+- **Settling** counts an elite by its value in the unit list times its number in `SETTLE_WORTH`, which the Sim measured on Dec 26: Long Bolts 97, Whistling Bows 73, Sealed Men 186, the Mourned 114. Each is uncertain by 23 to 37.
+- **An old save** has none, and everything else in it stays as it was.
 
 ### What each faction begins with
 
@@ -995,6 +1019,8 @@ All in `src/campaign/rules.ts`, except the six hexes round an army, which are in
 | Pieces a faction aims at | 16 of each | Two units. Whoever arms nobody stops paying soon |
 | Stores | 40 of each in a place | So that a hoard does not outlast a cut road |
 | Bronze a faction aims at | 28, and 16 at the start | Three units and two. How long a cut takes to hurt depends on how fast those are lost |
+| Training an elite | 4 turns | One more than the best troops |
+| Elites in a city besides those of its generals | 1 | The one it trained |
 | A load | 2 to 4 batches, one a turn, and one more for forges | |
 | Metal kept when selling | 2 batches, and all of the small mines | So that cutting both roads stops the tin |
 | Price | 12 coin a batch, and 1 coin for 100 of freight | In summer bronze then adds about an eighth to the price of Cornel Lances and a fifth to that of Kiln Riders |
@@ -1234,18 +1260,31 @@ Mean, beside repair the same seed, and one standard error. "Army" is what all hi
 | Almadena | 5.9 (3-18) | 17 and 11 of 40 | 24 and 19 of 43 |
 | Morivik | 18.0 (10-41), in 88 campaigns of 96 | 7 and 1 of 49 | 15 and 5 of 49 |
 
-**The wars among them** are about the same as before, measured with the older worth of a kit (`tests/campaign/wars/`, 48 campaigns of ten years for each kind of player, middle setting, against the rules from before #359):
+**The wars among them** are about the same as before (`tests/campaign/wars/`, 48 campaigns of ten years for each kind of player, middle setting). First without metals and arms, then with them as they first went in, then with the measured worth of a kit and the elites:
 
-| | Idle, before | Idle, now | Playing, before | Playing, now |
-|---|---|---|---|---|
-| Land at the end, Aquilar | 13.9 | 13.6 | 13.6 | 13.8 |
-| Tallas | 14.3 | 14.5 | 14.6 | 14.9 |
-| Almadena | 14.8 | 14.7 | 14.4 | 14.2 |
-| Morivik | 11.0 | 11.3 | 11.4 | 11.2 |
-| Places taken from each other | 14.5 | 15.0 | 14.5 | 14.0 |
-| Tin sent to Tallas | 33.5 | 51.7 | 40.2 | 52.6 |
-| Of it from others than Almadena | 0.0 | 0.0 | 0.4 | 0.9 |
-| Turns Tallas is short of bronze | 7.1 | 5.7 | 4.7 | 3.7 |
+| | Idle: without | Metals | Elites | Playing: without | Metals | Elites |
+|---|---|---|---|---|---|---|
+| Land at the end, Aquilar | 13.9 | 13.7 | 13.6 | 13.6 | 14.0 | 13.9 |
+| Tallas | 14.3 | 14.3 | 14.6 | 14.6 | 14.9 | 14.7 |
+| Almadena | 14.8 | 14.6 | 14.8 | 14.4 | 14.1 | 14.2 |
+| Morivik | 11.0 | 11.4 | 11.0 | 11.4 | 11.0 | 11.2 |
+| Places taken from each other | 14.5 | 14.6 | 14.3 | 14.5 | 14.3 | 14.1 |
+| Tin sent to Tallas | 33.5 | 51.1 | 50.4 | 40.2 | 54.2 | 53.5 |
+| Of it from others than Almadena | 0.0 | 0.0 | 0.0 | 0.4 | 0.8 | 0.9 |
+| Turns Tallas is short of bronze | 7.1 | 6.2 | 6.0 | 4.7 | 3.6 | 3.3 |
+
+Tallas has no elite in these runs, and does not fall behind in them.
+
+**The elites** (Dec 26, `smithmix` as the stand-in player, 32 campaigns of 60 turns, 24 for each faction the computer runs). First turns are the middle ones, with the earliest in brackets:
+
+| | Campaigns with one | First trained | A general leads one outside his cities |
+|---|---|---|---|
+| Aquilar | 24 of 24 | 25 (13) | 19 of 24, turn 37 (23) |
+| Almadena | 23 of 24 | 15 (7) | 20 of 24, turn 23 (13) |
+| Morivik | 18 of 24 | 37 (19) | 15 of 24, turn 44 (25) |
+
+- **The player fought against one** in 23 of 32 campaigns, for the first time in turn 35 (14), and in 139 of his 1,923 battles.
+- **Bread decides it.** With no more for an elite than for other men, Almadena's computer had one in 5 of 24 campaigns.
 
 ### The tin road
 
@@ -1589,7 +1628,8 @@ Dec 26. The Sim measured armies that are equal but for their arms (`docs/sim-spe
 | Another faction about as strong, nobody with a kit | none | 240 | 49 ± 3, said 49 | 49 |
 
 - **A kit is worth more against an equal than against a crowd.** An army that is about as strong only because of its kit has 76 to 92 men for 100, and loses more often than the rule says. The rule has one number for both, and it lies between the two: it says somewhat too little for equals, and somewhat too much for the few.
-- **Almadena's fully armed armies are still settled too well** when they are outnumbered: 39 in 100, where they win 8. Even without kits they win 37 where the rule says 49. Its armies out of late campaigns are worn and have many shooters. Whoever leads one had better not settle.
+- **Almadena's armies out of late campaigns are settled too well,** with kits (39 in 100, where they win 8) and without. In two lots of 240 battles without kits they won 37 and 31 where the rule says 51 and 53. In 90 battles between starting armies made even they won 52 where it says 47. At least part of it is the fighting: a few strong units do badly against many small ones ("Settling: worn armies"). Nothing is changed for it. Whoever leads such an army had better not settle.
+- **Worn armies are settled too low, for every faction.** The side that is much fresher (its units 30 points fuller) won 34 in 100 of these 480 battles where the rule says 52. So in the field each man a unit lacks counts for 10 in place of 7 since then ("Settling: worn armies").
 - **To check again:** `npx tsx tests/campaign/settling/kits.ts <folder> [battles] [seconds]`.
 
 ### Chases
