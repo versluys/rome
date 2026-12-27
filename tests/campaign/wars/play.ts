@@ -171,13 +171,17 @@ export function play(level: string, player: FactionCode, kind: Kind, seed: numbe
       if (!a || s.turn < 2) continue;
       const here = land.placeAt.get(a.hex), foot = a.units.filter(u => TYPES[u.t as keyof typeof TYPES].cls === 'inf').at(-1);
       if (here?.kind === 'capital' && holderOf(s, here) === player && !s.garrisons?.[here.id] && foot && a.units.length > 3) go({ kind: 'garrison', army: id, units: [foot.id] });
-      const sight = engine.sight(s), ways = (hexes: string[]) => hexes.flatMap(hex => { const w = hex === a.hex ? null : engine.plan(s, id, hex); return w && w.hexes[w.hexes.length - 1] === hex ? [{ hex, turns: w.stops.length }] : []; }).sort((x, y) => x.turns - y.turns);
+      const sight = engine.sight(s), ways = (hexes: string[]) => hexes.flatMap(hex => { const w = hex === a.hex ? null : engine.plan(s, id, hex); return w && w.hexes[w.hexes.length - 1] === hex ? [{ hex, turns: w.stops.length, last: w.hexes.at(-2)! }] : []; }).sort((x, y) => x.turns - y.turns);
       const foes = s.armies.filter(x => x.faction !== player && sight.has(x.id) && s.regions[land.regionOf.get(x.hex)!] === player && engine.canAttack(s, id, x.id) === true && count(x) <= count(a)).map(x => x.hex);
       const back = land.places.filter(p => p.home === player && holderOf(s, p) !== player && p.kind === 'capital' && engine.canTake(s, id, p.id) === true).map(p => p.hex);
       const weak = s.turn > 4 && count(a) >= 300 ? land.places.filter(p => p.kind === 'capital' && holderOf(s, p) !== player && engine.canTake(s, id, p.id) === true).filter(p => { const v = engine.places(s).get(p.id)!.garrison; return !v?.units || count({ units: v.units } as never) * 2 < count(a); }).map(p => p.hex) : [];
       const near = (hexes: string[]) => ways(hexes).filter(w => w.turns <= 3)[0];
       const to = near(foes) ?? near(back) ?? near(weak);
-      if (to) go({ kind: 'march', army: id, to: to.hex });
+      // Before a wall of stone (#373) he camps like a steward: beside the city, for a ram, and attacks when it is ready.
+      const p = to && land.placeAt.get(to.hex), siege = !!p && !!engine.camps?.(s, id, p.id), ready = !!a.camp && a.camp.ready <= s.turn && holderOf(s, land.placeById.get(a.camp.place)!) !== player;
+      if (ready) go({ kind: 'march', army: id, to: land.placeById.get(a.camp!.place)!.hex });
+      else if (to && siege) { if (a.hex !== to.last) go({ kind: 'march', army: id, to: to.last }); go({ kind: 'camp', army: id, place: p.id, builds: 'ram' }); }
+      else if (to) go({ kind: 'march', army: id, to: to.hex });
       // What is left of an army goes home to be made whole.
       else { const home = land.posts[player].find(p => holderOf(s, p) === player); if (home && home.hex !== a.hex && !a.goal && count(a) < 300) go({ kind: 'march', army: id, to: home.hex }); }
     }
