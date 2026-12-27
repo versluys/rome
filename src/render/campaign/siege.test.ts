@@ -32,7 +32,10 @@ const start = (hex = SPOT, camp?: { builds: SiegeEngine; ready: number }): Campa
 const at = (hex: string): HexRecord => ({ id: hex }) as HexRecord;
 const cards = (p: PanelState): string[] => [...(p.roster ?? '').matchAll(/class="way (\w+)"(?: data-act="([^"]*)")?/g)].map(m => `${m[1]} ${m[2] ?? ''}`.trim());
 
+/** Whose tents are under the finger. */
+let camp: number | undefined;
 function open(s0: CampaignState) {
+  camp = undefined;
   page.panel = null;
   vi.stubGlobal('window', { devicePixelRatio: 1 }); vi.stubGlobal('document', { hidden: false });
   let s = s0;
@@ -40,7 +43,7 @@ function open(s0: CampaignState) {
   const armies = new CampaignArmies({
     ctx: { groundY: () => 0, toWorld: () => [0, 0], isSea: () => false }, camera, root: { clientWidth: 844, clientHeight: 390 }, touch: true, small: true,
     grid: world.grid, network: { regions: world.regions, roads: world.roads, riverHexes: world.rivers }, terrain: world.terrain, movement: world.movement,
-    isLand: () => true, lakeAt: () => undefined, beside: (x: number, z: number) => [x, z], mark: () => undefined, onSeason: () => undefined, gone: new AbortController().signal, onPlaces: () => undefined, flagAt: () => undefined,
+    isLand: () => true, lakeAt: () => undefined, beside: (x: number, z: number) => [x, z], mark: () => undefined, onSeason: () => undefined, gone: new AbortController().signal, onPlaces: () => undefined, flagAt: () => undefined, campAt: () => camp,
   } as unknown as ArmiesInput, api, { state: () => s, march: (army, to) => { orders.push({ kind: 'march', army, to }); }, halt: () => undefined, city: () => undefined, endTurn: () => undefined, tell: () => undefined, order: o => { orders.push(o as CampaignOrder); } });
   armies.qa.select(armyOf(s, 'valley').id);
   return { armies, orders, panel: () => page.panel as PanelState, labels: () => ((page.panel as PanelState).acts ?? []).map(a => a.label), act: (id: string) => armies.qa.act(id), give: async (o: CampaignOrder) => { const r = api.apply(s, o); if (!r.ok) throw new Error(r.reason); s = r.state; await armies.play(r.events, s); } };
@@ -74,6 +77,12 @@ describe('breaking into a walled city', () => {
     expect(cards(m.panel())[0]).toBe(`hot go:${CITY}`); expect(cards(m.panel())).toHaveLength(2); // no storm with axes any more
     m.act(`go:${CITY}`);
     expect(m.orders.at(-1)).toEqual({ kind: 'march', army: id, to: CITY });
+  });
+  it('picks the army that camps there at a tap on its tents, and with an army picked the tap is an order to it', () => {
+    const m = open(start(SPOT, { builds: 'ram', ready: 1 })), away = at('0,0');
+    m.armies.qa.select(null); m.armies.tap(-999, -999, away, true); expect(m.armies.qa.state().selected).toBeNull();
+    camp = id; expect(m.armies.tap(-999, -999, away, true)).toBe(true); expect(m.armies.qa.state().selected).toBe(id);
+    m.armies.tap(-999, -999, away, true); expect(m.armies.qa.state().selected).toBe(id); expect(m.panel().title).not.toBe('General Livara');
   });
   it('from farther off shows why nothing can be built yet, and marches up beside it', () => {
     const far = neighbours(SPOT).find(h => !neighbours(CITY).includes(h) && h !== CITY && api.plan(put(start(), id, { hex: h }), id, CITY)?.hexes.length === 3)!, m = open(start(far));
