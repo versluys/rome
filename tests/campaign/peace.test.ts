@@ -136,19 +136,20 @@ describe('an envoy', () => {
   it('is refused with a reason: a war just begun, a broken word, or a player close to winning', () => {
     const ask = (change: (s: CampaignState) => CampaignState): string => { const g = fresh(); g.s = change(rel({ ...g.s, turn: 12 }, 'basin', 'cascadia', { stance: 'war', since: 11 })); const id = there(g, 'cascadia'); g.do({ kind: 'offer', envoy: id, terms: [{ t: 'truce', turns: 8 }] }); expect(told(g.events)).toEqual(['no']); return g.events.at(-1)!.text; };
     expect(ask(s => s)).toMatch(/^Morivik refuses the truce\. /);
-    expect(ask(s => ({ ...s, broken: [{ by: 'basin', to: 'valley', turn: 8 }] }))).toBe('Morivik refuses the truce. You broke your word to Aquilar.');
+    expect(ask(s => ({ ...s, broken: [{ by: 'basin', to: 'valley', turn: 8 }] }))).toMatch(/^Morivik refuses the truce\. You broke your word to Aquilar\. They would agree to this: A truce of 8 turns and you pay [\d,]+ coin\.$/);
     const near = (s: CampaignState): CampaignState => { let n = Object.values(s.regions).filter(f => f === 'basin').length; return { ...s, regions: Object.fromEntries(Object.entries(s.regions).map(([r, f]) => [r, f === 'southland' && n < WIN.regions - TREATY.near ? (n++, 'basin' as const) : f])) }; };
     expect(ask(near)).toBe('Morivik refuses the truce. You are close to winning.');
   });
   it('gets one truce at peace for the asking, but not one with everybody', () => {
     const g = fresh('cascadia'), ask = (f: FactionCode): string | undefined => { g.do({ kind: 'offer', envoy: there(g, f), terms: [{ t: 'truce', turns: 8 }] }); return told(g.events)[0]; };
     expect([ask('valley'), ask('basin')]).toEqual(['yes', 'no']);
-    expect(g.events.at(-1)!.text).toBe('Tallas refuses the truce. Your truce with Aquilar leaves your armies free for them.');
+    expect(g.events.at(-1)!.text).toMatch(/^Tallas refuses the truce\. Your truce with Aquilar leaves your armies free for them\. They would agree to this: A truce of 8 turns and you pay [\d,]+ coin\.$/);
   });
-  it('offers nothing but a truce of a fair length yet', () => {
+  it('offers a truce of a fair length, and no metal trade yet', () => {
     const g = fresh(), id = there(g, 'cascadia');
     expect(g.no({ kind: 'offer', envoy: id, terms: [{ t: 'truce', turns: 2 }] })).toBe('A truce is for 4 to 20 turns.');
-    expect(g.no({ kind: 'offer', envoy: id, terms: [{ t: 'coin', by: 'basin', coin: 100 }] })).toBe('For now an envoy can offer a truce and nothing else.');
+    expect(g.no({ kind: 'offer', envoy: id, terms: [{ t: 'metal', by: 'basin', open: true }] })).toBe('The metal trade is not part of a treaty yet.');
+    expect(g.no({ kind: 'offer', envoy: id, terms: [] })).toBe('There is nothing in this offer.');
   });
   it('turns back when the city he goes to has another holder', () => {
     const g = fresh(), [to, , from] = nearest(g, 'cascadia');
