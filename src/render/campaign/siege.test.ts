@@ -12,6 +12,8 @@ import { CampaignArmies } from './armies';
 import { setupOf } from './fight';
 import { look, lookPlaces } from './seen';
 import { armedWith, before, campsOf, gateWords, threats } from './siege';
+import { SIEGE } from '../../campaign/rules';
+import { STARVES } from './siege';
 
 const page = vi.hoisted(() => ({ panel: null as unknown, rest: null as { text: string } | null }));
 vi.mock('../map/army/panel', async real => ({ ...await real<object>(), ArmyPanel: class { boxes = []; addTag(): void {} dropTag(): void {} nameTag(): void {} setFlags(): void {} setTurn(): void {} setButton(): void {} setNext(): void {} update(): void {} show(s: unknown): void { page.panel = s; } topAt(): null { return null; } tagAt(): undefined { return undefined; } rest(at: { text: string } | null): void { page.rest = at; } } }));
@@ -95,6 +97,9 @@ describe('breaking into a walled city', () => {
     const m = open({ ...start(), relations: {} });
     m.armies.tap(-999, -999, at(CITY), true);
     expect(cards(m.panel())).toEqual(['off', 'off', 'off']); expect(m.panel().roster).toContain('You are at peace with Tallas.');
+  });
+  it('says what hunger does to the city, as the rule has it', () => {
+    expect(SIEGE.hunger).toBe(10); expect(STARVES).toContain('about one man in ten');
   });
   it('asks nothing at a city without a wall of stone, or with nobody in it', () => {
     const empty = open({ ...start(), garrisons: { ...start().garrisons, [SEAT]: [] } });

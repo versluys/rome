@@ -19,6 +19,8 @@ const ENGINE: Readonly<Record<SiegeEngine, { readonly order: string; readonly na
   ram: { order: 'Build a ram', name: 'the ram', doing: 'Builds a ram', ready: 'The ram is ready', attack: 'Attack with the ram', tip: 'A trunk with a bronze head under a roof of hides. In the battle a unit of foot pushes it to the gate and breaks it down, much faster than axes do.' },
   roof: { order: 'Dig under the wall', name: 'the sappers’ roof', doing: 'Builds a sappers’ roof', ready: 'The sappers’ roof is ready', attack: 'Attack and dig', tip: 'A roof of hides on wheels. In the battle a unit of foot digs under the wall below it, until a piece of the wall falls and your men can go in there.' },
 };
+/** What a camp does to the city by itself (`SIEGE.hunger` in the rules). */
+export const STARVES = 'No grain gets into the city while an army is camped before it. Each season about one man in ten in there is lost.';
 const STAY = 'The army has to stay where it is. If it marches away or fights, or the city changes hands, what it built is left behind.';
 const AXES = 'Your foot cuts at the gate with axes, a unit at a time, while the men above throw what they have at them. It costs no time before the battle, and many men in it.';
 export const SHUT = 'A wall of stone goes round the city and its gate is shut. Your men have to break in: with axes, with a ram, or by digging under the wall.';
@@ -47,7 +49,7 @@ export const before = (seen: readonly SeenArmy[], place: PlaceId): readonly Seen
 /** On the panel of a city of his. */
 export const threats = (seen: readonly SeenArmy[], p: SeenPlace): PanelFact[] => (!p.mine ? [] : before(seen, p.id).map((a): PanelFact => {
   const w = a.camp!.works, who = upper(called(a.name));
-  return { text: !w ? `${who} camps before the gate` : `${FACTION_NAMES[a.faction]}: ${w.builds === 'ram' ? 'a ram' : 'a sappers’ roof'}, ${w.turns ? turns(w.turns) : 'ready'}`, bad: true, tip: joinTips(`${who} is camped before ${p.name}${w ? ` and ${w.turns ? 'builds what it will break in with' : 'can break in now'}` : ''}.`, 'Attack the army in its camp, and what it built is lost. Or put more men into the city.') };
+  return { text: !w ? `${who} camps before the gate` : `${FACTION_NAMES[a.faction]}: ${w.builds === 'ram' ? 'a ram' : 'a sappers’ roof'}, ${w.turns ? turns(w.turns) : 'ready'}`, bad: true, tip: joinTips(`${who} is camped before ${p.name}${w ? ` and ${w.turns ? 'builds what it will break in with' : 'can break in now'}` : ''}.`, STARVES, 'Attack the army in its camp, and what it built is lost. Or put more men into the city.') };
 }));
 /** What the map draws. */
 export const campsOf = (seen: readonly SeenArmy[]): readonly MapCamp[] => seen.flatMap((a): MapCamp[] => (a.camp ? [{ id: a.id, hex: a.hex, by: a.faction, place: a.camp.place, ...(a.camp.works && { works: a.camp.works }) }] : [])).sort((a, b) => a.id - b.id);
@@ -69,9 +71,9 @@ function cardsOf(q: SiegeAsk): Card[] {
   const engines = camps.map((o): Card => {
     const e = ENGINE[o.builds], mine = camp?.builds === o.builds;
     if (mine && !camp!.turns) return { ...(go && { act: go }), pic: o.builds, name: e.attack, does: o.does, when: 'Ready', look: go ? 'hot' : 'off', ...(q.why && { why: q.why }), tip: e.tip };
-    if (mine) return { pic: o.builds, name: e.doing, does: o.does, when: `${turns(camp!.turns)} to go`, look: 'busy', tip: joinTips(e.tip, STAY) };
+    if (mine) return { pic: o.builds, name: e.doing, does: o.does, when: `${turns(camp!.turns)} to go`, look: 'busy', tip: joinTips(e.tip, STARVES, STAY) };
     const can = o.ok === true;
-    return { ...(can && { act: `${CAMP_ACT}${o.builds}` }), pic: o.builds, name: e.order, does: o.does, when: turns(o.turns), look: can ? 'warm' : 'off', ...(o.ok !== true && { why: o.ok }), tip: joinTips(e.tip, STAY, !!camp && `Now\t${camp.turns ? `${upper(ENGINE[camp.builds].name)} is half built and would be given up.` : `${upper(ENGINE[camp.builds].name)} would be given up.`}`) };
+    return { ...(can && { act: `${CAMP_ACT}${o.builds}` }), pic: o.builds, name: e.order, does: o.does, when: turns(o.turns), look: can ? 'warm' : 'off', ...(o.ok !== true && { why: o.ok }), tip: joinTips(e.tip, STARVES, STAY, !!camp && `Now\t${camp.turns ? `${upper(ENGINE[camp.builds].name)} is half built and would be given up.` : `${upper(ENGINE[camp.builds].name)} would be given up.`}`) };
   });
   // With an engine ready every attack brings it, so there is no other way to storm.
   const storm: Card[] = ready ? [] : [{ ...(go && { act: go }), pic: 'axes', name: 'Storm it with axes', does: 'Your foot cuts at the gate under fire.', when: q.turns === undefined || q.turns === 1 ? 'Now' : `In ${turns(q.turns)}`, look: go ? 'warm' : 'off', ...(q.why && { why: q.why }), tip: joinTips(AXES, !!camp?.turns && `Now\t${upper(ENGINE[camp.builds].name)} is not ready and would be left behind.`) }];
