@@ -5,6 +5,8 @@ import type { ArmySpec, BattleConfig, CommandSpec, UnitClass, UnitType } from '.
 
 /** Neither side's men are further off what the address asks for than this. */
 const NEAR = 0.048;
+/** An army of less than this much of its list is small. */
+const FEW = 0.75;
 /** The sandbox's second list, by name: whichever side it stands on, it gets EVEN. */
 const SECOND = 'Highland Clans';
 /** Armies on each side, side by side. */
@@ -46,19 +48,20 @@ function wings(lists: readonly ArmySpec[], men: number, types: Types): Units[num
   const sum = (us: Units, of: (t: Types[string]) => number): number => us.reduce((n, u) => n + of(types[u.t]!), 0), price = (t: Types[string]): number => t.cost?.coin ?? t.men;
   const foot = lists.map(l => l.units.filter(u => types[u.t]!.cls !== 'cap')), rate = foot.map(us => sum(us, t => t.men) / sum(us, price)), swap = lists[0]!.name === SECOND, more = [swap ? EVEN : 1, swap ? 1 : EVEN];
   const lead = lists.map(l => sum(l.units.filter(u => types[u.t]!.cls === 'cap'), t => t.men)), purse = (2 * men - lead[0]! - lead[1]!) / (rate[0]! * more[0]! + rate[1]! * more[1]!);
-  return foot.map((us, s) => {
-    const mine = purse * more[s]!, kinds = [...new Set(us.map(u => u.t))].map(t => ({ from: us.filter(u => u.t === t), coin: price(types[t]!), men: types[t]!.men, want: 0 })), share = mine / sum(us, price);
-    for (const k of kinds) k.want = k.from.length * share;
-    // of all the ways to round each kind down, up, or to one more, the one that comes nearest to its coin and its mix, with its men within NEAR
-    let best: number[] = [], bs = Infinity;
-    for (let w = 0; w < 3 ** kinds.length; w++) {
-      const n = kinds.map((k, i) => Math.floor(k.want) + Math.floor(w / 3 ** i) % 3), all = (of: (k: typeof kinds[number], i: number) => number): number => kinds.reduce((c, k, i) => c + of(k, i), 0);
-      const far = Math.abs(all((k, i) => n[i]! * k.men) + lead[s]! - men) / men;
-      const off = Math.abs(all((k, i) => n[i]! * k.coin) - mine) + MIX * all((k, i) => Math.abs(n[i]! - k.want) * k.coin) + (far > NEAR ? (1 + far) * 10 * mine : 0);
-      if (off < bs) { bs = off; best = n; }
-    }
-    return kinds.flatMap((k, i) => Array.from({ length: best[i]! }, (_, j) => k.from[j % k.from.length]!));
+  const sides = foot.map((us, s) => {
+    const mine = purse * more[s]!, share = mine / sum(us, price), kinds = [...new Set(us.map(u => u.t))].map(t => ({ from: us.filter(u => u.t === t), coin: price(types[t]!), men: types[t]!.men })).map(k => ({ ...k, want: k.from.length * share }));
+    /** How bad it is to take the `w`th way to round each kind down, up, or to one more: how far from its coin and its mix, and not with its men further off than NEAR unless the army is FEW. */
+    const counts = (w: number): number[] => kinds.map((k, i) => Math.floor(k.want) + Math.floor(w / 3 ** i) % 3);
+    const off = (w: number): number => {
+      const n = counts(w), all = (of: (k: typeof kinds[number], i: number) => number): number => kinds.reduce((c, k, i) => c + of(k, i), 0), far = Math.abs(all((k, i) => n[i]! * k.men) + lead[s]! - men) / men;
+      return Math.abs(all((k, i) => n[i]! * k.coin) - mine) + MIX * all((k, i) => Math.abs(n[i]! - k.want) * k.coin) + (share > FEW && far > NEAR ? (1 + far) * 10 * mine : 0);
+    };
+    return { share, ways: 3 ** kinds.length, off, units: (w: number) => kinds.flatMap((k, i) => Array.from({ length: counts(w)[i]! }, (_, j) => k.from[j % k.from.length]!)) };
   });
+  const best = (ways: number, off: (w: number) => number): number => { let b = 0; for (let w = 1; w < ways; w++) if (off(w) < off(b)) b = w; return b; }, [a, b] = sides as [typeof sides[0], typeof sides[0]];
+  // half a list is a handful of units, and one kind here against another there decides the battle: both sides get the same number of each kind
+  if (a.share < FEW && b.share < FEW && a.ways === b.ways) { const w = best(a.ways, w => a.off(w) + b.off(w)); return [a.units(w), b.units(w)]; }
+  return sides.map(s => s.units(best(s.ways, s.off)));
 }
 
 /** Metres an army of these units needs from side to side. */
