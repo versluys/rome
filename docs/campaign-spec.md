@@ -954,8 +954,9 @@ Eric, Dec 24, wanted to settle hopeless battles without playing them. Since #326
   - **Losses.** A worn unit fights better than the men it has left: each man it lacks still counts for 10 in a hundred in the field, a stand included, and for 7 at the gate of a city (`SETTLE_WORN`). In a gate only two or three units a side fight at a time, so many small ones are no help there. Before Dec 26 it was 7 everywhere.
   - **Shooters without cover.** Archers and skirmishers beyond two for every other man count for 58 in a hundred (`SETTLE_SHOOTERS`). An army of nothing but archers is weak.
   - **A general** makes an army count 14 in a hundred more (`SETTLE_GENERAL`). His guard is not counted besides, unless it is all there is.
-  - **A stand** counts 15 in a hundred more, and the gate of a city 16 (`SETTLE_HOLDS`). In a city they make a stand too, so the wall itself hardly changes who wins: the computer's attackers know how to storm a gate. It makes them pay more.
-  - **A shut gate** (#373) counts 33 in a hundred more against a ram, 52 against sappers and 54 against axes alone, and what the winner pays is measured for each (`SETTLE_SHUT`): see "Settling: a shut gate". In everything else it counts as any gate.
+  - **A stand** counts 15 in a hundred more (`SETTLE_HOLDS`).
+  - **An open gate** (`SETTLE_GATE`) counts 17 in a hundred more, up to 1,000 men on the field, both sides counted. With more it rises, to 32 with 2,400. Only so many can fight in it at once, and the rest stand and wait: see "Settling: how many men meet at a gate". In a city they make a stand too, so the wall itself hardly changes who wins: the computer's attackers know how to storm a gate. It makes them pay more.
+  - **A shut gate** (#373) counts 33 in a hundred more against a ram, 52 against sappers and 54 against axes alone, however many men meet there, and what the winner pays is measured for each (`SETTLE_SHUT`): see "Settling: a shut gate". In everything else it counts as any gate.
   - **Horse at a gate** counts for 58 in a hundred of what it is worth elsewhere, on both sides (`SETTLE_GATE_HORSE`). There is no room to charge.
   - **The ground** (`SETTLE_GROUND`; Eric, Dec 25). On each piece of real ground the defenders count for a little more or less, from 97 to 103 for 100 on the open field. That moves an even battle by at most 7 in a hundred. A gate keeps the level field. The generals of the other factions do not look at the ground when they weigh a battle.
 - **The odds** of the two sides are as their strengths, multiplied by themselves 10 times over (`SETTLE_POWER`). With equal strengths each wins about half the battles. A side a tenth stronger wins 72 in a hundred, one half as strong again 98.
@@ -1635,29 +1636,28 @@ Dec 24, on the real map: 24 campaigns of 14 turns, each faction against each oth
 
 Dec 25: 4,264 battles fought by the Sim with the computer on both sides, between armies as the campaign makes and places them, with the unit numbers proposed in #326. The numbers of the rule are read off 1,712 of them: starting armies, second armies, garrisons and armies of any units a player could raise, from 3 to 20 units, most of them with losses, from about 1 to 3 up to more than 3 to 1, in the open, against a stand and at a gate. One number, for shooters without cover, comes from 359 armies of only one or two kinds of unit. The other 2,193 were held back, and these are the ones below. Which kinds of number the rule has was decided while many of the held-back battles could be seen already, all but the last row. None of them went into the numbers.
 
-Each pair is the real battles first and the settled ones after. Lost means lost for good, in a hundred of the men who came.
+Each pair is the real battles first and the settled ones after. Lost means lost for good, in a hundred of the men who came. The real battles are the old ones, from Dec 25. The settled ones are by the rule of Dec 27, with what was changed since for worn armies and for very many men at a gate. "Settling: battles after the battle AI changed" has the new battles.
 
 | Battles held back | Number | Attackers win | Attackers lose | Defenders lose |
 |---|---|---|---|---|
 | Armies of all sorts and sizes | 581 | 61%, 61% | 48%, 48% | 60%, 61% |
 | of these in the open | 262 | 55%, 53% | 50%, 51% | 55%, 54% |
-| against a stand | 108 | 59%, 60% | 49%, 49% | 63%, 65% |
-| at a gate | 211 | 69%, 72% | 44%, 43% | 66%, 68% |
+| against a stand | 108 | 59%, 59% | 49%, 50% | 63%, 65% |
+| at a gate | 211 | 69%, 71% | 44%, 43% | 66%, 68% |
 | Two starting armies, open | 317 | 56%, 52% | 61%, 57% | 64%, 58% |
 | Two starting armies, stand | 100 | 9%, 21% | 75%, 72% | 54%, 53% |
-| Starting army against 70% of one, stand | 103 | 83%, 86% | 48%, 43% | 82%, 81% |
-| Starting army against 70% of one, gate | 100 | 82%, 84% | 50%, 47% | 76%, 77% |
+| Starting army against 70% of one, stand | 103 | 83%, 84% | 48%, 44% | 82%, 81% |
+| Starting army against 70% of one, gate | 100 | 82%, 83% | 50%, 48% | 76%, 76% |
 | Starting army against 50% of one, gate | 112 | 100%, 99% | 30%, 32% | 79%, 81% |
 | Starting army against second army and garrison, gate | 100 | 87%, 96% | 45%, 36% | 73%, 80% |
 | Second army against a garrison of 2, gate | 103 | 100%, 97% | 24%, 33% | 77%, 80% |
-| 70% of a starting army against a whole one, open | 100 | 2%, 4% | 77%, 75% | 32%, 30% |
+| 70% of a starting army against a whole one, open | 100 | 2%, 5% | 77%, 75% | 32%, 31% |
 | Starting army against second army, open | 112 | 100%, 100% | 8%, 14% | 69%, 76% |
 | Two second armies, open | 100 | 39%, 50% | 55%, 56% | 47%, 56% |
-| Armies of one or two kinds of unit | 363 | 56%, 58% | 49%, 49% | 60%, 60% |
+| Armies of one or two kinds of unit | 363 | 56%, 57% | 49%, 49% | 60%, 59% |
 
 - **Over all sorts of battles the settled result is as good as the real one,** on average. When he is told 80 or 90 in a hundred, the real battles are won that often.
-- **For one pair of armies the odds can be off by more.** Of 48 pairs with 25 to 29 battles each, 11 differ by more than 10 in a hundred. Chance alone gives some of these. Three are too far off for that. Tallas's starting army is worse at a gate than the rule says: against Almadena's second army and garrison it won 60 in a hundred and not 95, against Morivik's army at 70% it won 56 and not 79. Morivik's second army is worse against Aquilar's (12 and not 48).
-- **Tallas at a gate was looked into.** 24 more battles against the same city gave 10 won, so it is no accident. Two or three units a side fight in the gate and the rest wait behind them. Leaving out any one kind of unit made it lose more, so no unit is to blame. Other armies of Tallas do at a gate what the rule says: of 139 battles, 66 in a hundred and not 67. A number for this one army would be no rule, so there is none, and the odds he is told there are too good.
+- **For one pair of armies the odds can be off by more.** Of 48 pairs with 25 to 29 battles each, 11 differ by more than 10 in a hundred. Chance alone gives some of these. Three are too far off for that: see "Settling: the three pairs that are settled wrongly", and "Settling: how sure the odds are" for how common it is.
 - **Horse at a gate** has had its own number since Dec 25. In the held-back battles where three in ten of the attackers' men or more ride, they won 60 in a hundred. The rule said 71 before and says 62 now. The number was tried because such battles were off, some of the held-back ones among them, but it was read off the others only.
 - **More units in one army** seem to help a little in the open and to be in the way at a gate, about 2 in a hundred of the strength for each. That made the rule hardly better, and it would pay to split units up. It is left out.
 - **A very strong army in the open pays less than he is told.** A starting army that meets a second army loses 8 in a hundred, and the rule says 14.
@@ -1704,8 +1704,94 @@ How often the much fresher side wins in the field (its men 30 points nearer to f
 | Starting and late armies in all pairings, open | 120 | 44 | 59 | 52 |
 
 - **What a battle costs** is told as well as before: within 1 in a hundred of what it was, for either side and in every sort.
-- **Late armies at a gate** are settled too well for the attackers: they won 37 of 100 where the rule says 48 (320 battles). That is not a matter of worn units, and nothing is changed for it.
+- **Late armies at a gate** are settled too well for the attackers: they won 37 of 100 where the rule said 48 (320 battles). That is not a matter of worn units. Since Dec 27 it says 45: see "Settling: how many men meet at a gate".
 - **Almadena against late armies.** Its starting army beats other starting armies more often than the rule says, 60 for 46 (72 battles), and late armies less often, 25 for 47 (67). Starting armies of the other three beat late ones as often as the rule says, 47 for 46 (135). With the men of the late army put together into whole units Almadena won 36 for 46 (75). So part of it is how its few strong units fare against many small ones, above all the Kiln Riders, who kill a third fewer for each man. That is the fighting and not the settling, and no type gets another number for it.
+
+### Settling: how many men meet at a gate
+
+Dec 27 (#397). 980 random battles at an open gate gave the number: the 562 from before and 418 fought again after the battle AI had changed. Held back were 220 new random ones, 200 new ones between late armies, 346 new ones between armies with a name, and all the old ones.
+
+**What happens in the gate.** Whoever comes with more men cannot use them. In 90 of these battles the men who fight were counted every five seconds:
+
+| The attackers' foot | Battles | Of them fight at a time | Of the defenders' foot |
+|---|---|---|---|
+| under 150 | 21 | 33 of 105 | 30 of 113 |
+| 150 to 300 | 37 | 56 of 222 | 47 of 177 |
+| 300 to 450 | 28 | 76 of 372 | 60 of 271 |
+| more | 4 | 104 of 612 | 61 of 411 |
+
+**The rule** (`SETTLE_GATE`): up to 1,000 men on the field an open gate counts 117 for 100, and from there it rises in a straight line to 132 with 2,400. The 980 battles say no more of the second number than that it is higher. It is set just under that of a gate shut against a ram, so that an open gate is never the harder one. Late armies would have it higher still.
+
+How many in a hundred the attackers win:
+
+| At an open gate | Battles | Really | Said before | Said now |
+|---|---|---|---|---|
+| Late armies, old battles | 320 | 37 | 48 | 45 |
+| of these with more than 1,500 men | 23 | 9 | 50 | 35 |
+| Late armies, new battles | 200 | 38 | 49 | 46 |
+| Armies of all sorts, old | 211 | 69 | 72 | 71 |
+| Armies of all sorts, new | 220 | 65 | 68 | 67 |
+| Armies of one or two kinds, old | 220 | 51 | 54 | 53 |
+| Starting army against 70% of one, old | 100 | 82 | 85 | 83 |
+| Starting army against 70% of one, new | 218 | 87 | 85 | 83 |
+| Starting army against second army and garrison, old | 100 | 87 | 97 | 96 |
+| Starting army against second army and garrison, new | 148 | 84 | 96 | 96 |
+
+- **It helps a little nearly everywhere and hurts nowhere by more than chance,** but it is small. Between late armies about a third of what was wrong is gone. The rest has no cause that was found: their attackers do worse at every size, and their many small units, their worn ones, their shooters and their horse do not explain it in other armies.
+- **How it was chosen:** the 980 battles alone fit 116 or 117 best. That the gate counts more only from 1,000 men on was settled after the held-back battles had been seen, so they are no longer a clean test of it.
+- **Tried and left out,** because each made battles worse that it was not read off: a gate worth less with few men (that one fitted the 980 best of all, and all five held-back lots spoke against it), more for armor, a stronger pull of good units, other numbers for shooters or for horse outside and inside the wall, fewer points for many units, and more or less for worn ones.
+
+### Settling: the three pairs that are settled wrongly
+
+Dec 27 (#397). All were fought again with 48 new seeds, after the battle AI had changed.
+
+| | Really, before | Really, now | Said before | Said now |
+|---|---|---|---|---|
+| Tallas's starting army, Almadena's second army and garrison, gate | 60 | 56 | 94 | 94 |
+| Tallas's starting army, Morivik's at 70%, gate | 56 | 67 | 79 | 77 |
+| Morivik's second army, Aquilar's second army, open | 12 | 10 | 48 | 48 |
+
+**Tallas at a gate.** It is this army before this city, and not one of the two: three other starting armies won 70 of 72 before Almadena's city, and Tallas won 69 of 72 before three others. Without its two units of Shade Bows Almadena's city falls to Tallas 24 times in 24.
+
+- Its foot hits weakly and meets Palm Shields behind their wall of shields, so the fight in the gate lasts 770 s, where Morivik needs 490. All that time the Shade Bows behind the gate shoot at whoever waits. Tallas loses about 120 men to arrows in one battle, the other two about 80.
+- **The computer wastes its riders there.** They are to cover the flank of the line (`cavThink` in `src/sim/battle.ts`, "6. Screen the flank of our line"). When the line stands in the gate, that place is just outside the wall, within bowshot of the archers behind it. There they stand and wait: 16 of 33 Dust Riders are shot in one battle, and the rest run. In a copy of the battle in which riders wait out of bowshot Tallas took Almadena's city 40 times in 48 and not 27, and beat Morivik 36 times and not 32. In 60 random battles with riders nothing changed (30 and 30), and late armies won 29 of 60 and not 24. The battle itself is not changed for this: it is for the Sim to decide.
+- The phalanx is not to blame. In a copy of the battle in which Ward Shields do not raise it before a gate Tallas won 50 of 96, and 59 with it.
+
+**Morivik's second army** is two Warbands, javelins and archers, against two Heavy Infantry with the same. It comes down to a Warband against Heavy Infantry, front to front. One of each alone: the Warband wins 5 of 39, where the rule says 46 in a hundred. About as many men fight on both sides, 16 to 26 of each unit, and the 30 men a Warband has more stand in its rear ranks. With a general on both sides it wins 15 of 40, with everything twice 3 of 40. The fight is even when Aquilar comes with a tenth fewer men (20 of 40). The computer does nothing foolish here. In mixed armies a number for Warbands against Heavy Infantry makes the odds no better: in the random battles it points the other way. So there is none.
+
+### Settling: how sure the odds are
+
+Dec 27 (#397). 24 pairs of random armies in the open and 24 at a gate, all told 30 to 70 or nearly so, each fought 8 times with other seeds.
+
+- **Most battles that are told as open are not.** In the open 14 of the 24 pairs went one way at least 7 times in 8, at a gate 13. When the rule says 50 in a hundred, it means that it cannot tell which of the two is better. It does not mean that this battle would go either way.
+- **How far off the rule is for one pair,** by these and the pairs with a name together: about 7 in a hundred of the strength in the open and 11 or 12 at a gate. So where he is told 50, the real chance lies between 20 and 79 in the open for 8 pairs of 10, and at a gate between 5 and 95. Told 80, it is 70 to 97 in the open and 45 to 100 at a gate.
+- **Over many battles the odds are still true.** Of all he settles at 50 he wins half.
+
+**Proposed, not built.** A range at a gate would read "5 to 95", which says nothing, so words are better than numbers there:
+
+- At a gate, told 10 or 90 and beyond as now. For 20 to 80: "Either side can win", and in the tooltip: "At a gate nobody can tell from the numbers alone. Settled, you win about 6 of 10 battles like this one."
+- In the open and against a stand the tens stay. The tooltip says: "Of ten battles between armies like these you win about 6. These two may be better or worse matched than they look."
+- The luck itself stays as it is. Only what he reads changes.
+
+### Settling: battles after the battle AI changed
+
+Dec 27 (#397). Almadena and Morivik were fought again, because Palm Shields now take a charge of Warbands behind their wall of shields. All battles are new.
+
+| | Battles | Really | Said |
+|---|---|---|---|
+| Almadena against Morivik, starting armies, open | 40 | 50 | 51 |
+| Morivik against Almadena, starting armies, open | 40 | 48 | 54 |
+| Almadena's second against Morivik's, open | 48 | 54 | 51 |
+| Morivik's second against Almadena's, open | 40 | 42 | 54 |
+| Almadena against Morivik's stand, starting armies | 40 | 5 | 19 |
+| Morivik against Almadena's stand, starting armies | 40 | 20 | 21 |
+| Almadena's second against Morivik's, stand | 40 | 22 | 19 |
+| Almadena against Morivik at 70%, stand | 40 | 70 | 84 |
+| Almadena against Morivik at 70%, gate | 40 | 95 | 82 |
+| Morivik against Almadena at 70%, gate | 40 | 100 | 87 |
+| Almadena against Morivik's second army and garrison, gate | 40 | 100 | 96 |
+
+- **The numbers hold.** In all 448 battles Almadena won 53 in a hundred, and the rule says 53. The losses are as far from what it says as they were in the old battles. No other pair was fought again in the open or against a stand.
 
 ### Settling: what the ground does
 
@@ -1753,7 +1839,7 @@ Dec 27 (#373). 85 random battles at a gate, armies of any size against garrisons
 | Shut, sappers | 39 | 26 | 152 (142 to 163) | 55 to 108 | 15 to 42 | 882 s |
 | Shut, axes | 38 | 24 | 154 (144 to 165) | 57 to 99 | 7 to 39 | 662 s |
 
-- **The open gate gives its old number again,** 116, though the rule has it from other battles. So the other three can stand beside it.
+- **The open gate gave the number it had then again,** 116, though the rule has it from other battles. So the other three can stand beside it.
 - **By the rule** an even attack at an open gate wins 18 in 100, with a ram 5 and with axes 1. For an even chance the attackers need to be worth a third more than the defenders with a ram, and half as much again with axes.
 - **Sappers are no better than axes for the computer,** and take longest. Whether they are for a player who digs where nobody stands, these battles cannot say. In a settled battle the roof is a poor choice, so stewards always build a ram.
 - **How many of the beaten are killed** did not differ from an open gate, so that number is the same.

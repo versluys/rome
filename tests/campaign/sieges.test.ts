@@ -5,7 +5,7 @@ import { withBuilt } from '../../src/campaign/built';
 import { readLand } from '../../src/campaign/land';
 import { withRelation } from '../../src/campaign/peace';
 import { garrisonSize } from '../../src/campaign/start';
-import { SETTLE_HOLDS, SETTLE_SHUT, SIEGE } from '../../src/campaign/rules';
+import { SETTLE_GATE, SETTLE_SHUT, SIEGE } from '../../src/campaign/rules';
 import { chances } from '../../src/campaign/settle';
 import { FACTIONS, type CampaignState, type CampaignUnit } from '../../src/shared/campaign';
 import type { FactionCode } from '../../src/shared/hexmap';
@@ -121,7 +121,7 @@ describe('camping before a wall of stone', () => {
 describe('settling a battle at a shut gate', () => {
   it('is hardest with axes, and harder than at an open gate in every way', () => {
     const [mine, his] = [units('heavy', 100, 10, 1), units('heavy', 100, 6, 100)], chance = (how: 'gate' | 'ram' | 'roof' | 'axes') => chances(mine, his, how).ratio;
-    for (const how of ['ram', 'roof', 'axes'] as const) { expect(chance(how)).toBeLessThan(chance('gate')); expect(SETTLE_SHUT[how].holds).toBeGreaterThan(SETTLE_HOLDS.gate); }
+    for (const how of ['ram', 'roof', 'axes'] as const) { expect(chance(how)).toBeLessThan(chance('gate')); expect(SETTLE_SHUT[how].holds).toBeGreaterThan(SETTLE_GATE[1][1]); }
     expect(chance('axes')).toBeLessThan(Math.min(chance('ram'), chance('roof')));
   });
   it('the offer goes by what the army has built', () => {
