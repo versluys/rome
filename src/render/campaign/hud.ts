@@ -157,6 +157,7 @@ const CSS = `
   #mapRoot.play .mlabels .pass,#mapRoot.play .mlabels .xing,#mapRoot.play .mlabels .town,#mapRoot.play .mlabels .peak,#mapRoot.play .mlabels .peak small,#mapRoot.play .mlabels .river{font-size:11px}
   #mapRoot.play .back{font-size:15px}
   #mapRoot.play .back.low{top:calc(max(8px,env(safe-area-inset-top)) + 58px)}
+  #mapRoot.play.facing .news{display:none}
   #mapRoot.play .meet{--pad:10px;width:min(760px,calc(100% - 32px));padding:10px 16px;gap:8px}
   #mapRoot.play .meet h2{font-size:20px}
   #mapRoot.play .meet .side{padding:8px 10px}
