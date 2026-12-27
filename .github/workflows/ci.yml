@@ -128,9 +128,31 @@ jobs:
           # Fail the job when there is no link, so a broken preview never shows as green.
           if [ -n "$CLOUDFLARE_API_TOKEN" ] && [ -z "$URL" ]; then exit 1; fi
 
+  # The matchup matrix, shared over four machines. On one it grew with the roster from 29 minutes to more
+  # than 49, and QA was cut off at 60 in PR 387. The same battles are fought; the qa job joins the parts.
+  matchups:
+    name: QA matchups ${{ matrix.part }} of 4
+    needs: checks
+    if: ${{ !cancelled() && needs.checks.outputs.built == 'true' && needs.checks.outputs.battle == 'true' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy:
+      matrix: { part: [1, 2, 3, 4] }
+    env:
+      PR: ${{ github.event.pull_request.number }}
+      MATCHUP_BATTLES: ${{ vars.QA_MATCHUP_BATTLES || '20' }}
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - run: npm run -s qa:matchups -- pr-$PR $MATCHUP_BATTLES --part=${{ matrix.part }}/4
+      - uses: actions/upload-artifact@v4
+        with: { name: "matchups-part-${{ matrix.part }}", path: reports/matchups/*.part-*.json, retention-days: 7, if-no-files-found: error }
+
   qa:
     name: QA balance and screenshots
-    needs: checks
+    needs: [checks, matchups]
     if: ${{ !cancelled() && needs.checks.outputs.built == 'true' && (needs.checks.outputs.battle == 'true' || needs.checks.outputs.visual == 'true') }}
     runs-on: ubuntu-latest
     timeout-minutes: 60  # 30 was cut off once battles slowed (#132) and matchup fights ran to 600 s (#136)
@@ -159,9 +181,12 @@ jobs:
       - name: Balance batch (seeded battles, one worker per core)
         if: env.BATTLE == 'true'
         run: npm run -s qa:balance -- pr-$PR $BALANCE_BATTLES > /dev/null
-      - name: Matchup matrix (every unit vs every unit)
+      - uses: actions/download-artifact@v4
         if: env.BATTLE == 'true'
-        run: npm run -s qa:matchups -- pr-$PR $MATCHUP_BATTLES > /dev/null
+        with: { pattern: matchups-part-*, path: matchup-parts, merge-multiple: true }
+      - name: Matchup matrix (every unit vs every unit, joined from its four parts)
+        if: env.BATTLE == 'true'
+        run: npm run -s qa:matchups -- pr-$PR $MATCHUP_BATTLES --join=matchup-parts > /dev/null
       - name: Headless screenshots at phone (844x390) and desktop (1440x900) sizes
         if: env.VISUAL == 'true'
         timeout-minutes: 20
