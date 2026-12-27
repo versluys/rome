@@ -472,7 +472,7 @@ export const STEWARD_PAVES = { on: true };
 // ---- Sieges (#373; Eric, Dec 26: "Gate, test hole ... sappers too", and a season before the city to build). ----
 
 /** The strength of a capital's gate, as src/shared/battle.ts gives it. No town has a gate that can be shut. Turns before the city until each engine stands: a season, as Eric picked it, for both. */
-export const SIEGE = { gate: 600, turns: { ram: 1, roof: 1 } } as const;
+export const SIEGE = { gate: 600, turns: { ram: 1, roof: 1 }, /** Of a hundred men inside, so many are lost each season an enemy is camped before the city. */ hunger: 10 } as const;
 /**
  * A battle at a shut gate, by what the attacker breaks in with: what the defenders are worth for 100 on the open field, beside
  * SETTLE_HOLDS, and what the winner pays, beside SETTLE_PRICE. Measured in 85 battles each way, where the same battles at an open

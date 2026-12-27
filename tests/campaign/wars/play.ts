@@ -9,7 +9,9 @@ import { buildable, canBuild } from '../../../src/campaign/fleets';
 import { GOODS, mined, storeOf } from '../../../src/campaign/metal';
 import { News } from '../../../src/campaign/news';
 import { stanceOf } from '../../../src/campaign/peace';
+import type { Place } from '../../../src/campaign/land';
 import { holderOf } from '../../../src/campaign/places';
+import { chances } from '../../../src/campaign/settle';
 import { garrisonSize } from '../../../src/campaign/start';
 import { holds } from '../../../src/campaign/water';
 import { FACTIONS } from '../../../src/shared/campaign';
@@ -20,8 +22,8 @@ import { TYPES } from '../../../src/data/units';
 import { land } from '../tin';
 import { count, realWorld } from '../world';
 
-/** `navy` does nothing but lay down warships up to what a steward matches at most: stewards have ships only while the player does. */
-export type Kind = 'idle' | 'average' | 'navy';
+/** `careful` is `average`, but at a wall of stone he storms only with even odds or better, and waits before it for more men. `navy` does nothing but lay down warships up to what a steward matches at most: stewards have ships only while the player does. */
+export type Kind = 'idle' | 'average' | 'careful' | 'navy';
 export type By = Record<FactionCode, number>;
 const zero = (): By => ({ valley: 0, basin: 0, southland: 0, cascadia: 0 });
 export interface Row {
@@ -46,6 +48,8 @@ export interface Row {
   aims: Ended[];
   /** Every load of tin sent to Tallas (#316): when, by whom, how much, and whether part of its way was by sea, at any time. */
   loads: Load[];
+  /** Every time the player attacked a city behind a shut gate (#373): when, whose, with a ram or with axes, on a seat or not, and whether he won. */
+  storms?: { turn: number; on: FactionCode; ram: boolean; seat: boolean; won: boolean }[];
   /** At the start of every turn: whether Tallas holds the harbor at the Columbia mouth, its bronze with what its metal will make, and the men of each faction in its armies. */
   mouth: boolean[]; bronze: number[]; force: By[];
   /** Almadena at the start of every turn: metal in all its stores, squadrons afloat and on the stocks, whether the player's navy is worth more, so that a steward builds, and what then stops the best harbor: coin and food, or the words of the refusal. */
@@ -72,6 +76,8 @@ for (const [name, k] of [['sees', 'battles'], ['won', 'taken']] as const) { cons
 
 const unitsOf = (s: CampaignState) => [...s.armies.flatMap(a => a.units.map(u => ({ u, f: a.faction }))), ...land.places.flatMap(p => (s.garrisons?.[p.id] ?? []).map(u => ({ u, f: holderOf(s, p) })))];
 const MOUTH = land.water.passages.map(p => p.port).find(p => p.id === 'columbia-mouth')!;
+/** Turns the careful player waits before a wall with his ram ready until he has even odds. */
+const WAITS = 3;
 let api: ReturnType<typeof createCampaign> | undefined;
 
 /** `watch` is given the state after every end of a turn and every battle, to read a campaign as text (watch.ts). */
@@ -133,6 +139,7 @@ export function play(level: string, player: FactionCode, kind: Kind, seed: numbe
         row.attacked++;
         row.hits.push({ turn: s.turn, by: a.faction, men: menOf(a), units: a.units.length, foe, place: !!place, seat: !!place?.seat, won: order.winner === 0 });
       }
+      if (a.faction === player && s.battle.siege) { const p = land.placeById.get(s.battle.place!)!; (row.storms ??= []).push({ turn: s.turn, on: holderOf(s, p), ram: !!s.battle.siege.ram, seat: !!p.seat, won: order.winner === 0 }); }
       go(order);
     }
     return true;
@@ -173,13 +180,19 @@ export function play(level: string, player: FactionCode, kind: Kind, seed: numbe
       if (here?.kind === 'capital' && holderOf(s, here) === player && !s.garrisons?.[here.id] && foot && a.units.length > 3) go({ kind: 'garrison', army: id, units: [foot.id] });
       const sight = engine.sight(s), ways = (hexes: string[]) => hexes.flatMap(hex => { const w = hex === a.hex ? null : engine.plan(s, id, hex); return w && w.hexes[w.hexes.length - 1] === hex ? [{ hex, turns: w.stops.length, last: w.hexes.at(-2)! }] : []; }).sort((x, y) => x.turns - y.turns);
       const foes = s.armies.filter(x => x.faction !== player && sight.has(x.id) && s.regions[land.regionOf.get(x.hex)!] === player && engine.canAttack(s, id, x.id) === true && count(x) <= count(a)).map(x => x.hex);
-      const back = land.places.filter(p => p.home === player && holderOf(s, p) !== player && p.kind === 'capital' && engine.canTake(s, id, p.id) === true).map(p => p.hex);
-      const weak = s.turn > 4 && count(a) >= 300 ? land.places.filter(p => p.kind === 'capital' && holderOf(s, p) !== player && engine.canTake(s, id, p.id) === true).filter(p => { const v = engine.places(s).get(p.id)!.garrison; return !v?.units || count({ units: v.units } as never) * 2 < count(a); }).map(p => p.hex) : [];
+      // What is inside he knows, as the stewards do: a real player looks before he camps.
+      const evens = (p: Place): boolean => kind !== 'careful' || !engine.camps?.(s, id, p.id) || chances(a.units, [...(s.garrisons?.[p.id] ?? []), ...s.armies.filter(x => x.hex === p.hex).flatMap(x => x.units)], 'ram').chance >= 5000;
+      const back = land.places.filter(p => p.home === player && holderOf(s, p) !== player && p.kind === 'capital' && engine.canTake(s, id, p.id) === true && evens(p)).map(p => p.hex);
+      const weak = s.turn > 4 && count(a) >= 300 ? land.places.filter(p => p.kind === 'capital' && holderOf(s, p) !== player && engine.canTake(s, id, p.id) === true).filter(p => { const v = engine.places(s).get(p.id)!.garrison; return kind === 'careful' && engine.camps?.(s, id, p.id) ? evens(p) : !v?.units || count({ units: v.units } as never) * 2 < count(a); }).map(p => p.hex) : [];
       const near = (hexes: string[]) => ways(hexes).filter(w => w.turns <= 3)[0];
+      const before = a.camp && land.placeById.get(a.camp.place)!, others = kind === 'careful' ? mine().filter(x => x.id !== id && x.camp && x.units.length + a.units.length <= 20) : [];
+      if (before && kind === 'careful' && !evens(before) && s.turn - a.camp.ready < WAITS) continue;
+      const lead = others.find(x => ways([x.hex]).some(w => w.turns <= 3));
+      if (lead && !before && go({ kind: 'gather', into: lead.id, armies: [id] })) continue;
       const to = near(foes) ?? near(back) ?? near(weak);
       // Before a wall of stone (#373) he camps like a steward: beside the city, for a ram, and attacks when it is ready.
       const p = to && land.placeAt.get(to.hex), siege = !!p && !!engine.camps?.(s, id, p.id), ready = !!a.camp && a.camp.ready <= s.turn && holderOf(s, land.placeById.get(a.camp.place)!) !== player;
-      if (ready) go({ kind: 'march', army: id, to: land.placeById.get(a.camp!.place)!.hex });
+      if (ready && evens(before!)) go({ kind: 'march', army: id, to: land.placeById.get(a.camp!.place)!.hex });
       else if (to && siege) { if (a.hex !== to.last) go({ kind: 'march', army: id, to: to.last }); go({ kind: 'camp', army: id, place: p.id, builds: 'ram' }); }
       else if (to) go({ kind: 'march', army: id, to: to.hex });
       // What is left of an army goes home to be made whole.
@@ -190,7 +203,7 @@ export function play(level: string, player: FactionCode, kind: Kind, seed: numbe
   look();
   const sent = new Set<number>();
   for (let t = 0; t < turns; t++) {
-    if (kind === 'average') act();
+    if (kind === 'average' || kind === 'careful') act();
     if (kind === 'navy') for (const h of engine.sea!.harbors(s)) for (const o of h.offers ?? []) while (navy(s, player) < rules.STEWARD_FLEET * 100 && go({ kind: 'build', harbor: h.id, t: o.t })) { /* one more */ }
     if (s.out?.[player] !== undefined) break; // lost: no order is taken any more
     go({ kind: 'endTurn' });

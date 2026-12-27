@@ -20,7 +20,7 @@ import { roll } from './rng';
 import { isElite, ledOnly } from './elites';
 import { AIM_AWAY, AIM_CLOSE, AIM_GUARD, AIM_HOPE, AIM_TURNS, AIM_WORTH, ARMY_UNITS, SCOUTS_NAME, STEWARD_EVEN, STEWARD_SPARES, STEWARD_WAR, STEWARD_WATCH, TREATY, WIN } from './rules';
 import { chances, strength, type Circumstance } from './settle';
-import { gateOf } from './sieges';
+import { gateOf, starved } from './sieges';
 import { garrisonSize } from './start';
 import { holds, type Port } from './water';
 
@@ -94,7 +94,9 @@ const inside = (l: Land, s: CampaignState, p: Place): Units => { const a = stron
 /** The chance to take a place and keep the field, in a hundred: at its gate, and against each army of its holder near it, whichever is worst. */
 export function chanceAt(l: Land, s: CampaignState, units: Units, p: Place): number {
   const g = holderOf(s, p), near = s.armies.filter(x => x.faction === g && x.hex !== p.hex && apart(x.hex, p.hex) <= STEWARD_WATCH);
-  return Math.min(odds(units, inside(l, s, p), gateOf(s, p)), ...near.map(x => odds(units, x.units, howWith(l, s, x))));
+  // Before a wall of stone he first camps for a season, and those inside starve. When he has, it is counted already.
+  const foe = inside(l, s, p), behind = gateOf(s, p) === 'ram' && !s.armies.some(a => a.camp?.place === p.id && a.camp.ready <= s.turn) ? starved(foe) : foe;
+  return Math.min(odds(units, behind, gateOf(s, p)), ...near.map(x => odds(units, x.units, howWith(l, s, x))));
 }
 /** The armies that go for a place: those that go already and then the strongest, until they are sure enough. One stays at home if he has more than one. */
 function band(l: Land, s: CampaignState, f: FactionCode, p: Place, had: readonly number[] = []): CampaignArmy[] {

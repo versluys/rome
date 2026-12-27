@@ -16,6 +16,8 @@ const world = realWorld(), api = createCampaign(world), land = readLand(world);
 warlike('never');
 const seatOf = (f: FactionCode) => land.places.find(p => p.seat && p.home === f)!;
 const beside = (hex: string): string => neighbours(hex).filter(h => !land.placeAt.has(h) && Number.isFinite(stepCost(land.map, h, hex, { season: 'spring' })) && Number.isFinite(stepCost(land.map, hex, h, { season: 'spring' })))[0]!;
+/** Another hex beside the seat of Morivik. */
+const beside2 = (): string => neighbours(HIS.hex).filter(h => h !== SPOT && !land.placeAt.has(h) && Number.isFinite(stepCost(land.map, h, HIS.hex, { season: 'spring' })))[0]!;
 const units = (t: string, men: number, n: number, id: number): CampaignUnit[] => Array.from({ length: n }, (_, i) => ({ id: id + i, t, name: `Unit ${id + i}`, men }));
 const HIS = seatOf('cascadia'), MINE = seatOf('basin'), SPOT = beside(HIS.hex);
 /** Everybody at war and nobody but the armies of two factions, Tallas (the player) and Morivik. `foe`: men behind the wall. The player's army stands beside the seat of Morivik. */
@@ -38,7 +40,7 @@ describe('camping before a wall of stone', () => {
     expect(g.army('basin')).toMatchObject({ hex: SPOT, left: 0, camp: { place: HIS.id, builds: 'ram', ready: g.s.turn + SIEGE.turns.ram } });
     expect(g.no(camp(g))).toMatch(/is building that already\.$/);
     end(g);
-    expect(campNews(g)).toEqual([expect.stringMatching(/^The ram before .* is ready\. The .* can attack with it\.$/)]);
+    expect(campNews(g)).toEqual([expect.stringMatching(/^No grain gets into /), expect.stringMatching(/^The ram before .* is ready\. The .* can attack with it\.$/)]);
     expect(g.army('basin').camp).toBeDefined();
     expect(g.no(camp(g))).toMatch(/^The ram before .* is ready\.$/);
   });
@@ -115,6 +117,33 @@ describe('camping before a wall of stone', () => {
   it('a loaded save goes on the same', () => {
     const g = scene(), a = g.do(camp(g)), b = new Game(createCampaign(world), reload(a.s));
     expect(api.hash(end(a).s)).toBe(api.hash(end(b).s));
+  });
+});
+
+describe('hunger behind the wall', () => {
+  const inside = (g: Game): number => (g.s.garrisons![HIS.id] ?? []).reduce((n, u) => n + u.men, 0);
+  it('costs those inside a share of their men each season of a camp, and the one who sees it hears of it', () => {
+    const g = scene({ foe: 5 }), had = inside(g), left = (n: number): number => n - Math.floor((n * SIEGE.hunger + 50) / 100);
+    end(g);
+    expect(inside(g)).toBe(had);
+    end(g.do(camp(g)));
+    expect(inside(g)).toBe(5 * left(60));
+    expect(campNews(g)[0]).toBe(`No grain gets into ${HIS.name}. Hunger costs those inside ${had - inside(g)} men.`);
+    end(g);
+    expect(inside(g)).toBe(5 * left(left(60)));
+  });
+  it('counts once for two camps, spares the last man, and takes from an army inside too', () => {
+    const g = scene(), a = g.army('basin'), b = g.army('cascadia'), two = beside2();
+    g.s = put({ ...g.s, garrisons: { ...g.s.garrisons, [HIS.id]: units('heavy', 1, 1, 9000) }, armies: [...g.s.armies, { ...a, id: 15_000, hex: two, units: units('heavy', 60, 6, 15_100) }] }, b.id, { hex: HIS.hex, units: units('heavy', 80, 1, 9500) });
+    for (const army of [a.id, 15_000]) g.do({ kind: 'camp', army, place: HIS.id, builds: 'ram' });
+    end(g);
+    expect(inside(g)).toBe(1);
+    expect(g.army('cascadia').units[0]!.men).toBe(80 - Math.floor((80 * SIEGE.hunger + 50) / 100));
+  });
+  it('a player whose city it is hears it too, and nobody else', () => {
+    const g = scene({ player: 'cascadia' }), s = put(g.s, id(g), { camp: { place: HIS.id, builds: 'ram', ready: g.s.turn + 1 } });
+    expect(end(new Game(api, s)).text).toMatch(new RegExp(`No grain gets into ${HIS.name}\\. Hunger costs those inside \\d+ men\\.`));
+    expect(end(new Game(api, { ...s, player: 'southland' })).text).not.toContain('Hunger');
   });
 });
 

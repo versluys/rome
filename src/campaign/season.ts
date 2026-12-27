@@ -19,7 +19,7 @@ import { layRoads } from './paving';
 import { trespasses, turnOf } from './peace';
 import type { News } from './news';
 import { sight } from './sight';
-import { built } from './sieges';
+import { built, hunger } from './sieges';
 import { settling } from './settle';
 import { fighters, settle } from './battles';
 import { comeOut, gather, steer } from './stewards';
@@ -49,6 +49,7 @@ export function nextTurn(was: Land, s: CampaignState, news: News): CampaignState
     // He hears of the armies in sight, and how many men it cost only of those he can count.
     if (detail) news.add({ kind: 'snow', hex: a.hex, army: a.id, text: `Winter catches the ${a.name} on ${passName(pass)}. It loses ${detail === 'full' ? men(lost) : 'men'}${now ? ' and can still march out' : ' and is no more'}.` });
   }
+  state = hunger(l, state, news);
   built(l, state, news);
   // Ships first: their battles are settled at once, and nobody has to wait for them.
   return walkOn(l, sendOut(l, approach(l, setAims(l, gather(l, comeOut(l, state)), news)), news), news, true);

@@ -16,7 +16,7 @@ import { row, small } from '../world';
 export interface Men { readonly t: string; readonly men: number; readonly kit?: Kit }
 export type Army = readonly Men[];
 /** `a` attacks `d`. */
-export interface Case { readonly id: string; readonly kind: string; readonly how: Circumstance; readonly a: Army; readonly d: Army; readonly seed: number; /** At a gate that is shut, what the attacker breaks it with (sieges.ts here). */ readonly shut?: Shut }
+export interface Case { readonly id: string; readonly kind: string; readonly how: Circumstance; readonly a: Army; readonly d: Army; readonly seed: number; /** At a gate that is shut, what the attacker breaks it with (sieges.ts here). */ readonly shut?: Shut; /** How strong that gate is, else what the campaign gives it. */ readonly gate?: number }
 /** How it ended: for each side and unit the killed `k` and the fled `f`. A battle nobody has won after an hour is not `over`. */
 export interface Fought extends Case { readonly winner: 0 | 1 | -1; readonly over: boolean; readonly t: number; readonly k: readonly (readonly number[])[]; readonly f: readonly (readonly number[])[] }
 
@@ -126,7 +126,7 @@ export function met(c: Case): CampaignState {
   let id = 1000;
   const gate = c.how === 'gate', at = gate ? '8,0' : '20,0', units = (us: Army) => us.map(u => { id++; return { id, t: u.t, name: isCap(u) ? `General ${id}` : `Unit ${id}`, men: u.men, ...(u.kit && { kit: u.kit }) }; });
   const armies = [{ id: 1, faction: 'basin' as const, name: '', hex: gate ? '7,0' : '19,0', left: 0, units: units(c.a) }, { id: 2, faction: 'cascadia' as const, name: '', hex: at, left: 0, units: units(c.d), ...(c.how === 'stand' && { stand: true }) }];
-  return api.open!({ ...fresh, armies, garrisons: {}, nextId: 5000, battle: { attacker: 1, defender: 2, hex: at, seed: c.seed, ...(gate && { place: HOOD }), ...(c.shut && { siege: { gate: SIEGE.gate, ...(c.shut !== 'axes' && { [c.shut]: true }) } }) } });
+  return api.open!({ ...fresh, armies, garrisons: {}, nextId: 5000, battle: { attacker: 1, defender: 2, hex: at, seed: c.seed, ...(gate && { place: HOOD }), ...(c.shut && { siege: { gate: c.gate ?? SIEGE.gate, ...(c.shut !== 'axes' && { [c.shut]: true }) } }) } });
 }
 /** `ground`: real ground to fight it on, else the open field. */
 export function fight(c: Case, ground?: Ground): Fought {
