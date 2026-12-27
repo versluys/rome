@@ -22,6 +22,8 @@ const offer = (g: Game, f: FactionCode, terms: readonly Term[]): string => {
   g.s = r.state;
   return r.events.find(e => e.kind === 'treaty')!.text;
 };
+/** What lies in the stores without any bronze, so that whoever needs it sends for metal. */
+const noBronze = (s: CampaignState) => Object.fromEntries(Object.entries(s.economy!.stores ?? {}).map(([k, { bronze: _, ...v }]) => [k, v] as const).filter(([, v]) => Object.keys(v).length));
 const metal = (by: FactionCode, not?: FactionCode, turns = 8): Term => ({ t: 'metal', by, turns, ...(not && { not }) });
 const truce: Term = { t: 'truce', turns: 8 };
 
@@ -82,6 +84,33 @@ describe('metal in a treaty', () => {
     g.s = { ...g.s, pacts: [{ by: 'basin', to: 'valley', metal: true, not: 'cascadia', until: 9 }] };
     expect(offer(g, 'cascadia', [metal('basin')])).toBe('You promised somebody else to sell Morivik none.');
   });
+  it('that they sell is no delivery: he reads before he pays, and while it lasts, why none comes', () => {
+    const g = fresh('southland'), view = () => g.api.diplomacy!.relations(g.s).find(r => r.faction === 'valley')!, sold = () => view().metal!.find(m => !m.mine && !m.not)!.note;
+    expect(sold()).toBeUndefined(); // nobody is there to ask for it
+    const envoy = { id: g.s.nextId, faction: 'southland' as const, name: 'envoy', hex: seat('valley').hex, goal: seat('valley').id, to: 'valley' as const, way: [] };
+    g.s = { ...g.s, nextId: g.s.nextId + 1, envoys: [envoy] };
+    expect(sold()).toBe('Aquilar sells to you already. A promise only keeps it from stopping. No load would come now. Your cities buy where it costs least, and that is copper from Morivik now, not from Aquilar.');
+    expect(view().metal!.filter(m => m.note)).toHaveLength(1);
+    const buys = (open: boolean): CampaignState => ({ ...g.s, economy: { ...g.s.economy!, shut: open ? {} : { southland: ['southland'] } } }), s0 = g.s;
+    g.s = buys(false); expect(sold()).toContain('You have told your cities to buy no metal.'); g.s = s0;
+    g.s = { ...g.s, pacts: [{ by: 'valley', to: 'southland', metal: true, until: g.s.turn + 7 }] };
+    let quiet = 0, came = 0;
+    for (let i = 0; i < 7; i++) {
+      const { note } = view().pacts!.find(p => p.words === 'They sell you metal')!, had = new Set(caravansOf(g.s).map(c => c.id)), was = caravansOf(g.s).some(c => c.from === 'valley' && c.to === 'southland');
+      g.do({ kind: 'endTurn' }); if (g.s.battle) g.do(g.api.settling!(g.s)!.order);
+      const sent = caravansOf(g.s).some(c => !had.has(c.id) && c.from === 'valley' && c.to === 'southland');
+      if (note) { quiet++; expect(sent).toBe(false); } else { came++; expect(sent || was).toBe(true); }
+      if (!view().pacts) break;
+    }
+    expect(quiet).toBeGreaterThan(0); expect(quiet + came).toBeGreaterThan(3);
+  });
+  it('has no such words when their load does set out', () => {
+    const g = fresh('basin'), envoy = { id: g.s.nextId, faction: 'basin' as const, name: 'envoy', hex: seat('southland').hex, goal: seat('southland').id, to: 'southland' as const, way: [] };
+    g.s = { ...g.s, nextId: g.s.nextId + 1, envoys: [envoy], economy: { ...g.s.economy!, stores: noBronze(g.s), treasury: { ...g.s.economy!.treasury, basin: { coin: 9000, grain: 5000 } } } };
+    expect(g.api.diplomacy!.relations(g.s).find(r => r.faction === 'southland')!.metal![0]!.note).toBe('Almadena sells to you already. A promise only keeps it from stopping.');
+    g.s = { ...g.s, pacts: [{ by: 'southland', to: 'basin', metal: true, until: g.s.turn + 7 }] };
+    expect(g.api.diplomacy!.relations(g.s).find(r => r.faction === 'southland')!.pacts![0]!.note).toBeUndefined();
+  });
   it('ends with a war between the two, and says so when its time is over', () => {
     const g = fresh();
     g.s = { ...g.s, pacts: [{ by: 'southland', to: 'basin', metal: true, until: g.s.turn }] };
@@ -107,6 +136,16 @@ describe('trade in a war', () => {
   it('is as ever between two at peace, inside a faction, and in a campaign from before treaties', () => {
     const g = fresh(), { relations: _, ...old } = war(g.s, 'southland', 'basin');
     expect([smuggled(g.s, pair), smuggled(war(g.s, 'southland', 'basin'), pair), smuggled(war(g.s, 'southland', 'basin'), { from: 'basin', to: 'basin' }), smuggled(old as CampaignState, pair)]).toEqual([false, true, false, false]);
+  });
+  it('is told as what it is: smugglers buy, and smugglers bring', () => {
+    for (const [me, set, there] of [['southland', /^Tallas buys \d+ tin in \w+ through smugglers\. They set out for /, /^Tallas has its \d+ tin from the smugglers, and pays \d+ coin\.$/], ['basin', /^Smugglers with \d+ tin set out from .* for \w+\. They cost \d+ coin\./, /^Smugglers bring \d+ tin to \w+\.$/]] as const) {
+      const g = fresh(me), said: string[] = [];
+      for (let i = 0; i < 14; i++) {
+        g.s = war({ ...g.s, armies: g.s.armies.filter(a => a.faction === me), economy: { ...g.s.economy!, stores: noBronze(g.s), treasury: { ...g.s.economy!.treasury, basin: { coin: 9000, grain: 5000 } } } }, 'southland', 'basin');
+        g.do({ kind: 'endTurn' }); said.push(...g.events.filter(e => e.kind === 'caravan').map(e => e.text)); if (g.s.battle) g.do(g.api.settling!(g.s)!.order);
+      }
+      expect(said.some(t => set.test(t)), said.join(' | ')).toBe(true); expect(said.some(t => there.test(t)), said.join(' | ')).toBe(true);
+    }
   });
   it('tells him when they go, and why nothing comes before that', () => {
     const g = fresh();

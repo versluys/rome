@@ -49,6 +49,13 @@ describe('a town on an island', () => {
     expect(arms(g, TOWN)).toBeGreaterThanOrEqual(16);
     expect(nextLoads(land.of(g.s), g.s).filter(x => x.deal.goal.id === TOWN)).toEqual([]); // enough is enough
   });
+  it('has his own iron before any he would pay others for, also when theirs costs less', () => {
+    const g = fresh(), PELICAN = 'town:pelican';
+    g.s = { ...g.s, economy: { ...g.s.economy!, built: { ...g.s.economy!.built, [PELICAN]: { forge: 1 } } } };
+    const all = offers(land.of(g.s), g.s, 'southland', 'iron', 4).filter(d => d.goal.id === PELICAN), each = (from: FactionCode): number => { const d = all.find(x => x.from === from)!; return d.price / d.batches; };
+    expect(each('cascadia')).toBeLessThan(each('southland')); // Morivik's is cheaper, and his own lies in full stores
+    expect(nextLoads(land.of(g.s), g.s).find(x => x.deal.ware === 'iron')!.deal).toMatchObject({ from: 'southland', goal: { id: PELICAN } });
+  });
   it('keeps the iron that ships have brought it', () => {
     const g = standing(fresh());
     g.s = { ...g.s, economy: { ...g.s.economy!, built: { ...g.s.economy!.built, [TOWN]: { forge: 1 } }, stores: { [TOWN]: { iron: 60 } } } };

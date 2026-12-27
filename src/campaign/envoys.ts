@@ -15,6 +15,7 @@ import { TREATY } from './rules';
 import { strength } from './settle';
 import { eyes } from './sight';
 import { agree, digsAny, offerWords, pactWords, sound, termOf, termWords, unitOf, wantsMouth, worthOf } from './terms';
+import { beforePaying, noLoad } from './trade';
 import { holds, passes } from './water';
 
 const withEnvoys = (s: CampaignState, envoys: readonly Envoy[]): CampaignState => { const { envoys: _, ...rest } = s; return envoys.length ? { ...rest, envoys } : rest; };
@@ -234,10 +235,12 @@ export function answer(l: Land, s: CampaignState, id: number, yes: boolean, news
 function more(l: Land, s: CampaignState, f: FactionCode): Pick<RelationView, 'pacts' | 'mouths' | 'metal' | 'brings'> {
   const me = s.player, pacts = (s.pacts ?? []).filter(p => p.until >= s.turn && ((p.by === me && p.to === f) || (p.by === f && p.to === me))).sort((a, b) => a.until - b.until);
   const mouths = l.water.passages.flatMap((p): MouthView[] => { const by = holds(s, p.port); return by === me || by === f ? [{ harbor: p.port.id, name: p.name, mine: by === me }] : []; });
-  const thirds = FACTIONS.filter(x => x !== me && x !== f && s.out?.[x] === undefined), metal = [f, me].filter(by => digsAny(l, s, by)).flatMap((by): MetalView[] => [{ mine: by === me }, ...thirds.map(not => ({ mine: by === me, not }))]);
+  // Only while an envoy of his is there to ask for it: it has to look for ways.
+  const note = s.envoys?.some(x => x.faction === me && x.to === f && !x.home && !x.way.length) && digsAny(l, s, f) ? beforePaying(l, s, f) : undefined;
+  const thirds = FACTIONS.filter(x => x !== me && x !== f && s.out?.[x] === undefined), metal = [f, me].filter(by => digsAny(l, s, by)).flatMap((by): MetalView[] => [{ mine: by === me, ...(note && by === f && { note }) }, ...thirds.map(not => ({ mine: by === me, not }))]);
   const e = s.envoys?.find(x => x.faction === f && x.brings && x.there !== undefined && !x.home);
   return {
-    ...(pacts.length && { pacts: pacts.map(p => { const turns = p.until - s.turn + 1; return { mine: p.by === me, turns, words: pactWords(l, s, p) }; }) }),
+    ...(pacts.length && { pacts: pacts.map(p => { const turns = p.until - s.turn + 1; const note = p.metal && !p.not && p.by === f ? noLoad(l, s, f) : undefined; return { mine: p.by === me, turns, words: pactWords(l, s, p), ...(note && { note }) }; }) }),
     ...(mouths.length && { mouths }),
     ...(metal.length && { metal }),
     ...(e && { brings: { envoy: e.id, at: e.goal, hex: e.hex, words: e.brings!.map(x => termWords(l, s, x)), turns: Math.max(1, TREATY.waits - (s.turn - e.there!)), may: mayAgree(l, s, e) } }),
