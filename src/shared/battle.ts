@@ -193,7 +193,7 @@ export interface ArmyReport {
 /** What would come of an order, for drawing it before and after it is given. `refused` means he cannot do it at all. */
 export interface OrderPreview {
   readonly eta: number | null; readonly path: readonly (readonly [number, number])[];
-  readonly refused?: 'closed' | 'broken' | 'itself';
+  /** `closed`: another army shuts the way. `busy`: he is in a fight he cannot leave for that. */ readonly refused?: 'closed' | 'broken' | 'itself' | 'busy';
 }
 
 /** A straight piece of wall on the field, end to end in metres. Nobody walks through it. Arrows and javelins fly over it. */

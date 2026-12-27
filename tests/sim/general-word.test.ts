@@ -29,7 +29,7 @@ describe('the way round', () => {
     let tied = 0;
     for (const seed of [1, 2]) {
       begin(config(seed)); run(200, () => foot(0, 1).filter(engaged).length >= 3); expect(foot(0, 1).some(engaged)).toBe(true); const was = view(0, 1).order;
-      for (const o of WAYS) { tied++; expect(SIM.previewArmy!(0, 1, o).refused).toBeDefined(); }
+      for (const o of WAYS) { tied++; expect(SIM.previewArmy!(0, 1, o).refused).toBe('busy'); }
       SIM.orderArmy!(0, 1, WAYS[0]!); expect(view(0, 1).order).toEqual(was);
     }
     expect(tied).toBe(12);

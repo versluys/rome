@@ -61,7 +61,7 @@ export function classify(e: BattleEvent, generalDown: [boolean, boolean]): LogLi
     }
     return { text: e.text, side, tone: 'order', icon: generalDown[sd] ? 'eagle' : 'star' };
   }
-  if (e.kind === 'stand') return { text: e.text, side, tone: 'order', icon: null }; // a last stand is over (#301)
+  if (e.kind === 'stand' || e.kind === 'flight') return { text: e.text, side, tone: 'order', icon: null }; // a last stand is over (#301), or what is left of an army leaves the field (#369)
   if (/army is broken/.test(e.text)) return { text: e.text, side, tone: 'end', icon: null };
   return { text: e.text, side, tone: 'routine', icon: null };
 }

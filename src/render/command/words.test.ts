@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { ArmyOrder, ArmyReport, ArmyState, CommandView } from '../../shared/battle';
-import { atMost, blowWords, firmTips, goShort, inShort, inTime, mood, orderHead, orderWords, promise, runWords, saying, shaken, stateWords, targetWords, toGo, wentOver, willBe, type Names } from './words';
+import { inAbout, blowWords, firmTips, goShort, inShort, inTime, mood, orderHead, orderWords, promise, runWords, saying, shaken, stateWords, targetWords, toGo, wentOver, willBe, type Names } from './words';
 
 const n: Names = { own: ['Marcelo', 'Aurelio', 'Octavio'], foe: ['Segomar', 'Torvald', 'Hakon'] };
 const ORDERS: ArmyOrder[] = [{ kind: 'advance', x: 0, z: 0 }, { kind: 'hold', x: 0, z: 0 }, { kind: 'fallBack', x: 0, z: 0 }, { kind: 'attack', foe: 2 }, { kind: 'round', foe: 2, hand: 'right' }, { kind: 'support', friend: 1 }];
@@ -20,7 +20,7 @@ describe('the words of the generals', () => {
     expect(ORDERS.map(o => targetWords(o, n, true)).slice(3)).toEqual(['Hakon', 'Right', 'Aurelio']);
   });
   it('promise something for every order, also when nobody can say how long it takes', () => {
-    expect(promise(ORDERS[4]!, 210, n, false)).toBe('He strikes the flank within 3\u00bd minutes'); expect(promise(ORDERS[4]!, 5, n, true)).toBe('Strikes in a moment');
+    expect(promise(ORDERS[4]!, 210, n, false)).toBe('He strikes the flank in about 3\u00bd minutes'); expect(promise(ORDERS[4]!, 5, n, true)).toBe('Strikes in a moment');
     for (const o of ORDERS) for (const eta of [null, 90]) for (const short of [true, false]) { const t = promise(o, eta, n, short); expect(t.length).toBeGreaterThan(6); if (short) expect(t.length).toBeLessThan(30); }
     for (const o of ORDERS) expect(willBe(o, 60)).toMatch(/minute|reserve/);
   });
@@ -40,11 +40,11 @@ describe('the words of the generals', () => {
   });
   it('say of an enemy whether a blow into his side would shake him, and whether he stands firm', () => {
     const [, , , attack, round] = ORDERS as [ArmyOrder, ArmyOrder, ArmyOrder, ArmyOrder, ArmyOrder], self = view('marching');
-    expect(promise(round, 60, n, false, view('even', { foe: 1 }), self)).toBe('He strikes the flank within a minute. Aurelio holds him');
-    expect(promise(round, 60, n, true, view('marching', { foe: null }), self)).toBe('Strikes within 1 min. Nobody holds him yet');
-    expect(promise(round, 60, n, true, view('even', { foe: 1 }), view('even'))).toBe('Strikes within 1 min. But he is in a fight');
-    expect(promise(attack, 60, n, false, view('inPlace', { set: true }))).toBe('He charges Hakon within a minute. That line is set');
-    expect(atMost(210, true)).toBe('Within 3\u00bd min'); expect(atMost(5, false)).toBe('Nearly there');
+    expect(promise(round, 60, n, false, view('even', { foe: 1 }), self)).toBe('He strikes the flank in about a minute. Aurelio holds him');
+    expect(promise(round, 60, n, true, view('marching', { foe: null }), self)).toBe('Strikes in about 1 min. Nobody holds him yet');
+    expect(promise(round, 60, n, true, view('even', { foe: 1 }), view('even'))).toBe('Strikes in about 1 min. But he is in a fight');
+    expect(promise(attack, 60, n, false, view('inPlace', { set: true }))).toBe('He charges Hakon in about a minute. That line is set');
+    expect(inAbout(210, true)).toBe('In about 3\u00bd min'); expect(inAbout(5, false)).toBe('Nearly there');
   });
   it('make a blow into the side the first thing on his card, for as long as it matters', () => {
     expect(stateWords(view('even', { struck: 0.9 }), n, true)).toBe('Hit in the flank'); expect(stateWords(view('broken', { struck: 0.9 }), n, true)).toBe('Broken'); expect(shaken(view('even', { struck: 0.3 }))).toBe(false);

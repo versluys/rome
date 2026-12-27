@@ -110,7 +110,7 @@ interface Engine {
 
 interface Spot { x: number; z: number; a: number }
 /** What he means to do: where the army will stand, the stops on the way, and in how narrow a column. */
-interface Plan extends Spot { path: [number, number][]; narrow: boolean; /** Going round: the way from the enemy's middle to the end he goes for. It stays what it was when the order came, or he would follow a turning enemy in circles. */ axis?: [number, number]; /** Seconds from the end of the way until his men strike. */ meets?: number; foe?: number; refused?: 'closed' | 'broken' | 'itself' }
+interface Plan extends Spot { path: [number, number][]; narrow: boolean; /** Going round: the way from the enemy's middle to the end he goes for. It stays what it was when the order came, or he would follow a turning enemy in circles. */ axis?: [number, number]; /** Seconds from the end of the way until his men strike. */ meets?: number; foe?: number; refused?: NonNullable<OrderPreview['refused']> }
 /** One army and what its general has in mind. */
 interface Army {
   slot: number; side: Side; i: number; units: Troop[]; start: number;
@@ -379,7 +379,7 @@ export function makeGenerals(E: Engine) {
   }
   /** What an order comes to. Reads the battle and changes nothing. */
   function planFor(C: Army, o: ArmyOrder, axis?: [number, number], own = false): Plan {
-    const no = (refused: 'closed' | 'broken' | 'itself'): Plan => ({ x: C.x, z: C.z, a: C.a, path: [], narrow: false, refused });
+    const no = (refused: NonNullable<Plan['refused']>): Plan => ({ x: C.x, z: C.z, a: C.a, path: [], narrow: false, refused });
     if (C.state === 'broken' && !own) return no('broken');
     const to = (x: number, z: number, a: number, fear: (f: Troop) => number, narrow = false): Plan => { const path = way(C, C.x, C.z, x, z, fear); return path ? { x, z, a, path, narrow } : no('closed'); };
     if ('x' in o) {
@@ -395,7 +395,7 @@ export function makeGenerals(E: Engine) {
       return to(inside(f.x - sin(f.a) * SUPPORT_BACK), inside(f.z - cos(f.a) * SUPPORT_BACK), f.a, u => (u.T.mis ? 150 : 110));
     }
     const foes = foeArmies(C.side)[o.foe], m = foes && middle(footOf(foes)); if (!m) return no('broken');
-    if (o.kind === 'round' && !own && tied(C)) return no('closed');
+    if (o.kind === 'round' && !own && tied(C)) return no('busy');
     if (o.kind === 'round') return aside(C, o.foe, o.hand === 'right' ? 1 : -1, foes, m, no, axis);
     const d = hypot(m[0] - C.x, m[1] - C.z) || 1, ux = (m[0] - C.x) / d, uz = (m[1] - C.z) / d, us = led(C);
     // his front as seen from here

@@ -372,9 +372,9 @@ this.outline();
       badge.hidden = !n; words(badge, String(n)); const tip = `Men\t${c.men.toLocaleString('en-US')} of ${c.start.toLocaleString('en-US')} still fight.${n ? `\nIn your hand\t${n === 1 ? 'You lead one unit' : `You lead ${n} units`} of this army.` : ''}\n${[...firmTips(c), ORDER_TIPS[c.order.kind]].join('\n')}`; if (e.dataset.tip !== tip) e.dataset.tip = tip;
     });
     this.panel.q('.rear').hidden = !phone || before || this.picked === null || !this.above || this.own[this.picked]!.state === 'broken';
-    // All of one side's armies are broken: he hears it once, for the men who are left may stand about for long.
+    // All of one side's armies are broken: he hears it once, before what is left leaves the field.
     const lost = live && !S.over ? this.foe.every(c => c.state === 'broken') ? 'foe' : this.own.every(c => c.state === 'broken') ? 'own' : null : null;
-    if (lost && lost !== this.verdict) { this.verdict = lost; this.struck.say(lost === 'foe', lost === 'foe' ? 'The enemy line is broken' : 'Your line is broken', lost === 'foe' ? 'Drive off what is left' : 'What is left fights on'); }
+    if (lost && lost !== this.verdict) { this.verdict = lost; this.struck.say(lost === 'foe', lost === 'foe' ? 'The enemy line is broken' : 'Your line is broken', 'What is left runs, or strikes once more'); }
     this.slip(); this.sayings(live); this.hand();
   }
 
