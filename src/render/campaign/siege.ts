@@ -17,7 +17,7 @@ const turns = (n: number): string => count(n, 'turn');
 /** What each is called: to order it, on a card, and when it stands. */
 const ENGINE: Readonly<Record<SiegeEngine, { readonly order: string; readonly name: string; readonly doing: string; readonly ready: string; readonly attack: string; readonly tip: string }>> = {
   ram: { order: 'Build a ram', name: 'the ram', doing: 'Builds a ram', ready: 'The ram is ready', attack: 'Attack with the ram', tip: 'A trunk with a bronze head under a roof of hides. In the battle a unit of foot pushes it to the gate and breaks it down, much faster than axes do.' },
-  roof: { order: 'Dig under the wall', name: 'the digging roof', doing: 'Builds a digging roof', ready: 'The digging roof is ready', attack: 'Attack and dig', tip: 'A roof of hides on wheels. In the battle a unit of foot digs under the wall below it, until a piece of the wall falls and your men can go in there.' },
+  roof: { order: 'Dig under the wall', name: 'the sappers’ roof', doing: 'Builds a sappers’ roof', ready: 'The sappers’ roof is ready', attack: 'Attack and dig', tip: 'A roof of hides on wheels. In the battle a unit of foot digs under the wall below it, until a piece of the wall falls and your men can go in there.' },
 };
 const STAY = 'The army has to stay where it is. If it marches away or fights, or the city changes hands, what it built is left behind.';
 const AXES = 'Your foot cuts at the gate with axes, a unit at a time, while the men above throw what they have at them. It costs no time before the battle, and many men in it.';
@@ -47,7 +47,7 @@ export const before = (seen: readonly SeenArmy[], place: PlaceId): readonly Seen
 /** On the panel of a city of his. */
 export const threats = (seen: readonly SeenArmy[], p: SeenPlace): PanelFact[] => (!p.mine ? [] : before(seen, p.id).map((a): PanelFact => {
   const w = a.camp!.works, who = upper(called(a.name));
-  return { text: !w ? `${who} camps before the gate` : `${FACTION_NAMES[a.faction]}: ${w.builds === 'ram' ? 'a ram' : 'a digging roof'}, ${w.turns ? turns(w.turns) : 'ready'}`, bad: true, tip: joinTips(`${who} is camped before ${p.name}${w ? ` and ${w.turns ? 'builds what it will break in with' : 'can break in now'}` : ''}.`, 'Attack the army in its camp, and what it built is lost. Or put more men into the city.') };
+  return { text: !w ? `${who} camps before the gate` : `${FACTION_NAMES[a.faction]}: ${w.builds === 'ram' ? 'a ram' : 'a sappers’ roof'}, ${w.turns ? turns(w.turns) : 'ready'}`, bad: true, tip: joinTips(`${who} is camped before ${p.name}${w ? ` and ${w.turns ? 'builds what it will break in with' : 'can break in now'}` : ''}.`, 'Attack the army in its camp, and what it built is lost. Or put more men into the city.') };
 }));
 /** What the map draws. */
 export const campsOf = (seen: readonly SeenArmy[]): readonly MapCamp[] => seen.flatMap((a): MapCamp[] => (a.camp ? [{ id: a.id, hex: a.hex, by: a.faction, place: a.camp.place, ...(a.camp.works && { works: a.camp.works }) }] : [])).sort((a, b) => a.id - b.id);
@@ -104,9 +104,11 @@ export function siegeWords(q: SiegeAsk, touch: boolean): PanelState {
 
 /** On the card before the battle: that the gate is shut, and what the attacker brings. `mine`: he is the attacker. */
 export function gateWords(g: SiegeSpec, mine: boolean): { readonly text: string; readonly tip: string } {
-  const has = [g.ram && 'a ram', g.roof && 'a digging roof'].filter(Boolean).join(' and '), who = mine ? 'You bring' : 'They bring';
-  return { text: `${mine ? 'The gate is shut.' : 'Your gate is shut.'} ${has ? `${who} ${has}.` : `${mine ? 'You have' : 'They have'} only axes.`}`, tip: joinTips(mine ? SHUT : 'They have to break in, while your men on the wall shoot at them.', g.ram && `The ram\t${ENGINE.ram.tip}`, g.roof && `The digging roof\t${ENGINE.roof.tip}`, !has && `Axes\t${mine ? AXES : 'Their foot cuts at the gate, a unit at a time.'}`) };
+  const has = [g.ram && 'a ram', g.roof && 'a sappers’ roof'].filter(Boolean).join(' and '), who = mine ? 'You bring' : 'They bring';
+  return { text: `${mine ? 'The gate is shut.' : 'Your gate is shut.'} ${has ? `${who} ${has}.` : `${mine ? 'You have' : 'They have'} only axes.`}`, tip: joinTips(mine ? SHUT : 'They have to break in, while your men on the wall shoot at them.', g.ram && `The ram\t${ENGINE.ram.tip}`, g.roof && `The sappers’ roof\t${ENGINE.roof.tip}`, !has && `Axes\t${mine ? AXES : 'Their foot cuts at the gate, a unit at a time.'}`) };
 }
+/** The same under the attacker's name on the first card of the battle. */
+export const armedWith = (g: SiegeSpec): string => (g.ram ? 'Brings a ram.' : g.roof ? 'Brings a sappers’ roof.' : 'Has only axes.');
 /** The picture beside it. */
 export const gatePic = (g: SiegeSpec): string => `<svg viewBox="0 0 64 54" aria-hidden="true">${PIC[g.ram ? 'ram' : g.roof ? 'roof' : 'axes']}</svg>`;
 

@@ -704,8 +704,8 @@ export class CampaignArmies implements MapArmies {
     this.refresh();
     this.uncover(this.stage.at(u));
   }
-  /** The walled city of an enemy in a hex, when there is something to build before it. */
-  private walled(u: Own, hex: string): SeenPlace | undefined { const p = this.theirs(hex); return p && campsAt(this.api, this.on.state(), u.army.id, p) ? p : undefined; }
+  /** The walled city of an enemy in a hex, when there is something to build before it. One with nobody in it he simply takes. */
+  private walled(u: Own, hex: string): SeenPlace | undefined { const p = this.theirs(hex); return p && (p.inside !== 'nobody' || this.foeIn(hex)) && campsAt(this.api, this.on.state(), u.army.id, p) ? p : undefined; }
   private besideWall(u: Own): string | undefined { return neighbours(u.army.hex).find(h => this.walled(u, h)); }
   /** He wants to break into a walled city with this army: how? */
   private askSiege(u: Own, hex: string): void {
@@ -922,7 +922,7 @@ export class CampaignArmies implements MapArmies {
       const way = this.wayTo(u, hex), { plan, foe, place, why } = way, now = !!plan && !way.bar && plan.stops[0] === plan.hexes.length - 1, at = this.aimed(u, way), wall = this.walled(u, hex), here = !!foe && foe.id === holder;
       const brings = wall && readyAt(u.army, wall.id);
       if (wall && !brings) acts.push({ id: SIEGE_ACT, label: `Break into ${wall.name}`, tip: SHUT, small: true, ...(!acts.length && !u.army.camp && { main: true }) });
-      else if (now && at) acts.push({ id: `go:${hex}`, label: brings ? `${at.title} with the ${brings === 'ram' ? 'ram' : 'digging roof'}` : at.title, tip: joinTips(...at.facts.map(f => `${f.text}${f.tip ? `\t${f.tip}` : ''}`)), ...(!acts.length && { main: true }) });
+      else if (now && at) acts.push({ id: `go:${hex}`, label: brings ? `Attack with ${brings === 'ram' ? 'the ram' : 'sappers'}` : at.title, tip: joinTips(...at.facts.map(f => `${f.text}${f.tip ? `\t${f.tip}` : ''}`)), ...(!acts.length && { main: true }) });
       if (here) bars = { text: `${upper(called(foe.name))} bars the way on`, tip: `It holds this ground. ${now ? `${way.aim?.kind === 'flees' ? 'Drive it off' : 'Attack it'}, or march` : 'March'} another way.` };
       if ((foe || place) && !now && !wall && (here || !(bars || no))) no = why ?? `Too little movement left for ${foe ? called(foe.name) : place!.name}.`;
     }

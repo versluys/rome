@@ -7,7 +7,7 @@ import { joinTips } from '../../ui/tip';
 import { compassWord } from '../hud/rose';
 import type { BattleSetup, BattleSideWords, CampaignBattle } from '../setup';
 import { upper } from './roster';
-import { gateWords } from './siege';
+import { armedWith, gateWords } from './siege';
 import { count, inCity, look, lookPlaces, strengthOf, type Force, type SeenPlace } from './seen';
 
 /** What Fight does beyond its name. */
@@ -66,7 +66,7 @@ export const battleHelp = (m: Meeting, siege?: SiegeSpec): string => joinTips(pr
 export function setupOf(api: CampaignApi, s: CampaignState, place: string, on: Pick<CampaignBattle, 'menu' | 'decided' | 'leave'>): BattleSetup {
   const m = meeting(api, s), specs = api.battleArmies(s);
   if (!m || !specs || !s.battle) throw new Error('there is no battle to fight');
-  const { seed, siege } = s.battle, [a, d] = m.armies, side = (k: Side): BattleSideWords => ({ who: partsOf(m.armies[k]).map(f => ({ name: upper(f.name), men: upper(strengthOf(f)) })), stand: standsAt(m, k) });
+  const { seed, siege } = s.battle, [a, d] = m.armies, side = (k: Side): BattleSideWords => ({ who: partsOf(m.armies[k]).map(f => ({ name: upper(f.name), men: upper(strengthOf(f)) })), stand: `${standsAt(m, k)}${siege ? ` ${k ? 'The gate is shut.' : armedWith(siege)}` : ''}` });
   const armies = specs as readonly [ArmySpec, ArmySpec], walls = api.battleWalls(s), site = api.battleSite?.(s) ?? null;
   return {
     me: m.me, factions: [a.faction, d.faction], names: [FACTION_NAMES[a.faction], FACTION_NAMES[d.faction]],

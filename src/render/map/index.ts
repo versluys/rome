@@ -354,7 +354,7 @@ export async function openMap(o?: MapOptions): Promise<MapView> {
     camps = list;
     campNotes = list.map((c): TownName => {
       const [x, z] = campAt(c), w = c.works, at: Place = { id: campId(c), x, z, size: 1, style: c.by };
-      return { camp: true, hex: c.hex, name: !w ? 'Camp' : w.builds === 'ram' ? 'Ram' : 'Digging roof', x, z, edge: () => (size === NETWORK_SIZE ? towns?.radius(at) ?? 0 : 0), ...(w && { building: { color: FACTION_COLORS[c.by], says: !w.turns ? 'ready' : w.turns === 1 ? '1 turn' : `${w.turns} turns`, ...(!w.turns && { ready: true as const }) } }) };
+      return { camp: true, hex: c.hex, name: !w ? 'Camp' : w.builds === 'ram' ? 'Ram' : 'Sappers', x, z, edge: () => (size === NETWORK_SIZE ? towns?.radius(at) ?? 0 : 0), ...(w && { building: { color: FACTION_COLORS[c.by], says: !w.turns ? 'ready' : w.turns === 1 ? '1 turn' : `${w.turns} turns`, ...(!w.turns && { ready: true as const }) } }) };
     });
     showOwn(live);
     showKnown();
