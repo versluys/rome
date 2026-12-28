@@ -27,9 +27,14 @@ export const BETWEEN = 8, SAME_LINE = 45;
 /** The most urgent first. The war cry comes before all: there is one moment for it. */
 export const URGENT: readonly string[] = [WAR_CRY, WON, LOST, GENERAL, FLANK, LEADER, LAST, HOLD, PURSUE, VOLLEY, CHARGE];
 /** How long each line lasts at most, real seconds. */
-export const LASTS: Readonly<Record<string, number>> = { [WAR_CRY]: 2.4, [ANSWER]: 5.7, [FLANK]: 2.6, [HOLD]: 2.2, [PURSUE]: 2.8, [CHARGE]: 2.5, [GENERAL]: 2.7, [LEADER]: 2.7, [VOLLEY]: 2.6, [LAST]: 2.1, [WON]: 2.5, [LOST]: 2.3 };
+export const LASTS: Readonly<Record<string, number>> = { [WAR_CRY]: 2.4, [ANSWER]: 4.9, [FLANK]: 2.6, [HOLD]: 2.2, [PURSUE]: 2.8, [CHARGE]: 2.5, [GENERAL]: 2.7, [LEADER]: 2.7, [VOLLEY]: 2.6, [LAST]: 2.1, [WON]: 2.5, [LOST]: 2.3 };
 /** Each war cry and each answer is as long as it is, and the ranks answer when the one man has done. */
-const CRY_LASTS: Readonly<Record<string, number>> = {};
+const CRY_LASTS: Readonly<Record<string, number>> = {
+  'voice.cry.aquilar-b': 2.2, 'voice.cry.aquilar-c': 2.4,
+  'voice.cry.tallas-a': 3.4, 'voice.crowd.tallas-a': 5.6, 'voice.cry.tallas-b': 2.1, 'voice.crowd.tallas-b': 4.9, 'voice.cry.tallas-c': 2.1, 'voice.crowd.tallas-c': 6.7, 'voice.cry.tallas-d': 2.8,
+  'voice.cry.almadena-a': 2.5, 'voice.crowd.almadena-a': 5.0, 'voice.cry.almadena-b': 2.1, 'voice.crowd.almadena-b': 4.6, 'voice.cry.almadena-c': 2.3, 'voice.cry.almadena-d': 1.8, 'voice.crowd.almadena-d': 5.5,
+  'voice.cry.morivik-a': 2.3, 'voice.crowd.morivik-a': 5.2, 'voice.cry.morivik-b': 1.8, 'voice.crowd.morivik-b': 4.8, 'voice.cry.morivik-c': 1.6, 'voice.crowd.morivik-c': 6.1, 'voice.cry.morivik-d': 1.8, 'voice.crowd.morivik-d': 6.1,
+};
 export const lasts = (cue: string): number => CRY_LASTS[cue] ?? LASTS[cue.startsWith(VOLLEY) ? VOLLEY : cue] ?? Math.max(...Object.values(LASTS));
 /** Seconds between two looks at the battle (battle.ts). */
 export const LOOK = 0.25;
@@ -80,8 +85,8 @@ function shots(u: UnitView): number | undefined {
   let n: number | undefined; for (const s of u.soldiers as readonly { readonly alive: boolean; readonly ammo?: number }[]) if (s.alive && s.ammo !== undefined) n = (n ?? 0) + s.ammo;
   return n;
 }
-/** The cry each army had last, so that the next battle has another. */
-const before = new Map<Army, Cry>();
+/** The cry each army had last and the seed of that battle: the next battle has another cry, and the replay of this one has the same. */
+const before = new Map<Army, { readonly seed: number | undefined; readonly cry: Cry }>();
 
 export class Officer {
   private S: BattleStateView | null = null;
@@ -136,12 +141,13 @@ export class Officer {
   /** The general himself leads this side. False from the start for an army that a captain leads. */
   private leads(S: BattleStateView, side: Side): boolean { return !!S.captain?.[side] && S.capDead?.[side] === false; }
 
-  /** One of his army's cries, and not the one it had last. */
+  /** One of his army's cries, and not the one it had last, unless this is the same battle once more. */
   private pick(S: BattleStateView, me: Side): Cry | null {
     const army = armyOf(S, me); if (!army) return null;
-    const all = CRIES[army], left = all.filter(c => c !== before.get(army)), c = left[Math.min(left.length - 1, Math.floor(this.chance() * left.length))]!;
-    before.set(army, c);
-    return c;
+    const last = before.get(army); if (last && last.seed !== undefined && last.seed === S.seed) return last.cry;
+    const left = CRIES[army].filter(c => c !== last?.cry), cry = left[Math.min(left.length - 1, Math.floor(this.chance() * left.length))]!;
+    before.set(army, { seed: S.seed, cry });
+    return cry;
   }
 
   /** The last word. It waits for whoever speaks, not for the silence after him. */

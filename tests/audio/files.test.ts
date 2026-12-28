@@ -35,7 +35,7 @@ it.skipIf(!existsSync(MANIFEST))('every file named in assets/audio/manifest.json
   expect([...m.listen.flatMap(g => g.versions.map(v => v.file)), ...Object.values(m.cues).flat()]).toEqual(named);
 });
 
-/** Seconds of an mp3 with one bit rate throughout, which is how ffmpeg writes ours: its size over that rate. */
+/** Seconds of an mp3 with one bit rate throughout, which is how ffmpeg writes ours: its size over that rate. Up to 0.1 s of that is the silence an mp3 is padded with. */
 function seconds(file: string): number {
   const b = readFileSync(join(ROOT, 'assets/audio', file)); let i = b.toString('latin1', 0, 3) === 'ID3' ? 10 + ((b[6]! << 21) | (b[7]! << 14) | (b[8]! << 7) | b[9]!) : 0;
   while (!(b[i] === 0xff && (b[i + 1]! & 0xe0) === 0xe0)) i++;
@@ -49,7 +49,7 @@ it.skipIf(!existsSync(MANIFEST))('the officer: every cue has its own files, and 
     const files = cues[cue] ?? []; expect(files.length, cue).toBeGreaterThan(0);
     const longest = Math.max(...files.map(seconds));
     // Too short, and the ranks or the next line come in while he speaks. Too long, and the ranks answer late.
-    expect(lasts(cue), cue).toBeGreaterThanOrEqual(longest - 0.06); expect(lasts(cue), cue).toBeLessThan(longest + 0.6);
+    expect(lasts(cue), cue).toBeGreaterThanOrEqual(longest - 0.1); expect(lasts(cue), cue).toBeLessThan(longest + 0.6);
   }
   // A cry is one recording in the tongue of one army. A cue that also held another army's would send him into battle in the wrong one.
   for (const cue of CRY_CUES) expect(cues[cue], cue).toEqual([`cues/${cue.replace(/\./g, '-')}.mp3`]);

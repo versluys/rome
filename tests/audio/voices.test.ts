@@ -19,12 +19,12 @@ function unit(name: string, side: Side, x: number, z: number, T: Record<string, 
 const FAR: Field = { gap: Infinity, fighting: 0, share: 0, men: [400, 400] };
 
 class Scene {
-  readonly S: { t: number; over: boolean; winner: number; units: Fake[]; armies: { name: string }[]; captain: (object | null)[]; capDead: boolean[] };
+  readonly S: { seed?: number; t: number; over: boolean; winner: number; units: Fake[]; armies: { name: string }[]; captain: (object | null)[]; capDead: boolean[] };
   readonly heard: { cue: string; at: number; unit: string; o: PlayOptions }[] = [];
   deaf: readonly string[] = []; field: Field = FAR; t = 0;
   readonly officer = new Officer({ play: (cue, o) => { if (this.deaf.includes(cue)) return false; this.heard.push({ cue, at: this.t + (o.delay ?? 0), unit: '', o }); return true; } }, () => { this.asked++; return this.dice; });
   asked = 0;
-  constructor(units: Fake[], readonly me: Side = 0, names = ['River Republic', 'Highland Clans'], public dice = 0) { this.S = { t: 0, over: false, winner: -1, captain: [{}, {}], capDead: [false, false], units, armies: names.map(name => ({ name })) }; this.run(1); }
+  constructor(units: Fake[], readonly me: Side = 0, names = ['River Republic', 'Highland Clans'], public dice = 0, seed?: number) { this.S = { ...(seed !== undefined && { seed }), t: 0, over: false, winner: -1, captain: [{}, {}], capDead: [false, false], units, armies: names.map(name => ({ name })) }; this.run(1); }
   run(seconds: number, each: () => void = () => undefined, speed = 1): this { for (let k = 0; k < Math.round(seconds * 4); k++) { this.t += 0.25; this.S.t += 0.25 * speed; each(); this.officer.look(this.S as unknown as BattleStateView, this.me, this.field, 0.25); } return this; }
   get cues(): string[] { return this.heard.map(h => h.cue); }
 }
@@ -79,6 +79,10 @@ describe('when he speaks', () => {
     }
     expect(closing(scene(lines(), 0, ['Nobody', 'Aquilar'])).cues).toEqual([]); // an army without a cry
     for (const c of CRY_CUES) expect(VOICES).toContain(c);
+  });
+  it('the replay of a battle has the same cry, and the next battle another', () => {
+    const fight = (seed: number, dice: number): string => { const l = lines(), S = new Scene([l.west, l.mid, l.east, ...l.foes], 0, ['Tallas', 'Aquilar'], dice, seed); return closing(S).cues[0]!; };
+    const first = fight(5, 0.9); expect(fight(5, 0)).toBe(first); expect(fight(5, 0.5)).toBe(first); expect(fight(6, 0.9)).not.toBe(first);
   });
   it('the generals: his own, theirs, each once, and none for an army that a captain leads', () => {
     const s = scene(lines()); s.S.capDead[0] = true; s.run(3); expect(s.cues).toEqual([GENERAL]); s.run(60); expect(s.cues).toEqual([GENERAL]);
