@@ -9,8 +9,8 @@ import type { Craft } from '../settlements/grown';
 import type { Place } from '../settlements/layout';
 import { FACTION_COLORS } from './regions';
 
-/** What has happened to a place: `grown`, `founded` and `lost`, or the building that stands there now. */
-export type Moment = 'grown' | 'founded' | 'lost' | Craft;
+/** What has happened to a place: `grown`, `founded`, `lost` and `renamed`, a `road` that is paved, siege works that are `ready`, or the building that stands there now. */
+export type Moment = 'grown' | 'founded' | 'lost' | 'road' | 'renamed' | 'ready' | Craft;
 
 /** What became of a place between two pictures of it, or null when it is nothing to look up for. Works that have begun are not: he has just ordered them. */
 export function momentOf(was: Place | undefined, now: Place): Moment | null {
@@ -18,9 +18,11 @@ export function momentOf(was: Place | undefined, now: Place): Moment | null {
   if (burnt(now)) return was && burnt(was) ? null : 'lost';
   if (!was) return null;
   if (was.style !== now.style) return null; // its new holder has built nothing here
+  if (now.camp) return was.camp?.works?.turns && now.camp.works?.turns === 0 ? 'ready' : null;
   if (was.works && !now.works) return 'founded';
   if (now.slip) return was.city?.work && !now.city?.work ? 'shipyard' : null;
   if (now.size > was.size) return 'grown';
+  if (now.city?.walled && !was.city?.walled) return 'wall';
   const had = was.city?.stands ?? {}, has = now.city?.stands ?? {}, up = (Object.keys(has) as Craft[]).filter(b => has[b]! > (had[b] ?? 0));
   return up.find(b => was.city?.work?.building === b) ?? up[0] ?? null;
 }
@@ -55,11 +57,19 @@ const CSS = `
 `;
 
 /** The signs on the cloth, gold, in a box of 24 by 24. */
-const SIGN: Record<'grown' | 'founded' | Building | 'foundry' | 'forge', string> = {
+const SIGN: Record<'grown' | 'founded' | 'road' | 'renamed' | 'ready' | Building | 'foundry' | 'forge', string> = {
   // A mural crown: a wall with three towers and its gates, bent to a ring.
   grown: '<path d="M2 21L1.6 8H4V5H1.4V2H3.4V3.4H5V2H7V3.4H8.4V8H9.2V4.4H8.6V1H10.6V2.4H11.2V1H12.8V2.4H13.4V1H15.4V4.4H14.8V8H15.6V3.4H17V2H19V3.4H20.6V2H22.6V5H20V8H22.4L22 21Q12 24 2 21Z"/><path class="dk" d="M4.4 18.6V14.2A1.7 1.7 0 0 1 7.8 14.2V18.9ZM10.1 19.3V13.6A1.9 1.9 0 0 1 13.9 13.6V19.3ZM16.2 18.9V14.2A1.7 1.7 0 0 1 19.6 14.2V18.6Z"/>',
   // The first gate of a new town, under the plough's furrow.
   founded: '<path d="M2 20V7H4V5H6V7H8V5H9V3H11V5H13V3H15V5H16V7H18V5H20V7H22V20H15.6V13.6A3.6 3.6 0 0 0 8.4 13.6V20Z"/><path d="M2 21.4H22V23.4H2Z"/>',
+  // A wall of dressed stone with its gate shut.
+  wall: '<path d="M1.5 7V2H5.6V4.6H9V2H15V4.6H18.4V2H22.5V7Z"/><path d="M2 8.4H22V22H2Z"/><path class="dk" d="M2 12H8V12.9H2ZM16 12H22V12.9H16ZM2 16.6H7.6V17.5H2ZM16.4 16.6H22V17.5H16.4ZM4.8 8.4H5.7V12H4.8ZM18.3 8.4H19.2V12H18.3ZM8.2 22V15A3.8 3.8 0 0 1 15.8 15V22Z"/><path d="M9.6 22V15.4A2.4 2.4 0 0 1 14.4 15.4V22H12.6V14H11.4V22Z"/>',
+  // A paved road that runs to the horizon, with its milestone.
+  road: '<path d="M9.4 1.5H14.6L23 22.5H1Z"/><path class="dk" d="M9 5.4H15V6.2H9ZM7.6 9.4H16.4V10.4H7.6ZM5.8 14.2H18.2V15.4H5.8ZM11.6 1.5H12.4V5.4H11.6ZM10.2 6.2H10.9V9.4H10.2ZM13.1 6.2H13.8V9.4H13.1ZM11.5 10.4H12.5V14.2H11.5ZM8 10.4H8.8V14.2H8ZM15.2 10.4H16V14.2H15.2ZM8.6 15.4H9.8V22.5H8.6ZM14.2 15.4H15.4V22.5H14.2Z"/>',
+  // A star over a garland.
+  renamed: '<path d="M12 1L14.5 7.6L21.6 7.9L16 12.3L18 19.1L12 15.2L6 19.1L8 12.3L2.4 7.9L9.5 7.6Z"/><path d="M1.6 14.6Q3 21.6 11.2 22.6V20.8Q4.8 19.8 3.4 14.2ZM22.4 14.6Q21 21.6 12.8 22.6V20.8Q19.2 19.8 20.6 14.2Z"/>',
+  // A ram, its head to the right.
+  ready: '<path d="M1 9.4H17V13.6H1Z"/><path d="M16 7.6Q23.4 7.8 23 11.5Q23.4 15.2 16 15.4Z"/><path d="M3.4 2L12 .8L20.6 2V4.4H3.4Z"/><path d="M5.4 4.4H6.8V9.4H5.4ZM12.6 4.4H14V9.4H12.6Z"/><circle cx="5.6" cy="19.4" r="3.2"/><circle cx="14" cy="19.4" r="3.2"/><circle class="dk" cx="5.6" cy="19.4" r="1.2"/><circle class="dk" cx="14" cy="19.4" r="1.2"/>',
   barracks: '<path d="M6 2H18Q20 12 18 22H6Q4 12 6 2Z"/><path class="dk" d="M11 4.5H13V9.2L16.8 7.4L17.4 9.2L14 11L17.4 14.8L16.8 16.6L13 14.6V19.5H11V14.6L7.2 16.6L6.6 14.8L10 11L6.6 9.2L7.2 7.4L11 9.2Z"/>',
   range: '<circle cx="12" cy="12" r="10.5"/><circle class="dk" cx="12" cy="12" r="7.6"/><circle cx="12" cy="12" r="4.8"/><circle class="dk" cx="12" cy="12" r="2"/>',
   stables: '<path d="M7.2 22L3 20.6Q4.6 17 3.4 12A8.8 9.6 0 0 1 20.6 12Q19.4 17 21 20.6L16.8 22Q14.8 17 16.2 12.4A4.3 5 0 0 0 7.8 12.4Q9.2 17 7.2 22Z"/>',
@@ -77,7 +87,7 @@ const PUFFS = [[-0.34, 0.06, 0.2], [-0.2, 0.16, 0.24], [0, 0.2, 0.27], [0.2, 0.1
 /** A city wider than twice this on the screen is seen itself, and the light only lies round it. */
 const NEAR_PX = 26;
 
-interface Shown { readonly id: string; readonly el: HTMLElement; /** Its standard, over the names. */ readonly std: HTMLElement | null; readonly at: readonly [number, number, number]; readonly km: number; left: number }
+interface Shown { readonly id: string; readonly what: Moment; /** Show the same once more. */ readonly again: () => void; readonly el: HTMLElement; /** Its standard, over the names. */ readonly std: HTMLElement | null; readonly at: readonly [number, number, number]; readonly km: number; left: number }
 
 export class MomentLayer {
   /** The light and the dust lie under the names and signs of the map, the standards rise over them. */
@@ -93,9 +103,17 @@ export class MomentLayer {
     parent.insertBefore(this.root, names); parent.insertBefore(this.over, names?.nextSibling ?? null);
   }
 
+  /** A new name waits until the sign for what has just been built there has come down: he sees the one and then the other. */
+  private readonly after = new Map<string, () => void>();
+
   /** `km`: from the middle of the place to its edge, as drawn. */
   show(id: string, x: number, z: number, by: FactionCode, what: Moment, km: number): void {
-    for (const s of this.list) if (s.id === id) s.left = 0;
+    const on = this.list.find(s => s.id === id && s.left > 0);
+    if (on && (what === 'renamed') !== (on.what === 'renamed')) {
+      this.after.set(id, what === 'renamed' ? () => this.show(id, x, z, by, what, km) : on.again);
+      if (what === 'renamed') return;
+    }
+    if (on) on.left = 0;
     const el = document.createElement('div'), std = what === 'lost' ? null : document.createElement('div'), lit = '<i class="lit"></i><i class="ring"></i>';
     el.className = `mmoment${what === 'lost' ? ' lost' : ''}`; el.dataset.what = what;
     for (const e of [el, std]) { e?.style.setProperty('--fc', FACTION_COLORS[by]); e?.style.setProperty('--h', `${this.small ? 74 : 92}px`); }
@@ -103,13 +121,14 @@ export class MomentLayer {
     el.innerHTML = what === 'lost' ? `${lit}${puffs}` : `${lit}<i class="ring"></i>${puffs}`;
     if (std && what !== 'lost') { std.className = 'mmoment'; std.innerHTML = `<div class="std">${standard(SIGN[what])}</div>`; this.over.append(std); }
     this.root.append(el);
-    this.list.push({ id, el, std, at: [x, this.groundY(x, z), z], km, left: MOMENT_S });
+    this.list.push({ id, what, again: () => this.show(id, x, z, by, what, km), el, std, at: [x, this.groundY(x, z), z], km, left: MOMENT_S });
     this.update();
   }
   /** Time passes. The page moves it by itself, so nothing has to be drawn for it. */
   tick(dt: number): void {
     if (!this.list.length) return;
     this.list = this.list.filter(s => { s.left -= dt; if (s.left > 0) return true; s.el.remove(); s.std?.remove(); return false; });
+    for (const [id, then] of this.after) if (!this.list.some(s => s.id === id)) { this.after.delete(id); then(); }
   }
   /** The camera has moved. */
   update(): void {

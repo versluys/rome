@@ -71,6 +71,8 @@ export const SALLY_FORM = 6, SALLY_TIME = 15;
 
 /** The ram takes RAM_RATE of the gate's strength a second with a full crew of CREW men, and fewer in proportion. Under CREW_LEAST nothing moves. CREW_ROLL men roll it at full pace. */
 export const RAM_RATE = 10, CREW = 24, CREW_LEAST = 8, CREW_ROLL = 16;
+/** An engine goes to a unit with this many men if there is one: a whole crew, and others behind it who step in for the dead. */
+export const CREW_FIT = 40;
 /** Strength of the ram and of the sappers' roof, how fast they roll (metres a second) and turn (radians a second). */
 export const ENGINE_FULL = 500, ENGINE_PACE = 1.1, ENGINE_TURN = 0.35;
 /** From the gate's line to the middle of the ram at work, and from the middle of an engine to the front rank of the unit behind it (metres). It turns onto the road to the gate RAM_ROAD metres before it. */
@@ -161,7 +163,7 @@ export interface Host {
   moveTo(u: Sq, x: number, z: number, fa: number | undefined, run: boolean, extra?: object): void; unitWidth(u: Sq): number; orderAttack(us: readonly Sq[], target: Sq): void;
   /** The computer's standing army at one gate (battle.ts). */ standing(side: Side, me: readonly Sq[], foes: readonly Sq[], A: Plan): boolean; giveCharge(u: Sq, seconds: number): void; clampXY(v: number): number;
   /** What the ground leaves of a pace, on the way (dx, dz) from (x, z). */ ground(x: number, z: number, dx: number, dz: number): number; /** The next point on the way of something that rolls. */ way(e: object, x: number, z: number, tx: number, tz: number): [number, number];
-  /** The enemy that unit u would shoot at by itself, and the order to its men to do it. */ shotAt(u: Sq): Sq | null; shootAt(u: Sq, target: Sq): void; /** At him, without an order of the player. */ goAt(u: Sq, target: Sq): void;
+  /** The enemy that unit u would shoot at by itself, and the order to its men to do it. */ shotAt(u: Sq): Sq | null; shootAt(u: Sq, target: Sq): void; /** Where riders wait instead of at (x, z), out of reach of these enemies behind the wall. */ outOfShot(u: Sq, bows: readonly Sq[], x: number, z: number): [number, number]; /** At him, without an order of the player. */ goAt(u: Sq, target: Sq): void;
   halfDepth(u: Sq): number; fitGate(u: Sq, g: Gate): void; unitAmmo(u: Sq): number; query(x: number, z: number, r: number, fn: (o: Man) => void): void;
 }
 
@@ -205,10 +207,14 @@ export function siegeRules(B: Host) {
       engines: [], breaches: [], spec, falling: [], blazes: [], calm: { sum: 0, t: 0, rolled: 0, told: 0 }, out: gateDepth(G, 0, -B.half()) > 0 ? 1 : -1, // side 0 comes from the south, as ever
     };
   }
-  /** After the units are placed: the ram and the roof stand before a unit of foot each, the ram's nearest to the middle, the roof's next to it. */
+  /** Who should have an engine, the best first: men of the line before shooters, and the general's guard last. Of those, units with CREW_FIT men, the nearest first, then the others, the biggest first. */
+  function fitFirst(us: readonly Sq[], far: (u: Sq) => number): Sq[] {
+    const guard = (u: Sq) => Number(u.T.cls === 'cap'), few = (u: Sq) => Math.max(0, CREW_FIT - u.n), shoots = (u: Sq) => Number(u.T.cls !== 'inf');
+    return us.slice().sort((a, b) => guard(a) - guard(b) || shoots(a) - shoots(b) || few(a) - few(b) || far(a) - far(b) || a.id - b.id);
+  }
+  /** After the units are placed: the ram and the roof stand before a unit of foot each, the ram's nearest to the middle of those fit for it, the roof's next to it. */
   function engines(): void {
-    const S = B.S(), Z = the(), g = Z.gate, mine = S.units.filter(u => u.side === 0 && u.n > 0 && foot(u)), inf = mine.filter(u => u.T.cls === 'inf');
-    const line = (inf.length ? inf : mine).sort((a, b) => Math.abs(side(a.cx, a.cz)) - Math.abs(side(b.cx, b.cz)) || a.id - b.id);
+    const S = B.S(), Z = the(), g = Z.gate, line = fitFirst(S.units.filter(u => u.side === 0 && u.n > 0 && foot(u)), u => Math.abs(side(u.cx, u.cz)));
     const kinds: EngineView['kind'][] = []; if (Z.spec.ram) kinds.push('ram'); if (Z.spec.roof) kinds.push('roof');
     kinds.forEach((kind, i) => {
       const u = line[i] ?? line[0] ?? null, free = u && !u.tow ? u : null;
@@ -683,7 +689,7 @@ export function siegeRules(B: Host) {
   function orderSiege(us: readonly Sq[], at: SiegeTarget): void {
     if (!B.S().siege || !Array.isArray(us)) return;
     const aim = at?.kind === 'engine' ? B.S().siege!.engines.find(k => k.id === at.id) : undefined;
-    if (aim && us.length > 1 && us[0]!.side === 0) { const k = aim, d = (u: Sq) => hypot(u.mx - k.x, u.mz - k.z); us = us.filter(u => siegeWork(u, at)).sort((a, b) => d(a) - d(b) || a.id - b.id).slice(0, 1); } // one unit takes it, the nearest
+    if (aim && us.length > 1 && us[0]!.side === 0) { const k = aim, d = (u: Sq) => hypot(u.mx - k.x, u.mz - k.z); us = fitFirst(us.filter(u => siegeWork(u, at)), d).slice(0, 1); } // one unit takes it, the nearest fit one
     for (const u of us) {
       const w = siegeWork(u, at); if (!w) continue;
       let e = aim; // of this unit alone: whoever is ordered in the same breath as the ram's unit does not bring the ram
@@ -781,6 +787,6 @@ export function siegeRules(B: Host) {
   /** What a replay has to get right as well. */
   function sum(num: (v: number) => void): void { const Z = the(); num(Z.gate.strength); num(Z.gate.jars); num(Z.gate.pin); num(Z.breaches.length); for (const b of Z.breaches) num(b.x); for (const e of Z.engines) { num(e.x); num(e.z); num(e.strength); num(e.unit ?? -1); num(e.tunnel?.dug ?? -1); } }
 
-  return { barred, make, block, stands, engines, placed, place, cover, lee, over, atWork, inward, step, work, wait, pace, rubble, flee, siegeWork, orderSiege, orderBreach, orderFire, mayFire, orderDrop, orderLight, under, prey, goHome, wallPiece, sum, before, out, side, facing, breach };
+  return { barred, make, block, stands, engines, fitFirst, placed, place, cover, lee, over, atWork, inward, step, work, wait, pace, rubble, flee, siegeWork, orderSiege, orderBreach, orderFire, mayFire, orderDrop, orderLight, under, prey, goHome, wallPiece, sum, before, out, side, facing, breach };
 }
 export type SiegeRules = ReturnType<typeof siegeRules>;

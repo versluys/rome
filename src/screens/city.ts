@@ -3,12 +3,14 @@ import type { Kit } from '../shared/battle';
 import type { Building, CampaignUnit, ForceView, HouseOrder, PlaceId, RealmView, RecruitOffer } from '../shared/campaign';
 import { TYPES } from '../data/units';
 import { h } from '../ui/aar/dom';
+import { apart } from '../ui/names';
 import { term } from '../ui/tip';
 import { accounts, around, fullMen, heading, many, num, purse, signed, unitLabel, type Holding } from './household';
 import { buildingsOf, picture } from './buildings';
 import { eliteCard, eliteMark, elitesIn, isElite, leadOf, theElite, wreath, type Ways } from './elites';
 import { growthOf, type Garden } from './growth';
 import { button, explained, keyed, type Page } from './page';
+import { roadsOf, type Paver } from './roads';
 import { armingOf, cap, kitChoice, kitLines, kitMarks, kitOf, kitsTold, listed, wanted, type Piece } from './smiths';
 import { storesOf, type TradeBook } from './trade';
 
@@ -34,6 +36,8 @@ export interface CityInput {
   toGrowth(): void;
   /** Stop what is going up, or stop growing. */
   abandon(): void;
+  /** Its roads: have one paved, or give that up. */
+  readonly paver: Paver;
   /** Units inside that he picked, to send them out as an army. */
   readonly picked: ReadonlySet<number>;
   pick(units: readonly number[]): void;
@@ -163,12 +167,12 @@ export function cityPage(i: CityInput): Page {
   send.disabled = !picked.length;
   const inside = h('section', { class: 'panel' }, explained(heading('Inside', 'inside'), 'They guard the place and eat every turn.\nSend out\tThe units you pick stand on the map as an army of their own. Rested men can march at once. Men who came in this turn march next turn. Without a general a captain leads them, and his rally in battle reaches less far and lifts less.\nSend home\tThe unit is gone for good and eats no more. In your own land its men can be recruited again.'),
     fetched(), units.length > 0 && h('div', { class: 'send' }, send, units.length > 1 && everybody), i.wrongAt === 'sendout' && i.wrong !== '' && h('p', { class: 'why refused', role: 'alert', text: i.wrong }),
-    units.length ? h('ul', { class: 'units' }, ...units.map(u => {
-      const b = keyed(button('Send home', () => i.dismiss(u)), `inside:${u.id}`), full = fullMen(u.t);
-      b.setAttribute('aria-label', `Send the ${u.name} home`);
+    units.length ? h('ul', { class: 'units' }, ...units.map((u, n) => {
+      const name = apart(units.map(o => o.name))[n]!, b = keyed(button('Send home', () => i.dismiss(u)), `inside:${u.id}`), full = fullMen(u.t);
+      b.setAttribute('aria-label', `Send the ${name} home`);
       const on = i.picked.has(u.id), who = keyed(button('', () => i.pick(on ? picked.filter(x => x !== u).map(x => x.id) : [...picked, u].map(x => x.id)), `who${on ? ' on' : ''}`), `pick:${u.id}`);
       who.setAttribute('aria-pressed', String(on));
-      who.append(h('span', {}, u.name, h('small', { text: `${u.name.includes(unitLabel(u.t)) ? '' : `${unitLabel(u.t)}, `}${u.men < full ? `${num(u.men)} of ${num(full)} men` : many(u.men, 'man', 'men')}` })), ...[eliteMark([u]), kitMarks([u])].filter((x): x is HTMLElement => !!x));
+      who.append(h('span', {}, name, h('small', { text: `${u.name.includes(unitLabel(u.t)) ? '' : `${unitLabel(u.t)}, `}${u.men < full ? `${num(u.men)} of ${num(full)} men` : many(u.men, 'man', 'men')}` })), ...[eliteMark([u]), kitMarks([u])].filter((x): x is HTMLElement => !!x));
       return h('li', { class: isElite(u) ? 'best' : '' }, who, b);
     })) : h('p', { text: 'Nobody guards it.' }));
   const brings = accounts(c.coin, c.grain);
@@ -184,7 +188,7 @@ export function cityPage(i: CityInput): Page {
   const full = new Set(c.smiths?.some(s => s.why) ? i.trade?.chain?.().works.filter(w => w.place === at.id && w.full).map(w => w.building) : []);
   const growth = growthOf(c, garden), building = buildingsOf(c, { garden, picked: i.building, pick: b => i.look(b), erect: b => i.erect(b), abandon: () => i.abandon(), full, ...(best?.lacks?.here && { elite: { building: best.lacks.building, line: () => h('p', { class: 'crowns' }, wreath(), `With level ${best.lacks!.level} it trains ${theElite(best.t)}.`) } }), ...(i.arsenal && { arsenal: () => i.arsenal!('building') }) });
   // On a phone the third column is no box of its own: buildings stand between the units in training and the rest, beside the table.
-  const rest = [c.slots > 0 && training, arming, men, refill, inside, brings].filter((x): x is HTMLElement => !!x);
+  const rest = [c.slots > 0 && training, arming, men, refill, inside, roadsOf(c.roads, i.paver), brings].filter((x): x is HTMLElement => !!x);
   return {
     title: at.name, backLabel: 'Back to map', cls: 'house place', wrong: i.wrongAt ? '' : i.wrong,
     under: `${at.kind === 'capital' ? 'Capital' : 'Town'}${c.growth ? `, size ${c.growth.size}` : ''}${lord && at.kind === 'town' ? `${c.growth ? ',' : ''} in the ${lord.at.name} region` : ''}`,

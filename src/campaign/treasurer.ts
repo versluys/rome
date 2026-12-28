@@ -7,6 +7,7 @@
 //      a war aim (#342) he raises more, first where the armies meet. Then, or with a full treasury, he may spend more on their bread.
 //   5. While he has a general without one, he trains his elite in a city with a forge of level 2 (#359).
 //   6. With coin left over he builds up again what a capital of his lost when it was taken (#352), and arms his men (#359, armory.ts).
+//   7. With a full treasury he paves the road between his seat and his border post, one stretch at a time (#306, paving.ts).
 // He raises nobody he could not go on feeding. Nothing of it is told to the player.
 import { FACTIONS, type CampaignState, type CampaignUnit } from '../shared/campaign';
 import type { FactionCode } from '../shared/hexmap';
@@ -19,6 +20,7 @@ import { eliteOf, elitesOf, isElite } from './elites';
 import { generalsOf } from './generals';
 import type { Land, Place } from './land';
 import { metalFor } from './metal';
+import { pavesOn } from './paving';
 import { garrisonOf } from './places';
 import { besieged, canTrain, dismiss, refill, roster, train } from './recruit';
 import { AIM_FEED_PERCENT, GARRISON_KINDS, SECOND_ARMY, START_LIST, STEWARD_COIN, STEWARD_FEED_PERCENT } from './rules';
@@ -91,5 +93,5 @@ function raiseMen(l: Land, start: CampaignState, f: FactionCode): CampaignState 
   // After the men he needs, so that no city stands empty for it. What its arms still lack is not given to others meanwhile.
   const elite = eliteOf(f), wants = elite && elitesOf(l, s, f) < generalsOf(l, s, f) && cities.some(p => teaches(s, p, f, elite) === true), trains = wants && cities.some(p => attempt(p, elite));
   const bread = 2 * priceOf(Math.max(0, deficit(l, s, f))), again = rebuild(l, s, cities, bread);
-  return armory(l, again, f, cities, bread, again !== s, wants && !trains ? metalFor(elite, typeOf(elite).men) : {});
+  return pavesOn(l, armory(l, again, f, cities, bread, again !== s, wants && !trains ? metalFor(elite, typeOf(elite).men) : {}), f, bread);
 }

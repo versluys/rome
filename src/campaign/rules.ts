@@ -26,7 +26,7 @@ export const SLIP_LEAST = 8, SLIP_MOST = 10;
 
 // ---- Settling a battle without playing it (Eric, Dec 24; #326). ----
 // Read off battles in the real rules with the computer on both sides. tests/campaign/settling/run.ts fights them and prints what
-// these rest on. Only SETTLE_LUCK and SETTLE_SURE are set by eye. "Settling: the measured battles" in docs/campaign-spec.md says how
+// these rest on. Only SETTLE_LUCK, SETTLE_SURE and the second line of SETTLE_GATE are set by eye. "Settling: the measured battles" in docs/campaign-spec.md says how
 // to read them again after the units change.
 
 /** The chances of the two sides are as their strengths multiplied by themselves so many times over: at 10, a side a tenth stronger wins 72 in 100. */
@@ -56,8 +56,16 @@ export const SETTLE_GATE_HORSE = 58;
 /** An army with a general is worth so much, for 100 without one. His guard is not counted besides. */
 export const SETTLE_GENERAL = 114;
 type By<T> = Readonly<Record<'open' | 'stand' | 'gate', T>>;
-/** Defenders are worth so much, for 100 of the attackers: in the open, when they make a stand, and behind the gate of a city, where they make one too. */
-export const SETTLE_HOLDS: By<number> = { open: 99, stand: 115, gate: 116 };
+type Gate = readonly [men: number, worth: number];
+/** Defenders are worth so much, for 100 of the attackers: in the open, and when they make a stand. */
+export const SETTLE_HOLDS: Readonly<Record<'open' | 'stand', number>> = { open: 99, stand: 115 };
+/**
+ * And behind the open gate of a city, where they make a stand too: with so many men on the field, both sides counted, they are worth so much, with a
+ * straight line between, and the same beyond either end. Only so many can fight in it at once, so in a very large battle it is worth more. The first
+ * number is read off 980 battles, and 640 others on the battle AI as it ships gave the same. The last one would be 128 to 158 by the latest battles.
+ * It is set so that an open gate is never harder than one that is shut against a ram (SETTLE_SHUT).
+ */
+export const SETTLE_GATE: readonly [Gate, Gate] = [[1000, 117], [2400, 132]];
 /**
  * What the defenders are worth on a piece of real ground, for 100 on the open field, give or take 2. By the name of the ground
  * (`siteKey` in fields.ts). Read off 96 battles on each by tests/campaign/settling/ground.ts, and kept near 100 as far as luck could explain them.
@@ -190,7 +198,7 @@ export const STARTS: Readonly<Record<'capital' | 'town', readonly (readonly [Set
 };
 /** Coin and turns of each building, for level 1 and level 2. */
 export const BUILD: Readonly<Record<Building, readonly (readonly [coin: number, turns: number])[]>> = {
-  barracks: [[250, 2], [500, 3]], range: [[200, 2]], stables: [[300, 2], [500, 3]], market: [[350, 3], [600, 4]], granary: [[250, 2], [450, 3]], shipyard: [[400, 3]], foundry: [[300, 2], [450, 3]], forge: [[400, 3], [600, 3]],
+  barracks: [[250, 2], [500, 3]], range: [[200, 2]], stables: [[300, 2], [500, 3]], market: [[350, 3], [600, 4]], granary: [[250, 2], [450, 3]], shipyard: [[400, 3]], foundry: [[300, 2], [450, 3]], forge: [[400, 3], [600, 3]], wall: [[800, 4]],
 };
 /** Levels a place has room for, by its size. */
 export const ROOM: Readonly<Record<'capital' | 'town', Readonly<Record<SettlementSize, number>>>> = { capital: { 1: 2, 2: 3, 3: 5, 4: 8, 5: 10 }, town: { 1: 2, 2: 3, 3: 4, 4: 5, 5: 6 } };
@@ -329,6 +337,9 @@ export const BRONZE_AIM = 28;
 export const LOAD = [2, 4] as const;
 /** A faction that needs bronze itself sells from its large mines only, and keeps so many batches back there. So the small tin mine at Vegas does not feed Tallas when the road from Almadena's heart is cut. */
 export const SELL_KEEPS = 2;
+/** Between two who are at war only smugglers carry metal (Eric, Dec 26, #378: "at a much reduced rate"): at most so many batches every so many turns, at so many hundredths of the price.
+ *  Measured over 24 turns with a buyer who always wants more: 10 batches in a war, 36 in peace. Five turns, so that they do not always go in the same season. */
+export const SMUGGLERS = { turns: 5, load: LOAD[0], price: 150 } as const;
 /** Coin for the metal of one batch, before the freight. The seller gets it when the caravan is there. */
 export const BATCH_COIN = 12;
 /** What caravans are sent for (#359): how much is one batch, and the coin for it before the freight. Iron costs what copper does. Arms cost twice their iron, and armor its iron and bronze and as much again. */
@@ -400,6 +411,8 @@ export const SEA_LUCK = [60, 140] as const;
 export const SEA_SLIP_PERCENT = 100;
 /** A side breaks off when it has less than this left of what it came with, in a hundred, and less than the other. */
 export const SEA_BREAK = 35;
+/** What a squadron that was taken has left of its hull at most, in a hundred: a wreck that a harbor of its new owner mends in two turns. */
+export const PRIZE_HULL = 30;
 /** A fleet's size in words, never a number: fewer ships than this, and what the player reads. */
 export const FLEET_SIZES: readonly (readonly [number, string])[] = [[3, 'a ship or two'], [6, 'a few ships'], [12, 'a strong fleet'], [Infinity, 'a great fleet']];
 /** A steward builds warships only while the player has some, up to the same worth in coin and never more than this. */
@@ -454,3 +467,28 @@ export const TREATY = { least: 4, most: 20, usual: 8, fresh: 3, long: 8, remembe
 
 /** Lines of news a campaign keeps (#382), about 130 turns of them. A line takes about 145 bytes, so a full log has 290 KB. The largest save without one has 183, and a save may have 512. */
 export const LOG_MOST = 2000;
+
+// ---- Paved roads (#306; Eric, Dec 21: "dirt to paved"). First guesses. What a paved road costs to march is in data/hex/movement-10mi.json. ----
+
+/**
+ * Coin for each mile, a turn of work for so many miles, and at least so many turns. Of the 98 roads the shortest is then 132 coin,
+ * the middle one 351, as much as a market, and the longest inside one people's land 972. All of Morivik's own roads are 5,010 coin,
+ * a main army and a half. So nobody paves everything, and the road to the front stands beside a building or half a dozen units.
+ */
+export const PAVE = { coin: 3, miles: 100, least: 2 } as const;
+/** Whether stewards pave. They do it only when STEWARD_COIN.plenty and their bread are left after the price. Off only in tests and measurements. */
+export const STEWARD_PAVES = { on: true };
+
+// ---- Sieges (#373; Eric, Dec 26: "Gate, test hole ... sappers too", and a season before the city to build). ----
+
+/** The strength of a capital's gate, as src/shared/battle.ts gives it. No town has a gate that can be shut. Turns before the city until each engine stands: a season, as Eric picked it, for both. */
+export const SIEGE = { gate: 600, turns: { ram: 1, roof: 1 }, /** Of a hundred men inside, so many are lost each season an enemy is camped before the city. */ hunger: 10 } as const;
+/**
+ * A battle at a shut gate, by what the attacker breaks in with: what the defenders are worth for 100 on the open field, beside
+ * SETTLE_HOLDS, and what the winner pays, beside SETTLE_PRICE. Measured in 85 battles each way, where the same battles at an open
+ * gate gave its 116 again (tests/campaign/settling/sieges.ts; "Settling: a shut gate" in the spec). On the battle AI as
+ * it ships 60 battles each way gave 131, 147 and 149, within the error of 10. To be measured again when it changes. All else is as at any gate.
+ */
+export const SETTLE_SHUT: Readonly<Record<'ram' | 'roof' | 'axes', { readonly holds: number; readonly price: readonly [Pair, Pair] }>> = {
+  ram: { holds: 133, price: [[42, 92], [15, 53]] }, roof: { holds: 152, price: [[55, 108], [15, 42]] }, axes: { holds: 154, price: [[57, 99], [7, 39]] },
+};

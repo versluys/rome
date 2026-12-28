@@ -3,6 +3,7 @@
 // opens and comes off when it closes, with every listener the battle put on the window.
 //   battle.html  the elements       battle.css  their styles
 // Loaded as text, so what the browser reads is what is written here.
+import { dressWide } from '../hud/desk/wide';
 import css from './battle.css?raw';
 import html from './battle.html?raw';
 
@@ -21,6 +22,7 @@ export function mountBattlePage(): BattlePage {
   root.id = 'battle';
   root.innerHTML = html;
   style.textContent = css;
+  dressWide(root, end.signal);
   root.prepend(style);
   document.body.append(root);
   return page = { root, gone: end.signal };
@@ -32,7 +34,7 @@ export function closeBattlePage(): void {
   page = null;
   end.abort();
   p.root.remove();
-  document.body.classList.remove('desk', 'fpv', 'replaying', 'placing');
+  document.body.classList.remove('desk', 'wide', 'fpv', 'replaying', 'placing');
 }
 
 /** The open battle page. */

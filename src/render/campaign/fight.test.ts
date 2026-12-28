@@ -187,13 +187,26 @@ describe('what the card says about settling', () => {
     expect(settleWords({ order, losses, byWinner, odds: 70 }, 0)).toEqual(['If settled: you win 7 times in 10', 'If you win: you lose 25 to 60 men, they lose 80 to 90 men', 'If you lose: you lose 70 to 95 men, they lose 76 to 79 men']);
     expect(settleWords({ order, losses, byWinner, odds: 90 }, 1)).toEqual(['If settled: you win once in 10', 'If you win: you lose 76 to 79 men, they lose 70 to 95 men', 'If you lose: you lose 80 to 90 men, they lose 25 to 60 men']);
     expect(settleWords({ order, losses, odds: 70 }, 0)).toEqual(['If settled: you win 7 times in 10', 'You lose 25 to 95 men, they lose 76 to 90 men']);
-    expect(settleTip({ order, losses, odds: 70 })).toContain('Either side can win.');
+    expect(settleTip({ order, losses, odds: 70 }, 0)).toContain('Either side can win.');
   });
-  it('gives no odds when one side cannot win', () => {
+  it('gives a close battle at a gate its number in the tooltip only, and any other battle there its tens', () => {
+    const first = (odds: number, me: 0 | 1, gate: boolean) => settleWords({ order, losses, odds }, me, gate)[0];
+    for (const odds of [20, 50, 80]) for (const me of [0, 1] as const) expect(first(odds, me, true)).toBe('If settled: either side can win');
+    expect(first(90, 0, true)).toBe('If settled: you win 9 times in 10');
+    expect(first(10, 0, true)).toBe('If settled: you win once in 10');
+    expect(first(50, 0, false)).toBe('If settled: you win 5 times in 10');
+    expect(settleTip({ order, losses, odds: 70 }, 1, true)).toContain('At a gate nobody can tell from the numbers alone. Of ten battles like this one you win about 3.');
+    expect(settleTip({ order, losses, odds: 50 }, 0)).not.toContain('At a gate');
+  });
+  it('says first and plainly who wins when one side cannot, attacking or defending', () => {
     for (const odds of [undefined, 0, 100]) {
-      const o = { order, losses, ...(odds !== undefined && { odds }) };
-      expect(settleWords(o, 0)).toEqual(['If settled: you lose 25 to 95 men, they lose 76 to 90 men']);
-      expect(settleTip(o)).toContain('one side cannot win');
+      // Without odds the engine settles only sure battles, and its order says who wins: side 0 here.
+      const o = { order, losses, ...(odds !== undefined && { odds }) }, first = (me: 0 | 1) => settleWords(o, me)[0], wins = odds === 0 ? 1 : 0;
+      expect(first(wins)).toBe('If settled: you are sure to win the battle');
+      expect(first(wins ? 0 : 1)).toBe('If settled: you are sure to lose the battle');
+      expect(settleWords(o, 0).slice(1)).toEqual(['You lose 25 to 95 men, they lose 76 to 90 men']);
+      expect(settleWords(o, 1).slice(1)).toEqual(['You lose 76 to 90 men, they lose 25 to 95 men']);
+      expect(settleTip(o, 0)).toContain('one side cannot win');
     }
   });
 });

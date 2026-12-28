@@ -41,4 +41,4 @@ body:has(#siege:not([hidden])) #fpBar{left:auto;right:calc(max(8px,env(safe-area
 body:has(#siege:not([hidden])) #oWave{bottom:-6px;min-height:50px} /* under the panel, beside the small map */
 body:has(#siege:not([hidden])):has(#fmenu:not(.hide)) #oWave{visibility:hidden}
 }
-@media (max-width:600px){#siege{top:calc(max(6px,env(safe-area-inset-top)) + 146px);width:min(230px,56vw)}#siegeDrop{bottom:240px}}
+@media (max-width:600px){#siege{top:calc(max(6px,env(safe-area-inset-top)) + 146px);right:calc(max(8px,env(safe-area-inset-right)) + 48px);width:min(230px,56vw)}/* beside the sound button */#siegeDrop{bottom:240px}}

@@ -2,20 +2,22 @@
 // ships at the start of a turn. Sailing is in sailing.ts, sea battles in seabattle.ts, the stewards' ships in admirals.ts.
 import { FACTION_NAMES, MARCH_UNIT, type CampaignArmy, type CampaignFleet, type CampaignState, type CampaignUnit, type HarborView, type SeaApi, type SeaOrder, type Ship, type ShipBuild, type ShipView, type Sighting } from '../shared/campaign';
 import type { FactionCode } from '../shared/hexmap';
-import { neighbours } from '../shared/march';
-import { armyById, enemies, inOrder, isGeneral, men, menOf, withArmy, withoutArmy } from './armies';
+import { neighbours, stepCost } from '../shared/march';
+import { armyById, enemies, farBigger, inOrder, isGeneral, men, menOf, strongest, withArmy, withoutArmy } from './armies';
 import { yardSlots } from './built';
 import { draw, pay } from './economy';
-import type { Land, Place } from './land';
-import { noWay, walk } from './marching';
+import { apart, type Land, type Place } from './land';
+import { noWay, outnumbered, walk } from './marching';
 import { misled, unled } from './elites';
-import { arm, bronzeAt } from './metal';
+import { arm, bronzeAt, drawsOn, storeOf } from './metal';
 import type { News } from './news';
 import { closedBy, atPeace } from './peace';
-import { fights, garrisonOf, holderOf, mayTake, take } from './places';
+import { asArmy, asOne, cityOf, fights, garrisoned, garrisonOf, holderOf, mayTake, sideOf, take } from './places';
 import { newArmy, pick, tooMany } from './ranks';
+import { roll } from './rng';
 import { FLEET_SIZES, REFIT } from './rules';
 import { crewEats, roomOf, SHIP_LIST, SHIPS, shipType } from './ships';
+import { siegeOf } from './sieges';
 import { eyes } from './sight';
 import { trample } from './towns';
 import { holds, mayEnter, type Port } from './water';
@@ -72,8 +74,8 @@ export const foesOf = (s: CampaignState, f: FactionCode): CampaignFleet[] => (s.
 
 // ---- Building ----
 
-/** What a faction can build in a harbor: its own ships, or for one without shipwrights those of the people whose harbor it was. */
-export const buildable = (p: Port, f: FactionCode): readonly string[] => (SHIP_LIST[f].length ? SHIP_LIST[f] : SHIP_LIST[p.home]);
+/** What can be built in a harbor: the ships of the people who live there, whoever holds it (Eric, Dec 27). */
+export const buildable = (p: Port): readonly string[] => SHIP_LIST[p.home];
 const onStocks = (s: CampaignState, p: Port): ShipBuild[] => (s.shipyards ?? []).filter(b => b.harbor === p.id);
 /** An enemy army in or beside the harbor, or an enemy fleet that guards its water. Both are always in sight. */
 export function shutIn(l: Land, s: CampaignState, p: Port): boolean {
@@ -82,27 +84,44 @@ export function shutIn(l: Land, s: CampaignState, p: Port): boolean {
 }
 /** Whether the holder of a harbor can lay down this ship now, or why not. */
 export function canBuild(l: Land, s: CampaignState, p: Port, t: string): true | string {
-  const f = holds(s, p), all = buildable(p, f);
-  if (!all.length) return `${FACTION_NAMES[f]} has no shipwrights. The people of a harbor taken from others would build for you.`;
+  const f = holds(s, p), all = buildable(p);
+  if (!all.length) return `${p.name} has no shipwrights. In a harbor taken from others the people there would build for you.`;
   if (!all.includes(t)) return 'Nobody there knows how to build those ships.';
   const type = shipType(t), { coin } = s.economy!.treasury[f], ready = s.economy!.men[p.region] ?? 0;
   if (s.regions[p.region] !== f) return 'The men of the region serve whoever holds its capital.';
   if (shutIn(l, s, p)) return 'An enemy lies before the harbor.';
   if (onStocks(s, p).length >= yardSlots(l, s, p)) return `${p.name} can build no more at a time.`;
   if (coin < type.coin) return `It costs ${type.coin} coin, and you have ${coin}.`;
-  if (ready < type.men) return `It takes ${type.men} men, and the region has ${ready}.`;
+  const from = helpers(l, s, p), hands = from.reduce((n, x) => n + (s.economy!.men[x.region] ?? 0), ready);
+  if (hands < type.men) return `It takes ${type.men} men, and ${from.length ? 'this region and those of your other harbors have' : 'the region has'} ${hands}.`;
   // Men first: no bronze would help an island that has not the men.
-  const yard = yardOf(l, p), has = type.bronze ? bronzeAt(l, s, yard) : 0;
-  return has >= (type.bronze ?? 0) || `It takes ${type.bronze} bronze, and ${yard.name} can draw on ${has}.`;
+  const yard = yardOf(l, p), has = !type.bronze ? 0 : from.length ? [...new Set([p, ...from].flatMap(x => drawsOn(l, s, yardOf(l, x))))].reduce((n, x) => n + (storeOf(s, x.id).bronze ?? 0), 0) : bronzeAt(l, s, yard);
+  return has >= (type.bronze ?? 0) || `It takes ${type.bronze} bronze, and ${from.length ? `${yard.name} and your other harbors` : yard.name} can draw on ${has}.`;
 }
 /** The capital of a harbor's region. Its stores, and those it can draw on, arm the ships. */
 const yardOf = (l: Land, p: Port): Place => l.places.find(x => x.kind === 'capital' && x.region === p.region)!;
+/**
+ * In a harbor taken from others the people there build the ship, and what they lack of a crew and of bronze comes over the water from his
+ * other harbors, the nearest first: one harbor of each region he holds, and none that an enemy shuts in. An island would never have either
+ * (Eric, Dec 27: "if Morivik captures Avalon, they can build the ramming boats"). A harbor that was his from the start has to do with its own.
+ */
+function helpers(l: Land, s: CampaignState, p: Port): Port[] {
+  const f = holds(s, p), regions = new Set([p.region]);
+  if (p.home === f) return [];
+  return l.water.ports.filter(x => x !== p && holds(s, x) === f && s.regions[x.region] === f && !shutIn(l, s, x)).sort((a, b) => apart(a.hex, p.hex) - apart(b.hex, p.hex) || (a.id < b.id ? -1 : 1)).filter(x => !regions.has(x.region) && !!regions.add(x.region));
+}
 /** Coin, men and bronze are paid, and the ship is laid down. Ask `canBuild` first. */
 export function layKeel(l: Land, s: CampaignState, p: Port, t: string): CampaignState {
   const f = holds(s, p), type = shipType(t), used = new Set([...(s.fleets ?? []).flatMap(x => x.ships), ...(s.shipyards ?? [])].map(x => x.name)), base = `${p.name} ${type.label}`;
   let name = base;
   for (let i = 2; used.has(name); i++) name = `${base} ${i}`;
-  const paid = draw(l, arm(l, pay(s, f, -type.coin), yardOf(l, p), type.bronze ?? 0), p.region, type.men, f);
+  let paid = pay(s, f, -type.coin), crew = type.men, bronze = type.bronze ?? 0;
+  for (const x of [p, ...helpers(l, s, p)]) {
+    const some = Math.min(crew, paid.economy!.men[x.region] ?? 0), metal = bronze && Math.min(bronze, bronzeAt(l, paid, yardOf(l, x)));
+    if (some) paid = draw(l, paid, x.region, some, f);
+    if (metal) paid = arm(l, paid, yardOf(l, x), metal);
+    crew -= some; bronze -= metal;
+  }
   return withYards({ ...paid, nextId: s.nextId + 1 }, [...(s.shipyards ?? []), { id: s.nextId, faction: f, harbor: p.id, t, name, ready: s.turn + type.turns }]);
 }
 
@@ -159,7 +178,7 @@ function goAboard(l: Land, s: CampaignState, a: CampaignArmy, f: CampaignFleet, 
     if (a.boards !== f.id || a.goal) news.add({ kind: 'ranks', hex: a.hex, army: a.id, text: `The ${a.name} waits beside the ${f.name} and goes aboard next turn.` });
     return withArmy(s, a.id, { goal: null, joins: null, boards: f.id });
   }
-  const { goal: _, joins: __, stand: ___, boards: ____, ...army } = a, on = f.army, general = (x: CampaignArmy): boolean => x.units.some(isGeneral);
+  const { goal: _, joins: __, stand: ___, boards: ____, camp: _____, ...army } = a, on = f.army, general = (x: CampaignArmy): boolean => x.units.some(isGeneral);
   // As when two armies join: the one with the general keeps its name, or else the one that was aboard first.
   const into = on && !(general(army) && !general(on)) ? on : army, units = on ? inOrder([...on.units, ...army.units]) : army.units;
   news.add({ kind: 'sailed', hex: f.hex, fleet: f.id, army: a.id, text: `The ${a.name} goes aboard the ${f.name} ${news.at(f.hex)}${on ? ` and joins the ${on.name}` : ''}.` });
@@ -197,19 +216,46 @@ export function takeOn(l: Land, start: CampaignState, news: News): CampaignState
   return s;
 }
 
+/** No army can walk into this hex from anywhere, whatever the season. Only ships get there. */
+const onlyByShip = (l: Land, hex: string): boolean => !neighbours(hex).some(n => Number.isFinite(stepCost(l.map, n, hex, { season: 'summer' })));
+/**
+ * The army aboard storms a hex that somebody holds, straight from its ships (#316). Only where nobody can walk there: at every
+ * other place it goes ashore beside it and attacks by land. Until the battle is settled it is an army like any other, in the
+ * hex of its fleet, or on the water beside it when the fleet lies in that very harbor: enemies never share a hex. battles.ts puts it ashore when it wins, and back aboard when it does not.
+ */
+function storm(l: Land, s: CampaignState, f: CampaignFleet, a: CampaignArmy, foe: CampaignArmy, cost: number, news: News): CampaignState | string {
+  if (atPeace(s, a.faction, foe.faction)) return `You are at peace with ${FACTION_NAMES[foe.faction]}. Declare war first.`;
+  const side = sideOf(l, s, foe), one = asOne(side), city = foe.id ? cityOf(l, s, foe) : l.placeAt.get(foe.hex);
+  if (farBigger(one, a)) return outnumbered(l, s, a, side);
+  const from = f.hex === foe.hex ? (l.water.steps.get(f.hex) ?? []).find(x => l.noGround(x.to))?.to ?? f.hex : f.hex;
+  const off: CampaignArmy = { ...a, hex: from, left: 0 }, next = withFleet(s, f.id, { left: Math.max(0, f.left - cost), army: null }), r = roll(s.rng);
+  const state = { ...next, armies: [...next.armies, off].sort((x, y) => x.id - y.id) };
+  news.add({ kind: 'met', hex: foe.hex, army: a.id, ...(city && { place: city.id }), text: `The ${a.name} attacks the ${one.name}${garrisoned(side) ? '' : ` ${news.at(foe.hex)}`} from its ships.` });
+  return { ...state, rng: r.rng, battle: { attacker: a.id, defender: foe.id, ...(city && { place: city.id }), hex: foe.hex, seed: r.value, ...siegeOf(state, off, city), fleet: f.id } };
+}
+/** After a battle for a hex it did not win, the army is aboard its fleet again. Null when that is no more. */
+export function backAboard(s: CampaignState, id: number, fleet: number, news: News): CampaignState | null {
+  const a = armyById(s, id), f = fleetById(s, fleet);
+  if (!a || !f || f.army || f.faction !== a.faction) return null;
+  const { goal: _, joins: __, stand: ___, boards: ____, camp: _____, ...army } = a;
+  if (a.faction === s.player) news.add({ kind: 'sailed', hex: f.hex, fleet: f.id, army: a.id, text: `The ${a.name} goes back aboard the ${f.name}.` });
+  return withFleet(withoutArmy(s, id), fleet, { army: { ...army, hex: f.hex, left: 0 } });
+}
+
 function land(l: Land, s: CampaignState, f: CampaignFleet, to: string, news: News): CampaignState | string {
   const a = f.army;
   if (!a) return `The ${f.name} carries no army.`;
   if (to !== f.hex && !(l.water.steps.get(f.hex) ?? []).some(x => x.to === to)) return `The ${a.name} can go ashore only where the ${f.name} lies, or right beside it.`;
-  const wrong = l.noGround(to), there = s.armies.find(x => x.hex === to && enemies(x.faction, a.faction)), p = l.placeAt.get(to), theirs = p && holderOf(s, p) !== a.faction ? p : undefined;
+  const wrong = l.noGround(to), there = strongest(s.armies.filter(x => x.hex === to && enemies(x.faction, a.faction))), p = l.placeAt.get(to), theirs = p && holderOf(s, p) !== a.faction ? p : undefined;
   if (wrong) return wrong;
   const shut = closedBy(l, s, a.faction, to);
   if (shut) return `You are at peace with ${FACTION_NAMES[shut]}. Your armies may not enter its land.`;
+  const foe = there ?? (theirs && garrisonOf(s, theirs.id).length ? asArmy(s, theirs) : undefined), cost = boarding(l, s, a.faction, to), left = a.left - cost, late = 'Too little of the season is left to go ashore. They can do it next turn.';
+  if (foe && onlyByShip(l, to)) return left < 0 ? late : storm(l, s, f, a, foe, cost, news);
   if (there) return `The ${there.name} stands there. Go ashore beside it.`;
-  if (theirs && garrisonOf(s, theirs.id).length) return `${theirs.name} is defended. Go ashore beside it, and attack from there.`;
+  if (foe) return `${theirs!.name} is defended. Go ashore beside it, and attack from there.`;
   if (theirs && !mayTake(l, s, a.faction, theirs)) return `${theirs.name} is not yours.`;
-  const cost = boarding(l, s, a.faction, to), left = a.left - cost;
-  if (left < 0) return 'Too little of the season is left to go ashore. They can do it next turn.';
+  if (left < 0) return late;
   const ashore: CampaignArmy = { ...a, hex: to, left }, next = withFleet(s, f.id, { left: Math.max(0, f.left - cost), army: null });
   const state = { ...next, armies: [...next.armies, ashore].sort((x, y) => x.id - y.id) };
   news.trod.add(to);
@@ -268,7 +314,7 @@ export function fleets(l: Land, s: CampaignState): ReturnType<SeaApi['fleets']> 
 export function harbors(l: Land, s: CampaignState, known: ReadonlySet<string>): HarborView[] {
   return l.water.ports.filter(p => known.has(p.hex)).map(p => {
     const faction = holds(s, p);
-    return { id: p.id, name: p.name, hex: p.hex, faction, slots: faction === s.player ? yardSlots(l, s, p) : p.slots, ...(faction === s.player && { offers: buildable(p, faction).map(t => ({ ...view(t), ok: canBuild(l, s, p, t) })), building: onStocks(s, p) }) };
+    return { id: p.id, name: p.name, hex: p.hex, faction, slots: faction === s.player ? yardSlots(l, s, p) : p.slots, ...(faction === s.player && { ...(p.home !== faction && { from: p.home }), offers: buildable(p).map(t => ({ ...view(t), ok: canBuild(l, s, p, t) })), building: onStocks(s, p) }) };
   });
 }
 export const allShips = (): ShipView[] => Object.keys(SHIPS).map(view);

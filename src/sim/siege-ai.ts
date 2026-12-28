@@ -133,7 +133,7 @@ export function siegeMind(B: Host, R: SiegeRules) {
     if (soon) { const [x, z] = R.before(-30, 0); for (const u of rest) if (!used.has(u)) go(u, x, z, true, undefined, 1); }
     else line(rest.filter(u => !used.has(u)), HOLD_OFF);
     line(me.filter(u => u.T.cls === 'skirm' && !used.has(u)), HOLD_OFF + 22);
-    me.filter(u => u.T.cls === 'cav' && free(u)).forEach((u, i) => { const [x, z] = R.before(HOLD_OFF + 5, (i % 2 ? -1 : 1) * 95); go(u, x, z, false, R.facing(true)); });
+    me.filter(u => u.T.cls === 'cav' && free(u)).forEach((u, i) => { const [x, z] = B.outOfShot(u, foes.filter(f => !melee(f)), ...R.before(HOLD_OFF + 5, (i % 2 ? -1 : 1) * 95)); go(u, x, z, false, R.facing(true)); });
     me.filter(u => u.T.cls === 'cap' && free(u)).forEach(u => { const [x, z] = R.before(HOLD_OFF + 45, 0); go(u, x, z, false, R.facing(true)); });
     return false;
   }
@@ -183,7 +183,7 @@ export function siegeMind(B: Host, R: SiegeRules) {
     const spent = (u: Sq) => u.waverT > 0 || u.n < Math.min(SPENT, u.start * 0.8) || u.n < u.start * SPENT_SHARE;
     if (e.u && !spent(e.u)) { if (atGate && e.u.order.does !== 'bring' && !e.u.engaged) R.orderSiege([e.u], { kind: 'gate' }); used.add(e.u); return; }
     const coming = hands.find(u => u.order.does === 'take' && u.order.e === e && !spent(u)); if (coming) { used.add(coming); mark(coming); return; }
-    const best = nearestOf(hands.filter(u => !used.has(u) && !u.engaged && !u.tow && !spent(u)), e.x, e.z) ?? (e.u ? null : nearestOf(hands.filter(u => !used.has(u) && !u.engaged && !u.tow), e.x, e.z));
+    const can = R.fitFirst(hands.filter(u => !used.has(u) && !u.engaged && !u.tow), u => dist(u, e.x, e.z)), best = can.find(u => !spent(u)) ?? (e.u ? null : can[0]);
     if (best) { R.orderSiege([best], { kind: 'engine', id: e.id }); used.add(best); mark(best); }
   }
   /** One unit of archers keeps the watch down while men work at the gate, and saves its arrows for that. */

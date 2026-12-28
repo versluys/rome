@@ -45,7 +45,7 @@ A campaign unit keeps its losses, so a unit can come to a battle with fewer men 
 | Morale: casualties (`casualtyPenalty`), Shattered below 30%, rally only from 25% up | the share left of the men it brought (`n / start`). A worn unit starts with no casualty penalty, as steady as a full one, and breaks at the same share of losses, which is fewer men |
 | Army strength (`S.str`), the morale terms that compare it, and who outweighs whom among riders | the men there now, times `val`. A worn army is weaker from the first second: its units lose 2 morale when it stands below 55% of the enemy's strength and 4 below 30%, which even at a quarter against a full army leaves none of them wavering at the start |
 | Killed, fled, left | men it brought: `n + killed + fled = start`, always |
-| The AI's early attack (`losingShoot`) | strength lost in this battle. The AI stops waiting and attacks when its strength falls below 80% of the enemy's, meant for an army losing the exchange of missiles. Each side is first scaled up by the share of its full strength it brought (`S.came`). Without that, an army at 75% charged in the first second, with no line and no missile phase. An army that is the smaller one from the start has not lost anything yet (#266): if it begins with less than 0.9 of the enemy's strength (`SMALL`), the 80% shrinks in proportion, so at half his strength it attacks early at 44%. Before, any army under 80% charged in the first second with no line and no javelins |
+| The AI's early attack (`losingShoot`) | strength lost in this battle. The AI stops waiting and attacks when its strength falls below 80% of the enemy's, meant for an army losing the exchange of missiles. Each side is first scaled up by the share of its full strength it brought (`S.came`). Without that, an army at 75% charged in the first second, with no line and no missile phase. An army that is the smaller one from the start has not lost anything yet (#266): if it begins with less than 0.9 of the enemy's strength (`SMALL`), the 80% shrinks in proportion, so at half his strength it attacks early at 44%. Before, any army under 80% charged in the first second with no line and no javelins. Measured for all four rosters at 1 to 2 and at 2 to 3 against each full list, 12 battles a line: with the old rule 8 of the 8 lines have battles in which the small army charges in the first second, with nobody in line and not one javelin thrown (all 12 at 1 to 2, 3 to 12 at 2 to 3). Now it is in line in all 96 battles, shoots 11 to 18% of its missiles, and attacks after 33 to 51 s, when the lines are 75 m apart or the 50 s are over. It still loses all of them: this rule gives it a proper fight, not a win |
 | The general's guard: when it charges and when it stays out | see Captain AI |
 | Recent losses, flank pressure, missile fire | counts of men and hits, as before. The same blow is a larger share of a small unit, and the casualty penalty shows that |
 
@@ -272,7 +272,7 @@ In `tests/sim/cavalry.test.ts` (test cavalry modelled on Citizen Horse, 40 rider
 3. Once the armies engage, the hammer: the nearest enemy unit locked in melee within 250 m. Ride first level with the end of its line (22 m beyond it), then to a point 25 m behind it, then charge into its side or rear.
 4. Ride clear, 45 m away and back towards our side, of formed enemy foot that is not engaged, faces us and is within 40 m, swinging away from the field edge if that point lies within 50 m of it. Cavalry that is alone charges that foot instead, once it is fresh (#94, below).
 5. Otherwise, in order: missile troops no enemy foot or cavalry is guarding (within 35 m), within 200 m once engaged (before that, within their range plus 30 m, or 200 m if they are shooting us); enemy riders within 70 m that are not heavy when we are light; routing units of 4 or more men within 150 m; wavering units within 160 m, from the side or rear.
-6. Screen the flank: stand 18 m beyond the end of our line, on the side the unit started on, 8 m back.
+6. Screen the flank: stand 18 m beyond the end of our line, on the side the unit started on, 8 m back. Before a wall they wait further back, see "Riders out of bowshot" in "Walls and gates".
 
 If the cavalry is the only kind of unit we have left (alone: no foot or missile troops on our side), it tries the flank for 30 s and then charges whatever is nearest, cycling charge and pull-out. A unit that is chasing it is charged at once instead of ridden round, once the riders are fresh (#94).
 
@@ -416,9 +416,32 @@ Four points of defence are a lot, because a strike hits less than half of the ti
 
 Raised and not yet in a fight, it goes for the enemy melee unit that is nearest to it, whatever it was sent at before. Without that rule it turned after one enemy while another walked up to its side, and it was routed in the first seconds with 2 to 8% of its men lost: Tallas then won 6 of 20 against Aquilar, and 12 of 20 with it.
 
-**Shield wall.** It goes up when horse rides at the front of a unit that is not in a fight, from 45 m, and comes down when no horse is within 60 m. A unit that lives from its charge (charge of 8 or more: the Warband) and has enemy foot to run at within 60 m keeps running. As before, it also goes up under arrows before the attack, where it does little.
+**Shield wall** (`formUp`, `chargesAt`). The computer raises it for a unit that is not in a fight, in two cases:
 
-**Which battles changed.** Default battles (Aquilar against Morivik, seeds 1 to 20): 19 of 20 end with the same `SIM.hash`. In seed 4 a Warband raises its wall. With that rule switched off all 20 are the same. Battles with Almadena change, because Palm Shields raise their wall and because Kiln Riders are heavy horse. Battles between unequal armies change with #266.
+- Horse rides at its front, from 45 m. It comes down when no horse is within 60 m. This holds before the attack too, for a line that waits on high ground.
+- Foot that lives from its charge (charge of 8 or more: Warband, Quarry Swords, Torcbearers, the Mourned) runs at its front and is within 25 m (`WALL_FOOT`). It comes down when the shock is over, 8 s after the last second in which somebody ran at it (`WALL_SHOCK`).
+
+A unit that lives from its charge itself (the Warband) does the first and not the second: it answers a charge with its own. With enemy foot to run at within 60 m it keeps running, and it lowers the wall for him as soon as the horse no longer comes at its front. The wall is slow, so it is never up for a march without an enemy near. As before, it also goes up under arrows before the attack, where it does little.
+
+In an army that makes a stand, in the open or behind a gate, a unit raises it for any enemy within 45 m and lowers it when he is more than 60 m away. Without that gap it went up and down while he walked to and fro at 45 m. In the open a Warband that is sent at an enemy on foot lowers it and charges. In a gate it keeps it: there the wall is what holds him.
+
+**Tried and dropped,** because each moved Almadena up and one pair stands near the edge already:
+
+- The wall stays up for as long as the unit is in a fight. Palm Shields then stood behind it for about 80 s of their fights instead of 44, and in the same 49 battles a pair Almadena went from 51 to 59% against Tallas, from 51 to 56% against Aquilar and from 61 to 63% against Morivik.
+- 15 s after a charge on foot instead of 8. In the same 101 battles against Morivik Almadena won 60% with it, 53% with 8 s and 53% without the rule.
+
+**What the last step (Dec 27) did to the balance.** Computer against computer, starting lists, places swapped every other battle, on seeds that were not used to choose the 8 s:
+
+| Pair | Battles | First one wins, before | After | Battles that end the same (`SIM.hash`) |
+|---|---|---|---|---|
+| Tallas, Aquilar | 120 | 53% ±9 | the same | 30 of 30 |
+| Tallas, Morivik | 120 | 48% ±9 | 47% ±9 | 102 of 120 |
+| Tallas, Almadena | 120 | 46% ±9 | the same | 30 of 30 |
+| Almadena, Aquilar | 120 | 51% ±9 | the same | 30 of 30 |
+| Almadena, Morivik | 120 | 54% ±9 | 58% ±9 | 65 of 120 |
+| Aquilar, Morivik | 120 | 49% ±9 | the same | 30 of 30 |
+
+The pairs with Morivik used seeds 201 to 320. The others used 1 to 60 and 201 to 260, and 30 of them were played again with the new rule. Of the 55 battles of Almadena and Morivik that changed, 9 became wins for Almadena and 5 became losses, which is not more than chance. Its Palm Shields meet foot that lives from its charge only there: Aquilar and Tallas have none in their lists. The battles of Tallas and Morivik change because a Warband lowers its wall sooner. At a gate and in a siege the holder fights as before: he had the wall up each time a storm reached him, before and after.
 
 **One on one**, computer on both sides, 20 battles: Palm Shields now beat Kiln Riders and Cornel Lances 20 of 20 (5 and 9 before), and Hide Shields beat Citizen Horse and Kiln Riders 20 of 20 (8 before), because they raise the wall. The chart says even for most of these.
 
@@ -451,7 +474,7 @@ Who does the killing, as a share of the army's kills, over its three enemies:
 (Tallas's enemies and Almadena's losses are from list 1 with "7 and 5".) Step time with 20 units a side: the same as before without formations (0.89 ms), 0.87 against 0.85 ms with two phalanxes and two Palm Shields a side.
 ## Skirmishers: one volley, then withdraw (issue #106)
 
-Eric confirmed this on Dec 15 and shortened the run on Dec 21. Skirmishers in skirmish mode fight like Roman velites, light javelin men who threw, fell back, and came on again. The same rule runs for the player and the AI (`skirmStep`, `withdraw`, checked every 0.4 s). Archers keep the older rule (`evade`). With skirmish mode off, skirmishers stand and throw until the javelins are gone.
+Eric confirmed this on Dec 15 and shortened the run on Dec 21. Skirmishers in skirmish mode fight like Roman velites, light javelin men who threw, fell back, and came on again. The same rule runs for the player and the AI (`skirmStep`, `withdraw`, checked every 0.4 s). Archers have a rule of their own (`evade`, below). With skirmish mode off, skirmishers stand and throw until the javelins are gone.
 
 1. **Volley.** With an enemy in range, each man throws one javelin. The volley ends when every man has thrown, or 4 s after the first javelin (`VOLLEY_MAX`), so men out of range do not hold it up.
 2. **Withdraw.** The unit runs straight back until it is 4 m (`VOLLEY_CLEAR`) outside its own 55 m range of the unit it threw at. From a normal throwing distance that is a run of about 12 m. The men turn and run; the line keeps its facing. With an enemy on their heels they run 45 m at a time (`VOLLEY_BACK`).
@@ -459,7 +482,9 @@ Eric confirmed this on Dec 15 and shortened the run on Dec 21. Skirmishers in sk
 
 Enemy melee troops cut this short: riders within 38 m, or foot within 38 m once the volley has begun (`SKIRM_EVADE`) or within 24 m if it has not (`SKIRM_STAND`), so skirmishers chased by foot can turn, throw and run again. Backed against the field edge, they stand and throw. Any order from the player ends the cycle, and it begins again from the new position.
 
-**The AI's infantry does not chase them** (`kiting`). Foot cannot catch skirmishers who throw and run, just as it cannot catch riders (#18), so it picks a target in the line instead, and drops a chase that is more than 30 m behind. Without this, infantry spent about 350 unit-seconds a battle on hopeless chases (143 on main), and battles ran 8:35.
+**Archers in skirmish mode** (`evade`, #199). It is off for archers unless a player switches it on, and the computer never does, so no battle of the computer against itself changes. With an enemy who fights hand to hand within 42 m they run 45 m straight back, facing him as they arrive, and look again. While they run they get a new order only if he stands within 24 m of where they are heading. Before, they got one every 0.4 s, and each put the ranks back to where the men stood: they made 5 m in the first 6 s and an enemy on foot was 6 m behind them after half a minute. Now they make 25 m and he stays about 40 m behind. Backed against the edge of the field they stand and shoot. Foot that runs as fast as they do leaves them hardly a moment to shoot, so against one unit that is after them alone this saves the archers and wins nothing. Riders still catch them, after 16 s instead of 10.
+
+**The AI's infantry does not chase them** (`kiting`), nor archers in skirmish mode (#199). Foot cannot catch skirmishers who throw and run, just as it cannot catch riders (#18), so it picks a target in the line instead, and drops a chase that is more than 30 m behind. Without this, infantry spent about 350 unit-seconds a battle on hopeless chases (143 on main), and battles ran 8:35.
 
 **Effect,** with the formations rule of #70 on main: over 84 AI battles the split was 43 to 41 and battles averaged 6:58. One on one, skirmishers still lose to all foot or draw.
 
@@ -747,7 +772,7 @@ Why the rule was needed: the last unit on the field loses 6 morale and an army u
 **How the computer defends** (`standing`). A computer-led army that makes a stand does not attack:
 
 - In the open it takes the best ground within 40 m of where it started: the shift that leaves its foot highest above the ground 12 m in front of them (`goodGround`). It faces the nearest enemy and lets him come. Its foot is on guard and does not follow an enemy who steps back.
-- Under arrows with no enemy foot or riders within 55 m (`STAND_READY`), units that know the testudo form it and the others open into loose order, which gives the arrows fewer men to hit. They close up as he comes near. A phalanx goes up at 45 m and comes down when he is more than 60 m away. Units with a shield wall raise it at 45 m.
+- Under arrows with no enemy foot or riders within 55 m (`STAND_READY`), units that know the testudo form it and the others open into loose order, which gives the arrows fewer men to hit. They close up as he comes near. A phalanx goes up at 45 m and comes down when he is more than 60 m away. Units with a shield wall do the same.
 - A unit that is not fighting goes for an enemy who is fighting within 35 m of its place (`STAND_HELP`), and comes back once he is more than 55 m from it (`STAND_LEASH`).
 - Missile troops shoot from their places. Riders strike at enemies within 140 m of their place (`STAND_RIDE`) and return. The general stays behind the foot.
 - It goes over to the attack in three cases: 10 minutes have passed, both armies are the computer's and the standing one is by then the stronger (`LAST_LEG`), or 20 minutes have passed; the enemy is down to a quarter of its strength (`STAND_SALLY`), or the enemy is the computer's too and for 90 s nobody has fought or shot (`STAND_QUIET`). Without the last case two computer armies could wait for each other for ever. A player who attacks may take as long as he likes.
@@ -823,7 +848,35 @@ Waves have no price, because they do not beat a push. The attacker starts where 
 
 **Nothing reaches through a wall.** Men do not strike, charge, chase or ride down an enemy behind a wall. Skirmishers and the general do not run from an enemy who cannot get at them, and nobody falls back into a wall. Riders do not try to ride round a unit if a wall or a gate is in the way.
 
-**How the computer attacks.** Its foot picks the enemy it has the shortest walk to, which is the one at the gate. Missile troops come up to the wall and shoot over it; they do not go through the gate ahead of the foot while they have arrows. Riders wait outside until they are the last of their army or the fight comes out to them.
+**How the computer attacks.** Its foot picks the enemy it has the shortest walk to, which is the one at the gate. Missile troops come up to the wall and shoot over it; they do not go through the gate ahead of the foot while they have arrows. Riders wait outside, out of bowshot, until the gate is free, they are the last of their army or the fight comes out to them.
+
+**Riders out of bowshot** (#397, `outOfShot`, `heldWay`). When the line fights in a gate, the place beside it is just outside the wall, and the archers behind the wall reach it. Riders of the computer who have nothing to do do not stand there. This holds for either side, at an open gate, a shut one and a hole, and only in battles with walls.
+
+- **Where they wait.** Beside the line as ever, but so far back towards their own edge of the field that they are 20 m (`BOW_CLEAR`) out of range of every enemy who has arrows or javelins left and stands beyond a wall or a gate. Against bows of 150 m that is about 75 m before the wall. An enemy in the open does not count.
+- **When they leave.** At a run, once such an enemy has them within 3 m of his range (`BOW_NEAR`).
+- **When they go in.** When the line has moved inside, and no enemy foot or horse holds the gate or the hole on their way (`contested`).
+- **They still come when there is work,** by rules 1 to 5 of the cavalry AI: a fight outside the wall, shooters who come out, the broken, a sally. Enemy horse outside the wall within 70 m of our line counts as near, also when the riders themselves stand further off.
+- Until a shut gate falls they wait 85 m before it as before, and further back if somebody reaches that far.
+
+Measured on Dec 27, the same battles with the same seeds before and after, the computer on both sides, the campaign's city wall. The ranges are 95%. "Turned" is how many battles were won that were lost before, and lost that were won, with the chance (p) of a split that uneven if the rule did nothing. The riders' dead include those who died in a fight.
+
+| Attack | Battles | Attacker wins before | Wins now | Turned | Riders brought | Riders dead before, now | Of them shot before, now | Longest before, now |
+|---|---|---|---|---|---|---|---|---|
+| Tallas's starting army, Almadena's second army and garrison, open gate | 48 | 33 (55 to 80%) | 40 (70 to 91%) | 9 and 2, p = 0.07 | 69 | 33, 15 | 32, 1 | 1129 s, 1344 s |
+| the same army, Morivik's starting army at 70%, open gate | 48 | 24 (36 to 64%) | 38 (66 to 88%) | 18 and 4, p = 0.004 | 69 | 29, 20 | 22, 3 | 1075 s, 874 s |
+| all four starting armies, each other's second army and garrison, open gate | 96 | 84 (79 to 93%) | 87 (83 to 95%) | 5 and 2, p = 0.45 | 46 | 8, 5 | 6, 0 | 1016 s, 1088 s |
+| the same, shut gate, ram | 48 | 38 (66 to 88%) | 36 (61 to 85%) | 1 and 3, p = 0.63 | 46 | 13, 14 | 1, 1 | 953 s, 935 s |
+| the same, shut gate, axes | 48 | 39 (68 to 90%) | 39 (68 to 90%) | none | 46 | 13, 13 | 1, 1 | 1175 s, 1175 s |
+| the same, shut gate, roof (a hole) and axes | 48 | 36 (61 to 85%) | 34 (57 to 82%) | 0 and 2, p = 0.5 | 46 | 16, 17 | 2, 3 | 1504 s, 1504 s |
+| random armies, open gate | 88 | 61 (59 to 78%) | 59 (57 to 76%) | 0 and 2, p = 0.5 | 45 | 11, 7 | 8, 2 | 1097 s, 1097 s |
+
+- **Only Tallas's battles are won more often,** and only those against Morivik by clearly more than chance. Of the four factions Tallas alone lost many riders this way: 24 of 69 were shot in the third line, and now 1. The others lost 1 at most, because their fight in the gate is short.
+- **At a shut gate little changes.** Riders were hardly shot there before: they wait 85 m out, and the line that waits is so wide that the place beside it is out of bowshot too. 47 of 48 battles with axes and 45 of 48 with the roof are the same to the last bit.
+- **No battle stalls.** All of these ended, and so did 26 more of lopsided armies with riders.
+- **The arrows go to others now.** At Almadena's city 20 skirmishers are shot in a battle, and 13 before.
+- **Skirmishers do not do the same.** In a trial those with nobody to throw at also fell back out of bowshot. Tallas then won 25 of 43 at Almadena's city, and 37 without it (12 lost that were won, none the other way). The arrows they had drawn hit the foot: 184 were shot in a battle, and 126 without it.
+- **Foot that waits for room in the gate** is shot as well, about 30 men in a battle. It has to stand close to take the next place, so it stays. The general is not touched either: 1 or 2 of his guard are shot in a battle.
+- The open field is the same: 27 battles (21 in the open or against a stand, 4 on real ground, 2 grand ones) have the hashes of before.
 
 **How the computer holds a gate** (`setPosts`), when it makes a stand and a wall is between the armies:
 
@@ -928,7 +981,7 @@ Tried and dropped, because the garrison did worse: its riders answering from 140
 
 **The door** opens for the holder's own units and shuts 10 s after the last one is through (`DOOR_WAIT`), but never while anybody stands in the doorway, 1.6 m to each side of its line (`DOOR_CLEAR`). While an enemy stands there he can get in, but no attacker goes through it alone (`pressing`): at least two units have to stand within 45 m of it, worth 1.3 times the enemies there. Otherwise a place inside counts as shut off, and they wait. With a ram at work before the gate it opens only for men within 10 m of it and shuts after 2 s (`DOOR_NEAR_RAM`, `DOOR_WAIT_RAM`). A unit on a sally (`sally`) goes out through it, forms up outside, attacks the men at the engine or at the gate within 35 m, and comes home by itself. If the engine is more than 60 m out (`SALLY_FAR`), it waits behind the shut door until it is nearer. It turns back when it is down to half its men and the enemies within 40 m are stronger, or to 65% and they are worth two and a half times as much (`losing`), but not when the engine has less than 60% of its strength left: then it finishes it. On the way home it does not stop for an enemy at its heels (`homeward`), only for one who fights it in the door. Five men with torches set an engine on fire in 3 s, unless twice as many of its own men are there.
 
-**The ram** belongs to a unit of foot and rolls at 1.1 m/s in front of it. Its crew is 24 men of that unit. With fewer it is slower, and under 8 it stands still. At the gate it takes 10 a second, so 600 takes one minute. Men of the crew who have to fight do not work, and the others go on. So a sally stops the ram only while it is really among the crew. The unit leaves it when it routs, gets an order to attack or to do something else in the siege, or by `orderDrop`. Any foot unit can take it up (`take`). Under the roof arrows and fire kill a fifth as often (`ROOF_COVER`). A ram on fire loses 8 of its 500 a second. Twelve men put the fire out in 10 s and do not work meanwhile. Each fire is told once, also when it is out (event kind `doused`), and a second one as "on fire again".
+**The ram** belongs to a unit of foot and rolls at 1.1 m/s in front of it. Its crew is 24 men of that unit. The engines go to the fittest foot (`fitFirst`): at the start, when the computer looks for a new crew, and when a player sends several units to take one up. Shooters get one only when there is no other foot, and the general's guard comes last. Of the others the nearest with 40 men (`CREW_FIT`) gets it, or the biggest when nobody has 40. With fewer it is slower, and under 8 it stands still. At the gate it takes 10 a second, so 600 takes one minute. Men of the crew who have to fight do not work, and the others go on. So a sally stops the ram only while it is really among the crew. The unit leaves it when it routs, gets an order to attack or to do something else in the siege, or by `orderDrop`. Any foot unit can take it up (`take`). Under the roof arrows and fire kill a fifth as often (`ROOF_COVER`). A ram on fire loses 8 of its 500 a second. Twelve men put the fire out in 10 s and do not work meanwhile. Each fire is told once, also when it is out (event kind `doused`), and a second one as "on fire again".
 
 **Nobody walks through the ram** but its crew (`block`): it is a body 8.4 m long and 4.2 m wide with round ends, also when it stands idle or is done. Men are pushed out of it and go round the nearer end. The sappers' roof stops only the enemy. While it stopped its own side too, the attacker won 1 battle more and lost 6 more of 39 (p = 0.13), probably because it stands on the way of units that come up from the side and men who hang behind slow them. A burned engine is a heap that one walks over.
 

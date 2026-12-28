@@ -12,6 +12,7 @@ it('names what has happened between two pictures of a place', () => {
   expect(momentOf(at({ city: { stands: { market: 1 }, work: { ...work, level: 2 } } }), at({ city: { stands: { market: 2 } } }))).toBe('market');
   expect(momentOf(at(), at({ city: { stands: { range: 1 } } }))).toBe('range'); // its works were never on the screen
   expect(momentOf(at({ city: { stands: { market: 1 } } }), at({ style: 'basin', city: { burnt: ['market'] } }))).toBe('lost');
+  expect(momentOf(at({ city: { work: { building: 'wall', level: 1, turns: 1 } } }), at({ city: { walled: true } }))).toBe('wall');
   expect(momentOf(at({ founded: true, works: { turns: 1 } }), at({ founded: true }))).toBe('founded');
   expect(momentOf(at({ slip: 'h', city: { work: { building: 'shipyard', level: 1, turns: 1 } } }), at({ slip: 'h', city: {} }))).toBe('shipyard');
 });

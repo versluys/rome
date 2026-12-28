@@ -4,7 +4,7 @@ Owned by the Campaign agent. Every rule of the campaign in plain words. A rule c
 
 The state, the orders and the engine's surface are the contract in `src/shared/campaign.ts`. The rules draw nothing: the map and the panels read the state and change it only by orders.
 
-**What is built so far: spirals 0 to 2, a first slice of the tin road of spiral 3, and two slices of the ships of spiral 5: warships, and metal by ship** (see "The tin road", "Ships" and "Metal by ship"). A new game, marching, seasons, the fog of war, ground that armies hold, battles, whoever loses runs, capitals and towns with garrisons, splitting and joining armies, coin, grain and men, founded towns, buildings, cities that grow, and stewards who run the other three factions, each with a war aim of its own. There is no road building yet, and nothing but copper, tin and bronze is traded. The campaign has no end, also not when a faction has nothing left.
+**What is built so far: spirals 0 to 2, a first slice of the tin road of spiral 3, and two slices of the ships of spiral 5: warships, and metal by ship** (see "The tin road", "Ships" and "Metal by ship"). A new game, marching, seasons, the fog of war, ground that armies hold, battles, whoever loses runs, capitals and towns with garrisons, splitting and joining armies, coin, grain and men, founded towns, buildings, cities that grow, paved roads, and stewards who run the other three factions, each with a war aim of its own. Nothing but copper, tin and bronze is traded. The campaign has no end, also not when a faction has nothing left.
 
 ## What holds for every rule
 
@@ -182,10 +182,26 @@ Eric, Dec 23: an army standing in a city and that city's garrison fight together
 - **They win or draw:** everybody stays where he was, and the garrison is still a garrison.
 - **They lose:** the city falls in that one battle. Each army runs by itself and the garrison after them, all by the rule below. At home they end in the garrison of the next capital.
 - **An army in its own city never runs before the battle,** also with nobody in the garrison and however few they are.
-- **The wall** (`battleWalls`). Six straight pieces make half a ring round the defenders. Its ends meet the northern edge of the field, so there is only one way in: a gate 30 m wide in the middle of the southern side, facing the attacker. The wall is 400 m across. It is the same for every place, a town with 20 men included. In the open there is none.
+- **The wall** (`battleWalls`). Its gate stands open, except behind a wall of stone: see "Sieges". Six straight pieces make half a ring round the defenders. Its ends meet the northern edge of the field, so there is only one way in: a gate 30 m wide in the middle of the southern side, facing the attacker. The wall is 400 m across. It is the same for every place, a town with 20 men included. In the open there is none.
 - **Inside it** rows are at most 240 m wide instead of 340, and the horse waits in rows behind the archers and not on the wings. The first row is 14 m behind the wall. 28 units fit. The attackers stand as in any battle.
 - **An army of another faction than the holder's** is outside the walls. It is fought in the open, and before the city.
 - **A save from before this rule** may wait at a battle with an army in its city. That one is fought as it was met: the army alone, in the open.
+
+## Sieges
+
+Issue #373. Eric, Dec 26, picked the gate, a trial hole and sappers, and "a season before the city to build". The rules are in `src/campaign/sieges.ts`. How such a battle goes is in `docs/sim-spec.md`.
+
+- **Only a place with a wall of stone has a gate that is shut** (see "Buildings"). That is every faction's seat at the start, and any capital whose holder builds one. Every other city is fought for as before, gate open.
+- **Camp.** An army that stands beside such a city and is at war with its holder can camp there. Its foot builds a ram, against the gate, or a roof under which sappers bring a piece of the wall down. That takes what is left of its march, costs nothing else, and is ready when the next turn begins. Both take one season (`SIEGE.turns`): in the measured battles the roof is no better than the ram, so nobody would wait longer for it.
+- **Then it attacks** from there like any army, by the order `march`, and has with it what it built (`PendingBattle.siege`). It goes straight at the city, also when another way would cost a little less. An army that attacks without having camped, or before the engine is ready, has only axes. The gate has a strength of 600, that of a capital in `src/shared/battle.ts`.
+- **Hunger** (`SIEGE.hunger`). No grain gets into a city that an enemy is camped before. When a turn begins, before anybody marches, everybody inside loses 10 men in a hundred, the garrison and the armies of its holder, each unit rounded to the nearest man and nobody his last. So the season is worth more than the ram alone, and whoever stays longer finds fewer men. It counts once however many armies are camped there. Those outside lose nothing. The stewards count on it when they weigh whether to go.
+- **One thing at a time.** To build the other one he begins anew. The hunger goes on meanwhile.
+- **What ends a camp:** the army leaves its hex, however that comes about, goes aboard, or has fought a battle, or the city is no enemy's any more or has lost its wall. What it built stays behind and is gone. An army that joins the one in the camp changes nothing, and neither does an order to make a stand.
+- **An empty city** is simply taken, wall or not.
+- **A city that is taken loses its wall,** as every building there loses a level. So whoever takes a seat holds it behind an open gate until he has built a new wall.
+- **Refused** in words: not beside the city, no wall of stone there, at peace, no foot in the army, no march left, or it is built already. `camps` gives both engines with those words, and null for a place without such a wall or for one of his own.
+- **What he is told:** how many men hunger costs, in a city of his and in one he besieges and sees in full. When an army camps before a city of his, and what it builds only when he can count it. When his own engine is ready, and when it is left behind. Of a camp before anybody else's city he hears nothing. Which cities have a wall everybody can see.
+- **The other factions** do the same, always with a ram: their army stops beside a walled city that somebody defends, camps, and attacks the turn after if it still expects to win. They reckon with the odds of a ram wherever they weigh a battle for a walled city, as attackers and as those who guard their seat.
 
 ## Whoever loses runs
 
@@ -352,7 +368,7 @@ Spiral 3, first slice (#257). Eric, Dec 22: Tallas has to depend on Almadena for
 At the end of a turn each faction that needs bronze sends for one load, by the same rule for the player and the stewards.
 
 - **When.** When it has less than 28 bronze, counting what its metal will make and what is on the road.
-- **Which.** Tallas has copper and sends for tin. Almadena has tin and sends for copper, from Tallas or Aquilar. The load goes to a foundry that can draw on a mine of the other metal, and to the one that is cheapest to reach. A faction with both brings its own together, and pays only the freight.
+- **Which.** Tallas has copper and sends for tin. Almadena has tin and sends for copper, from Tallas or Aquilar. The load goes to a foundry that can draw on a mine of the other metal, and to the one that is cheapest to reach. A faction with both brings its own together, and pays only the freight. A load of its own, of iron too, goes before any that it would buy, also when its freight costs more than the whole load of another.
 - **How much.** 2 to 4 batches: 2 to 4 tin, or 6 to 12 copper.
 - **Price.** 12 coin a batch for the metal, and freight: the march cost of the road in this season, times the land freight of the movement file (52), over 100, for each metal carried. The buyer pays when the caravan sets out. The seller gets the 12 a batch when it is there.
 - **Bread first.** Nobody sends for metal when it would leave him under 300 coin.
@@ -378,7 +394,7 @@ At the end of a turn each faction that needs bronze sends for one load, by the s
 - **Nobody builds or commands these ships.** They belong to the people of the harbors, the freight pays for them, and no order is about them. Tallas has no navy, and its harbor Lewiston can still load and land.
 - **Land or sea goes by the price alone,** metal and freight together, for the player and the stewards by the same rule. A tie goes to the road.
 - **Freight by water is in the movement file** (`supply`), beside 52 for land: 1 for a hex at sea, 10 up a river, 5 down. That is for each metal, over 100, as on land. Loading and unloading cost 1 point of marching each (`board`, what an army pays in a harbor of its own), in time and in freight. With no price for water in the file nothing goes by water.
-- **A harbor that no road reaches** can be used when it lies beside one. The last hex costs what it costs without a road.
+- **A harbor that no road reaches** can be used when it lies beside one. The last hex costs what it costs without a road. A city beside a harbor is reached from it in the same way, as Rosa from Bechers Bay.
 - **The way and the time** are those of a fleet: the same chart, the same costs, at pace 40, that of the slowest warships. So a trade ship crosses the map in two seasons too (Eric, Dec 24). Road, loading and sea share the 24 points of a turn.
 - **The mouths.** Into the Columbia or the Golden Gate goes only a ship whose seller or buyer holds the mouth, from either side. It asks `mayEnter`, the rule for fleets. There are no treaties. A river has no other gate: past the mouth nobody stops a ship but a fleet.
 - **So tin for Tallas still crosses the desert** (Eric, Dec 22). Its one harbor is Lewiston, up the Columbia, and Morivik holds the mouth. The tests hold this for each player and for a mouth in Aquilar's hands. With the mouth its own, Tallas can have tin by Lewiston, which is what the war for it is about. Almadena, once it holds the mouth, could send tin through it too.
@@ -409,7 +425,7 @@ He moves each army once, when the player ends his turn, in the order of their id
    - an enemy army in his faction's land (every region it holds or held at the start), at most 3 turns away, that this army can beat;
    - a capital somebody has taken from his faction, or a town in a region that is still its own, with nobody inside or a garrison this army can beat.
 
-   What it is already marching at comes first as long as it is on this list, so an army never turns to and fro between two. An army that is called to a war aim leaves the place of that aim alone until all have met, and still defends its land otherwise. While the main force is away, the army that guards the seat goes no farther than one turn for either.
+   Before a wall of stone it camps first, see "Sieges". What it is already marching at comes first as long as it is on this list, so an army never turns to and fro between two. An army that is called to a war aim leaves the place of that aim alone until all have met, and still defends its land otherwise. While the main force is away, the army that guards the seat goes no farther than one turn for either.
 4. **It is called to the war aim:** it goes to where the armies meet, unless somebody has taken that city this turn.
 5. **It goes back to its post.**
 
@@ -491,9 +507,12 @@ Eric approved the kind of ship each navy has, Aquilar's on Dec 24: option A of `
 | Span Galleys | Aquilar: River Marines and a boarding bridge. They board | 5 | 4 | 2 | 9 | 540 | 140 | 14 | 2 | 200 men |
 
 - **The designer proposed** the ratings, coin and men. Turns to build and men carried are the Campaign agent's.
-- **Tallas has no navy and no shipwrights.** At Lewiston it builds nothing. In a harbor it has taken it builds what the people there built before, so with the Columbia mouth it can build Fin Boats. *That last rule is a guess Eric has not seen.* A faction with ships of its own builds those everywhere.
+- **The harbor decides the ship** (Eric, Dec 27: "Ship types are based on where they are built"). Whoever holds it builds the ships of the people who live there: Morivik in Avalon builds Sunbeaks, Tallas at the Columbia mouth Fin Boats. Nobody builds the ships of his own people in a harbor of others. So a fleet can have squadrons of several kinds, built or captured.
+- **Crew and bronze for a harbor taken from others.** The Lead's rule, which Eric has not seen: what the region lacks comes over the water from his other harbors, the nearest first, one of each region, and none that an enemy shuts in. Without it nobody could ever build in Avalon, which has 100 men at most and no bronze. A harbor that was his from the start has to do with its own, as before.
+- **Tallas has no shipwrights of its own.** At Lewiston nobody can build, whoever holds it. The computer's Tallas builds too once it has a harbor of others.
+- **Whose colors:** every ship wears those of the faction that leads the fleet, never those of the people who build her (Eric, Dec 27).
 - **Sunbeaks take bronze** (Eric, Dec 25): 12 for a squadron, for the rams. A first guess, a little more than a unit of Kiln Riders. It comes out of the stores of the capital of the harbor's region and those it can draw on, as for soldiers. The other ships need none. Mending a hull takes none either.
-- **An island gets no bronze,** because no road reaches it. It changes nothing today: the islands never have the 120 men for a crew. So a harbor names the men it lacks before the bronze.
+- **An island gets no bronze** by road, and never has the 120 men for a crew. So Almadena itself cannot build on its islands. A harbor names the men it lacks before the bronze.
 
 ### Harbors and building
 
@@ -563,6 +582,11 @@ Eric, Dec 24: "winter is more dangerous on the ocean. Work out what that looks l
 - **The season is spent once for both.** Going aboard leaves army and fleet with what the more tired of the two has, less the price. A voyage costs the army what it costs the fleet. So nobody marches, sails and marches again on three allowances.
 - **At sea it is in no list of armies:** nobody meets it, it holds no ground and guards nothing. Its far goal, its order to stand and its way to join another end.
 - **An empty town or capital** can be taken straight from the sea. One with a garrison cannot, nor a hex with an enemy army in it: the army goes ashore beside it and attacks by land.
+- **Storming from the ships** (#316) is only for a hex that nobody can walk to in any season. Of all harbors and places on the map that is Cuyler Harbor alone. There `land` on whoever holds it is an attack.
+  - It takes the same price as going ashore, and the rest of the army's season. At peace it is refused, and so it is for an army far smaller than the defenders.
+  - The battle is one for a town, with its gate, played or settled like any other. The one who storms gets no worse odds for it. Until it is settled the army stands in the hex of its fleet, or on the water beside it when the fleet lies in that harbor.
+  - **If it wins,** it stands ashore and the town is its own. **If it is beaten or nobody wins,** those who are left are aboard again and can try once more next turn. Without its ships it scatters.
+  - Only the player does this. The others never put an army on ships, so a town at Cuyler Harbor is safe from them while somebody is inside.
 
 ### Passage
 
@@ -595,7 +619,8 @@ Settled at once, with no 3D view (Eric, Dec 11). `clash` in `src/campaign/seabat
 7. **The attacker** sails no more that turn. The defender stays where it is if it wins.
 8. **The report** is on the event `seaBattle`. `won` and `lost` count sea battles too. A fleet that slips away is no battle.
 9. **The film** (`film` in the report, #319) is what the rounds did, for the map to show: the hull of every squadron before the first round and after each one, in the order the fleet had when the battle began. When a faster winner strikes once more, that is one picture more than there were rounds. It only writes down what the dice did and throws none.
-10. **Taken, not sunk:** a squadron counts as taken when the rams alone would have left it afloat in the round it was lost, and one of the squadrons that boarded it in that round is still afloat after it. Span Galleys take most of what they beat, Sunbeaks sink most of it. It changes nothing but the film: nobody sails a taken ship.
+10. **Taken, not sunk:** a squadron counts as taken when the rams alone would have left it afloat in the round it was lost, and one of the squadrons that boarded it in that round is still afloat after it. Span Galleys take most of what they beat, Sunbeaks sink most of it. 
+11. **The winner keeps what he has taken** (Eric, Dec 27). Those squadrons join his fleet, with 30 of their hull of 100 at most (`PRIZE_HULL`), and a harbor of his own mends them in two turns. After a draw nobody keeps any, and what the loser took goes down with the battle. With several fleets of the winner in the hex, the first that is still afloat gets them. The crew is not paid for: it is the winner's own marines and whoever stays aboard. The report counts them (`prizes`), and the card says "2 squadrons captured".
 
 **No report is in the state or in a save.** It is in the events of the one order that brought the battle and nowhere else, so the film adds 0 bytes to a save. In the events it is about 450 bytes for a usual battle and under 2,000 with 20 squadrons on each side.
 
@@ -647,7 +672,7 @@ In this order:
 2. Winter storms strike ships at sea, and the stewards spend: see "How a steward keeps house".
 3. Good turns are counted for every region, and an enemy in a region holds up what grows there (see "How a city grows").
 4. The books are closed for everybody: coin and grain come in, everybody eats, men leave where there is no grain, men come of age, and whoever has trained long enough joins the garrison.
-5. The next season begins. Founded towns stand, and places that are done have grown. New generals come of age. Fleets are rested and mended, and ships that are ready are afloat.
+5. The next season begins. Founded towns stand, places that are done have grown, and roads that are done are paved. A capital may take its new name. Engines that armies have built before a city are ready. New generals come of age. Fleets are rested and mended, and ships that are ready are afloat.
 6. If it is winter, every army standing on a closed pass loses 15% of each unit, rounded to the nearest man (`snowLoss` in the movement file; Eric, Dec 22). This happens once a winter, to every faction, and the army may then march out.
 7. Every army gets a full allowance back. Nothing is carried over.
 8. Men come out of the other factions' capitals (see "Stewards"), and each steward looks at his war aim (see "War aims").
@@ -709,6 +734,12 @@ Spiral 5 (#316). Eric, Dec 25: "Found new towns. Land men at a harbor without a 
 - **Its name** is the harbor's without "Harbor", "Bay", "Mouth" or "Inlet". Not when a single word with an s at its end would be left (Grays, Bechers), nor when a place is called that already (Humboldt, Umpqua, Willapa). Multnomah is the name of a capital too, so its harbor's town is Multnomah Harbor.
 - **While it is being built** it is no place yet: nothing is held, paid or built there. An army of another faction that ends a step in the hex destroys it, and coin and settlers are lost. That goes for a march through it, a flight, a battle won there and a landing. Men of a fallen garrison who run past are no army, and two factions that trade metal and never fight leave each other's alone. Whoever sees it is told who it was. The founder is told in any case. An army of the founder can stand there and guard it.
 - **What it gives.** What any town of size 1 does: a little coin, and the harbor with its yard. It takes 15 in a hundred of what the region's land gives, from whoever has the capital's part. What it has comes off that part exactly, so the region gives as much as before. Mines and the men of the region stay with the capital. At size 1 it trains nobody.
+- **On an island** (#316, ROADMAP "Island and coast cities") it grows, builds, trains and feeds whoever is inside like any other. What differs:
+  - **Its forge counts for itself.** Each shore, the mainland or an island, counts only the arms, armor and iron that lie on it or are on the way to it. So ships bring iron to the forge of an island also while arms lie ready on the mainland. The iron can come from his own mines or be bought, by the rules in "Metal by ship".
+  - **Iron that ships brought stays.** An island with a forge and without an iron mine of his sends none away again.
+  - **Its harbor is its own** in a region that others hold. His ships load and land there, and a founder can supply the town that way.
+  - **Finished arms, armor and bronze are not sent over** from his own mainland. Units of the island are fitted out from what its forge makes.
+  - **It is attacked from the ground beside it,** like every place: an army lands first. Only Cuyler Harbor has no ground beside it, so an army storms it straight from its ships. See "An army aboard".
 - **Its harbor** belongs to whoever holds the town. Ships others were building there are lost when it stands. It builds ships only while its holder has the region too, as in every town, and it builds those of the people whose harbor it was.
 - **Tin still comes over the desert** (Eric, Dec 22). A town of Tallas at San Diego or San Pedro opens a way that is partly by sea, but it goes on by road through Vegas or Inyo and costs more than the road. Whoever holds those two still shuts it. The tests hold this for all 13.
 - **From then on it is a town like any other:** it is garrisoned, taken, seen and lost by the same rules.
@@ -732,6 +763,7 @@ The rules are in `src/campaign/built.ts` (what stands, and what a capture leaves
 | Shipyard | 1 | One more squadron at a time in each harbor the place holds |
 | Foundry | 2 | Bronze of copper and tin, 16 and 32 a turn |
 | Forge | 2 | 1: arms of iron, 6 a turn. 2: also armor of iron and bronze, 10 pieces a turn |
+| Wall | 1 | Of stone, with a gate that can be shut. Only a capital can have one |
 
 - **At the start** every place has what it needs to train what it trained before this rule: a capital of size 3 barracks 1 and a range, one of size 4 or 5 barracks 2, a range and stables 2, a town of size 2 or 3 barracks 1. Towns of size 1 and founded towns have nothing. An older save counts as this.
 - **Room.** A place has room for so many levels, by its size, and a town goes no higher than level 1. So a small capital can become a place that trains the best foot or horse, but not one that does everything. That is the choice.
@@ -744,7 +776,17 @@ The rules are in `src/campaign/built.ts` (what stands, and what a capture leaves
 - **What he is told** of it is one line, after the one that says who took the place: "The sack of Yuba destroys its range and leaves its barracks and stables a level lower. Empire lost buildings too." Work that a capture ends he is told of only when it was his own. Of places that two others take from each other he hears nothing about buildings.
 - **The other factions** build nothing new but smithies (#359) until Phase 5 gives them reasons. They do rebuild what a capital began the campaign with, or one that was taken twice would never train a man again: one work a turn for each faction, in the order in which it trains its men, first levels first, and only with 600 coin left over after its men and two turns of bread (`rebuild` in `src/campaign/buildings.ts`). They leave their towns alone, because they train nobody there.
 - **In the state** (`built`, `works`) are only places that are no longer as they began, so a campaign in which nobody builds and nothing is taken is the same as before.
-- **No walls:** measured battles show that a wall hardly changes who wins.
+- **A wall of stone** (#373, #397) costs 800 coin and 4 turns. It goes round the city, so it takes none of its room, and a capital that is full can still have one. A town cannot: Eric's picks for sieges are about gates by the size of the town, and only the capitals have the men behind them to make a siege worth a season. **Each faction's seat has one** when a campaign begins, and in every older save as long as its faction still holds it. Everybody can see it (`PlaceView.walled`). A place without one keeps the wall and the open gate every battle at a city has had. "Your cities where nothing goes up" does not count a wall that could be built, or every full city would be on that list for good.
+- **The other factions** build a wall only where the campaign began with one: `rebuild` gives a seat its wall back like its barracks.
+
+### A capital that takes a new name
+
+Issue #202. Eric, Dec 21: "Name doesn't change back. It stays." The rule is `rename` in `src/campaign/names.ts`. Which capital, its new name and what it takes are in the regions file (`renames`), and the rules name no place.
+
+- **When.** As soon as the capital has everything the file asks for, at this time men inside and a wall of stone, whoever holds it. It is looked at after every order and at the start of every turn.
+- **For good.** The state remembers it (`renamed`), so nothing that is lost later takes the name away, and neither does a new holder.
+- **Never told beforehand.** No panel, plan or refusal says that a wall could do such a thing. The news gives the new name and no reason, and only to him who holds the city or has it in sight. Everybody else reads the new name on the map.
+- **Every name follows,** because `Land.of(state)` has it: the place, its region ("the X region"), the roads to it, all news from then on, and the units that were raised there and are called after it.
 
 ## How a city grows
 
@@ -772,6 +814,23 @@ The rules are in `src/campaign/growth.ts`, the numbers in `src/campaign/rules.ts
 - **The other factions** do not grow their cities yet. That is #353. The rule is written for any faction, and the count is kept for all.
 - **How the rules know it.** `Land.of(state)` gives every place the size it has now, as it gives the founded towns, so whoever reads a size gets the new one and nobody has to ask. What does not depend on sizes, such as roads and sea lanes, is shared (`ground`) and not read again.
 - **In the state** are only sizes that have changed, what grows, and the count of good turns where there are any. Older saves have none of it and load as before.
+
+## Paved roads
+
+Issue #306, "Road building is its own small step". Eric, Dec 21: "Each region can upgrade its major roads (dirt to paved)". The rules are in `src/campaign/paving.ts`, the numbers in `src/campaign/rules.ts` (`PAVE`).
+
+- **All 98 roads begin as dirt.** Each joins two capitals. Whoever holds both can have it paved, from the panel of either.
+- **What it costs:** 3 coin for each mile, paid at once, and a turn of work for each 100 miles begun, at least 2.
+- **What it gives.** The movement file decides, by the season: a step on dirt costs 0.8, 0.6, 0.65 and 0.9 of the ground's price from spring to winter, on a paved road 0.45, 0.42, 0.45 and 0.5. So a way of its own length saves about four tenths in spring and winter and three tenths in summer and autumn. What a river, a ferry or a ford adds stays.
+- **Who has it.** Everybody who comes along: armies of any faction, caravans, envoys. A caravan pays freight by what the road costs to march, so freight falls in step. Who trades metal with whom (`partners.ts`) goes by the roads as the files have them, or a road that somebody paves would choose Tallas a new supplier.
+- **For good.** A paved road stays paved whoever takes the land. Work that is not done ends when one of the two capitals is lost, and the coin with it.
+- **Refused** when an end is not his, with an enemy at the gate of either end, or without the coin. As many roads at a time as he can pay for.
+- **`stop`** gives it up. The coin comes back only in the turn in which it began.
+- **What he is told:** one line when a road of his is paved, and one when a capital is lost and the work with it. That another faction paves he hears nothing of. Roads are common knowledge, so the map draws every paved one (`paved`).
+- **What the panel says it gives** (`RoadView.saves`) is worked out along the road itself, for his own people: "From end to end an army uses 81% of a turn's march in summer, not 112%, and 95% in winter, not 163%." When a pass on it closes in winter, it speaks of spring.
+- **How the rules know it.** `Land.of(state)` has the marching map with the state's paved roads in it, so whoever asks what a step costs gets the new price and nobody has to ask for roads. It is built once for each set of paved roads and kept.
+- **In the state** (`paving`) are only roads that are paved or being paved.
+- **The other factions** pave the shortest way over their own roads from their seat to their border post, one road at a time, and only with coin they have too much of: 2,500 and two turns of bread are left after the price (`pavesOn`, `STEWARD_PAVES`).
 
 ## Foundries, forges and better arms
 
@@ -900,11 +959,13 @@ Eric, Dec 24, wanted to settle hopeless battles without playing them. Since #326
   - **Losses.** A worn unit fights better than the men it has left: each man it lacks still counts for 10 in a hundred in the field, a stand included, and for 7 at the gate of a city (`SETTLE_WORN`). In a gate only two or three units a side fight at a time, so many small ones are no help there. Before Dec 26 it was 7 everywhere.
   - **Shooters without cover.** Archers and skirmishers beyond two for every other man count for 58 in a hundred (`SETTLE_SHOOTERS`). An army of nothing but archers is weak.
   - **A general** makes an army count 14 in a hundred more (`SETTLE_GENERAL`). His guard is not counted besides, unless it is all there is.
-  - **A stand** counts 15 in a hundred more, and the gate of a city 16 (`SETTLE_HOLDS`). In a city they make a stand too, so the wall itself hardly changes who wins: the computer's attackers know how to storm a gate. It makes them pay more.
+  - **A stand** counts 15 in a hundred more (`SETTLE_HOLDS`).
+  - **An open gate** (`SETTLE_GATE`) counts 17 in a hundred more, up to 1,000 men on the field, both sides counted. With more it rises, to 32 with 2,400. Only so many can fight in it at once, and the rest stand and wait: see "Settling: how many men meet at a gate". In a city they make a stand too, so the wall itself hardly changes who wins: the computer's attackers know how to storm a gate. It makes them pay more.
+  - **A shut gate** (#373) counts 33 in a hundred more against a ram, 52 against sappers and 54 against axes alone, however many men meet there, and what the winner pays is measured for each (`SETTLE_SHUT`): see "Settling: a shut gate". In everything else it counts as any gate.
   - **Horse at a gate** counts for 58 in a hundred of what it is worth elsewhere, on both sides (`SETTLE_GATE_HORSE`). There is no room to charge.
   - **The ground** (`SETTLE_GROUND`; Eric, Dec 25). On each piece of real ground the defenders count for a little more or less, from 97 to 103 for 100 on the open field. That moves an even battle by at most 7 in a hundred. A gate keeps the level field. The generals of the other factions do not look at the ground when they weigh a battle.
 - **The odds** of the two sides are as their strengths, multiplied by themselves 10 times over (`SETTLE_POWER`). With equal strengths each wins about half the battles. A side a tenth stronger wins 72 in a hundred, one half as strong again 98.
-- **What he is told** is `odds`, in whole tens: of a hundred battles like this one, so many are won by the attackers. The luck itself is drawn by the exact chance.
+- **What he is told** is `odds`, in whole tens: of a hundred battles like this one, so many are won by the attackers. At a gate, open or shut, the card says "either side can win" for 20 to 80, and the number stands in the tooltip: for two given armies it can be far off there. The luck itself is drawn by the exact chance.
 - **0 and 100 are only for a battle that one side cannot win:** one side has 2.5 times the strength of the other or more (`SETTLE_SURE`). In the measured battles nobody lost with more than 2.1 times. Below 2.5 he is told 10 to 90, though at twice the strength the weaker side really wins about 1 battle in a hundred. This takes the place of the older rule for hopeless battles, which asked for three times the men and 3.5 times their worth.
 - **What the winner pays** is a share of as many of his own men as are worth what the beaten side is worth (`SETTLE_PRICE`). So the same enemy costs him the same, however many more he brings, and a hopeless battle costs him by the same rule as a close one. He never loses more than 72 in a hundred.
 - **The beaten side:** a share is killed (`SETTLE_KILLED`). The others run, and half of them come back, as after any battle.
@@ -935,7 +996,9 @@ Eric, Dec 26, 2026 (#378). `src/campaign/peace.ts` and `envoys.ts`, numbers in `
 - **War against somebody he has promised something** breaks his word too, not only war in a truce.
 - **Their envoys come to him:** when a war goes badly or they have another one, for quiet at his border while they are at war elsewhere or need his metal, and to pass a mouth he holds. They wait 3 turns for an answer, and the same faction comes again after 12 turns at the soonest. Who is after a place of his sends nobody, and nobody is told of that, with one exception: for passage it would rather pay than fight, and drops the plan when he agrees.
 - **Near the end,** 5 regions before he wins, nobody makes a new truce with him or comes to him, the others end their own wars, and whoever can go for a place of his does.
-- **Not in it yet:** metal trade opened or closed by treaty, and trade that runs thinner in a war.
+- **Metal** can be part of an offer, for 4 to 20 turns. **Opened:** one side promises to sell the other metal, also while the other holds a place of theirs or had been shut out. **Closed:** one side promises to sell a third faction none. Tallas and Almadena never give up each other. When the player acts against such a promise in the Trade window he is asked first, and then it is a broken word like any other.
+  - **A promise to sell is no delivery.** His cities still send only when they run short, pay for the load, and take the cheapest. At peace everybody sells to him anyway. So before he pays for the promise the window says when they sell already and why no load would come now, and while it lasts it says why none is on the way (`note` in `MetalView` and `PactView`).
+- **In a war only smugglers carry metal** between the two (`SMUGGLERS`): 2 batches every fifth turn, at one and a half times the price. A buyer who always wants more got 10 batches in 24 turns that way, against 36 in peace. A faction that needs his metal and gets none, or little, sends an envoy who offers coin for it. The news says that smugglers carry it. Campaigns from before treaties trade as they did.
 
 Measured in 24 campaigns of 60 turns that begin at peace: 7 wars declared and 4 truces in each, the first war in turn 2 (the middle one), the first on the player in turn 4, and no attack on him in the first year. Land and battles stay close to those of campaigns that begin at war. This was before a second truce had a price.
 
@@ -989,6 +1052,10 @@ All in `src/campaign/rules.ts`, except the six hexes round an army, which are in
 | A market | 35 and 75 in a hundred of all the coin its place gives | The best pays for itself in 5 turns, half of the capitals in about 19, most towns hardly ever |
 | A granary | 150 and 350 more grain | As much as one and a half and three and a half capitals of size 4 store by themselves |
 | A shipyard | 1 squadron more at a time | |
+| A wall of stone | 800 coin, 4 turns | A third more than a second market, and about a fifth of a main army |
+| Hunger behind the wall | 10 men in a hundred each season | The first number tried. It brought the fall of seats back, see "Walls and sieges" |
+| A camp before a walled city | 1 turn for the ram and for the roof, no coin | Eric picked a season. A sappers' roof has measured no better than the ram, so it takes no longer |
+| Paving a road | 3 coin a mile, a turn for 100 miles, at least 2 turns | The shortest costs 132 coin, the middle one 351, as much as a market, and the longest inside one people's land 972. All of Morivik's own 14 roads are 5,010 coin, a main army and a half, and Tallas's 27 are 14,448, so nobody paves everything |
 | Growing: men enough | 90 in a hundred of what the region holds at normal taxes, 60 at low ones | With 90 for both, low taxes brought a city only one or two turns sooner |
 | Growing: good turns | 4 in a row | The first capital of size 3 can have grown in turn 10 at low taxes, in turn 12 at normal ones |
 | Growing: coin and turns | towns 150, 3 and 300, 4. Capitals 800, 4 and 2,500, 6 | At 1,500 for size 5 between half and nine tenths of a keen grower's capitals had it after ten years. Towns at 300 and 500 hardly ever paid: see "What growing is worth" |
@@ -1233,6 +1300,21 @@ A step is one size, so a capital that goes from 3 to 5 counts twice.
 - **So low taxes are a choice** for a player who has the coin and wants a certain city soon, or wants men from the region meanwhile. They are not a better way for the whole realm.
 - **A founded town** of size 1, 2 and 3 brings the realm 2 to 3, 5 to 6 and 14 to 15 coin a turn in land of his own, and 3 to 9, 6 to 12 and 15 to 21 in the land of others. With growing it has cost 850 coin, so size 3 pays that back in 40 to 60 turns, and without growing the 400 come back in 45 to 200. As a way to earn coin it is still weak. What is left is the harbor, a foothold, and a place that can train men once it has barracks.
 - **Time.** With nobody growing anything, 12 campaigns of 40 turns are the same state for state and word for word as before this rule, apart from the count. An end of turn takes as long as before (25 and 28 ms on average, at most 124 and 128), and `realm` too (2.0 and 2.3 ms). In the campaigns in which cities grow it takes 30 to 39 ms with all his battles, and the longest was 237.
+
+### What paving is worth
+
+Dec 26, on the real map. The stand-in player of "What buildings are worth" with one more plan, **roads**: he gives his cities their barracks and ranges back like **repair**, and paves his own roads that lead to the three capitals nearest to somebody else's, the shortest first, with at most half of his coin in a turn. Ten years, 10 seeds each. What the plan has more or less than repair with the same seed, with one standard error.
+
+| | Roads paved | Coin for them | Regions after 5 years | After 10 | Coin a turn |
+|---|---|---|---|---|---|
+| Aquilar | 20.7 | 5,400 | +0.7 ± 0.7 | +0.8 ± 1.0 | +97 ± 82 |
+| Tallas | 22.2 | 9,700 | -0.5 ± 0.5 | +0.6 ± 1.5 | +9 ± 148 |
+| Morivik | 12.7 | 3,900 | -1.1 ± 0.5 | -0.9 ± 0.5 | -81 ± 44 |
+
+- **The price is not too low:** nobody gains land by paving all he can, and Morivik, the smallest, is worse off. For Aquilar and Tallas the runs show no difference.
+- **What they do not show** is what a player does with it who paves the one road he is about to march on. The stand-in marches at whatever is near, and does not plan by his roads.
+- **What it saves in freight is little:** a load of tin on the desert road costs about 32 coin less when all of it is paved, and there are one or two loads a year.
+- **The other factions,** 96 campaigns of 15 years with an idle player, beside the same campaigns in which nobody paves: they pave 0 to 4 roads each, the first after about five years. Regions, seats held, places taken and tin are the same within the noise (places taken 22.4 and 23.5 from a war at the start, 17.3 and 17.4 from peace). So the rule stays: it makes nobody worse, and a full treasury has a use.
 
 ### What better arms are worth
 
@@ -1511,6 +1593,27 @@ Regions held by each faction, over all four players, one of whom is idle: Aquila
 
 To measure again, with an empty folder of your own outside the repo: `npx tsx tests/campaign/wars/run.ts <folder>`. It takes about ten minutes with 4 workers and goes on where it stopped.
 
+### Walls and sieges
+
+Dec 27 (#373, #397). 192 campaigns of 15 years, 12 seeds for each faction as the player, with an idle player and with the average one of the runs above, from war and from peace. To win, somebody has to take a seat (#344), so the question is how often one falls. Lost by the faction it began with, the player's own, and those of the three the computer runs:
+
+| | Player's, he is idle | Player's, average | Player's, careful | Stewards', idle player | Average | Careful |
+|---|---|---|---|---|---|---|
+| Before walls and sieges | 71 | 89 | | 12 | 19 | |
+| Walls and a season before the city, nobody goes hungry | 66 | 45 | 48 | 2 | 3 | 3 |
+| The same and hunger | 73 | 57 | 59 | 10 | 8 | 8 |
+| The same with the later rule for very many men at an open gate (`SETTLE_GATE`), as it is now | 76 | 64 | 66 | 15 | 11 | 11 |
+| Only the season, the gate no harder than an open one | 73 | 73 | | 12 | 9 | |
+
+- **With walls alone the computer's seats hardly ever fell:** 5 times where it had been 31. The aim was at least half as often as before, and the player's seat no more often. With hunger, as it is now, it is 26 and 140, before 31 and 160. An idle player loses his 5 times more often than before, 76 for 71, which may be luck. Only the row "as it is now" has the later rule for open gates, and part of its difference may be that rule or luck.
+- **A weaker gate does not help.** What the ram costs is hardly the minute it needs at the gate, so 300, 450 and 600 are the same to it. Only axes and sappers gain, until the ram is worth nothing beside them ("Settling: a shut gate"). So the gate stays at 600.
+- **Hunger is one number,** and 10 in a hundred the first that was tried. One season of it takes back about what the wall gives against a ram, and nothing for an army that brings axes at once.
+- **Others that were weighed and not built:** both engines for an army that camps two seasons, since a ram and sappers together won more than the ram alone in the Sim's battles (10 of 12 beside 17 of 24), and one jar of fire in place of two.
+- **The careful player** is the average one, but from his camp he storms only with even odds or better, waits four seasons for them, and has his other armies come to him. It changes nothing for the seats that fall. As it is now, the average player stormed a seat 12 times in 96 campaigns, 10 of them with a ram, and won none. The careful one stormed 4 times, twice with a ram, and won those two. So the script wastes its battles, but it was the rule that kept seats from falling: without hunger the careful player saw 3 fall, with it 8. **Almost all the seats that fall are taken by other stewards, not by the player.** Neither script gathers an army for a seat, so these runs do not show that a player can win by one.
+- **What a real player can do,** by the rule: a full army of twenty units, about as many men as stand in a steward's seat on average, wins there 30 times in 100 with axes at once, 43 with a ram after one season, 48 after two, 54 after three and 60 after four. At an open gate it would be 39. These are three factions and three seeds each, an idle player, every fifth turn, and nobody comes to help the city.
+- **Why a steward's seat is hard to take at any time:** on average 1,100 to 1,300 men stand in it. The main army a player begins with would win there by the rule 10 to 14 times in 100 at an open gate. Whoever wants a seat needs a second army with the first, has to starve it, or has to come when theirs is away.
+- **Nothing else moved:** places taken 19 to 20 in a campaign and land at the end within half a region of what it was. An end of turn took 49 to 60 ms on average and at most 321.
+
 ### Cities and stands
 
 Dec 24, on the real map: 24 campaigns of 14 turns, each faction against each other one, with two seeds. The player's script leaves one unit of foot in every capital he takes and tells an army of under 180 men to make a stand. All 153 battles were fought by the Sim with the computer on both sides. Each of the 107 battles for a city was also fought the old way from the same start: in the open, no stand, and of an army and a garrison only the army.
@@ -1544,29 +1647,28 @@ Dec 24, on the real map: 24 campaigns of 14 turns, each faction against each oth
 
 Dec 25: 4,264 battles fought by the Sim with the computer on both sides, between armies as the campaign makes and places them, with the unit numbers proposed in #326. The numbers of the rule are read off 1,712 of them: starting armies, second armies, garrisons and armies of any units a player could raise, from 3 to 20 units, most of them with losses, from about 1 to 3 up to more than 3 to 1, in the open, against a stand and at a gate. One number, for shooters without cover, comes from 359 armies of only one or two kinds of unit. The other 2,193 were held back, and these are the ones below. Which kinds of number the rule has was decided while many of the held-back battles could be seen already, all but the last row. None of them went into the numbers.
 
-Each pair is the real battles first and the settled ones after. Lost means lost for good, in a hundred of the men who came.
+Each pair is the real battles first and the settled ones after. Lost means lost for good, in a hundred of the men who came. The real battles are the old ones, from Dec 25. The settled ones are by the rule of Dec 27, with what was changed since for worn armies and for very many men at a gate. "Settling: battles after the battle AI changed" has the new battles.
 
 | Battles held back | Number | Attackers win | Attackers lose | Defenders lose |
 |---|---|---|---|---|
 | Armies of all sorts and sizes | 581 | 61%, 61% | 48%, 48% | 60%, 61% |
 | of these in the open | 262 | 55%, 53% | 50%, 51% | 55%, 54% |
-| against a stand | 108 | 59%, 60% | 49%, 49% | 63%, 65% |
-| at a gate | 211 | 69%, 72% | 44%, 43% | 66%, 68% |
+| against a stand | 108 | 59%, 59% | 49%, 50% | 63%, 65% |
+| at a gate | 211 | 69%, 71% | 44%, 43% | 66%, 68% |
 | Two starting armies, open | 317 | 56%, 52% | 61%, 57% | 64%, 58% |
 | Two starting armies, stand | 100 | 9%, 21% | 75%, 72% | 54%, 53% |
-| Starting army against 70% of one, stand | 103 | 83%, 86% | 48%, 43% | 82%, 81% |
-| Starting army against 70% of one, gate | 100 | 82%, 84% | 50%, 47% | 76%, 77% |
+| Starting army against 70% of one, stand | 103 | 83%, 84% | 48%, 44% | 82%, 81% |
+| Starting army against 70% of one, gate | 100 | 82%, 83% | 50%, 48% | 76%, 76% |
 | Starting army against 50% of one, gate | 112 | 100%, 99% | 30%, 32% | 79%, 81% |
 | Starting army against second army and garrison, gate | 100 | 87%, 96% | 45%, 36% | 73%, 80% |
 | Second army against a garrison of 2, gate | 103 | 100%, 97% | 24%, 33% | 77%, 80% |
-| 70% of a starting army against a whole one, open | 100 | 2%, 4% | 77%, 75% | 32%, 30% |
+| 70% of a starting army against a whole one, open | 100 | 2%, 5% | 77%, 75% | 32%, 31% |
 | Starting army against second army, open | 112 | 100%, 100% | 8%, 14% | 69%, 76% |
 | Two second armies, open | 100 | 39%, 50% | 55%, 56% | 47%, 56% |
-| Armies of one or two kinds of unit | 363 | 56%, 58% | 49%, 49% | 60%, 60% |
+| Armies of one or two kinds of unit | 363 | 56%, 57% | 49%, 49% | 60%, 59% |
 
 - **Over all sorts of battles the settled result is as good as the real one,** on average. When he is told 80 or 90 in a hundred, the real battles are won that often.
-- **For one pair of armies the odds can be off by more.** Of 48 pairs with 25 to 29 battles each, 11 differ by more than 10 in a hundred. Chance alone gives some of these. Three are too far off for that. Tallas's starting army is worse at a gate than the rule says: against Almadena's second army and garrison it won 60 in a hundred and not 95, against Morivik's army at 70% it won 56 and not 79. Morivik's second army is worse against Aquilar's (12 and not 48).
-- **Tallas at a gate was looked into.** 24 more battles against the same city gave 10 won, so it is no accident. Two or three units a side fight in the gate and the rest wait behind them. Leaving out any one kind of unit made it lose more, so no unit is to blame. Other armies of Tallas do at a gate what the rule says: of 139 battles, 66 in a hundred and not 67. A number for this one army would be no rule, so there is none, and the odds he is told there are too good.
+- **For one pair of armies the odds can be off by more.** Of 48 pairs with 25 to 29 battles each, 11 differ by more than 10 in a hundred. Chance alone gives some of these. Three are too far off for that: see "Settling: the three pairs that are settled wrongly", and "Settling: how sure the odds are" for how common it is.
 - **Horse at a gate** has had its own number since Dec 25. In the held-back battles where three in ten of the attackers' men or more ride, they won 60 in a hundred. The rule said 71 before and says 62 now. The number was tried because such battles were off, some of the held-back ones among them, but it was read off the others only.
 - **More units in one army** seem to help a little in the open and to be in the way at a gate, about 2 in a hundred of the strength for each. That made the rule hardly better, and it would pay to split units up. It is left out.
 - **A very strong army in the open pays less than he is told.** A starting army that meets a second army loses 8 in a hundred, and the rule says 14.
@@ -1613,8 +1715,125 @@ How often the much fresher side wins in the field (its men 30 points nearer to f
 | Starting and late armies in all pairings, open | 120 | 44 | 59 | 52 |
 
 - **What a battle costs** is told as well as before: within 1 in a hundred of what it was, for either side and in every sort.
-- **Late armies at a gate** are settled too well for the attackers: they won 37 of 100 where the rule says 48 (320 battles). That is not a matter of worn units, and nothing is changed for it.
+- **Late armies at a gate** are settled too well for the attackers: they won 37 of 100 where the rule said 48 (320 battles). That is not a matter of worn units. Since Dec 27 it says 45: see "Settling: how many men meet at a gate".
 - **Almadena against late armies.** Its starting army beats other starting armies more often than the rule says, 60 for 46 (72 battles), and late armies less often, 25 for 47 (67). Starting armies of the other three beat late ones as often as the rule says, 47 for 46 (135). With the men of the late army put together into whole units Almadena won 36 for 46 (75). So part of it is how its few strong units fare against many small ones, above all the Kiln Riders, who kill a third fewer for each man. That is the fighting and not the settling, and no type gets another number for it.
+
+### Settling: how many men meet at a gate
+
+Dec 27 (#397). 980 random battles at an open gate gave the number: the 562 from before and 418 fought again after the battle AI had changed. Held back were 220 new random ones, 200 new ones between late armies, 346 new ones between armies with a name, and all the old ones.
+
+**What happens in the gate.** Whoever comes with more men cannot use them. In 90 of these battles the men who fight were counted every five seconds:
+
+| The attackers' foot | Battles | Of them fight at a time | Of the defenders' foot |
+|---|---|---|---|
+| under 150 | 21 | 33 of 105 | 30 of 113 |
+| 150 to 300 | 37 | 56 of 222 | 47 of 177 |
+| 300 to 450 | 28 | 76 of 372 | 60 of 271 |
+| more | 4 | 104 of 612 | 61 of 411 |
+
+**The rule** (`SETTLE_GATE`): up to 1,000 men on the field an open gate counts 117 for 100, and from there it rises in a straight line to 132 with 2,400. The 980 battles say no more of the second number than that it is higher. Later ones put it at 128 to 158 (next section). It is set just under that of a gate shut against a ram, so that an open gate is never the harder one. Late armies would have it higher still.
+
+How many in a hundred the attackers win:
+
+| At an open gate | Battles | Really | Said before | Said now |
+|---|---|---|---|---|
+| Late armies, old battles | 320 | 37 | 48 | 45 |
+| of these with more than 1,500 men | 23 | 9 | 50 | 35 |
+| Late armies, new battles | 200 | 38 | 49 | 46 |
+| Armies of all sorts, old | 211 | 69 | 72 | 71 |
+| Armies of all sorts, new | 220 | 65 | 68 | 67 |
+| Armies of one or two kinds, old | 220 | 51 | 54 | 53 |
+| Starting army against 70% of one, old | 100 | 82 | 85 | 83 |
+| Starting army against 70% of one, new | 218 | 87 | 85 | 83 |
+| Starting army against second army and garrison, old | 100 | 87 | 97 | 96 |
+| Starting army against second army and garrison, new | 148 | 84 | 96 | 96 |
+
+- **It helps a little nearly everywhere and hurts nowhere by more than chance,** but it is small. Between late armies about a third of what was wrong is gone. The rest has no cause that was found: their attackers do worse at every size, and their many small units, their worn ones, their shooters and their horse do not explain it in other armies.
+- **How it was chosen:** the 980 battles alone fit 116 or 117 best. That the gate counts more only from 1,000 men on was settled after the held-back battles had been seen, so they are no longer a clean test of it.
+- **Tried and left out,** because each made battles worse that it was not read off: a gate worth less with few men (that one fitted the 980 best of all, and all five held-back lots spoke against it), more for armor, a stronger pull of good units, other numbers for shooters or for horse outside and inside the wall, fewer points for many units, and more or less for worn ones.
+
+### Settling: a gate on the battle AI as it ships
+
+Dec 27 (#397). After the numbers below were read off, the battle changed once more: riders of the computer wait out of bowshot before a wall, and engines go to a unit with men enough. So the gate was fought again, 1,356 battles in all. None of them is among those the numbers were read off, except that the shut gate has the same armies as before. **No number changed.**
+
+| | In the rules | The new battles fit best | Almost as well | Battles |
+|---|---|---|---|---|
+| Open gate, up to 1,000 men | 117 | 117 | 113 to 120 | 509 random |
+| Open gate, 2,400 men | 132 | 142 | 128 to 158 | 640 random and 200 late |
+| Horse at a gate | 58 | 58 | 54 to 66 | 640 random |
+| Shut, ram | 133 | 131 | 122 to 141 | 60 |
+| Shut, sappers | 152 | 147 | 137 to 157 | 60 |
+| Shut, axes | 154 | 149 | 139 to 159 | 60 |
+| The same battles, gate open | 117 to 132 | 119 | 110 to 129 | 60 |
+
+How many in a hundred the attackers win at an open gate:
+
+| | Battles | Really | Said |
+|---|---|---|---|
+| Random armies | 640 | 65 | 65 |
+| with fewer than 500 men in all | 212 | 67 | 66 |
+| 500 to 1,000 | 297 | 73 | 74 |
+| 1,000 to 1,500 | 122 | 46 | 47 |
+| Late armies | 200 | 44 | 49 |
+| of these with more than 1,500 men | 48 | 40 | 48 |
+
+- **All four factions** are in the random armies, 142 to 179 battles for each on each side. Attacking, each wins within 2 in a hundred of what is said. Defending, three are within 3, and against Almadena the attackers win 58 where the rule says 64, twice the error of so many battles.
+- **Horse needs one number, not two.** Riders outside and inside the wall were tried apart: 66 and 54 fit best, and 58 for both fits as well.
+- **The upper end** now has a measure. Alone it would be about 142, but an open gate must not be harder than one that is shut against a ram, and 132 is within the error. Late armies stay settled a little too well for the attackers, by about 5 in a hundred.
+- **The open field and stands** were not fought again. The change for riders leaves them the same to the last bit.
+
+### Settling: the three pairs that are settled wrongly
+
+Dec 27 (#397). All were fought again with 48 new seeds, after the battle AI had changed for the first time. The two at a gate were fought once more, 88 battles each, since riders wait out of bowshot. Morivik at 70% is settled rightly now, so two pairs are left.
+
+| | Really, Dec 25 | Really, before the riders waited | Really, now | Said before | Said now |
+|---|---|---|---|---|---|
+| Tallas's starting army, Almadena's second army and garrison, gate | 60 | 56 | 72 | 94 | 94 |
+| Tallas's starting army, Morivik's at 70%, gate | 56 | 67 | 77 | 79 | 77 |
+| Morivik's second army, Aquilar's second army, open | 12 | 10 | not fought again | 48 | 48 |
+
+**Tallas at a gate.** The counts in this part are from before the riders waited, where nothing else is said. It is this army before this city, and not one of the two: three other starting armies won 70 of 72 before Almadena's city, and Tallas won 69 of 72 before three others. Without its two units of Shade Bows Almadena's city falls to Tallas 24 times in 24.
+
+- Its foot hits weakly and meets Palm Shields behind their wall of shields, so the fight in the gate lasts 770 s, where Morivik needs 490. All that time the Shade Bows behind the gate shoot at whoever waits. Tallas loses about 120 men to arrows in one battle, the other two about 80.
+- **The computer wasted its riders there,** and no longer does. They are to cover the flank of the line (`cavThink` in `src/sim/battle.ts`, "6. Screen the flank of our line"). When the line stands in the gate, that place is just outside the wall, within bowshot of the archers behind it. There they stood and waited: 16 of 33 Dust Riders were shot in one battle, and the rest ran. The Sim has changed that: they wait out of bowshot ("Riders out of bowshot" in `docs/sim-spec.md`). With the same 48 seeds Tallas now takes Almadena's city 39 times and not 27, and beats Morivik 34 times and not 32. With 40 more seeds each it is 63 of 88 and 68 of 88.
+- **What is left at Almadena's city,** 72 for 94, is the first point: a long fight in the gate under the Shade Bows. No number for one army was made for it.
+- The phalanx is not to blame. In a copy of the battle in which Ward Shields do not raise it before a gate Tallas won 50 of 96, and 59 with it.
+
+**Morivik's second army** is two Warbands, javelins and archers, against two Heavy Infantry with the same. It comes down to a Warband against Heavy Infantry, front to front. One of each alone: the Warband wins 5 of 39, where the rule says 46 in a hundred. About as many men fight on both sides, 16 to 26 of each unit, and the 30 men a Warband has more stand in its rear ranks. With a general on both sides it wins 15 of 40, with everything twice 3 of 40. The fight is even when Aquilar comes with a tenth fewer men (20 of 40). The computer does nothing foolish here. In mixed armies a number for Warbands against Heavy Infantry makes the odds no better: in the random battles it points the other way. So there is none.
+
+### Settling: how sure the odds are
+
+Dec 27 (#397). 24 pairs of random armies in the open and 24 at a gate, all told 30 to 70 or nearly so, each fought 8 times with other seeds.
+
+- **Most battles that are told as open are not.** In the open 14 of the 24 pairs went one way at least 7 times in 8, at a gate 13. When the rule says 50 in a hundred, it means that it cannot tell which of the two is better. It does not mean that this battle would go either way.
+- **How far off the rule is for one pair,** by these and the pairs with a name together: about 7 in a hundred of the strength in the open and 11 or 12 at a gate. So where he is told 50, the real chance lies between 20 and 79 in the open for 8 pairs of 10, and at a gate between 5 and 95. Told 80, it is 70 to 97 in the open and 45 to 100 at a gate.
+- **Over many battles the odds are still true.** Of all he settles at 50 he wins half.
+
+**So the card uses words at a gate** (Dec 27). A range there would read "5 to 95", which says nothing. The first line is built, the second is only a proposal:
+
+- At a gate, told 10 or 90 and beyond as now. For 20 to 80: "Either side can win", and in the tooltip: "At a gate nobody can tell from the numbers alone. Settled, you win about 6 of 10 battles like this one."
+- In the open and against a stand the tens stay. The tooltip says: "Of ten battles between armies like these you win about 6. These two may be better or worse matched than they look."
+- The luck itself stays as it is. Only what he reads changes.
+
+### Settling: battles after the battle AI changed
+
+Dec 27 (#397). Almadena and Morivik were fought again, because Palm Shields now take a charge of Warbands behind their wall of shields. All battles are new.
+
+| | Battles | Really | Said |
+|---|---|---|---|
+| Almadena against Morivik, starting armies, open | 40 | 50 | 51 |
+| Morivik against Almadena, starting armies, open | 40 | 48 | 54 |
+| Almadena's second against Morivik's, open | 48 | 54 | 51 |
+| Morivik's second against Almadena's, open | 40 | 42 | 54 |
+| Almadena against Morivik's stand, starting armies | 40 | 5 | 19 |
+| Morivik against Almadena's stand, starting armies | 40 | 20 | 21 |
+| Almadena's second against Morivik's, stand | 40 | 22 | 19 |
+| Almadena against Morivik at 70%, stand | 40 | 70 | 84 |
+| Almadena against Morivik at 70%, gate | 40 | 95 | 82 |
+| Morivik against Almadena at 70%, gate | 40 | 100 | 87 |
+| Almadena against Morivik's second army and garrison, gate | 40 | 100 | 96 |
+
+- **The numbers hold.** In all 448 battles Almadena won 53 in a hundred, and the rule says 53. The losses are as far from what it says as they were in the old battles. No other pair was fought again in the open or against a stand.
 
 ### Settling: what the ground does
 
@@ -1650,6 +1869,35 @@ Dec 26. The Sim measured armies that are equal but for their arms (`docs/sim-spe
 - **Almadena's armies out of late campaigns are settled too well,** with kits (39 in 100, where they win 8) and without. In two lots of 240 battles without kits they won 37 and 31 where the rule says 51 and 53. In 90 battles between starting armies made even they won 52 where it says 47. At least part of it is the fighting: a few strong units do badly against many small ones ("Settling: worn armies"). Nothing is changed for it. Whoever leads such an army had better not settle.
 - **Worn armies are settled too low, for every faction.** The side that is much fresher (its units 30 points fuller) won 34 in 100 of these 480 battles where the rule says 52. So in the field each man a unit lacks counts for 10 in place of 7 since then ("Settling: worn armies").
 - **To check again:** `npx tsx tests/campaign/settling/kits.ts <folder> [battles] [seconds]`.
+
+### Settling: a shut gate
+
+Dec 27 (#373). 85 random battles at a gate, armies of any size against garrisons and armies, 60 of them picked because the attackers are worth 90 to 190 in 100 of the defenders. Each was fought four times in the real rules with the computer on both sides: at an open gate, and at a gate of strength 600 against a ram, sappers under a roof, and axes alone. "Holds" is the number that fits best who won, with all others as they are, and in brackets what would fit almost as well.
+
+| The gate | Attackers win | Of 52 where they are worth 100 to 200 in 100 | Holds | The attackers pay when they win | The defenders pay when they win | Middle length |
+|---|---|---|---|---|---|---|
+| Open | 58 | 42 | 116 (107 to 125) | 37 to 87 | 19 to 58 | 364 s |
+| Shut, ram | 49 | 34 | 133 (124 to 143) | 42 to 92 | 15 to 53 | 555 s |
+| Shut, sappers | 39 | 26 | 152 (142 to 163) | 55 to 108 | 15 to 42 | 882 s |
+| Shut, axes | 38 | 24 | 154 (144 to 165) | 57 to 99 | 7 to 39 | 662 s |
+
+- **The open gate gave the number it had then again,** 116, though the rule has it from other battles. So the other three can stand beside it.
+- **By the rule** an even attack at an open gate wins 18 in 100, with a ram 5 and with axes 1. For an even chance the attackers need to be worth a third more than the defenders with a ram, and half as much again with axes.
+- **Sappers are no better than axes for the computer,** and take longest. Whether they are for a player who digs where nobody stands, these battles cannot say. In a settled battle the roof is a poor choice, so stewards always build a ram.
+- **How many of the beaten are killed** did not differ from an open gate, so that number is the same.
+- **Weaker gates,** measured the same day after the battle AI had changed, 60 battles for each engine and strength with the attackers worth 90 to 190 in 100. In each cell the battles won and what "holds" would be, good to about 10 either way. The two weaker gates before the ram and the roof went to a unit with men enough, 600 after it.
+
+| Strength | Ram | Sappers | Axes |
+|---|---|---|---|
+| 300 | 31, 137 | 33, 135 | 30, 141 |
+| 450 | 34, 133 | 26, 149 | 25, 151 |
+| 600 | 34, 133 | 26, 149 | 24, 153 |
+| Open | 43, 115 | | |
+
+- **Once more on the battle AI as it ships,** the same 60 battles at 600: ram 35 won and 131, sappers 27 and 147, axes 26 and 149, open 41 and 119. All are within the error of the numbers in the rules, so those stay. What the winners pay is within 10 in a hundred of the table above.
+
+- **So the gate stays at 600.** The ram does as well at any strength: it takes 600 in a minute, and what it costs is the way there and one narrow way in. At 300 axes do as well as the ram, and the season before the city would be for nothing. The numbers in `rules.ts` came out the same again within their error, and stay.
+- **To check again,** after any change to the battle AI: `npx tsx tests/campaign/settling/sieges.ts <folder> 60 3 300,450,600`, an hour or more. Without the strengths it measures the gate the campaign has.
 
 ### Chases
 

@@ -253,6 +253,15 @@ describe('captain succession (#43)', () => {
     expect(eventsSince(t0).map((e) => e.text)).toContain('Bear Warband are routing!');
   });
 
+  it('side 0 units have the verb that goes with their name ("Marines are routing!", "Legion I is routing!")', () => {
+    setup(1, [GUARD, { t: 'rr_marine', n: 'Marines', x: 60, z: -100 }, { t: 'heavy', n: 'Legion I', x: -60, z: -100 }], [HEARTH, ...FOES]);
+    run(1);
+    const t0 = SIM.S.t;
+    I('Marines').shake = I('Legion I').shake = 100; nextCheck();
+    const lines = eventsSince(t0).map((e) => e.text);
+    expect(lines).toContain('Marines are routing!'); expect(lines).toContain('Legion I is routing!');
+  });
+
   it("after the general's death the guard is \"<general>'s Guard\" in u.name and in every later line", () => {
     setup(1, [GUARD, NEAR], [HEARTH, ...FOES]);
     run(1);

@@ -102,8 +102,15 @@ function lakeRows(l: LakeRecord): Line[] {
 }
 
 /** What spiral 2 knows about a hex: its region, the roads through it, a ferry and any landmark summit in it. */
-export interface HexPlace { region?: RegionRecord; roads?: string[]; peaks?: string[]; ferry?: string; river?: RiverPlace; /** Its town, and the mines and harbors in it or held from it (holdings.ts). */ holdings?: Row[]; /** Only in a campaign: that he cannot see this ground. */ sight?: PanelFact; /** Only in a campaign: who holds the place in it, its garrison, and the army whose ground it is. */ held?: Row[]; /** Lines from the surveys (surveys.ts). */ more?: Row[] }
+export interface RoadWords { readonly name: string; readonly paved?: true; /** He is having it paved: the turns that are left. */ readonly turns?: number }
+export interface HexPlace { region?: RegionRecord; roads?: readonly RoadWords[]; peaks?: string[]; ferry?: string; river?: RiverPlace; /** Its town, and the mines and harbors in it or held from it (holdings.ts). */ holdings?: Row[]; /** Only in a campaign: that he cannot see this ground. */ sight?: PanelFact; /** Only in a campaign: who holds the place in it, its garrison, and the army whose ground it is. */ held?: Row[]; /** Lines from the surveys (surveys.ts). */ more?: Row[] }
 
+/** The roads through a hex: the paved ones first, and one that is being paved with how long it takes. */
+export function roadRows(roads: readonly RoadWords[]): Line[] {
+  const list = (all: readonly string[]): string => (all.length > 3 ? `${all.slice(0, 3).join('; ')}; ${all.length - 3} more` : all.join('; ')), stone = roads.filter(r => r.paved).map(r => r.name), rest = roads.filter(r => !r.paved);
+  const words = [...rest].sort((a, b) => Number(b.turns !== undefined) - Number(a.turns !== undefined)).map(r => (r.turns === undefined ? r.name : `${r.name}, paved in ${r.turns === 1 ? '1 turn' : `${r.turns} turns`}`));
+  return [...(stone.length ? [row('Paved road', list(stone))] : []), ...(words.length ? [row('Road', list(words)), row('Surface', 'Dirt track')] : [])];
+}
 function placeRows(id: string, p: HexPlace): Line[] {
   const r = p.region, rows = (list: readonly Row[] | undefined): Line[] => (list ?? []).map(x => row(...x));
   return [
@@ -113,7 +120,7 @@ function placeRows(id: string, p: HexPlace): Line[] {
     ...(p.sight ? [row('Sight', p.sight.text, p.sight.tip)] : []),
     ...rows(p.holdings),
     ...(p.peaks ?? []).map(n => row('Summit', n)),
-    ...(p.roads?.length ? [row('Road', p.roads.length > 3 ? `${p.roads.slice(0, 3).join('; ')}; ${p.roads.length - 3} more` : p.roads.join('; ')), row('Surface', 'Dirt track')] : []),
+    ...roadRows(p.roads ?? []),
     ...rows(riverRows(p.river)),
     ...rows(p.more),
     ...(p.ferry ? [row('Ferry', p.ferry)] : []),

@@ -5,8 +5,8 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { createCampaign } from '../../src/campaign';
 import { siteKey } from '../../src/campaign/fields';
-import { SETTLE_GROUND, SETTLE_SURE, SETTLE_WORN } from '../../src/campaign/rules';
-import { chances, strength } from '../../src/campaign/settle';
+import { SETTLE_GATE, SETTLE_GROUND, SETTLE_SURE, SETTLE_WORN } from '../../src/campaign/rules';
+import { chances, holds, strength, type Circumstance } from '../../src/campaign/settle';
 import { TYPES } from '../../src/data/units';
 import type { CampaignState, CampaignUnit, SettleOffer } from '../../src/shared/campaign';
 import type { BattlefieldsFile, BattleSquare, BattleTagsFile, FactionCode } from '../../src/shared/hexmap';
@@ -65,6 +65,20 @@ describe('settling a battle', () => {
     const half = units('heavy', TYPES.heavy.men, 1).map(u => ({ ...u, men: TYPES.heavy.men / 2 })), whole = units('heavy', TYPES.heavy.men, 1), share = (how: 'open' | 'stand' | 'gate'): number => strength(half, how) / strength(whole, how);
     for (const [how, n] of [['open', SETTLE_WORN.field], ['stand', SETTLE_WORN.field], ['gate', SETTLE_WORN.gate]] as const) expect(share(how), how).toBeCloseTo(0.5 + n / 200, 3);
     expect(share('open')).toBeGreaterThan(share('gate'));
+  });
+
+  it('reckons a gate harder to storm when very many men meet there, and in the open and at a shut gate it makes no difference', () => {
+    const at = (how: Circumstance): number[] => [1, 400, 1000, 1350, 1700, 2400, 9000].map(men => holds(how, men)), [few, many] = [SETTLE_GATE[0][1], SETTLE_GATE[1][1]];
+    expect([SETTLE_GATE[0][0], SETTLE_GATE[1][0]]).toEqual([1000, 2400]);
+    expect(at('gate')).toEqual([few, few, few, few + (many - few) / 4, (few + many) / 2, many, many]);
+    for (const how of ['open', 'stand', 'ram', 'roof', 'axes'] as const) expect(new Set(at(how)).size, how).toBe(1);
+    // However many come, an open gate is never harder than one that has to be broken first, and more men are never worse for either side.
+    expect(Math.max(...at('gate'))).toBeLessThanOrEqual(holds('ram', 1));
+    for (const side of [0, 1] as const) for (let n = 1, was = side ? 1e9 : 0; n <= 20; n++) {
+      const more = units('heavy', 80 * n, 1), other = units('heavy', 400, 500), { ratio } = side ? chances(other, more, 'gate') : chances(more, other, 'gate');
+      if (side) expect(ratio).toBeLessThan(was); else expect(ratio).toBeGreaterThan(was);
+      was = ratio;
+    }
   });
 
   it('costs what he was told, and is the same each time he asks, also after a reload', () => {

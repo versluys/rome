@@ -3,23 +3,31 @@
 import { FACTION_NAMES, FACTIONS, seasonOf, type CampaignState, type CaravanView, type TradeApi, type TradeRoad } from '../shared/campaign';
 import type { FactionCode } from '../shared/hexmap';
 import { findPath, stepCost, turnStops, type MarchMap, type Path } from '../shared/march';
-import { buysMetal, caravansOf, dangers, drives, freight, hasForge, needsBronze, offers, other, sells, waysBySea, type Ware } from './caravans';
+import { buysMetal, caravansOf, dangers, drives, freight, hasForge, needsBronze, idle, nextLoads, offers, other, promised, sells, smuggled, smugglersIn, waysBySea, type Ware } from './caravans';
 import { isAfloat, stage, turnsLeft, type Passage } from './cargo';
 import { change, held } from './economy';
 import type { Land, Place } from './land';
 import { METALS, mined, PIECES, type Dug, type Metal } from './metal';
+import type { News } from './news';
+import { withRelation } from './peace';
 import { roadMap } from './roads';
 import { BATCH, LOAD, ROAD_NAMES } from './rules';
 import { eyes } from './sight';
+import { breakWord } from './terms';
 
 type Partner = ReturnType<TradeApi['partners']>[number];
 
-/** The order `trade`. Words when refused. */
-export function openTo(s: CampaignState, to: FactionCode, open: boolean): CampaignState | string {
+/** The order `trade`. Words when refused. Against what he promised by treaty he may do it all the same, and breaks his word. */
+export function openTo(s: CampaignState, to: FactionCode, open: boolean, news: News): CampaignState | string {
   const now = s.economy!.shut ?? {}, his = now[s.player] ?? [];
   if (!FACTIONS.includes(to)) return 'Pick one of the factions.';
   if (to === s.player && open !== his.includes(to)) return open ? 'Your cities buy metal already.' : 'Your cities buy no metal already.';
-  if (open !== his.includes(to)) return open ? `You sell to ${FACTION_NAMES[to]} already.` : `You sell nothing to ${FACTION_NAMES[to]} already.`;
+  const word = promised(s, s.player, to, open);
+  if (open !== his.includes(to) && !word) return open ? `You sell to ${FACTION_NAMES[to]} already.` : `You sell nothing to ${FACTION_NAMES[to]} already.`;
+  if (word) {
+    s = breakWord(s, word, s.turn);
+    news.add({ kind: 'treaty', treaty: 'unpaid', faction: s.player, on: word.to, text: `You break your word to ${FACTION_NAMES[word.to]}: you promised to sell ${open ? `${FACTION_NAMES[to]} no` : 'them'} metal. That treaty is over.` });
+  }
   return change(s, { shut: { ...now, [s.player]: FACTIONS.filter(f => (f === to ? !open : his.includes(f))) } });
 }
 
@@ -96,16 +104,45 @@ export function tradeRoads(l: Land, s: CampaignState, of: keyof Ways = 'roads'):
   return [...all.filter(r => r.used), ...all.filter(r => !r.used)];
 }
 
-export function partners(l: Land, s: CampaignState): readonly Partner[] {
+export function partners(l: Land, s: CampaignState, only?: FactionCode): readonly Partner[] {
   const f = s.player, bronze = needsBronze(l, s, f), forge = hasForge(l, s, f), digs = (x: FactionCode, m: Dug): boolean => held(l, s, x).some(p => mined(l, s, p, m));
-  return FACTIONS.filter(x => x !== f).map((x): Partner => {
+  return FACTIONS.filter(x => x !== f && (!only || x === only)).map((x): Partner => {
     const buys = sells(l, s, x, f), prices: Partial<Record<Ware, number>> = {}, metals = METALS.filter(m => digs(x, m) && digs(f, other(m)));
     // Arms and armor are listed only while there is a load of them: nobody could say what others have in their stores.
     const use: Ware[] = [...(bronze ? metals : []), ...(forge && digs(x, 'iron') ? ['iron' as const] : [])];
-    for (const m of [...use, ...(forge ? PIECES : [])]) { const d = offers(l, s, f, m, LOAD[1]).find(o => o.from === x); if (d) prices[m] = d.price; }
+    for (const m of [...use, ...(forge ? PIECES : [])]) { const d = offers(l, s, f, m, LOAD[1], true).find(o => o.from === x); if (d) prices[m] = d.price; }
     const why = s.out?.[x] !== undefined ? `${FACTION_NAMES[x]} is eliminated. Nobody there trades any more.` : !buys ? `${FACTION_NAMES[x]} sells you nothing.` : Object.keys(prices).length ? ''
       : !bronze && !forge ? 'You have no forge, and none of your men are armed with bronze, so your cities do not send for metal.'
       : !use.length ? `${FACTION_NAMES[x]} has no metal that your own would make bronze with${forge ? ', and no iron' : ''}.` : `No load of their ${use.join(' or ')} is ready, or no road to you is open.`;
-    return { faction: x, sells: sells(l, s, f, x), buys, prices, ...(why && { why }) };
+    const word = promised(s, f, x) ?? promised(s, f, x, true);
+    return {
+      faction: x, sells: sells(l, s, f, x), buys, prices, ...(why && { why }), ...(s.out?.[x] === undefined && smuggled(s, { from: x, to: f }) && { smugglers: smugglersIn(s, { from: x, to: f }) }),
+      ...(word && { word: `You promised ${FACTION_NAMES[word.to]} to sell ${word.not ? `${FACTION_NAMES[x]} no` : 'them'} metal, for ${word.until - s.turn + 1 === 1 ? '1 more turn' : `${word.until - s.turn + 1} more turns`}.` }),
+    };
   });
+}
+
+/**
+ * Why no load from this faction sets out for the player at the end of this turn although it sells to him, or undefined when one
+ * does or is on the road. A promise to sell is no delivery (#378): his cities send only for what they lack, and to whoever is cheapest.
+ */
+export function noLoad(l: Land, s: CampaignState, from: FactionCode): string | undefined {
+  const f = s.player, name = FACTION_NAMES[from];
+  if (caravansOf(s).some(c => c.from === from && c.to === f)) return undefined;
+  const next = nextLoads(l, s), theirs = next.find(x => x.deal.from === from), best = next.find(x => x.goes) ?? next[0];
+  if (theirs?.goes) return undefined;
+  if (!buysMetal(s, f)) return 'You have told your cities to buy no metal.';
+  const why = partners(l, s, from)[0]!.why;
+  if (why) return why;
+  if (theirs || !best) return idle(l, s) ?? 'Your cities send for nothing now.';
+  const { from: by, ware } = best.deal;
+  return by === f ? `Your own ${ware} from ${best.deal.start.name} goes first.` : `Your cities buy where it costs least, and that is ${ware} from ${FACTION_NAMES[by]} now, not from ${name}.`;
+}
+/** The same for a promise he could ask for now, as if they had given it. Begins with what the promise changes. */
+export function beforePaying(l: Land, s: CampaignState, from: FactionCode): string | undefined {
+  const f = s.player, now = sells(l, s, from, f) && !smuggled(s, { from, to: f });
+  if (promised(s, from, f) || promised(s, from, f, true)) return undefined;
+  const then = withRelation({ ...s, pacts: [...(s.pacts ?? []), { by: from, to: f, metal: true, until: s.turn }] }, from, f, { stance: 'truce', since: s.turn, until: s.turn });
+  const why = noLoad(l, then, from), all = [now && `${FACTION_NAMES[from]} sells to you already. A promise only keeps it from stopping.`, why && `No load would come now. ${why}`].filter(Boolean);
+  return all.length ? all.join(' ') : undefined;
 }

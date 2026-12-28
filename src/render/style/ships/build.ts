@@ -7,6 +7,7 @@ import { hexc } from '../hero/textures';
 import { FACTION_COLORS } from '../palettes';
 import { marineSpots, SAIL_Z, SHIPS } from './fleet';
 import type { ShipId, ShipPart, Wear } from './fleet';
+import type { FactionId } from '../types';
 import { all, burn, CHAR, hole, lost, patch, rags, rip, splinters, torn } from './hurt';
 import type { Keep } from './hurt';
 
@@ -146,12 +147,14 @@ const newParts = (): Parts => ({ hull: new Geo(), oarsR: new Geo(), oarsL: new G
 const row = (n: number, z0: number, z1: number): number[] => Array.from({ length: n }, (_x, i) => mix(z0, z1, i / (n - 1)));
 
 // ---------- Aquilar: the Span Galley ----------
-const riverMarine = (): Man => ({ tunic: hx(FACTION_COLORS.valley.lead), trim: hx(FACTION_COLORS.valley.trim), hat: BRONZE, shield: 'round', face: hx(FACTION_COLORS.valley.lead), boss: hx('#f1ebdc'), spear: false });
+/** The two colors of whoever owns a ship: the first for the wide bands, the second for the edges, the oars and the streamer. */
+const paintOf = (f: FactionId): readonly [C, C] => [hx(FACTION_COLORS[f].lead), hx(FACTION_COLORS[f].trim)];
+const riverMarine = (f: FactionId): Man => ({ tunic: paintOf(f)[0], trim: paintOf(f)[1], hat: BRONZE, shield: 'round', face: paintOf(f)[0], boss: hx('#f1ebdc'), spear: false });
 /** One River Marine by himself, on his feet at the origin, facing +z: the same man as on the deck. */
-export function buildMarine(level: 0 | 1 | 2): Geo { const g = new Geo(); man(g, lod(level), [0, 0, 0], 0, riverMarine()); return g; }
+export function buildMarine(level: 0 | 1 | 2, faction: FactionId = 'valley'): Geo { const g = new Geo(); man(g, lod(level), [0, 0, 0], 0, riverMarine(faction)); return g; }
 /** Broad, plain and square-ended, with a bridge standing at the bow and River Marines waiting behind it. */
-function spanGalley(L: Lod, h: Hurt, marines: boolean, struck: boolean): Parts {
-  const p = newParts(), g = p.hull, blue = hx(FACTION_COLORS.valley.lead), red = hx(FACTION_COLORS.valley.trim), white = hx('#f1ebdc'), DECK = 2.35;
+function spanGalley(L: Lod, h: Hurt, marines: boolean, struck: boolean, who: FactionId): Parts {
+  const p = newParts(), g = p.hull, [blue, red] = paintOf(who), white = hx('#f1ebdc'), DECK = 2.35;
   const beam = (t: number): number => 3.05 * Math.pow(Math.sin(Math.PI * mix(0.115, 0.90, t)), 0.42);
   const rail = (t: number): number => 3.05 + 1.05 * Math.pow(1 - t, 5) + 0.35 * Math.pow(t, 4);
   const at = hull(g, L, { z: [-10.6, 10.4], beam, keel: t => -0.7 + 0.5 * Math.pow(Math.abs(2 * t - 1), 5), rail: h ? bitten(rail, h === 1 ? [[0.5, 0.07, 0.5]] : [[0.5, 0.09, 0.62], [0.335, 0.06, 0.45], [0.84, 0.05, 0.6]]) : rail, rake: [1.0, 0.9], belly: 0.42, lap: 0,
@@ -188,7 +191,7 @@ function spanGalley(L: Lod, h: Hurt, marines: boolean, struck: boolean): Parts {
   box(g, 4.2, 0.9, 2.6, translate(0, DECK + 0.45, -8.9), OAK); if (h < 2) box(g, 4.4, 0.14, 2.8, translate(0, DECK + 0.95, -8.9), red); else box(g, 2.9, 0.14, 2.6, chain(rotZ(0.10), translate(-0.75, DECK + 1.0, -8.9)), red);
   for (const e of [1, -1]) if (L.n < 2) { spar(g, [e * 2.5, 3.9, -9.4], [e * 3.1, -0.7, -11.2], 0.09, 0.07, PINE, 4); box(g, 0.10, 1.5, 0.75, chain(rotX(0.32), translate(e * 3.05, -0.25, -11.1)), OAK); }
   // River Marines, two by two behind the bridge
-  const marine = riverMarine();
+  const marine = riverMarine(who);
   if (marines && !struck) for (const [x, z, yaw] of marineSpots(L.n, h)) man(g, L, [x, DECK, z], yaw, marine);
   man(g, L, [0, DECK + 1.0, -8.8], 0, { ...marine, shield: null, tunic: red, trim: white });
   return p;
@@ -210,8 +213,8 @@ function bridge(g: Geo, L: Lod, y: number, z: number, blue: C, red: C, h: Hurt):
 
 // ---------- Almadena: the Sunbeak ----------
 /** Long and heavy, its sides under plates, two banks of oars, and everything behind a great beak. */
-function sunbeak(L: Lod, h: Hurt, struck: boolean): Parts {
-  const p = newParts(), g = p.hull, white = hx('#f3ecd9'), sun = hx(FACTION_COLORS.southland.trim), deep = hx('#b57d10'), wood = hx('#a88a62'), DECK = 3.0;
+function sunbeak(L: Lod, h: Hurt, struck: boolean, who: FactionId): Parts {
+  const p = newParts(), g = p.hull, own = who === 'southland', white = own ? hx('#f3ecd9') : paintOf(who)[0], sun = paintOf(who)[1], deep = hx('#b57d10'), wood = hx('#a88a62'), DECK = 3.0;
   const beam = (t: number): number => 3.25 * Math.pow(Math.sin(Math.PI * mix(0.10, 0.995, t)), 0.52), sound = (t: number): number => 3.55 + 2.0 * Math.pow(1 - t, 4) + 0.7 * Math.pow(t, 5), rail = h ? bitten(sound, h === 1 ? [[0.5, 0.06, 0.45]] : [[0.5, 0.08, 0.5], [0.335, 0.05, 0.5], [0.72, 0.06, 0.45]]) : sound;
   const at = hull(g, L, { z: [-13.2, 11.6], beam, keel: t => -0.8 + 0.6 * Math.pow(Math.abs(2 * t - 1), 6), rail, rake: [1.6, 0.5], belly: 0.46, lap: 0,
     paint: (v, i) => (v > 0.89 ? sun : v > 0.55 ? (i % 2 ? STEEL : lit(STEEL, 0.90)) : v > 0.42 ? white : v < 0.2 ? PITCH : hx('#a88a62')), deck: DECK, deckColor: hx('#d8c39a'), inside: hx('#a88a62'), cap: sun });
@@ -277,8 +280,8 @@ function beak(g: Geo, L: Lod): void {
 
 // ---------- Morivik: the Fin Boat ----------
 /** Narrow, light and pointed at both ends, lapped cedar planks, and a sail cut like the fin on its shields. */
-function finBoat(L: Lod, h: Hurt, struck: boolean): Parts {
-  const p = newParts(), g = p.hull, gold = hx(FACTION_COLORS.cascadia.lead), fir = hx(FACTION_COLORS.cascadia.trim), pale = hx('#f1e8cf');
+function finBoat(L: Lod, h: Hurt, struck: boolean, who: FactionId): Parts {
+  const p = newParts(), g = p.hull, [gold, fir] = paintOf(who), pale = hx('#f1e8cf');
   const beam = (t: number): number => 1.62 * Math.pow(Math.sin(Math.PI * mix(0.02, 0.98, t)), 0.72), sound = (t: number): number => 1.35 + 1.15 * Math.pow(Math.abs(2 * t - 1), 3.2), rail = h ? bitten(sound, h === 1 ? [[0.5, 0.06, 0.4]] : [[0.5, 0.09, 0.55], [0.67, 0.05, 0.45]]) : sound;
   const at = hull(g, L, { z: [-6.4, 6.4], beam, keel: t => -0.45 + 0.75 * Math.pow(Math.abs(2 * t - 1), 4), rail, rake: [1.0, 1.0], belly: 0.62, lap: L.n === 2 ? 0 : 0.055,
     paint: (v, i) => (v > 0.87 ? gold : v > 0.62 ? fir : i % 2 ? CEDAR : lit(CEDAR, 0.86)), deck: null, deckColor: h === 2 ? hx('#27505c') : hx('#b07a48'), inside: CEDAR, cap: gold });
@@ -316,6 +319,6 @@ function finBoat(L: Lod, h: Hurt, struck: boolean): Parts {
 }
 
 /** What to build besides the whole ship: how hurt she is, and a Span Galley without the marines on her deck, for when they are on the bridge. */
-export interface Make { readonly wear?: Wear; readonly marines?: boolean; /** She has given up: her streamer is down and her fighters are off the deck. */ readonly struck?: boolean }
+export interface Make { readonly wear?: Wear; readonly marines?: boolean; /** She has given up: her streamer is down and her fighters are off the deck. */ readonly struck?: boolean; /** Whose ship she is: she wears their colors. Left out, those of the people who build her. */ readonly faction?: FactionId }
 /** Build one ship at a level of detail: 0 near, 1 middle, 2 far (the campaign map). A piece the ship does not have comes back empty. */
-export function buildShip(id: ShipId, level: 0 | 1 | 2, make: Make = {}): Parts { const L = lod(level), h: Hurt = make.wear === 'wrecked' ? 2 : make.wear === 'damaged' ? 1 : 0, struck = make.struck ?? false; return id === 'span_galley' ? spanGalley(L, h, make.marines ?? true, struck) : id === 'sunbeak' ? sunbeak(L, h, struck) : finBoat(L, h, struck); }
+export function buildShip(id: ShipId, level: 0 | 1 | 2, make: Make = {}): Parts { const L = lod(level), h: Hurt = make.wear === 'wrecked' ? 2 : make.wear === 'damaged' ? 1 : 0, struck = make.struck ?? false, who = make.faction ?? SHIPS[id].faction; return id === 'span_galley' ? spanGalley(L, h, make.marines ?? true, struck, who) : id === 'sunbeak' ? sunbeak(L, h, struck, who) : finBoat(L, h, struck, who); }

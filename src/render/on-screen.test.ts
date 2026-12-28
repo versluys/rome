@@ -21,7 +21,7 @@ import { surveys, surveyRows } from './map/surveys';
 import { MAP_BUTTONS, placeCard } from './map/ui';
 
 const page = vi.hoisted(() => ({ panel: null as unknown }));
-vi.mock('./map/army/panel', async real => ({ ...await real<object>(), ArmyPanel: class { boxes = []; addTag(): void {} dropTag(): void {} nameTag(): void {} show(s: unknown): void { page.panel = s; } setFlags(): void {} topAt(): null { return null; } setTurn(): void {} setButton(): void {} setNext(): void {} update(): void {} rest(): void {} } }));
+vi.mock('./map/army/panel', async real => ({ ...await real<object>(), ArmyPanel: class { boxes = []; addTag(): void {} dropTag(): void {} nameTag(): void {} show(s: unknown): void { page.panel = s; } setFlags(): void {} topAt(): null { return null; } tagAt(): undefined { return undefined; } setTurn(): void {} setButton(): void {} setNext(): void {} update(): void {} rest(): void {} } }));
 vi.mock('./map/layers/march', () => ({ MarchLayer: class { setReach(): void {} setWay(): void {} setZoom(): void {} } }));
 vi.mock('./map/layers/held', () => ({ HeldLayer: class { show(): void {} setZoom(): void {} } }));
 vi.mock('./map/layers/fog', () => ({ FogLayer: class { show(): void {} update(): boolean { return false; } setVisible(): void {} } }));
@@ -30,7 +30,7 @@ const world = realWorld(), engine = createCampaign(world);
 /** Every reason the engine gives for refusing an order. They stay, at the moment they are given. */
 const reasons = new Set<string>();
 const heard = <T>(r: T): T => { if (typeof r === 'string') reasons.add(r); return r; };
-const api = { ...engine, canAttack: (...a: Parameters<typeof engine.canAttack>) => heard(engine.canAttack(...a)), canTake: (...a: Parameters<typeof engine.canTake>) => heard(engine.canTake(...a)), apply: (...a: Parameters<typeof engine.apply>) => { const r = engine.apply(...a); if (!r.ok) heard(r.reason); return r; } };
+const api = { ...engine, canAttack: (...a: Parameters<typeof engine.canAttack>) => heard(engine.canAttack(...a)), camps: (...a: Parameters<NonNullable<typeof engine.camps>>) => { const r = engine.camps!(...a); for (const o of r ?? []) { reasons.add(o.does); if (o.ok !== true) reasons.add(o.ok); } return r; }, canTake: (...a: Parameters<typeof engine.canTake>) => heard(engine.canTake(...a)), apply: (...a: Parameters<typeof engine.apply>) => { const r = engine.apply(...a); if (!r.ok) heard(r.reason); return r; } };
 
 // ---- the list ----
 
@@ -39,8 +39,10 @@ const REGIONS = world.regions.regions.map(r => r.name), TOWNS = world.settlement
 const WORDS: Readonly<Record<string, string>> = {
   n: '\\d[\\d,]*(?:\\.\\d)?', place: any([...REGIONS, ...TOWNS]), region: any(REGIONS), faction: FACTION, army: `(?:(?:${FACTION} )?army of (?:General|Captain) [A-Z][a-z]+)`, leader: '(?:General|Captain) [A-Z][a-z]+',
   load: '\\d+ (?:copper|tin|iron|bronze|arms|armor)(?:, \\d+ (?:copper|tin|iron|bronze|arms|armor))*(?: and \\d+ (?:copper|tin|iron|bronze|arms|armor))?', road: '(?:road (?:through|from|to) [A-Z][A-Za-z ]+|[A-Z][a-z]+ road)',
+  // The wall of stone (#373) is a fact beside it. What it does is in the tooltip.
   // How big a place is, and of his own what goes up there or that it could grow (#352): a number and a state, no rule. What growing costs is in the tooltip.
-  size: 'Size \\d(?:, (?:can grow to \\d|grows to \\d in \\d+ turns?|(?:larger )?[a-z]+ in \\d+ turns?))?',
+  size: 'Size \\d(?:, (?:can grow to \\d|grows to \\d in \\d+ turns?|(?:larger )?[a-z]+ in \\d+ turns?))?(?:\\. Stone wall)?',
+  engine: '(?:ram|sappers’ roof)',
   season: '(?:spring|summer|autumn|winter)', some: '(?:a handful|a few dozen|one or two hundred|a few hundred|several hundred|about a thousand|well over a thousand|thousands)', men: '(?:a handful of men|a few dozen men|one or two hundred men|a few hundred men|several hundred men|about a thousand men|well over a thousand men|thousands of men|{n} men)', unit: '[A-Z][\\w\' ]+?(?: [IVX]+)?',
 };
 /** `{n}` a number, `{men}` a number or a size in words, and so on. */
@@ -63,6 +65,10 @@ const PANEL = [
   'The {road}: in use', 'The {road}: open, not in use', 'The {road} is cut. {faction} holds {place}.', 'The {road} is cut. The army of {leader} stands on it.',
   // Buttons.
   'Open {place}', 'Split off', 'Into {place}', 'Pick all', 'Pick none', 'Send out', 'Join with {leader}', 'Join with {leader}, {n} movement', 'Gather armies', 'No army picked yet', 'Gather at {leader}', '{leader}: here', '{leader}: no way', '{leader}: this turn', '{leader}: {n} turns', 'March and join', 'Cancel', 'Joins {leader}', 'Hold', 'Stop holding', 'Send', 'March', 'March up', 'Attack', 'Chase', 'Take it',
+  // A walled city (#373): that the gate is shut, the ways in with what they take, the camp, and who lies before a city of his. What each way does
+  // stands under its name, as on a building he can order: the three are one choice, and he picks by it. Those words are the engine's (`CampOffer.does`).
+  'Break into {place}', 'Break in', 'The gate is shut', 'Build a ram', 'Dig under the wall', 'Storm it with axes', 'Your foot cuts at the gate under fire.', '{n} turns?', '{n} turns? to go', 'Now', 'In {n} turns?', 'Ready', 'March up to it',
+  'Builds a {engine}', 'Builds a {engine}, {n} turns?', 'The {engine} is ready', 'Attack with the ram', 'Attack with sappers', 'Attack and dig', 'Leaves the {engine} behind', 'Camps before {place}', '{leader} camps before the gate', '{faction}: a {engine}, ready', '{faction}: a {engine}, {n} turns?',
   // A unit's card.
   '{unit}', '/{n}', '{n}', 'Hurt', 'Mauled',
 ].map(t => like(t.replace(/s\?/g, 'S_')).source.replace(/S_/g, 's?')).map(r => new RegExp(r, 'i'));
@@ -78,7 +84,7 @@ const wrong = (html: string, list: readonly RegExp[]): string[] => texts(html).f
 /** The campaign's armies on a flat map, with a page that only keeps the last panel. */
 function open(s: CampaignState, touch: boolean) {
   vi.stubGlobal('window', { devicePixelRatio: 1 }); vi.stubGlobal('document', { hidden: false });
-  const camera = { apply: () => undefined, dist: 200, tx: 0, tz: 0, cam: { fov: 0.8 }, toScreen: (x: number, y: number, z: number) => ({ x: x * 4, y: -z * 4 - y * 4 }), panBy: () => undefined };
+  const camera = { apply: () => undefined, dist: 200, tx: 0, tz: 0, cam: { fov: 0.8 }, toScreen: (x: number, y: number, z: number) => ({ x: x * 4, y: -z * 4 - y * 4 }), project: () => false, groundAt: () => ({ x: 0, z: 0 }), panBy: () => undefined };
   const armies = new CampaignArmies({
     ctx: { groundY: () => 0, toWorld: () => [0, 0], isSea: () => false }, camera, root: { clientWidth: 1440, clientHeight: 900 }, touch, small: touch,
     grid: world.grid, network: { regions: world.regions, roads: world.roads, riverHexes: world.rivers }, terrain: world.terrain, movement: world.movement,
@@ -173,6 +179,20 @@ describe('the panel of the map', () => {
     }
   });
 
+  it('says nothing that explains of breaking into a walled city, of a camp, and of one before a city of his', () => {
+    const { relations: _, ...war } = s0, me = armyOf(war, 'valley'), seat = places.find(p => p.walled && p.faction === 'basin')!, base: CampaignState = { ...war, armies: [me] };
+    const spot = neighbours(seat.hex).find(h => engine.plan(put(base, me.id, { hex: h }), me.id, seat.hex)?.hexes.length === 2)!, far = neighbours(spot).find(h => h !== seat.hex && !neighbours(seat.hex).includes(h) && land.includes(h))!;
+    for (const touch of [false, true]) for (const [hex, camp] of [[far], [spot], ...(['ram', 'roof'] as const).flatMap(builds => [1, 0].map(left => [spot, { place: seat.id, builds, ready: base.turn + left }] as const))] as const) {
+      const s = put(base, me.id, { hex, ...(camp && { camp }) }), m = open(s, touch), what = `${camp ? `${camp.builds} ${camp.ready - s.turn}` : 'no camp'} at ${hex}`;
+      m.qa.select(me.id); check(`${what}, picked`); m.qa.look(far === hex ? spot : far); check(`${what}, away`); m.qa.look(seat.hex); check(`${what}, at the city`); m.tap(-999, -999, { id: seat.hex } as never, true); check(`${what}, how`);
+      if (!camp) continue;
+      const his = open({ ...s, player: 'basin' }, touch);
+      his.qa.place(seat.id); check(`${what}, from inside`); his.qa.select(me.id); check(`${what}, seen from inside`);
+    }
+    for (const t of ['The gate is shut', 'Build a ram', 'Dig under the wall', 'Storm it with axes', 'The ram is ready', 'Leaves the ram behind', 'March up to it']) expect([...seen], t).toContain(t);
+    expect([...seen].some(t => / camps before the gate$|: a ram, /.test(t))).toBe(true);
+  });
+
   it('has been through all the main states', () => {
     for (const t of ['Hold', 'Stop holding', 'Holding', 'Will fight', 'Will flee', 'Likely to flee', 'May fight or flee', 'Nobody inside', 'Garrison not in sight', 'Sets out next turn', 'Stops beside it', 'Ground held by General Theron', 'No way there', 'Split off', 'Send out', 'Hurt', 'Mauled']) expect([...seen], t).toContain(t);
     expect([...seen].some(t => reasons.has(t))).toBe(true);
@@ -213,7 +233,7 @@ it('the card of a hex has names and numbers, and what they mean behind them', ()
     expect(placeCard(h, terrain.get(h.id), undefined, { region: of.get(h.id), sight: m.sightOf(h.id) }, false)).not.toContain('data-tip');
   });
   expect(tipped).toBeGreaterThan(100);
-  expect([...labels].sort()).toEqual(['Copper', 'Garrison', 'Gold', 'Ground', 'Ground held', 'Harbor', 'Held by', 'Holds', 'Iron', 'Marching cost', 'Movement', 'New town', 'Pass', 'Region', 'Sight', 'Silver', 'Size', 'Tin', 'Worth', 'Yields'].filter(l => l !== 'Ground held' || labels.has(l)));
+  expect([...labels].sort()).toEqual(['Copper', 'Garrison', 'Gold', 'Ground', 'Ground held', 'Harbor', 'Held by', 'Holds', 'Iron', 'Marching cost', 'Movement', 'New town', 'Pass', 'Region', 'Sight', 'Silver', 'Size', 'Tin', 'Wall', 'Worth', 'Yields'].filter(l => l !== 'Ground held' || labels.has(l)));
 });
 
 it('the key of a survey is colors and names', () => {
@@ -248,10 +268,11 @@ it('the battle card and the first card of the battle have the two armies, and a 
     const offer = offered ? { losses: [{ least: 20, most: 45 }, { least: 60, most: 71 }], order: { kind: 'battle', winner: 0, units: [[], []] } } as const : null;
     void hud.meet(meeting(engine, at)!, 'Antelope', offer);
     const card = root.kids[root.kids.length - 1] as El, o = setupOf(engine, at, 'Antelope', { menu: () => undefined, decided: () => undefined, leave: () => undefined }).campaign!, lost = player === 'southland' ? ['If the garrison loses, Antelope and its region are lost.'] : [];
-    const list = ['Battle at Antelope', '{army}', 'Garrison of {place}', '{n}', 'men in {n} unit', 'men in {n} units', 'Attacks from the south', 'Holds the north', 'Attacks from the south.', 'Holds the north.', 'Attacks from the south. Yours.', 'Holds the north. Yours.', 'Holds the gate in the north', 'Holds the gate in the north.', 'Holds the gate in the north. Yours.', '. Yours.', '.', 'Menu', 'Fight', '{men}', ...(offered ? ['Settle', 'If settled: you lose {n} to {n} men, they lose {n} to {n} men'] : [])].map(like);
+    const list = ['Battle at Antelope', '{army}', 'Garrison of {place}', '{n}', 'men in {n} unit', 'men in {n} units', 'Attacks from the south', 'Holds the north', 'Attacks from the south.', 'Holds the north.', 'Attacks from the south. Yours.', 'Holds the north. Yours.', 'Holds the gate in the north', 'Holds the gate in the north.', 'Holds the gate in the north. Yours.', '. Yours.', '.', 'Menu', 'Fight', '{men}', ...(offered ? ['Settle', 'If settled: you are sure to win the battle', 'If settled: you are sure to lose the battle', 'You lose {n} to {n} men, they lose {n} to {n} men'] : [])].map(like);
     for (const said of [card.said, [o.title, ...o.sides.flatMap(x => [...x.who.flatMap(w => [w.name, w.men]), x.stand]), o.warning].filter(Boolean)]) expect(said.filter(t => !list.some(x => x.test(t)))).toEqual(lost);
     // The range he reads is his own first, and Settle stands before Fight, which has the last word and the focus.
-    expect(card.said.filter(t => /settle/i.test(t))).toEqual(offered ? [`If settled: you lose ${player === 'valley' ? '20 to 45 men, they lose 60 to 71' : '60 to 71 men, they lose 20 to 45'} men`, 'Settle'] : []);
+    expect(card.said.filter(t => /settle/i.test(t))).toEqual(offered ? [`If settled: you are sure to ${player === 'valley' ? 'win' : 'lose'} the battle`, 'Settle'] : []);
+    expect(card.said.filter(t => /^You lose/.test(t))).toEqual(offered ? [`You lose ${player === 'valley' ? '20 to 45 men, they lose 60 to 71' : '60 to 71 men, they lose 20 to 45'} men`] : []);
     expect(card.said.at(-1)).toBe('Fight'); expect(card.tips.join('\n').includes('Ends the battle without playing it')).toBe(offered);
     for (const tips of [card.tips.join('\n'), o.help]) { expect(tips).toContain('You cannot break off a battle yet.'); expect(tips.includes('Beat the garrison and Antelope and its region are yours.')).toBe(player === 'valley'); }
   }
@@ -319,7 +340,7 @@ it('the short messages in a battle say what happened', () => {
   expect([...new Set(said)].sort()).toEqual(['${inside.name} left the field', '${u.name}: ${u.n} men, ${now}', 'Attack ${target.name}', 'Charge ${target.name}', 'End of replay', 'End of replay. It differs from the battle: please report this.',
     'Group ${n} is empty', 'Grouped', 'No units selected to save', 'Saved as group ${n}', 'Select a unit first', 'Speed ${session.speed}x', 'The AI now commands your army', 'Turn to face', 'Ungrouped', 'Watching the AI fight', 'You have command',
     // a siege (#373); what an order does is said by siege/words.ts, which has its own test
-    "${u!.name} leaves the ${e.kind === 'ram' ? 'ram' : 'digging'}", 'Tap a piece of the wall, away from its corners and the gate', 'Tap it again to dig there', 'Tap the piece of wall that should fall', 'The props burn. The wall falls in a minute'].sort());
+    '${this.tapWord} a piece of the wall, away from its corners and the gate', 'Tap it again to dig there', '${this.tapWord} the piece of wall that should fall', 'The props burn. The wall falls in a minute'].sort());
 });
 
 it('the bar has coin and grain with what the turn brings, and where it comes from in the tooltip', async () => {
