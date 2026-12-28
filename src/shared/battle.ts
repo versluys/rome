@@ -98,6 +98,8 @@ export interface ArmySlot {
   readonly men?: number;
   /** Missing means only what its type wears. */
   readonly kit?: Kit;
+  /** How many times its usual arrows, javelins or bolts it has, for troops at a prepared place with bundles laid ready. Missing means 1. */
+  readonly supply?: number;
 }
 
 /** A side's army for one battle. */

@@ -1218,6 +1218,17 @@ With missile troops behind them the few do a little better: 2 Palm Shields, Arch
 
 Each of the first three rules was left out in turn, 12 battles at 4 against 2 for the computer and 12 for the player: the defenders then won 0 to 1 of 12, or 0 and 5 of 12 without filling the gap. The result turns quickly with rule 4: with 4 points the defenders won 0 of 12 (6 battles each for computer and player), with 6 they won 9 of 12.
 
+**Shooting down a slope** (`HIGH_SHOT`). A missile is looked at once for a hit, where it comes down to the height of a man. One shot steeply down starts below that height, so it was looked at beside the shooter and could hit nobody after that: archers on a ledge 14 m up killed about 40 men each, half of what they killed from behind the foot. Now a shot at a target more than 3 m below is looked at once it has been clear of the ground, or has arrived. Every other shot is as before, so battles on level ground do not change.
+
+**Missile troops on a ledge** (`ledge`; Eric, Dec 28: "one ground unit pins them while missiles do the majority of the damage"). A unit is on a ledge above an enemy when it stands more than 3 m (`HIGH_SHOT`) higher and the straight way up is too steep to walk. Then two things change, for the player and the computer:
+
+- He is no danger to it. Skirmishers do not fall back from him, also not after a volley, but stay and throw the next one. Archers in skirmish mode stay too. As soon as he has come round and has a way to them, the usual rules hold.
+- It shoots by itself at enemies who are in a fight. Elsewhere missile troops leave these alone.
+
+When the computer holds a pass, missile troops who stand on a ledge over it at the start, with the pass in their range, stay there (`holdPass`). All others go behind the foot as before.
+
+A unit may bring more missiles than usual (`ArmySlot.supply`). Only the battle for the Narrow Pass uses it: four times the usual on the ledges. With the usual number, 30 arrows and 6 javelins a man, they ran out after 200 s, just when the attackers were stuck.
+
 **No standstill in a pass** (#229, Phase 4). A pass held well could take 16 minutes, and in 90 s of it only 5 men fell. Three things caused it, and each has a rule for passes only:
 
 1. *The losing line backed out of reach and stopped there.* A line that gives ground steps back until the enemy no longer comes after it. A standing army keeps its place and does not follow, so the attackers stood half a metre out of its reach for minutes. Now a line in a pass gives ground only as far as the enemy comes after it (`holdLine`).

@@ -6,6 +6,7 @@ import type { BattleSite } from '../../shared/campaign';
 import type { BattleMap, BattlefieldRecord, BattlefieldsFile, FieldCover } from '../../shared/hexmap';
 import { loadFieldGround, loadFields } from '../field/files';
 import type { FieldGround } from '../field/ground';
+import { madeGround, NARROW_PASS } from './made';
 import { kindOf } from './words';
 
 /** A site with everything needed to fight on it and to draw it. */
@@ -25,9 +26,9 @@ export async function openGround(site: BattleSite, files: Files = FILES): Promis
   const key = keyOf(site);
   if (kept?.key === key) return kept.land.site === site ? kept.land : { ...kept.land, site };
   try {
-    const list = await files.fields(), f = list.fields.find(x => x.id === site.field);
+    const list = await files.fields(), made = site.field === NARROW_PASS.id, f = made ? NARROW_PASS : list.fields.find(x => x.id === site.field);
     if (!f) throw new Error(`no field ${site.field}`);
-    const field = await files.ground(f, list.meta.codeStep);
+    const field = made ? madeGround(list.meta.cover) : await files.ground(f, list.meta.codeStep);
     const ground = cutGround({ id: f.id, n: field.n, cellM: field.cell, heightStepM: field.step, height: field.raw, cover: field.cover, ...(f.fords && { fords: f.fords }) }, site.box, SIM.HALF);
     kept = { key, land: { site, field, covers: list.meta.cover, fords: f.fords ?? [], ground } };
     return kept.land;
