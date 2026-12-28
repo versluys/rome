@@ -6746,25 +6746,25 @@
         }
       ],
       "license": "CC0 1.0 and MIT",
-      "changes": "The best 3 of 12 takes in the officer's voice, copied to 60 men, each moved in pitch, speed, place and time.",
+      "changes": "The best 5 of 12 takes in the officer's voice, copied to 60 men, each moved in pitch, speed, place and time.",
       "measured": {
-        "seconds": 5.69,
-        "lufs": -16.1,
-        "dbtp": -7.4,
+        "seconds": 5.41,
+        "lufs": -16.0,
+        "dbtp": -7.6,
         "head_ms": 57,
-        "tail_ms": 1262,
-        "kb": 79
+        "tail_ms": 1253,
+        "kb": 75
       },
       "speech": {
         "words": "Mard o mard!",
-        "seconds": 1.01,
+        "seconds": 0.92,
         "wanted": 0.72,
-        "effort_db": 12.8,
+        "effort_db": 13.1,
         "pitch_hz": 334.0,
-        "pitch_moves": 6.0,
-        "tone_over_noise_db": 8.9,
+        "pitch_moves": 5.5,
+        "tone_over_noise_db": 9.4,
         "like_the_sample": 0.8,
-        "understood": 0.81,
+        "understood": 0.77,
         "heard_as": "MARDA MAR!"
       }
     },
@@ -6791,26 +6791,26 @@
         }
       ],
       "license": "CC0 1.0 and MIT",
-      "changes": "The best 6 of 12 takes in the officer's voice, copied to 60 men, each moved in pitch, speed, place and time.",
+      "changes": "The best 4 of 36 takes in the officer's voice, copied to 60 men, each moved in pitch, speed, place and time.",
       "measured": {
-        "seconds": 4.89,
+        "seconds": 5.18,
         "lufs": -15.8,
-        "dbtp": -7.5,
-        "head_ms": 57,
-        "tail_ms": 1352,
-        "kb": 68
+        "dbtp": -8.0,
+        "head_ms": 58,
+        "tail_ms": 1384,
+        "kb": 72
       },
       "speech": {
         "words": "Boudi!",
-        "seconds": 0.75,
+        "seconds": 0.84,
         "wanted": 0.72,
-        "effort_db": 2.7,
-        "pitch_hz": 334.0,
-        "pitch_moves": 5.8,
-        "tone_over_noise_db": 9.1,
-        "like_the_sample": 0.73,
-        "understood": 0.69,
-        "heard_as": "ODI!"
+        "effort_db": 5.2,
+        "pitch_hz": 345.0,
+        "pitch_moves": 6.4,
+        "tone_over_noise_db": 9.9,
+        "like_the_sample": 0.72,
+        "understood": 0.75,
+        "heard_as": "Udi!"
       }
     },
     {
@@ -6839,10 +6839,10 @@
       "changes": "The best 4 of 12 takes in the officer's voice, copied to 60 men, each moved in pitch, speed, place and time.",
       "measured": {
         "seconds": 4.71,
-        "lufs": -16.0,
-        "dbtp": -7.8,
+        "lufs": -15.9,
+        "dbtp": -7.6,
         "head_ms": 58,
-        "tail_ms": 1370,
+        "tail_ms": 1407,
         "kb": 65
       },
       "speech": {
@@ -6854,7 +6854,7 @@
         "pitch_moves": 5.4,
         "tone_over_noise_db": 7.5,
         "like_the_sample": 0.76,
-        "understood": 0.97,
+        "understood": 0.92,
         "heard_as": "Orghe!"
       }
     },
@@ -6881,24 +6881,24 @@
         }
       ],
       "license": "CC0 1.0 and MIT",
-      "changes": "The best 6 of 12 takes in the officer's voice, copied to 60 men, each moved in pitch, speed, place and time.",
+      "changes": "The best 5 of 12 takes in the officer's voice, copied to 60 men, each moved in pitch, speed, place and time.",
       "measured": {
-        "seconds": 5.82,
-        "lufs": -16.0,
-        "dbtp": -7.9,
+        "seconds": 5.93,
+        "lufs": -15.9,
+        "dbtp": -7.8,
         "head_ms": 56,
-        "tail_ms": 1264,
-        "kb": 80
+        "tail_ms": 1265,
+        "kb": 82
       },
       "speech": {
         "words": "Buetid ollon!",
-        "seconds": 1.06,
+        "seconds": 1.09,
         "wanted": 0.96,
-        "effort_db": 5.6,
-        "pitch_hz": 342.0,
-        "pitch_moves": 5.5,
+        "effort_db": 2.9,
+        "pitch_hz": 339.0,
+        "pitch_moves": 5.6,
         "tone_over_noise_db": 8.6,
-        "like_the_sample": 0.8,
+        "like_the_sample": 0.81,
         "understood": 0.82,
         "heard_as": "BUETTI DOLLON!"
       }
@@ -7016,26 +7016,26 @@
         }
       ],
       "license": "CC0 1.0 and MIT",
-      "changes": "The best 6 of 12 takes in the officer's voice, copied to 60 men, each moved in pitch, speed, place and time.",
+      "changes": "The best 2 of 12 takes in the officer's voice, copied to 60 men, each moved in pitch, speed, place and time.",
       "measured": {
-        "seconds": 6.08,
+        "seconds": 7.2,
         "lufs": -16.1,
-        "dbtp": -6.3,
-        "head_ms": 55,
-        "tail_ms": 417,
-        "kb": 84
+        "dbtp": -6.0,
+        "head_ms": 58,
+        "tail_ms": 753,
+        "kb": 99
       },
       "speech": {
         "words": "Alala!",
-        "seconds": 1.14,
+        "seconds": 1.53,
         "wanted": 0.72,
-        "effort_db": 14.6,
-        "pitch_hz": 334.0,
-        "pitch_moves": 6.2,
-        "tone_over_noise_db": 5.2,
-        "like_the_sample": 0.75,
-        "understood": 0.98,
-        "heard_as": "ALALA!"
+        "effort_db": 15.2,
+        "pitch_hz": 339.5,
+        "pitch_moves": 5.8,
+        "tone_over_noise_db": 4.7,
+        "like_the_sample": 0.74,
+        "understood": 1.0,
+        "heard_as": "Alala!"
       }
     },
     {
@@ -7195,24 +7195,24 @@
       "license": "CC0 1.0 and MIT",
       "changes": "Best of 12 takes in the officer's voice; raised in pitch if low, squeezed and roughened, set about 14 m away out of doors.",
       "measured": {
-        "seconds": 2.84,
-        "lufs": -16.0,
-        "dbtp": -3.3,
-        "head_ms": 3,
-        "tail_ms": 365,
-        "kb": 28
+        "seconds": 1.83,
+        "lufs": -15.9,
+        "dbtp": -6.8,
+        "head_ms": 4,
+        "tail_ms": 289,
+        "kb": 19
       },
       "speech": {
         "words": "Jata!",
-        "seconds": 2.29,
+        "seconds": 1.28,
         "wanted": 1.2,
-        "effort_db": 5.1,
-        "pitch_hz": 394.0,
-        "pitch_moves": 6.5,
-        "tone_over_noise_db": 5.5,
-        "like_the_sample": 0.76,
-        "understood": 1.0,
-        "heard_as": "Giata! Giata!"
+        "effort_db": 9.1,
+        "pitch_hz": 380.0,
+        "pitch_moves": 5.0,
+        "tone_over_noise_db": 7.8,
+        "like_the_sample": 0.86,
+        "understood": 0.92,
+        "heard_as": "Giatta! Giatta!"
       }
     },
     {
