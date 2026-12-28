@@ -92,8 +92,9 @@ describe('at the player\'s ear', () => {
       expect(g.tunes.every(t => t.includes('aquilar'))).toBe(true);
     }
   });
-  it('the officer speaks, seldom, and from every view the same lines', () => {
-    const all = Object.values(got).map(g => g.voices.map(v => v.replace(/^\d+ s /, ''))); for (const a of all) expect(a).toEqual(all[0]);
+  it('the officer speaks, seldom, and from every view the same matters', () => {
+    // Which of the army's cries it is differs from battle to battle.
+    const all = Object.values(got).map(g => g.voices.map(v => v.replace(/^\d+ s /, '').replace(/\.aquilar-\w$/, ''))); for (const a of all) expect(a).toEqual(all[0]);
     expect(all[0]!.filter(c => c === WAR_CRY)).toHaveLength(1); expect(all[0]!.filter(c => c === ANSWER)).toHaveLength(1); expect(all[0]!.length).toBeGreaterThan(4); expect(all[0]!.length).toBeLessThan(230 / BETWEEN / 2);
   });
 });
