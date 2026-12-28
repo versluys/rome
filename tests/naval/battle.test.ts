@@ -303,7 +303,7 @@ describe('a squadron stays together', () => {
     }
     return far / looks;
   };
-  it.each([['sunbeak', 'fin'], ['sunbeak', 'span'], ['fin', 'sunbeak'], ['fin', 'fin']] as const)('%s against %s, through a whole battle', (a, b) => { expect(torn(a, b, [1, 2, 3])).toBeLessThan(0.07); });
+  it.each([['sunbeak', 'fin'], ['sunbeak', 'span'], ['fin', 'sunbeak'], ['fin', 'fin']] as const)('%s against %s, through a whole battle', (a, b) => { expect(torn(a, b, [1, 2, 3, 4, 5, 6, 7, 8])).toBeLessThan(0.07); }, 60000);
   it('and closes up on the way to an enemy when it begins apart', () => {
     const g = new SeaBattle({ seed: 1, fleets: [['sunbeak'], ['span']], wind: CALM }), [a, b, c] = [g.ships[0]!, g.ships[1]!, g.ships[2]!];
     b.x += 110; c.x -= 90; g.order({ kind: 'course', squad: 0, points: [], target: 1 });
