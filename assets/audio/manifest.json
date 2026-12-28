@@ -276,6 +276,22 @@
     "march.murmur": [
       "cues/march-murmur.mp3"
     ],
+    "news.town": [
+      "cues/news-town-1.mp3"
+    ],
+    "news.built": [
+      "cues/news-built-1.mp3",
+      "cues/news-built-2.mp3"
+    ],
+    "news.smiths": [
+      "cues/news-smiths-1.mp3"
+    ],
+    "news.elite": [
+      "cues/news-elite-1.mp3"
+    ],
+    "news.envoy": [
+      "cues/news-envoy-1.mp3"
+    ],
     "hooves.run": [
       "cues/hooves-run.mp3"
     ],
