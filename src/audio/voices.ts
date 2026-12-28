@@ -23,6 +23,8 @@ export const BETWEEN = 8, SAME_LINE = 45;
 export const URGENT: readonly string[] = [WAR_CRY, FLANK, HOLD, PURSUE, CHARGE];
 /** How long each line lasts at most, real seconds. The ranks answer when the one man has done. */
 export const LASTS: Readonly<Record<string, number>> = { [WAR_CRY]: 2.4, [ANSWER]: 5.6, [FLANK]: 2, [HOLD]: 1.7, [PURSUE]: 3.3, [CHARGE]: 2.6 };
+/** Seconds between two looks at the battle (battle.ts). */
+export const LOOK = 0.25;
 /** He takes this long to see it, real seconds, so that of two things at once the more urgent is said. After a break he waits for the worst of its noise to pass. */
 const SEES = 0.4, AFTER_BREAK = 1.2;
 /** A line that could not be said within this long is not said any more, real seconds. */
@@ -68,6 +70,8 @@ export class Officer {
   private list: Track[] = []; private wishes: Wish[] = [];
   private t = 0; /** Until when somebody speaks. */ private busy = -1e9;
   private readonly spoke = new Map<string, number>();
+  /** When the ranks answer the war cry. It is played only then: two step backs planned ahead would undo each other. */
+  private answer = Infinity;
   private cried = false; private gap = Infinity; private gapAt = 0; private nearing = 0;
   /** False until every unit has been seen once, so nothing that happened out of his sight is told. */
   private primed = false;
@@ -77,15 +81,15 @@ export class Officer {
   constructor(private readonly out: Pick<SoundOut, 'play'>) {}
 
   /** The battle stands still, or runs on unseen. */
-  still(): void { this.primed = false; this.wishes = []; }
+  still(): void { this.primed = false; this.wishes = []; this.answer = Infinity; }
 
   /** A few times a second, while the battle moves. dt in real seconds since the last look. */
   look(S: BattleStateView, me: Side, field: Field, dt: number): void {
     this.t += dt;
-    if (S !== this.S) { this.S = S; this.list = S.units.map(u => ({ u, state: u.state, waver: false, charge: -1e9 })); this.wishes = []; this.spoke.clear(); this.busy = -1e9; this.said.length = 0; this.cried = this.primed = false; this.gap = Infinity; this.gapAt = S.t; this.nearing = 0; }
+    if (S !== this.S) { this.S = S; this.list = S.units.map(u => ({ u, state: u.state, waver: false, charge: -1e9 })); this.wishes = []; this.spoke.clear(); this.busy = -1e9; this.said.length = 0; this.cried = this.primed = false; this.answer = this.gap = Infinity; this.gapAt = S.t; this.nearing = 0; }
     const { primed } = this;
     this.primed = true;
-    if (S.over) { this.wishes = []; return; }
+    if (S.over) { this.wishes = []; this.answer = Infinity; return; }
     for (const k of this.list) {
       const { u } = k, was = k.state, wavered = k.waver, waver = u.state === 'ready' && u.waverT > 0, broke = u.state === 'routing' && was === 'ready';
       k.state = u.state; k.waver = waver;
@@ -122,11 +126,12 @@ export class Officer {
   private speak(S: BattleStateView): void {
     const { t } = this;
     this.wishes = this.wishes.filter(w => t <= w.until && w.still());
-    if (t < this.busy + BETWEEN) return;
+    if (t >= this.answer - LOOK) { const after = Math.max(0, this.answer - t); this.answer = Infinity; if (this.say(S, ANSWER, after, ANSWER_BACK, null)) this.busy = t + after + LASTS[ANSWER]!; }
+    if (t < this.busy + BETWEEN || this.answer < Infinity) return;
     const w = this.wishes.filter(o => t >= o.from && t - (this.spoke.get(o.cue) ?? -1e9) >= SAME_LINE).sort((a, b) => URGENT.indexOf(a.cue) - URGENT.indexOf(b.cue))[0];
     if (!w) return;
-    const cry = w.cue === WAR_CRY, first = this.say(S, w.cue, 0, VOICE_BACK, w.u), answer = cry && this.say(S, ANSWER, first ? LASTS[WAR_CRY]! : 0, ANSWER_BACK, null);
-    if (cry) this.cried = true;
+    const cry = w.cue === WAR_CRY, first = this.say(S, w.cue, 0, VOICE_BACK, w.u), answer = cry && !first && this.say(S, ANSWER, 0, ANSWER_BACK, null);
+    if (cry) { this.cried = true; if (first) this.answer = t + LASTS[WAR_CRY]!; }
     this.wishes = this.wishes.filter(o => o !== w);
     if (!first && !answer) return; // no such file, or he cannot be heard now: nothing was said
     if (w.u) this.wishes = this.wishes.filter(o => o.u !== w.u); // one thing is told once

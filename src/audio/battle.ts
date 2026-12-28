@@ -11,7 +11,7 @@ import { isPhone } from './device';
 import type { SoundEngine } from './engine';
 import { OUT } from './mix';
 import { ofMap } from './map-cues';
-import { Officer } from './voices';
+import { LOOK, Officer } from './voices';
 
 /** Sounds at once, and single blows a second. */
 export const LIMITS = { desktop: { cap: 26, blows: 14 }, phone: { cap: 14, blows: 8 } } as const;
@@ -56,8 +56,6 @@ export class Score {
   /** One line for `?sound=levels`. */
   get line(): string { const v = this.officer.said.at(-1); return `music ${this.music.now ?? 'none'}, side ${this.me}, ${(100 * this.field.share).toFixed(0)}% fight, lines ${Number.isFinite(this.field.gap) ? `${this.field.gap.toFixed(0)} m` : 'far'}, last voice ${v ? `${v.cue} at ${v.at.toFixed(0)} s ${v.unit}` : 'none'}`; }
 }
-/** Seconds between two looks at the battle. */
-const LOOK = 0.25;
 /**
  * The page tells sound that a battle is over or covered by the menu only by drawing it no longer. After so many of these
  * intervals without a frame the music fades out, and it is there again with the next frame. A page in the background draws

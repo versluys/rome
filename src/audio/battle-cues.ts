@@ -29,4 +29,4 @@ export const HIGH = { less: 8, from: 60, to: 227 } as const;
 export const BATTLE_ASIDE = 5, VOICE_ASIDE = 9;
 
 /** The officer, LUFS with the voices slider where it starts, from wherever the player looks. Everything smaller steps back this much for him, dB, and less for the men who answer. */
-export const VOICE = -17, VOICE_BACK = 8, ANSWER_BACK = 5;
+export const VOICE = -17, VOICE_BACK = 11, ANSWER_BACK = 5;

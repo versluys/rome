@@ -83,7 +83,7 @@ describe('at the player\'s ear', () => {
       expect(mid(g.gap), v).toBeGreaterThan(5); expect(low(g.gap), v).toBeGreaterThan(1.5); // 6 is clearly louder
       for (const c of [HIT, BREAK, ROAR]) expect(mid(g.moments[c]!), `${v} ${c}`).toBeGreaterThan(6);
       for (const c of VOICES) for (const m of g.moments[c] ?? []) expect(m, `${v} ${c}`).toBeGreaterThan(12);
-      expect(Math.min(...g.over), `${v}, the officer over the battle`).toBeGreaterThan(6);
+      expect(mid(g.over), `${v}, the officer over the battle`).toBeGreaterThan(7); expect(Math.min(...g.over), v).toBeGreaterThan(4); // blows at arm's length in first person are the nearest to him
     }
   });
   it('the music goes with the battle: it waits, draws near, locks, and ends as the battle does', () => {

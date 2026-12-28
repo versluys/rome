@@ -56,9 +56,12 @@ describe('when he speaks', () => {
   });
   it('the war cry: once a battle, as the lines close in, one man and then the ranks', () => {
     const l = lines(), s = scene(l); let gap = 130; const near = () => { gap = Math.max(1, gap - 1); s.field = { ...FAR, gap }; };
-    s.run(35, near); expect(s.cues).toEqual([WAR_CRY, ANSWER]); expect(s.heard[1]!.at - s.heard[0]!.at).toBeCloseTo(LASTS[WAR_CRY]!); expect(gap).toBe(1);
+    s.run(35, near); expect(s.cues).toEqual([WAR_CRY, ANSWER]); expect(s.heard[1]!.at - s.heard[0]!.at).toBeCloseTo(LASTS[WAR_CRY]!); expect(s.heard[1]!.o.delay).toBeLessThan(0.4); /* not planned ahead: it would undo the step back for the cry */ expect(gap).toBe(1);
     gap = 130; s.run(35, near); expect(s.cues).toEqual([WAR_CRY, ANSWER]);
     const still = scene(lines()); still.field = { ...FAR, gap: 50 }; still.run(20); expect(still.cues).toEqual([]); // they stand
+  });
+  it('no answer when the battle is paused or over between the cry and the ranks', () => {
+    for (const end of [(s: Scene) => s.officer.still(), (s: Scene) => { s.S.over = true; }]) { const s = scene(lines()); let gap = 70; const near = () => { gap = Math.max(1, gap - 1); s.field = { ...FAR, gap }; }; while (!s.cues.length && gap > 1) s.run(0.25, near); expect(s.cues).toEqual([WAR_CRY]); end(s); s.run(10, near); expect(s.cues).toEqual([WAR_CRY]); }
   });
   it('the war cry is Latin, so it is Aquilar\'s alone', () => {
     for (const [me, names] of [[1, ['River Republic', 'Highland Clans']], [0, ['Morivik', 'Aquilar']], [0, ['Tallas', 'Aquilar']]] as const) { const s = scene(lines(), me, [...names]); let gap = 130; s.run(35, () => { gap = Math.max(1, gap - 1); s.field = { ...FAR, gap }; }); expect(s.cues).toEqual([]); }
