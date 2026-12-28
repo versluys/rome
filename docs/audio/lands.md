@@ -1,5 +1,7 @@
 # The soundtrack of the lands (#403)
 
+**Dec 28, 2026.** Eric listened to other versions and picked one each for Almadena and Morivik. Those four pieces are described in [land-almadena.md](land-almadena.md) and [land-morivik.md](land-morivik.md), and what stands below about these two lands is history. Tallas is being made anew. For all music on the map Eric asked for one steady beat and no faster part: "Just keep it chill for the whole song. It's background music."
+
 Six pieces, two each for Almadena, Tallas and Morivik: one calm, one that moves. The valley keeps `music.calm` and `music.travel`, byte for byte. No agent can hear. Everything here is a measurement or a design choice, and only Eric can say whether it sounds right.
 
 What Eric asked for on Dec 27: "Over Almadena, it is a spanish/moorish guitar blended with persian. Tallas is based on ennio morricone, like good the bad and the ugly. Morivik is heavy drums, flutes, celtic with a native american bent. The valley is the roman strings and flute that we have."
