@@ -117,7 +117,7 @@ Worked out from the finished files: every way to fade over one second from a bar
 - **Whether the tune can be heard over the drums is not known.** The balance was set player by player. Nobody measured the finished mix for what leads, and these pieces have many players at once.
 - **The fighting loops are dense and even.** Their bars differ by 1 to 2.5 dB. That helps them stay under the clash, and could tire the ear.
 - **Aquilar plays faster than the piece Eric kept,** 2.5 seconds to a bar against 3.1, because the contract asks for one bar length. The 12-count in `close` and `fight` may feel hurried.
-- **Morivik's bowed lyre sounds an octave above and below at once** and reaches A5. High bowed strings can be shrill on a phone.
+- **Morivik's bowed lyre plays in two octaves at once** and reaches A5, and C6 in the victory. High bowed strings can be shrill on a phone.
 - **The war horns are one old trombone, bent.** They call in half of the fighting loop, so any falseness in them comes back often.
 - **The bright last chord of `battle.morivik.won`** is the only F sharp in Morivik's music. It could sound borrowed.
 - **The shields that die away in `battle.morivik.won`** could be taken for clapping.
