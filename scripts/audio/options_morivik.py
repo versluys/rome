@@ -165,6 +165,88 @@ class Line:
         bus.add(gain * dsp.fade(out * g[:, None], 0.03 if soft else 0.002, release), t0)
 
 
+class Breath(Line):
+    """A flute blown by a person. One pressure, for each moment of a breath, drives everything a harder breath changes at once:
+    loudness, brightness, the air in the tone and a little of the pitch. Notes that lead are pushed, passing notes are let go."""
+
+    push, lo, hi, force = 0.38, 0.75, 0.93, 4.2
+
+    def stroke(self, bus, notes, end, vel, to=None, swell=0.0, slide=0.0, flicks=(), release=0.045, soft=False, gain=1.0, vib=None, lean=None):
+        """As in Line. lean: for each note, how much the player means it, from about -1 (passing) to 1 (leading)."""
+        t0, rng = notes[0][0], self.rng
+        release = release * float(np.clip(np.exp(rng.normal(0.25, 0.55)), 0.6, 3.2))        # no two notes are let go alike
+        N = int((end - t0 + release) * SR)
+        at = np.arange(N) / SR
+        press = [n[2] if len(n) > 2 else vel for n in notes]
+        if lean is not None:
+            press = [0.75 + 0.4 * (v - 0.76) + self.push * w + rng.normal(0, 0.03) for v, w in zip(press, lean)]
+        press, lo, hi = np.array(press), self.lo, self.hi
+        press = np.where(press < lo, lo - 0.3 * (lo - press), np.where(press > hi, hi + 0.3 * (press - hi), press))       # soft, but still heard over the band
+        edge = [n[0] - t0 for n in notes] + [end - t0]
+        ts, ps = [], []
+        for i, v in enumerate(press):
+            a, d, last = edge[i], edge[i + 1] - edge[i], i == len(press) - 1
+            if d > 0.55:            # a long note grows and falls, and its top is never at the same place
+                points = (0, 0.86), (rng.uniform(0.28, 0.5), rng.uniform(1.0, 1.05)), (0.75, rng.uniform(0.86, 0.96)), (1, rng.uniform(0.58, 0.8) if last else 0.84)
+            else:
+                points = (0, 0.95), (min(0.4, 0.05 / d), 1.03), (1, rng.uniform(0.7, 0.92) if last else 0.93)
+            ts += [a + q * d for q, _ in points]
+            ps += [v * k for _, k in points]
+        p = np.interp(at, ts, ps) * (1 + 0.022 * smooth_noise(rng, N, 5))
+        k = int(0.018 * SR)
+        p = np.convolve(np.pad(p, (k, k), "edge"), np.hanning(2 * k + 1) / np.hanning(2 * k + 1).sum(), "valid")
+        bend = 0.03 * smooth_noise(rng, N, 3) + 0.36 * (p - 0.76) - 0.16 * np.clip((at - (end - t0)) / release, 0, 1)      # harder is higher, and a tail sinks
+        if slide:
+            bend -= slide * np.clip(1 - at / rng.uniform(0.07, 0.12), 0, 1) ** 1.5
+        for t, d, h in flicks:
+            bend += h * np.clip(np.minimum((at - (t - t0)) / 0.004, ((t + d - t0) - at) / 0.006), 0, 1)
+        out, edge[-1] = np.zeros((N, 2)), end - t0 + release
+        for i, (_, name, *_) in enumerate(notes):
+            q = (m(name) if isinstance(name, str) else name) + rng.normal(0, 0.04)
+            a, b, j = edge[i], edge[i + 1], self.join * rng.uniform(0.7, 1.4)
+            long = b - a > (0.2 if i == 0 else 0)
+            fade_in = np.clip((at - a) / j + 0.5, 0, 1) if i else np.ones(N)
+            fade_out = np.clip((b - at) / j + 0.5, 0, 1) if i < len(notes) - 1 else np.ones(N)
+            s, e = max(0, int((a - 2 * self.join) * SR)), min(N, int((b + 2 * self.join) * SR))
+            w = (np.sin(np.pi / 2 * fade_in) * np.sin(np.pi / 2 * fade_out))[s:e, None] * 10 ** (-0.03 * max(0, q - 74))        # the top notes would shout
+            body = np.ones(e - s) if i or soft else np.zeros(e - s)
+            if i == 0 and not soft:
+                x, d = self.take(self.short, q, press[0])
+                y = self.read(x, d + bend[s:e], 0)
+                if long:
+                    over = np.clip((at[s:e] - self.bite) / 0.07, 0, 1)
+                    body = np.sin(np.pi / 2 * over)
+                    y *= np.cos(np.pi / 2 * over)[:, None]
+                out[s:e] += y * w
+            if i or long or soft:
+                x, d = self.take(self.held, q, press[i])
+                out[s:e] += 0.8 * self.read(x, d + bend[s:e], rng.uniform(0.35, 2.6)) * w * body[:, None]
+            if i:
+                out *= (1 - rng.uniform(0.15, 0.4) * np.exp(-((at - a) / 0.009) ** 2))[:, None]
+        edgy = dsp.filt(out, "highpass", 1900, 1)
+        out += edgy * np.clip(4.2 * (p - 0.76) + rng.normal(0, 0.08), -0.75, 0.9)[:, None]
+        air = dsp.filt(dsp.filt(rng.standard_normal((N, 2)), "highpass", 1000, 1), "lowpass", 5000, 2)
+        out += air * (0.05 * np.maximum(p - 0.7, 0) * np.clip(at / 0.02, 0, 1))[:, None]
+        bus.add(gain * dsp.fade(out * (1.6 * p ** self.force)[:, None], 0.03 if soft else 0.002, release), t0)
+
+
+def meaning(tune, per):
+    """How much a player means each note of a tune, from about -1 to 1: more towards the middle of two bars, on the strong
+    beats, on long notes and at the top; less on short steps between beats. tune: as in `sing`."""
+    bar = per * (3 if per == 2 else 4)
+    out = []
+    for i, (b, c, n, p, *_, turn) in enumerate(tune):
+        two = [m(q[3]) for q in tune if q[0] // 2 == b // 2]
+        where = ((b % 2) * bar + (c + n / 2) * per) / (2 * bar)
+        w = 0.35 * (2 * np.sin(np.pi * where ** 0.85) - 1.1)
+        w += 0.5 if c == 0 else 0.22 if c in (1, 2, 3) else -0.2 if per == 4 and c == 1.5 else -0.55        # with the quick tunes the drums push there too
+        w += 0.42 if n >= 1.5 else -0.25 if n <= 0.5 else 0
+        w += 0.2 if m(p) == max(two) else -0.15 if m(p) == min(two) else 0
+        w += 0.2 if i and m(p) - m(tune[i - 1][3]) >= 3 else 0
+        out.append(float(np.clip(w + 0.12 * bool(turn), -1.4, 1.35)))
+    return out
+
+
 class Harp:
     """A small harp. Each string keeps its own small faults: a few hundredths of a half step, its own brightness and force. Each
     pluck lands at another place on the string, which takes other overtones out of it."""
@@ -216,13 +298,13 @@ GIANT, SKIN = lands.GIANT, lands.SKIN
 class Band:
     """The players of the three versions."""
 
-    def __init__(self, src, seed):
+    def __init__(self, src, seed, blown=Breath):
         self.src, self.hall = src, lands.Hall(src)
         make = {
             "fiddle": lambda: Line(src, "strokes", r"Solo Violin/spic/", r"Solo Violin/Arco Vib/", (1, 0), seed + 1),
-            "flute": lambda: Line(src, "breaths", r"Baroque Tenor Recorder/Staccato/", r"Baroque Tenor Recorder/Sus", (1, 1), seed + 2, join=0.024, bite=0.06, tint=2.2),
-            "pipe": lambda: Line(src, "breaths", r"Baroque Alto Recorder/Staccato/", r"Baroque Alto Recorder/Sus", (1, 1), seed + 3, join=0.02, bite=0.05, tint=2.2),
-            "deepflute": lambda: Line(src, "breaths", r"Baroque Bass Recorder/Staccato/", r"Baroque Bass Recorder/Sus", (1, 1), seed + 4, low=90, join=0.03, bite=0.07, tint=1.6),
+            "flute": lambda: blown(src, "breaths", r"Baroque Tenor Recorder/Staccato/", r"Baroque Tenor Recorder/Sus", (1, 1), seed + 2, join=0.024, bite=0.06, tint=2.2),
+            "pipe": lambda: blown(src, "breaths", r"Baroque Alto Recorder/Staccato/", r"Baroque Alto Recorder/Sus", (1, 1), seed + 3, join=0.02, bite=0.05, tint=2.2),
+            "deepflute": lambda: blown(src, "breaths", r"Baroque Bass Recorder/Staccato/", r"Baroque Bass Recorder/Sus", (1, 1), seed + 4, low=90, join=0.03, bite=0.07, tint=1.6),
             "harp": lambda: Harp(src, seed + 5),
             "giant": lambda: Skin(src, "strokes", [GIANT + f"mallet/EthnicLargeMallet_hit_{f}.wav" for f in ("pp_1", "mf_1", "f_1", "ff_1", "ff_2")], seed + 6, tune=-3),
             "palm": lambda: Skin(src, "strokes", [GIANT + f"hand/EthnicLargeHand_hit_{f}.wav" for f in ("ppp_1", "ppp_2", "pp_1", "pp_2", "pp_3", "p_1", "mp_1", "mp_2", "mp_3", "f_1", "f_2", "f_4", "ff_1", "ff_2")], seed + 7, tune=4, cut=0.34),
@@ -284,12 +366,16 @@ def above(note):
     return next(s for s in (2, 3, 4) if (n + s) % 12 in SCALE)
 
 
-def sing(line, bus, T, tune, per, rng, joins=(), late=0.0, loose=0.006, soft=False, louder=1.0, up=0, slides=0.3, let_go=0.05):
+def sing(line, bus, T, tune, per, rng, joins=(), late=0.0, loose=0.006, soft=False, louder=1.0, up=0, slides=0.3, let_go=0.05, over=()):
     """Play a tune written in bars as breaths or bows. tune: (bar, beat, beats, note, loudness, cut). `per` is how many steps of T
-    make a beat, and T counts from the first bar given. joins: the places in the list that are slurred to the note before."""
+    make a beat, and T counts from the first bar given. joins: the places in the list that are slurred to the note before.
+    over: soft notes that a flute player would not let sink, because the band is thick under them."""
     bar = per * (3 if per == 2 else 4)
     first = tune[0][0]
     pos = [(b - first) * bar + c * per for b, c, *_ in tune]
+    means = meaning(tune, per) if isinstance(line, Breath) else None
+    for k in over if means else ():
+        means[k] = max(means[k], 0.15)
     i = 0
     while i < len(tune):
         j = i + 1
@@ -305,7 +391,8 @@ def sing(line, bus, T, tune, per, rng, joins=(), late=0.0, loose=0.006, soft=Fal
         if held > 1.1 and rng.uniform() < 0.8:                  # a long note is not left lying: a finger touches it once
             flicks.append((when[-1] + held * rng.uniform(0.3, 0.45), 0.045, above(tune[j - 1][3])))
         line.stroke(bus, [(t, m(tune[k][3]) + up, float(w)) for t, k, w in zip(when, range(i, j), v)], end - gap, float(v[0]), to=float(v[-1]) * (0.7 if held > 0.8 else 0.95), swell=0.35 if held > 0.8 else 0.12,
-                    slide=rng.uniform(0.4, 1.1) if rng.uniform() < slides else 0, flicks=flicks, release=let_go if gap == 0 else 0.13, soft=soft and i > 0, vib=(5.0, 0.1, 0.55) if held > 0.9 and line.lib == "strokes" else None)
+                    slide=rng.uniform(0.4, 1.1) if rng.uniform() < slides else 0, flicks=flicks, release=let_go if gap == 0 else 0.13, soft=soft and i > 0, vib=(5.0, 0.1, 0.55) if held > 0.9 and line.lib == "strokes" else None,
+                    **({"lean": means[i:j]} if means else {}))
         i = j
 
 
@@ -351,7 +438,7 @@ def reel_bows(line, bus, T, bars, rng, late=0.0, vel=1.0, drones=True, first=0, 
 
 def a(src):
     """The tunes of the two first pieces, one after the other: the slow one in G for flute and then fiddle, and the reel in A."""
-    band, d, rng = Band(src, 100), Stage(62), np.random.default_rng(101)
+    band, d, rng = Band(src, 100, Line), Stage(62), np.random.default_rng(101)
     q = 60 / 63
     calm = Feel(0.35, q / 2, 57, 102, phrase=12, lean=0.03, wander=0.014, breaths=(6, 30, 53), breath=0.13, slow=5)
     # Bars of six half beats. One bar of drum and harp, four of flute, four of fiddle, half a bar of breath.
@@ -465,7 +552,7 @@ def b(src):
     calm = Feel(0.35, q / 2, 57, 202, phrase=12, lean=0.035, wander=0.016, breaths=(6, 18, 30, 42, 54), breath=0.16, slow=4)
     tune = [(b - 2, c, n, p, v, g) for b, c, n, p, v, g in lands.MORIVIK_CALM]
     at = lambda k, loose=0: calm(k + 6, loose)
-    sing(band.flute, d["lead"], at, tune, 2, rng, joins=(1, 2, 5, 6, 7, 10, 11, 13, 15, 16, 17), slides=0.5)
+    sing(band.flute, d["lead"], at, tune, 2, rng, joins=(1, 2, 5, 6, 7, 10, 11, 13, 15, 16, 17), slides=0.5, over=(16,))
     # A low flute answers where the tune holds still, and lies under the second half.
     for k, long, notes, v in ((9, 3.4, ((0, "E4"), (1, "D4")), 0.6), (21, 3.2, ((0, "D4"), (1, "E4")), 0.6), (24, 5.6, ((0, "G4"),), 0.52), (30, 5.6, ((0, "C4"), (3, "D4")), 0.56), (36, 5.5, ((0, "E4"), (4, "C4")), 0.56), (42, 4.6, ((0, "D4"),), 0.52)):
         band.deepflute.stroke(d["low"], [(at(k + c, 0.01) + 0.02, n) for c, n in notes], at(k + long), v, to=v * 0.7, swell=0.35, slide=0.4 if rng.uniform() < 0.4 else 0, release=0.2)
@@ -487,8 +574,8 @@ def b(src):
     song = [(b - 3, c, n, p, v, g) for b, c, n, p, v, g in lands.MORIVIK_SONG if b >= 3]
     again = [(b - 4, c, n, p, min(1, v * 1.05), 1 - g if c in (0, 2) else g) for b, c, n, p, v, g in song if b >= 4]
     lead = lambda k, loose=0: go(k + 16, loose)
-    sing(band.flute, d["lead"], lead, song, 4, rng, joins=by_ear(song, rng), slides=0.35)
-    sing(band.flute, d["lead"], lambda k, loose=0: lead(k + 128, loose), again, 4, rng, joins=by_ear(again, rng), slides=0.35)
+    sing(band.flute, d["lead"], lead, song, 4, rng, joins=by_ear(song, rng), slides=0.35, over=(1, 11, 15, 25, 29))
+    sing(band.flute, d["lead"], lambda k, loose=0: lead(k + 128, loose), again, 4, rng, joins=by_ear(again, rng), slides=0.35, over=(9,))
     sing(band.pipe, d["high"], lambda k, loose=0: lead(k + 128, loose), [(b, c, n, p, v * 0.85, 0) for b, c, n, p, v, g in again], 4, rng, joins=by_ear(again, rng, 0.8), late=0.012, loose=0.009, slides=0.2, up=12)
     for k, long, notes, v in ((0, 14, ((0, "E4"),), 0.56), (16, 14, ((0, "E4"), (8, "C#4")), 0.56), (32, 14, ((0, "D4"), (8, "G4")), 0.58), (48, 13, ((0, "E4"),), 0.56), (64, 14, ((0, "A4"), (8, "E4")), 0.6), (80, 14, ((0, "D4"), (8, "G4")), 0.6),
                               (96, 14, ((0, "D4"),), 0.6), (112, 13, ((0, "E4"), (6, "C#4")), 0.6), (128, 14, ((0, "A4"), (8, "E4")), 0.62), (144, 14, ((0, "D4"), (8, "G4")), 0.62), (160, 14, ((0, "D4"),), 0.62), (176, 13, ((0, "E4"), (6, "C#4")), 0.62)):
@@ -519,7 +606,7 @@ def b(src):
     d.length = end + 3.6
     room = dsp.space(2.8, 205, 150, 4400, early=0.3)
     reed = lambda x: dsp.shelf(breathy(x, 206, 0.46), 2500, 2)
-    x = d.mix({"lead": (0, -0.05, 0.26, reed), "high": (-7, 0.35, 0.24, reed), "low": (-8, 0.3, 0.24, lambda x: breathy(x, 207, 0.4, 400, 2600)), "drum": (0.5, 0, 0.2, hide), "deep": (-8, 0, 0.08, None), "string": (-10, 0.2, 0.12, None),
+    x = d.mix({"lead": (3, -0.05, 0.26, reed), "high": (-7, 0.35, 0.24, reed), "low": (-8, 0.3, 0.24, lambda x: breathy(x, 207, 0.4, 400, 2600)), "drum": (0.5, 0, 0.2, hide), "deep": (-8, 0, 0.08, None), "string": (-10, 0.2, 0.12, None),
                "roll": (-8.5, 0.2, 0.12, None), "sticks": (-7.5, 0.05, 0.2, hide), "hand": (-11, 0.3, 0.2, None), "pipes": (-10.5, 0.1, 0.08, None), "wind": (-26, 0, 0, None)}, room, "lead")
     tidy(src, d)
     return finish(x, d.length, 0.06, 2.6, 34, 5)
@@ -623,6 +710,9 @@ def c(src):
         tune = [n for n in FLUTE_OVER_GUITAR if n[0] in part]
         i = 0
         joins = by_ear([(r, p, n / 4, q, v, c) for r, p, n, q, v, c in tune], rng, 0.7)
+        means = meaning([(r - part[0], p / 4, n / 4, q, v, c) for r, p, n, q, v, c in tune], 4)
+        for k, w in {1: ((1, 0.05), (2, 0.2), (3, 0.05), (5, 0.05), (11, 0.35)), 5: ((1, 0.15), (10, 0.7))}[part[0]]:         # here the guitar is thickest: blow over it
+            means[k] = max(means[k], w)
         while i < len(tune):
             j = i + 1
             while j < len(tune) and j in joins:
@@ -631,7 +721,7 @@ def c(src):
             end = T(16 * tune[j - 1][0] + tune[j - 1][1] + tune[j - 1][2])
             long = end - when[-1] > 0.8
             flicks = [(t, 0.042, above(tune[k][3])) for t, k in zip(when, range(i, j)) if tune[k][5]]
-            band.flute.stroke(d["flute"], [(t, tune[k][3], 0.76 + 1.5 * (tune[k][4] - 0.76) * rng.uniform(0.8, 1.2)) for t, k in zip(when, range(i, j))], end - 0.03, tune[i][4], to=tune[j - 1][4] * (0.75 if long else 0.95), swell=0.3 if long else 0.1, slide=0.5 if rng.uniform() < 0.35 else 0, flicks=flicks, release=0.12 if long else 0.05)
+            band.flute.stroke(d["flute"], [(t, tune[k][3], 0.76 + 1.5 * (tune[k][4] - 0.76) * rng.uniform(0.8, 1.2)) for t, k in zip(when, range(i, j))], end - 0.03, tune[i][4], to=tune[j - 1][4] * (0.75 if long else 0.95), swell=0.3 if long else 0.1, slide=0.5 if rng.uniform() < 0.35 else 0, flicks=flicks, release=0.12 if long else 0.05, lean=means[i:j])
             i = j
     stop = T(118)
     great(band, d, stop, 0.98, rng)
@@ -643,7 +733,7 @@ def c(src):
     d.length = stop + 3.4
     room = dsp.space(2.4, 305, 160, 4600, early=0.3)
     reed = lambda x: dsp.shelf(breathy(x, 306, 0.44), 2500, 2)
-    x = d.mix({"lead": (0, -0.1, 0.14, None), "second": (-0.5, -0.2, 0.2, None), "guitar": (-1.5, 0.15, 0.1, None), "flute": (-0.5, 0.25, 0.22, reed), "low": (-9, 0.3, 0.24, lambda x: breathy(x, 307, 0.4, 400, 2600)), "drum": (-1, 0, 0.18, hide),
+    x = d.mix({"lead": (0, -0.1, 0.14, None), "second": (-0.5, -0.2, 0.2, None), "guitar": (-1.5, 0.15, 0.1, None), "flute": (4, 0.25, 0.22, reed), "low": (-9, 0.3, 0.24, lambda x: breathy(x, 307, 0.4, 400, 2600)), "drum": (-1, 0, 0.18, hide),
                "deep": (-9, 0, 0.08, None), "roll": (-10, 0.25, 0.1, None), "sticks": (-9, 0.05, 0.18, hide), "pipes": (-11, 0.1, 0.08, None), "wind": (-27, 0, 0, None)}, room, "lead")
     tidy(src, d)
     return finish(x, d.length, 0.06, 2.4, 34, 2.5)

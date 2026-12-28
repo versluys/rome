@@ -6132,9 +6132,9 @@
       "measured": {
         "seconds": 59.09,
         "lufs": -18.0,
-        "dbtp": -2.0,
-        "head_ms": 34,
-        "tail_ms": 1034,
+        "dbtp": -1.8,
+        "head_ms": 40,
+        "tail_ms": 1229,
         "kb": 809
       }
     },

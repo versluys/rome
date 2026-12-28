@@ -21,11 +21,14 @@ The score and the players are in `scripts/audio/options_morivik.py`. It needs Gi
 - Nobody plays to a clock. The fiddle leads, leans forward and settles over two bars, and takes a breath. The others follow it.
 
 **B, fewer strings (59 s).** Great drums and wooden flutes over pipe drones. The slow flute tune in G, then the quick one in A, which returns with a second flute an octave higher. A low flute answers in the gaps. The only string is one held double bass note, about 7 seconds with its fade, that carries the change from G to A.
+- One breath pressure drives the flutes. Blown harder, a note is louder, brighter, a little higher and has more air. Phrases swell and fall over two bars, notes that lead are pushed, and passing notes are soft.
+- Seven soft flute notes are held up a little, because the pipes, the low flute or a drum would bury them.
 
 **C, real players (60 s).** Whole phrases from three recordings of people playing.
 - From 2.3 s: 29 seconds of a slow fiddle air in A minor, in two long phrases, in the player's own free time. The great drums strike where the fiddle comes to rest.
 - From 29 s: 28 seconds of an old 14-string guitar tuned D A D G A D, up to the player's own ending. It repeats a figure of sixteen pulses, and the player's pulse wanders by about 15 thousandths of a second. The script finds every pulse in the recording and sets each drum stroke and flute note there.
 - Twice a second fiddler comes in over the guitar, with two improvised phrases.
+- The flutes are played as in B. Seven notes are held up over the guitar.
 - Nothing is stretched. Only the improvised phrases are retuned, by a tenth of a half step.
 - The harp and the sampled fiddle of A are left out.
 
@@ -81,7 +84,19 @@ The same script read every line. The reels were read on the fiddle alone, before
 | Harp against C's guitar: spread around the beat, ms | 5.7 | A: 11.0 | 14.6 |
 | Slow fiddle against C's air: how alike | 0.87, 0.93 | A: 0.72, 0.90 | 0.82, 0.91 |
 | Flute against a [real recorder](https://freesound.org/s/324085/): how alike | 0.88, 0.96 | B: 0.85, 0.93 | 0.91, 0.97 |
-| Flute against a real recorder: step in loudness, dB | 4.3 | B: 3.1 | 7.6 |
+
+The flutes of B and C were played again after a first version whose loudness was too even. This table reads each note that the score asks for, 66 in B and 25 in C. The recorder has no score, so a script had to find its notes.
+
+| Flute | B, first | B, now | C, first | C, now | Real recorder |
+|---|---|---|---|---|---|
+| Loudness, usual step from note to note, dB | 2.5 | 5.6 | 1.6 | 5.6 | 7.5 |
+| Loudness, softest to loudest note, leaving out a twentieth at each end, dB | 8.2 | 14.1 | 5.7 | 13.3 | 22.4 |
+| Brighter for each dB louder, dB | -0.41 | 0.23 | 0.04 | 0.41 | 0.60 |
+| Higher for 10 dB louder, hundredths of a half step | 2.7 | 6.9 | 0.0 | 6.2 | 0.0 |
+| Weakest note against the rest of the band, dB | 1.3 | 1.0 | -7.0 | 0.2 | |
+| Notes weaker than the band in every octave | 0 | 0 | 2 | 0 | |
+
+If the script has to find the notes in B's quick tune too, it cuts the 47 notes into 115 pieces and reads a step of 4.5 dB. The first version read 3.1 that way, and the recorder reads 7.6.
 
 How it was read. "Alike" is the correlation of two pictures of the first tenth of a second, 5 steps by 28 bands from 200 Hz, in dB. The beat is the best row of evenly bending steps through the note starts. The time to full sound runs from a tenth to nine tenths of the rise.
 
@@ -90,10 +105,10 @@ How it was read. "Alike" is the correlation of two pictures of the first tenth o
 | File | Seconds | LUFS | Peak, dBTP | Phone, % | Low, middle, high, % | Largest sample jump | KB |
 |---|---|---|---|---|---|---|---|
 | morivik-a.mp3 | 58.12 | -18.0 | -2.0 | 49 | 27, 67, 7 | 5.0 | 795 |
-| morivik-b.mp3 | 59.09 | -18.0 | -2.0 | 47 | 27, 72, 1 | 5.3 | 809 |
-| morivik-c.mp3 | 59.73 | -18.0 | -1.9 | 54 | 20, 74, 6 | 5.8 | 818 |
+| morivik-b.mp3 | 59.09 | -18.0 | -1.8 | 47 | 20, 79, 2 | 5.4 | 809 |
+| morivik-c.mp3 | 59.73 | -18.0 | -1.9 | 58 | 18, 77, 6 | 5.9 | 818 |
 
-"Phone" is the share of energy from 500 Hz to 4 kHz. No file has a silence inside. The jump is against the usual jump around it. The alarm for a click is 14. The lead stands 3 dB over everything else in at least one octave for 93, 81 and 99 parts of 100 of the time. In B the drums share the lead by design.
+"Phone" is the share of energy from 500 Hz to 4 kHz. No file has a silence inside. The jump is against the usual jump around it. The alarm for a click is 14. The lead stands 3 dB over everything else in at least one octave for 93, 82 and 99 parts of 100 of the time. In B the drums share the lead by design.
 
 ## Likely weak points
 
@@ -103,4 +118,6 @@ How it was read. "Alike" is the correlation of two pictures of the first tenth o
 - **C's guitar was played to sound like a balalaika.** It may sound more eastern than Celtic.
 - **C's two fiddlers and the guitarist never met.** They are laid over each other in the same key, not playing together.
 - **C's recordings are preview files** from Freesound (MP3), not the originals, which need an account.
-- **B's flutes are recorders,** with breath added in code, and their loudness moves less than a real player's.
+- **B's flutes are recorders,** with breath added in code. Their loudness still covers a smaller range than the real recorder's, and on loud notes they carry far more air than it does.
+- **B's flutes stand further forward than in the first version.** The file has a set loudness, so the great drums came out 1.6 dB softer.
+- **A's flute still has the even breath** of the first version. A was not touched.
