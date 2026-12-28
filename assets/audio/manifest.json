@@ -37,21 +37,21 @@
         {
           "id": "a",
           "label": "A",
-          "how": "The tunes you know, played by a hand: pick strokes that differ, slides, bends, a tremolo arm, violins that swell and change bow.",
+          "how": "The tunes you know over a picked western guitar. One calm walking beat from first bar to last. Listen for the bass and chord under it.",
           "file": "listen/tallas-a.mp3",
           "loop": false
         },
         {
           "id": "b",
           "label": "B",
-          "how": "Hardly any strings. A person's whistle, harmonica, ocarina and one trumpet, with bells, hooves, a whip and empty space.",
+          "how": "Hardly any strings: a horse at a walk keeps the beat, one guitar string rings. Trumpet, harmonica, whistle and ocarina take turns.",
           "file": "listen/tallas-b.mp3",
           "loop": false
         },
         {
           "id": "c",
           "label": "C",
-          "how": "Real players: two guitar riffs, a harmonica and a trumpet solo kept in their own time. We added the whistle tune, drums and strings.",
+          "how": "Three real players, each stroke set on one slow beat: trembling guitar chords, a low guitar riff, a harmonica. Our whistle has the tune.",
           "file": "listen/tallas-c.mp3",
           "loop": false
         }
