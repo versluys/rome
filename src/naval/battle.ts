@@ -50,7 +50,7 @@ export class SeaBattle {
         // From each side's own left to its right, facing the other.
         const id = this.squads.length, x0 = (i - (navies.length - 1) / 2) * 150 * (side ? -1 : 1), z0 = (side ? 1 : -1) * (230 + (i % 2) * 40), mates: number[] = [];
         for (let k = 0; k < clamp(setup.sizes?.[n]?.[i] ?? PER_SQUAD, 1, PER_SQUAD); k++) {
-          const s: Ship = { id: this.ships.length, squad: id, side, navy, x: x0 + slot(k)[0] * (side ? -1 : 1), z: z0 + slot(k)[1] * (side ? -1 : 1), heading, speed: 0, hull: 100, oars: [1, 1], sink: 0, lean: 1, struckAgo: 1e9, backs: 0, room: 0, prey: null,
+          const s: Ship = { id: this.ships.length, squad: id, side, navy, x: x0 + slot(k)[0] * (side ? -1 : 1), z: z0 + slot(k)[1] * (side ? -1 : 1), heading, speed: 0, hull: clamp(setup.hulls?.[n]?.[i] ?? 100, 1, 100), oars: [1, 1], sink: 0, lean: 1, struckAgo: 1e9, backs: 0, room: 0, prey: null,
             men: CRAFT[navy].men, fresh: 1, grip: null, hooked: 0, held: 0, leaves: 0, cut: 0, fire: 0, taken: null, gone: false, arrows: (this.ships.length * 7 % 6) * ARROWS.every / 6, bolt: (this.ships.length * 5 % 9) * BOLT.every / 9 };
           this.ships.push(s); mates.push(s.id);
         }
