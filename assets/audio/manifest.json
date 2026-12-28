@@ -482,22 +482,43 @@
       "cues/battle-morivik-lost-1.mp3"
     ],
     "voice.hold": [
-      "cues/voice-hold.mp3"
+      "cues/voice-hold.mp3",
+      "cues/voice-hold-d.mp3"
     ],
     "voice.flank": [
       "cues/voice-flank.mp3"
     ],
     "voice.charge": [
-      "cues/voice-charge.mp3"
+      "cues/voice-charge.mp3",
+      "cues/voice-charge-b.mp3"
     ],
     "voice.pursue": [
-      "cues/voice-pursue.mp3"
+      "cues/voice-pursue.mp3",
+      "cues/voice-pursue-c.mp3"
     ],
     "voice.cry": [
       "cues/voice-cry.mp3"
     ],
     "voice.crowd": [
       "cues/voice-crowd.mp3"
+    ],
+    "voice.general": [
+      "cues/voice-general-c.mp3"
+    ],
+    "voice.leader": [
+      "cues/voice-leader-c.mp3"
+    ],
+    "voice.last": [
+      "cues/voice-last-c.mp3"
+    ],
+    "voice.won": [
+      "cues/voice-won-c.mp3"
+    ],
+    "voice.lost": [
+      "cues/voice-lost-c.mp3"
+    ],
+    "voice.volley.bow": [
+      "cues/voice-volley-c.mp3"
     ]
   }
 }
