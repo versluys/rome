@@ -114,6 +114,12 @@ function lopsided(i: number): Case {
 /** Drawn like the first set, but other battles, and never used for the numbers. */
 const again = (i: number): Case => ({ ...drawn(i + 100_000), id: `b${i}` });
 export const SETS = { drawn, named, lopsided, again };
+/** Small armies: 2 to 6 units a side, two in three with whole units. They take a few seconds each. Whoever fits numbers to them has to leave out the named pairs, which can come up by chance. */
+export function little(i: number): Case {
+  const r = new Dice(i * 15485863 + 77), fa = r.of(SOME), fd = r.of(SOME), x = r.next(), how = x < 0.5 ? 'open' : x < 0.6 ? 'stand' : 'gate';
+  const make = (f: FactionCode): Men[] => { const us = mixed(f, r, r.int(2, 6), r.next() < 0.3); return r.next() < 0.35 ? worn(us, Math.round(count(us) * (0.4 + 0.5 * r.next())), r) : us; };
+  return { id: `s${i}`, kind: `${fa}>${fd}`, how, a: make(fa), d: make(fd), seed: (i * 2654435761 + 13) >>> 0 };
+}
 /** The first `n` of a set, and `n` for each kind of the named ones, without those that would not be fought. */
 export const cases = (set: keyof typeof SETS, n: number): Case[] => Array.from({ length: set === 'named' ? n * KNOWN.length : n }, (_, i) => SETS[set](i)).filter(c => count(c.a) > 0 && count(c.d) > 0 && meets(c));
 

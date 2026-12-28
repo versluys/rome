@@ -1815,6 +1815,24 @@ Dec 27 (#397). 24 pairs of random armies in the open and 24 at a gate, all told 
 - In the open and against a stand the tens stay. The tooltip says: "Of ten battles between armies like these you win about 6. These two may be better or worse matched than they look."
 - The luck itself stays as it is. Only what he reads changes.
 
+### Settling: a rule that looks at how two armies fit
+
+In work since Dec 27 (#326). **Nothing of it is in the rules yet.** 5,759 battles were used to fit a rule that weighs, beside the worth of the men, how wide the front of each side is, how the foot of the two trade blows, their shooters, horse and pace, and a table of which traits meet. It was fixed before the battles held back were looked at.
+
+| Held back | Battles | How far off the odds, today | With the fit |
+|---|---|---|---|
+| Armies of all sorts, log loss | 581 | 0.217 | 0.204 |
+| Named battles, log loss | 1,247 | 0.344 | 0.355 |
+| Gate, on the battle AI as it ships, log loss | 295 | 0.265 | 0.237 |
+| Late armies at a gate, log loss | 102 | 0.546 | 0.559 |
+| Single named pairs, open, points in a hundred | 20 pairs | 7 | 13 |
+| The same, stand | 8 pairs | 6 | 18 |
+| The same, gate | 15 pairs | 11 | 6 |
+
+- **It is better for random armies and worse for whole starting armies** in the open and against a stand. A lower log loss is better.
+- **The width of the front counts most.** A unit's front goes by the root of the share of its men that are left.
+- **The order of the units hardly matters:** 27 pairs fought 8 times each with their units shuffled went the same way as before in about 85 of 100 battles.
+
 ### Settling: battles after the battle AI changed
 
 Dec 27 (#397). Almadena and Morivik were fought again, because Palm Shields now take a charge of Warbands behind their wall of shields. All battles are new.
