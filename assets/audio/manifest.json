@@ -2,6 +2,34 @@
   "version": 1,
   "listen": [
     {
+      "id": "land-tallas-1",
+      "title": "The music of Tallas",
+      "about": "Three ways to make the strings sound played by a person.",
+      "versions": [
+        {
+          "id": "a",
+          "label": "A",
+          "how": "The tunes you know, played by a hand: pick strokes that differ, slides, bends, a tremolo arm, violins that swell and change bow.",
+          "file": "listen/tallas-a.mp3",
+          "loop": false
+        },
+        {
+          "id": "b",
+          "label": "B",
+          "how": "Hardly any strings. A person's whistle, harmonica, ocarina and one trumpet, with bells, hooves, a whip and empty space.",
+          "file": "listen/tallas-b.mp3",
+          "loop": false
+        },
+        {
+          "id": "c",
+          "label": "C",
+          "how": "Real players: two guitar riffs, a harmonica and a trumpet solo kept in their own time. We added the whistle tune, drums and strings.",
+          "file": "listen/tallas-c.mp3",
+          "loop": false
+        }
+      ]
+    },
+    {
       "id": "map-seasons-1",
       "title": "New: a season begins",
       "about": "The same four notes, first in spring, then in winter. The game now uses A.",

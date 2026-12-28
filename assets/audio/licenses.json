@@ -6127,6 +6127,195 @@
       }
     },
     {
+      "file": "listen/tallas-a.mp3",
+      "sources": [
+        {
+          "source": "https://freesound.org/s/369296/",
+          "title": "Whistling_Tunes.wav",
+          "author": "georgisound",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/411879/",
+          "title": "Cheery Whistling.mp3",
+          "author": "Yin_Yang_Jake007",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/699254/",
+          "title": "THE WHISTLE.wav",
+          "author": "beautifuldaymonster1968",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://github.com/sfzinstruments/karoryfer.black-and-green-guitars/tree/b3b3249d37dc977a1a297bd2dc053e6d9b6b805c",
+          "title": "Black And Green Guitars",
+          "author": "Karoryfer Lecolds, recorded by Brian Wood",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://github.com/sgossner/VCSL/tree/c1ea7bcc3c7309650ab0da9d15c9cd1fbc4a4c7e",
+          "title": "Versilian Community Sample Library",
+          "author": "Versilian Studios (Sam Gossner) and contributors",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://github.com/sgossner/VSCO-2-CE/tree/440300901dfe9275fd84e0b7763af1f8443ae62e",
+          "title": "VSCO 2 Community Edition",
+          "author": "Versilian Studios (Sam Gossner) and Simon Dalzell",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "scripts/audio/",
+          "title": "Made in code for this game",
+          "author": "Rome USA project",
+          "license": "CC0 1.0"
+        }
+      ],
+      "license": "CC0 1.0",
+      "changes": "The tunes are our own, written in scripts/audio/lands.py and options_tallas.py. Single recorded notes, several for each note, brought in tune, joined, bent, mixed and given an echo. The whistle is made of single notes of three people whistling, joined into our tune. The wind and the guitar amplifier are made in code.",
+      "measured": {
+        "seconds": 53.89,
+        "lufs": -18.0,
+        "dbtp": -1.8,
+        "head_ms": 35,
+        "tail_ms": 873,
+        "kb": 738
+      }
+    },
+    {
+      "file": "listen/tallas-b.mp3",
+      "sources": [
+        {
+          "source": "https://freesound.org/s/369296/",
+          "title": "Whistling_Tunes.wav",
+          "author": "georgisound",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/411879/",
+          "title": "Cheery Whistling.mp3",
+          "author": "Yin_Yang_Jake007",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/699254/",
+          "title": "THE WHISTLE.wav",
+          "author": "beautifuldaymonster1968",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://github.com/sfzinstruments/karoryfer.black-and-green-guitars/tree/b3b3249d37dc977a1a297bd2dc053e6d9b6b805c",
+          "title": "Black And Green Guitars",
+          "author": "Karoryfer Lecolds, recorded by Brian Wood",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://github.com/sgossner/VCSL/tree/c1ea7bcc3c7309650ab0da9d15c9cd1fbc4a4c7e",
+          "title": "Versilian Community Sample Library",
+          "author": "Versilian Studios (Sam Gossner) and contributors",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://github.com/sgossner/VSCO-2-CE/tree/440300901dfe9275fd84e0b7763af1f8443ae62e",
+          "title": "VSCO 2 Community Edition",
+          "author": "Versilian Studios (Sam Gossner) and Simon Dalzell",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "scripts/audio/",
+          "title": "Made in code for this game",
+          "author": "Rome USA project",
+          "license": "CC0 1.0"
+        }
+      ],
+      "license": "CC0 1.0",
+      "changes": "The tunes are our own, written in scripts/audio/lands.py and options_tallas.py. Single recorded notes brought in tune, joined, mixed and given an echo. The whistle is made of single notes of three people whistling, joined into our tune. The wind and the guitar amplifier are made in code.",
+      "measured": {
+        "seconds": 58.28,
+        "lufs": -18.0,
+        "dbtp": -1.9,
+        "head_ms": 24,
+        "tail_ms": 645,
+        "kb": 798
+      }
+    },
+    {
+      "file": "listen/tallas-c.mp3",
+      "sources": [
+        {
+          "source": "https://freesound.org/s/369296/",
+          "title": "Whistling_Tunes.wav",
+          "author": "georgisound",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/411879/",
+          "title": "Cheery Whistling.mp3",
+          "author": "Yin_Yang_Jake007",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/417150/",
+          "title": "slip the e to g.wav",
+          "author": "aceinet",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/417963/",
+          "title": "hikmet_naturalmin.aiff",
+          "author": "emirdemirel",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/422529/",
+          "title": "rattle that E.wav",
+          "author": "aceinet",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/456445/",
+          "title": "Harp 01.wav",
+          "author": "FullMetalJedi",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/699254/",
+          "title": "THE WHISTLE.wav",
+          "author": "beautifuldaymonster1968",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://github.com/sgossner/VCSL/tree/c1ea7bcc3c7309650ab0da9d15c9cd1fbc4a4c7e",
+          "title": "Versilian Community Sample Library",
+          "author": "Versilian Studios (Sam Gossner) and contributors",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://github.com/sgossner/VSCO-2-CE/tree/440300901dfe9275fd84e0b7763af1f8443ae62e",
+          "title": "VSCO 2 Community Edition",
+          "author": "Versilian Studios (Sam Gossner) and Simon Dalzell",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "scripts/audio/",
+          "title": "Made in code for this game",
+          "author": "Rome USA project",
+          "license": "CC0 1.0"
+        }
+      ],
+      "license": "CC0 1.0",
+      "changes": "Whole phrases of four players, cut out, the trumpet and the second guitar tuned by playing them 5.8 and 1.3 percent slower, mixed and given an echo. The tunes are our own, written in scripts/audio/lands.py and options_tallas.py: the whistle tune, the drums and the low strings are added. The whistle is made of single notes of three people whistling, joined into our tune. The wind is made in code.",
+      "measured": {
+        "seconds": 52.73,
+        "lufs": -18.0,
+        "dbtp": -3.3,
+        "head_ms": 35,
+        "tail_ms": 739,
+        "kb": 722
+      }
+    },
+    {
       "file": "listen/voice-charge-picked.mp3",
       "sources": [
         {
