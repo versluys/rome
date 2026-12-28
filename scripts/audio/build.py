@@ -9,6 +9,7 @@ battle effects into the cache only, and prints what they measure; campaign-try d
 map. search and look find and measure candidate
 recordings (see look.py). clash, cues, march, battle, campaign and voices need Freesound and Hugging Face, so they run in the audio-build workflow."""
 import argparse
+import importlib
 import json
 import shutil
 import sys
@@ -292,8 +293,9 @@ def do_lands(src, book, cache, only=None):
             continue
         print(cue, flush=True)
         src.credits()
-        x = getattr(lands, f"{land}_{mood}")(lands.Hall(src))
-        book.ship(x, f"cues/{cue.replace('.', '-')}-1.mp3", want["lufs"], src.credits() + [OURS], lands.DID[cue], kbps=want["kbps"], rate=32000)
+        own = importlib.import_module(f"land_{land}") if (HERE / f"land_{land}.py").exists() else None
+        x = getattr(own, mood)(src) if own else getattr(lands, f"{land}_{mood}")(lands.Hall(src))
+        book.ship(x, f"cues/{cue.replace('.', '-')}-1.mp3", want["lufs"], src.credits() + [OURS], own.DID[mood] if own else lands.DID[cue], kbps=want["kbps"], rate=32000)
 
 
 def the_lands(out, got):
