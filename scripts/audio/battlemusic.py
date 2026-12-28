@@ -29,7 +29,7 @@ ARMIES = ("aquilar", "morivik")
 KINDS = {"wait": {"bars": 16}, "close": {"bars": 12}, "fight": {"bars": 16}, "won": {"seconds": (8, 12)}, "lost": {"seconds": (8, 12)}}
 SPEC = {f"battle.{a}.{k}": want for a in ARMIES for k, want in KINDS.items()}
 LUFS, PHONE, KBPS, RATE, LIMIT_MB = -18.0, 40, 80, 32000, 2.8
-RISE = 9        # our own limit: dB the loudest quarter second of a loop may stand over its usual level in any band
+ONCE = 5        # our own limit: dB by which the loudest moment of one phrase may beat that of the usual phrase, in any band
 VOICES = ("hold", "flank", "charge", "pursue", "cry", "crowd")
 CUES = (*SPEC, *(f"voice.{k}" for k in VOICES))
 USES = ("vcsl", "vsco")
@@ -227,7 +227,7 @@ def aquilar_wait(p):
     for b, call in ((2, ((0, 6, "E3"), (6, 15, "B3"))), (6, ((0, 6, "E3"), (6, 6, "C4"), (12, 9, "B3"))), (10, ((0, 6, "F3"), (6, 15, "C4"))), (14, ((0, 6, "E3"), (6, 6, "D4"), (12, 9, "B3")))):
         for c, d, n in call:
             s.play("horn", b, c, n, d, 0.5, end=0.6 if d < 9 else 0.35, release=0.6)
-    y = s.mix({"pluck": (0, 0.25), "harp": (-7, 0.3), "horn": (-1, 1), "vtrem": (-6, 0.5), "cello": (-6, 0.25), "bass": (-5, 0.15), "frame": (-3, 0.35), "solo": (-9, 0.6)}, STAGE_A())
+    y = s.mix({"pluck": (0, 0.25), "harp": (-7, 0.3), "horn": (-1, 1), "vtrem": (-6, 0.5), "cello": (-6, 0.25), "bass": (-5, 0.15), "frame": (-5, 0.4), "solo": (-14, 0.8)}, STAGE_A())
     return s.finish(y, 40, 4)
 
 
@@ -263,7 +263,7 @@ def aquilar_close(p):
     roots = "EEFEEAGFAGFE"
     for b, r in enumerate(roots):
         g = b // 4                  # 0, 1, 2
-        v = 0.6 + 0.02 * b
+        v = 0.68 + 0.013 * b
         s.hold("bass", b, 1, "E1" if r == "E" else f"{r}1", v, v + 0.03)
         s.hold("cello", b, 1, f"{CHORD[r][1]}{3 if r in 'AGF' else 2}", v - 0.1, v)
         for c in STRESS:
@@ -281,7 +281,7 @@ def aquilar_close(p):
             for c in (2.5, 3, 5.5, 6, 7.5, 8, 9.5, 10):
                 strum(s, b, c, r, 0.75 if c % 1 == 0 else 0.5)
         figure(s, b, r, v, harp=g > 0)
-        drive(s, b, r, 0.62 + 0.025 * b, violas=g > 0)
+        drive(s, b, r, 0.72 + 0.016 * b)
     for b, up in ((2, 0), (6, 0), (10, 0)):
         lo, hi = {2: ("F3 C4 F4", "E3 B3 E4 F4 E4"), 6: ("G3 D4 G4", "F3 C4 A4 G4 F4"), 10: ("F3 C4 A4", "E3 B3 E4 G#4 B4")}[b]
         for c, d, n in zip((0, 3, 6), (2.8, 2.8, 5.6), lo.split()):
@@ -513,7 +513,7 @@ def morivik_wait(p):
     for b, n, d in ((3, "D3", 2.4), (7, "A2", 2.6), (11, "D3", 2.8), (15, "C3", 2.2)):
         carnyx(s, b, 1, n, d, 0.55, 1)
     wind(s, 0.01)
-    y = s.mix({"flute": (0, 0.6), "harp": (-2, 0.3), "lyre": (-5, 0.5), "old": (-6, 1), "cello": (-7, 0.2), "bass": (-7, 0.15), "reed": (-11, 0.2), "bigD": (-5, 0.3), "frameD": (-8, 0.35), "small": (-11, 0.35), "wind": (-17, 0)},
+    y = s.mix({"flute": (0, 0.6), "harp": (-2, 0.3), "lyre": (-5, 0.5), "old": (-6, 1), "cello": (-7, 0.2), "bass": (-7, 0.15), "reed": (-11, 0.2), "bigD": (-7, 0.35), "frameD": (-10, 0.4), "small": (-14, 0.45), "wind": (-17, 0)},
               STAGE_M(), {"old": horn_bell})
     return s.finish(y, 38, 4, 3)
 
@@ -540,8 +540,8 @@ def morivik_close(p):
     roots = "DDCDDFCDGFCC"
     for b, r in enumerate(roots):
         g = b // 4
-        v = 0.58 + 0.025 * b
-        harp(s, b, r, 0.55 + 0.02 * b, low=g > 0)
+        v = 0.66 + 0.017 * b
+        harp(s, b, r, 0.62 + 0.013 * b, low=g > 0)
         beat(s, b, v, shield=g > 0, toms=0.5 if g == 2 else 0)
         if g == 2:
             for n in ("D3", "A3") if r in "DGF" else ("C3", "G3"):
@@ -559,8 +559,8 @@ def morivik_close(p):
     carnyx(s, 11, 0, "C3", 3.4, 0.78)
     carnyx(s, 11, 1.5, "G3", 2.2, 0.82)
     y = s.mix({"lyre": (0, 0.3), "flute": (-6, 0.4), "harp": (-2, 0.17), "old": (-1, 0.3), "cello": (-8, 0.17), "ctrem": (-9, 0.2), "bass": (-7, 0.12), "reed": (-12, 0.17),
-               "bigD": (-2, 0.17), "frameD": (-5, 0.2), "small": (-6, 0.17), "tom": (-6, 0.17), "wood": (-4, 0.22)}, STAGE_M(), {"old": horn_bell})
-    return s.finish(y, 40, 4, 3)
+               "bigD": (-5, 0.17), "frameD": (-7, 0.2), "small": (-6, 0.17), "tom": (-7, 0.17), "wood": (-4, 0.22)}, STAGE_M(), {"old": horn_bell})
+    return s.finish(y, 42, 6, 3)
 
 
 def morivik_fight(p):
@@ -591,8 +591,8 @@ def morivik_fight(p):
                      (1, "4.2.0.D5"), (3, "4.2.0.F5"), (9, "4.2.0.A5"), (11, "4.2.0.G5")):
         sung(s, b, words, 0.85, flute=0.65)
     y = s.mix({"old": (0, 0.28), "lyre": (-1, 0.25), "flute": (-6, 0.3), "harp": (-5, 0.15), "bone": (-6, 0.17), "tuba": (-7, 0.14), "cello": (-10, 0.15), "ctrem": (-7, 0.17), "bass": (-7, 0.1),
-               "bigD": (0, 0.16), "frameD": (-4, 0.18), "small": (-6, 0.16), "tom": (-4, 0.16), "wood": (-3, 0.2)}, STAGE_M(), {"old": horn_bell})
-    return s.finish(y, 42, 4, 3)
+               "bigD": (-3, 0.16), "frameD": (-6, 0.18), "small": (-6, 0.16), "tom": (-5, 0.16), "wood": (-3, 0.2)}, STAGE_M(), {"old": horn_bell})
+    return s.finish(y, 45, 6, 3)
 
 
 def morivik_won(p):
@@ -691,18 +691,24 @@ def rows(out, book, ours):
 
 
 def turn_of(file):
-    """How a loop runs, bar by bar, after the game's player has folded it: level of each bar in dB against the loop, how
-    many bar lines have an attack within 30 ms, and how far apart the loudest repeats of its beat are."""
+    """How a loop runs: level of each bar in dB against the loop; how many bar lines have an attack on them (within 50 ms); by how
+    much the level steps up over a bar line inside the loop (least, usual, most); and by how much the loudest moment of one
+    four-bar phrase beats that of the usual phrase, in the four bands of look.py. A thing that happens once stands out there."""
     x = dsp.load(file)
-    n, k = int(round((len(x) / SR - FOLD) / BAR)), int(BAR * SR)
+    n, k, w = int(round((len(x) / SR - FOLD) / BAR)), int(BAR * SR), SR // 10
     x = x[:n * k]
-    bars = 10 * np.log10((x.reshape(n, k) ** 2).mean(1) / (x ** 2).mean())
+    db = lambda q: 10 * np.log10(np.mean(q ** 2) + 1e-12)
+    round_ = np.concatenate([x[-w:], x])
+    steps = [db(round_[w + b * k:2 * w + b * k]) - db(round_[b * k:w + b * k]) for b in range(n)]
     h = SR // 100
     y = np.concatenate([x[-SR:], x, x[:SR]])
-    e = np.log((np.abs(y[:len(y) // h * h].reshape(-1, h)) ** 2).mean(1) + 1e-7)
+    e = np.log((y[:len(y) // h * h].reshape(-1, h) ** 2).mean(1) + 1e-7)
     up = np.maximum(0, e[2:] - e[:-2])
-    at = lambda b: up[100 + b * 250 - 5:100 + b * 250 + 4].max()
-    return {"bars_db": [round(float(b), 1) for b in bars], "bar_lines_struck": f"{sum(at(b) > np.percentile(up, 80) for b in range(n))} of {n}"}
+    struck = [up[100 + b * 250 - 5:100 + b * 250 + 4].max() > np.percentile(up, 80) for b in range(n)]
+    tops = look.levels(x).reshape(4, n // 4, -1).max(2)           # the loudest quarter second of each phrase, in each band
+    return {"bars_db": [round(float(db(x[b * k:b * k + k]) - db(x)), 1) for b in range(n)], "bar_lines_struck": f"{sum(struck)} of {n}",
+            "step_at_other_bar_lines_db": [round(float(f(steps[1:])), 1) for f in (min, np.median, max)],
+            "once_db": [round(float(v), 1) for v in tops.max(1) - np.median(tops, 1)]}
 
 
 def check(out, got):
@@ -731,15 +737,19 @@ def check(out, got):
         if np.abs(x[:, 0] - x[:, 1]).max() < 1e-3:
             bad.append(f"{f}: not stereo")
         if loop:
+            t = turn_of(out / f)
             for pad, j in zip((0.0, 0.05), join):
                 print(f"  loop join with {pad} s of silence at the ends:", j)
-                if j["step_vs_typical"] > 4 or abs(j["level_change_db"]) > max(1.5, 2 * j["usual_change_db"]):
+                # The join is a bar line with a stroke on it, so the level steps up there by design. It joins cleanly if it steps
+                # no more, and no less, than the other bar lines of the same loop do.
+                low, _, high = t["step_at_other_bar_lines_db"]
+                if j["step_vs_typical"] > 4 or not low - 1.5 <= j["level_change_db"] <= high + 1.5:
                     bad.append(f"{f}: the loop does not join cleanly")
-            rise = look.stands_out(x.mean(1))
-            t = turn_of(out / f)
-            print("  loudest quarter second over the usual level, dB, in 100-400, 400-1200, 1200-3500, 3500-9000 Hz:", rise, "|", t)
-            if max(rise) > RISE:
-                bad.append(f"{f}: a moment stands out by {max(rise)} dB, our limit is {RISE}")
+            print("  ", t)
+            if t["bar_lines_struck"] != f"{want['bars']} of {want['bars']}":
+                bad.append(f"{f}: only {t['bar_lines_struck']} bar lines have a stroke on them")
+            if max(t["once_db"]) > ONCE:
+                bad.append(f"{f}: a moment stands out by {max(t['once_db'])} dB, our limit is {ONCE}")
         else:
             last = 10 * np.log10((x[-SR // 4:] ** 2).mean() / (x ** 2).mean() + 1e-12)
             print(f"  last quarter second, dB against the piece: {last:.0f}")

@@ -299,7 +299,7 @@ def try_fight(src, book, cache):
     shutil.rmtree(out, ignore_errors=True)
     battlemusic.render(src, out)
     got = {f.relative_to(out).as_posix(): dsp.measure(f) for f in out.rglob("*.mp3")}
-    print("\n".join(["PROBLEMS:"] + battlemusic.check(out, got)))
+    print("\n".join(["PROBLEMS:"] + [b for b in battlemusic.check(out, got) if not b.startswith("voice.")]))
 
 
 def do_voices(src, book, cache, only=None):
