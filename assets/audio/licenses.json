@@ -3760,15 +3760,27 @@
       "file": "cues/music-tallas-calm-1.mp3",
       "sources": [
         {
-          "source": "https://github.com/freepats/spanish-classical-guitar/tree/6f4eb1b092acc88f5448cea1a0001bd07b971af8",
-          "title": "Spanish classical guitar",
-          "author": "FreePats project, recorded by Roberto (zenvoid.org)",
+          "source": "https://freesound.org/s/369296/",
+          "title": "Whistling_Tunes.wav",
+          "author": "georgisound",
           "license": "CC0 1.0"
         },
         {
-          "source": "https://github.com/freepats/electric-guitar-FSBS-clean/tree/192cf0d9bf2c4ba6ead8e3524ba3f78818e4fe91",
-          "title": "Electric Guitar FSBS (clean)",
-          "author": "FreePats project",
+          "source": "https://freesound.org/s/411879/",
+          "title": "Cheery Whistling.mp3",
+          "author": "Yin_Yang_Jake007",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/699254/",
+          "title": "THE WHISTLE.wav",
+          "author": "beautifuldaymonster1968",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://github.com/sfzinstruments/karoryfer.black-and-green-guitars/tree/b3b3249d37dc977a1a297bd2dc053e6d9b6b805c",
+          "title": "Black And Green Guitars",
+          "author": "Karoryfer Lecolds, recorded by Brian Wood",
           "license": "CC0 1.0"
         },
         {
@@ -3791,29 +3803,41 @@
         }
       ],
       "license": "CC0 1.0",
-      "changes": "Original score written in scripts/audio/lands.py; single notes from the libraries brought in tune, shaped, mixed and given an echo. The whistle, the wordless choir, the wind and the guitar's trembling amplifier and spring are made in code.",
+      "changes": "Original score in scripts/audio/land_tallas.py. Single recorded notes brought in tune, joined, mixed and given an echo. The vibrato and the soft tone of trumpet and harmonica are added by our script. The whistle is made of single notes of three people whistling, joined into our tune. The wind and the guitar amplifier are made in code.",
       "measured": {
-        "seconds": 46.6,
+        "seconds": 58.33,
         "lufs": -18.0,
-        "dbtp": -4.0,
-        "head_ms": 236,
-        "tail_ms": 1104,
-        "kb": 365
+        "dbtp": -1.9,
+        "head_ms": 42,
+        "tail_ms": 781,
+        "kb": 456
       }
     },
     {
       "file": "cues/music-tallas-travel-1.mp3",
       "sources": [
         {
-          "source": "https://github.com/freepats/spanish-classical-guitar/tree/6f4eb1b092acc88f5448cea1a0001bd07b971af8",
-          "title": "Spanish classical guitar",
-          "author": "FreePats project, recorded by Roberto (zenvoid.org)",
+          "source": "https://freesound.org/s/369296/",
+          "title": "Whistling_Tunes.wav",
+          "author": "georgisound",
           "license": "CC0 1.0"
         },
         {
-          "source": "https://github.com/freepats/electric-guitar-FSBS-clean/tree/192cf0d9bf2c4ba6ead8e3524ba3f78818e4fe91",
-          "title": "Electric Guitar FSBS (clean)",
-          "author": "FreePats project",
+          "source": "https://freesound.org/s/411879/",
+          "title": "Cheery Whistling.mp3",
+          "author": "Yin_Yang_Jake007",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/699254/",
+          "title": "THE WHISTLE.wav",
+          "author": "beautifuldaymonster1968",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://github.com/sfzinstruments/karoryfer.black-and-green-guitars/tree/b3b3249d37dc977a1a297bd2dc053e6d9b6b805c",
+          "title": "Black And Green Guitars",
+          "author": "Karoryfer Lecolds, recorded by Brian Wood",
           "license": "CC0 1.0"
         },
         {
@@ -3836,14 +3860,14 @@
         }
       ],
       "license": "CC0 1.0",
-      "changes": "Original score written in scripts/audio/lands.py; single notes from the libraries brought in tune, shaped, mixed and given an echo. The whistle, the wordless choir, the wind and the guitar's amplifier and spring are made in code.",
+      "changes": "Original score in scripts/audio/land_tallas.py, a companion to the calm piece. Single recorded notes brought in tune, joined, mixed and given an echo. The vibrato and the soft tone of trumpet and harmonica are added by our script. The whistle is made of single notes of three people whistling, joined into our tune. The wind and the guitar amplifier are made in code.",
       "measured": {
-        "seconds": 43.8,
-        "lufs": -18.0,
-        "dbtp": -4.8,
-        "head_ms": 26,
-        "tail_ms": 808,
-        "kb": 429
+        "seconds": 58.41,
+        "lufs": -18.1,
+        "dbtp": -2.0,
+        "head_ms": 44,
+        "tail_ms": 824,
+        "kb": 457
       }
     },
     {
