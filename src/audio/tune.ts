@@ -23,8 +23,12 @@ export class StepBack {
   }
 }
 
+interface Piece { readonly cue: string; readonly src: AudioBufferSourceNode; readonly gain: GainNode; g: number }
+
 export class Tune {
-  private on: { readonly cue: string; readonly src: AudioBufferSourceNode; readonly gain: GainNode; g: number } | null = null;
+  private on: Piece | null = null;
+  /** All that can still be heard: the piece that is on, and the last notes of the one before. */
+  private readonly all = new Set<Piece>();
   /** Until when something of it can be heard, also while it fades. */
   private until = 0;
   private readonly aside: GainNode;
@@ -40,12 +44,16 @@ export class Tune {
   /** Its volume at a time, its step back counted in. */
   gainAt(t: number): number { return this.on ? this.on.g * this.step.level(t) : 0; }
 
-  /** gone: it has ended, by itself or after a fade. */
+  /** Whether any of this piece can still be heard, its last notes too. */
+  sounds(cue: string): boolean { return [...this.all].some(p => p.cue === cue); }
+
+  /** gone: it has ended, by itself or after a fade. One that is still on plays its last notes under it. */
   begin(cue: string, buf: AudioBuffer, g: number, gone: () => void): void {
     const { ctx } = this, src = ctx.createBufferSource(), gain = ctx.createGain();
     src.buffer = buf; gain.gain.value = g; src.connect(gain).connect(this.aside);
-    src.onended = () => { if (this.on?.src === src) this.on = null; gain.disconnect(); this.until = 0; gone(); };
-    this.on = { cue, src, gain, g }; this.until = ctx.currentTime + buf.duration;
+    const piece: Piece = { cue, src, gain, g };
+    src.onended = () => { this.all.delete(piece); if (this.on === piece) this.on = null; gain.disconnect(); if (!this.all.size) this.until = 0; gone(); };
+    this.on = piece; this.all.add(piece); this.until = ctx.currentTime + buf.duration;
     src.start(ctx.currentTime);
   }
   level(g: number): void {
@@ -58,6 +66,6 @@ export class Tune {
   end(seconds: number): void {
     const { on, ctx } = this; if (!on) return;
     this.on = null; this.until = Math.min(this.until, ctx.currentTime + seconds);
-    on.gain.gain.cancelScheduledValues(ctx.currentTime); on.gain.gain.setTargetAtTime(0, ctx.currentTime, seconds / 4.6); on.src.stop(ctx.currentTime + seconds);
+    for (const { gain, src } of this.all) { gain.gain.cancelScheduledValues(ctx.currentTime); gain.gain.setTargetAtTime(0, ctx.currentTime, seconds / 4.6); src.stop(ctx.currentTime + seconds); }
   }
 }

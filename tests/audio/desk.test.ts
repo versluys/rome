@@ -41,7 +41,7 @@ describe('map to battle to map', () => {
       expect(now().of).toBe('battle'); expect(page.loaded.length).toBeGreaterThan(5); expect(page.loaded.filter(ofMap)).toEqual([]);
       map = startMapSound(view, books); await wait(150); expect(now().of).toBe('map');
     }
-    const ctx = page.contexts[0] as FakeContext; map.close(); ctx.pass(1);
+    const ctx = page.contexts[0] as FakeContext; map.close(); ctx.pass(3); // the music takes 2.5 s to fade
     expect(ctx.live.size).toBe(0); expect([page.panels, page.contexts.length, clicks.length]).toEqual([1, 1, 0]);
   });
   it('a later battle that keeps its old sound object gets its sounds back', async () => {

@@ -1,5 +1,6 @@
 // The panels of a city and of the realm (#306), on the real engine: what they show, that an order reaches it and
 // the page follows, refusals, and that nothing explains itself on the page.
+import { readFileSync } from 'node:fs';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { TYPES } from '../../src/data/units';
 import { createCampaign } from '../../src/campaign';
@@ -376,6 +377,12 @@ describe('the buildings of a city (#352)', () => {
 });
 
 describe('how a city grows (#352)', () => {
+  it('the picture of the city belongs to it alone: no other rule paints over it (Eric missed it on Dec 27)', () => {
+    const page = readFileSync('src/screens/screens.css', 'utf8') + readFileSync('src/screens/firelight.css', 'utf8'), rules = [...page.replace(/\/\*[^]*?\*\//g, '').matchAll(/([^{}]*)\{([^{}]*)\}/g)].filter(([, who]) => /\.sky\b/.test(who!));
+    expect(rules.length).toBeGreaterThan(1); expect(rules.filter(([, , what]) => /background/.test(what!)).map(([, who]) => who!.trim())).toEqual(['.sierra .sky']);
+    expect(rules.filter(([, , what]) => /position|z-index/.test(what!))).toEqual([]);
+    expect(readFileSync('src/screens/title.ts', 'utf8')).not.toMatch(/class: 'sky/);
+  });
   const CARMEL = 'capital:carmel', FRESNO = 'capital:fresno';
   type Table = ReturnType<typeof table>;
   const button = (g: Table, key: string) => g.t().all('button').find(e => e.attrs['data-k'] === key);
