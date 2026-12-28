@@ -38,7 +38,7 @@ export function clash(a: Fleet, b: Fleet, seed: number): Clash {
     const hurt = now.map(ships => ships.map(() => ({ ram: 0, men: 0 })));
     for (const i of who) now[i].forEach((x, n) => {
       const many = Math.min(now[i].length, 8) - 1, foes = now[i ? 0 : 1], k = next(foes.length), me = crew(x.t), he = crew(foes[k]!.t), luck = SEA_LUCK[0] + next(SEA_LUCK[1] - SEA_LUCK[0] + 1);
-      if (next(10_000) >= SEA_STROKE.lands * 100 + (SEA_STROKE.quick * 100 + SEA_STROKE.swarm * many) * (me.speed - he.speed) + Math.trunc((SEA_STROKE.more * 100 * (now[i].length - foes.length)) / (now[i].length + foes.length))) return;
+      if (next(10_000) >= SEA_STROKE.lands * 100 + (SEA_STROKE.quick * 100 + SEA_STROKE.swarm * many) * (me.speed - he.speed)) return;
       const hit = hurt[i ? 0 : 1]![k]!;
       hit.ram += Math.floor((SEA_STROKE.ram * (rounds ? SEA_STROKE.later : 100) * me.ram * (SEA_STROKE.worn * x.hull + (100 - SEA_STROKE.worn) * 100) * luck) / (he.hull * 1_000_000));
       if (rounds) hit.men += Math.floor((SEA_STROKE.board * me.marines * me.marines * me.marines * crews[i][n]! * luck) / (he.held * 10_000));
