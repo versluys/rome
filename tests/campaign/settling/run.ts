@@ -56,11 +56,11 @@ function numbers(bs: readonly Fought[], odd: readonly Fought[]): void {
   const KEEP = 0.003, types = [...new Set(raw.flatMap(x => [...x.a, ...x.d]).map(u => u.t))].filter(t => typeIn(t).cls !== 'cap').sort();
   const shoots = (t: string): boolean => ['archer', 'skirm'].includes(typeIn(t).cls);
   const parts = (us: Fought['a'], rest: number = rules.SETTLE_SHOOTERS.rest) => {
-    const line = us.filter(u => typeIn(u.t).cls !== 'cap'), keep = covered(count(line.filter(u => shoots(u.t))), count(line.filter(u => !shoots(u.t))), rest);
-    const sum = (of: (u: Fought['a'][0]) => number): number[] => types.map(t => us.filter(u => u.t === t).reduce((n, u) => n + of(u) * typeIn(t).val * (shoots(t) ? keep : 1), 0));
+    const line = us.filter(u => typeIn(u.t).cls !== 'cap'), bows = line.filter(u => shoots(u.t)), keep = covered(bows.map(u => ({ men: u.men, worth: u.men * typeIn(u.t).val * (rules.SETTLE_WORTH[u.t] ?? 100) })), count(line) - count(bows), rest);
+    const sum = (of: (u: Fought['a'][0]) => number): number[] => types.map(t => us.filter(u => u.t === t).reduce((n, u) => n + of(u) * typeIn(t).val * (shoots(t) ? keep[bows.indexOf(u)]! : 1), 0));
     return { men: sum(u => u.men), lacks: sum(u => typeIn(u.t).men - u.men), general: us.some(u => clsOf(u) === 'cap') };
   };
-  const sides = (bs: readonly Fought[], rest?: number) => bs.map(b => ({ a: parts(b.a, rest), d: parts(b.d, rest), how: b.how, all: count(b.a) + count(b.d), won: b.winner === 0 })).filter(x => x.a.men.some(Boolean) && x.d.men.some(Boolean));
+  const sides = (bs: readonly Fought[], rest?: number) => bs.map(b => ({ a: parts(b.a, rest), d: parts(b.d, rest), how: b.how, all: count([...b.a, ...b.d].filter(u => clsOf(u) !== 'cap')), won: b.winner === 0 })).filter(x => x.a.men.some(Boolean) && x.d.men.some(Boolean));
   const bare = sides(bs);
   /** What a gate is worth with many men on the field is not read off: too few of these battles are so large. */
   const gate = (p: readonly number[]): typeof rules.SETTLE_GATE => [[rules.SETTLE_GATE[0][0], p[4]!], rules.SETTLE_GATE[1]];

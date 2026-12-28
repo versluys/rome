@@ -32,24 +32,30 @@ type Units = readonly CampaignUnit[];
 /** What a unit is worth in battle: its men, and a little for those it lacks, each by what a man of its type is worth with the arms and armor it has. In ten thousandths of a plain man. */
 const worth = (u: CampaignUnit, how: Circumstance): number => (u.men * 100 + (typeOf(u.t).men - u.men) * (like(how) === 'gate' ? SETTLE_WORN.gate : SETTLE_WORN.field)) * Math.round((typeOf(u.t).val * (SETTLE_WORTH[u.t] ?? 100) * kitPercent(u)) / 100);
 const shoots = (u: CampaignUnit): boolean => typeOf(u.t).cls === 'archer' || typeOf(u.t).cls === 'skirm';
-/** How much of the worth of its shooters a side keeps, 0 to 1: less than all when they have too few others in front of them. */
-export function covered(shooters: number, others: number, rest: number = SETTLE_SHOOTERS.rest): number {
-  const bare = Math.max(0, shooters - SETTLE_SHOOTERS.each * others);
-  return bare ? 1 - ((bare / shooters) * (100 - rest)) / 100 : 1;
+/** How much of its worth each unit of shooters counts for, 0 to 1: in full as many men as the others can cover, the best first, and those beyond that less. So one more unit never takes away from what the others are worth. */
+export function covered(shooters: readonly { readonly men: number; readonly worth: number }[], others: number, rest: number = SETTLE_SHOOTERS.rest): number[] {
+  const keep = shooters.map(() => 1);
+  let room = SETTLE_SHOOTERS.each * others;
+  for (const [i, { men }] of [...shooters.entries()].sort(([, a], [, b]) => b.worth * a.men - a.worth * b.men)) { keep[i] = 1 - ((Math.max(0, men - room) / men) * (100 - rest)) / 100; room = Math.max(0, room - men); }
+  return keep;
 }
 /**
  * The strength of a side: what its units are worth. An army with a general is worth more. His guard is not
- * counted besides, unless it is all there is. At a gate horse is worth less.
+ * counted besides, unless it is worth more than all the others. At a gate horse is worth less.
  */
 export function strength(units: Units, how: Circumstance = 'open'): number {
-  const all = (us: Units): number => us.reduce((n, u) => n + (like(how) === 'gate' && typeOf(u.t).cls === 'cav' ? (worth(u, how) * SETTLE_GATE_HORSE) / 100 : worth(u, how)), 0), rank = units.filter(u => !isGeneral(u)), line = rank.filter(u => !shoots(u)), shooters = rank.filter(shoots);
-  const force = rank.length ? all(line) + all(shooters) * covered(menOf({ units: shooters }), menOf({ units: line })) : all(units);
-  return Math.round(rank.length === units.length ? force : (force * SETTLE_GENERAL) / 100);
+  const one = (u: CampaignUnit): number => (like(how) === 'gate' && typeOf(u.t).cls === 'cav' ? (worth(u, how) * SETTLE_GATE_HORSE) / 100 : worth(u, how)), all = (us: Units): number => us.reduce((n, u) => n + one(u), 0);
+  const guard = units.filter(isGeneral), rank = units.filter(u => !isGeneral(u)), line = rank.filter(u => !shoots(u));
+  const bows = rank.filter(shoots).map(u => ({ men: u.men, worth: one(u) })), keep = covered(bows, menOf({ units: line }));
+  const force = Math.max(all(guard), bows.reduce((n, u, i) => n + u.worth * keep[i]!, all(line)));
+  return Math.round(guard.length ? (force * SETTLE_GENERAL) / 100 : force);
 }
+/** The men in a battle whose number makes a gate harder to storm. The guards of the generals are not among them, so that more of them never do harm. */
+const crowd = (units: Units): number => menOf({ units: units.filter(u => !isGeneral(u)) });
 
 /** How the chances stand, the defenders being worth `ground` for 100 on the open field: attackers' strength for 100 of the defenders', and the attackers' chance in ten thousand. All or nothing where one side cannot win. */
 export function chances(a: Units, d: Units, how: Circumstance, ground = 100): { readonly ratio: number; readonly chance: number } {
-  const mine = strength(a, how), his = (strength(d, how) * holds(how, menOf({ units: a }) + menOf({ units: d })) * ground) / 10000, ratio = (mine * 100) / his;
+  const mine = strength(a, how), his = (strength(d, how) * holds(how, crowd(a) + crowd(d)) * ground) / 10000, ratio = (mine * 100) / his;
   if (ratio >= SETTLE_SURE) return { ratio, chance: 10000 };
   if (ratio * SETTLE_SURE <= 10000) return { ratio, chance: 0 };
   let odds = 1;

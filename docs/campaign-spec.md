@@ -957,13 +957,14 @@ Eric, Dec 24, wanted to settle hopeless battles without playing them. Since #326
 - **Strength** (`strength` in `src/campaign/settle.ts`) is what decides. It is the men of a side, each by the battle value of his unit (`val` in `src/data/units.ts`), with these corrections:
   - **Its type** (`SETTLE_WORTH`, 100 being its value). That value comes from single units, and among many a type can be worth more or less. Foot with little armor counts for about three quarters, and so do Hide Shields. Heavy horse counts for more: Kiln Riders 179, Cornel Lances 138. So do Skirmishers, 152. A type without a number counts as 100. Rules for which kind beats which made the odds no better, so there are none.
   - **Losses.** A worn unit fights better than the men it has left: each man it lacks still counts for 10 in a hundred in the field, a stand included, and for 7 at the gate of a city (`SETTLE_WORN`). In a gate only two or three units a side fight at a time, so many small ones are no help there. Before Dec 26 it was 7 everywhere.
-  - **Shooters without cover.** Archers and skirmishers beyond two for every other man count for 58 in a hundred (`SETTLE_SHOOTERS`). An army of nothing but archers is weak.
-  - **A general** makes an army count 14 in a hundred more (`SETTLE_GENERAL`). His guard is not counted besides, unless it is all there is.
+  - **Shooters without cover.** Archers and skirmishers beyond two for every other man count for 58 in a hundred (`SETTLE_SHOOTERS`). The best of them are covered first. An army of nothing but archers is weak.
+  - **A general** makes an army count 14 in a hundred more (`SETTLE_GENERAL`). His guard is not counted besides, unless it is worth more than all the others.
   - **A stand** counts 15 in a hundred more (`SETTLE_HOLDS`).
-  - **An open gate** (`SETTLE_GATE`) counts 17 in a hundred more, up to 1,000 men on the field, both sides counted. With more it rises, to 32 with 2,400. Only so many can fight in it at once, and the rest stand and wait: see "Settling: how many men meet at a gate". In a city they make a stand too, so the wall itself hardly changes who wins: the computer's attackers know how to storm a gate. It makes them pay more.
+  - **An open gate** (`SETTLE_GATE`) counts 17 in a hundred more, up to 1,000 men on the field, both sides counted, without the guards of the generals. With more it rises, to 32 with 2,400. Only so many can fight in it at once, and the rest stand and wait: see "Settling: how many men meet at a gate". In a city they make a stand too, so the wall itself hardly changes who wins: the computer's attackers know how to storm a gate. It makes them pay more.
   - **A shut gate** (#373) counts 33 in a hundred more against a ram, 52 against sappers and 54 against axes alone, however many men meet there, and what the winner pays is measured for each (`SETTLE_SHUT`): see "Settling: a shut gate". In everything else it counts as any gate.
   - **Horse at a gate** counts for 58 in a hundred of what it is worth elsewhere, on both sides (`SETTLE_GATE_HORSE`). There is no room to charge.
   - **The ground** (`SETTLE_GROUND`; Eric, Dec 25). On each piece of real ground the defenders count for a little more or less, from 97 to 103 for 100 on the open field. That moves an even battle by at most 7 in a hundred. A gate keeps the level field. The generals of the other factions do not look at the ground when they weigh a battle.
+- **More is never less** (Dec 27). More men in a unit, or one more unit, never make a side weaker. Until then a unit of weak archers could take cover from better ones, and a general alone lost his guard's worth when one man joined him. Two thin units count for up to a tenth more than one whole one with as many men, because that is how they fight. No order splits a unit.
 - **The odds** of the two sides are as their strengths, multiplied by themselves 10 times over (`SETTLE_POWER`). With equal strengths each wins about half the battles. A side a tenth stronger wins 72 in a hundred, one half as strong again 98.
 - **What he is told** is `odds`, in whole tens: of a hundred battles like this one, so many are won by the attackers. At a gate, open or shut, the card says "either side can win" for 20 to 80, and the number stands in the tooltip: for two given armies it can be far off there. The luck itself is drawn by the exact chance.
 - **0 and 100 are only for a battle that one side cannot win:** one side has 2.5 times the strength of the other or more (`SETTLE_SURE`). In the measured battles nobody lost with more than 2.1 times. Below 2.5 he is told 10 to 90, though at twice the strength the weaker side really wins about 1 battle in a hundred. This takes the place of the older rule for hopeless battles, which asked for three times the men and 3.5 times their worth.
@@ -1784,13 +1785,13 @@ How many in a hundred the attackers win at an open gate:
 
 ### Settling: the three pairs that are settled wrongly
 
-Dec 27 (#397). All were fought again with 48 new seeds, after the battle AI had changed for the first time. The two at a gate were fought once more, 88 battles each, since riders wait out of bowshot. Morivik at 70% is settled rightly now, so two pairs are left.
+Dec 27 (#397). All were fought again with 48 new seeds, after the battle AI had changed for the first time. The two at a gate were fought once more, 88 battles each, since riders wait out of bowshot. Morivik at 70% is settled rightly now, so two pairs are left. Later that day all three were fought with 48 more seeds each, on the battle AI as it ships. The last column has those and the 88 together.
 
-| | Really, Dec 25 | Really, before the riders waited | Really, now | Said before | Said now |
-|---|---|---|---|---|---|
-| Tallas's starting army, Almadena's second army and garrison, gate | 60 | 56 | 72 | 94 | 94 |
-| Tallas's starting army, Morivik's at 70%, gate | 56 | 67 | 77 | 79 | 77 |
-| Morivik's second army, Aquilar's second army, open | 12 | 10 | not fought again | 48 | 48 |
+| | Really, Dec 25 | Really, before the riders waited | Really, now | Said before | Said now | 48 more seeds | All since the riders wait |
+|---|---|---|---|---|---|---|---|
+| Tallas's starting army, Almadena's second army and garrison, gate | 60 | 56 | 72 | 94 | 94 | 77 | 74 |
+| Tallas's starting army, Morivik's at 70%, gate | 56 | 67 | 77 | 79 | 77 | 81 | 79 |
+| Morivik's second army, Aquilar's second army, open | 12 | 10 | not fought again | 48 | 48 | 13 | 13 |
 
 **Tallas at a gate.** The counts in this part are from before the riders waited, where nothing else is said. It is this army before this city, and not one of the two: three other starting armies won 70 of 72 before Almadena's city, and Tallas won 69 of 72 before three others. Without its two units of Shade Bows Almadena's city falls to Tallas 24 times in 24.
 
@@ -1800,6 +1801,9 @@ Dec 27 (#397). All were fought again with 48 new seeds, after the battle AI had 
 - The phalanx is not to blame. In a copy of the battle in which Ward Shields do not raise it before a gate Tallas won 50 of 96, and 59 with it.
 
 **Morivik's second army** is two Warbands, javelins and archers, against two Heavy Infantry with the same. It comes down to a Warband against Heavy Infantry, front to front. One of each alone: the Warband wins 5 of 39, where the rule says 46 in a hundred. About as many men fight on both sides, 16 to 26 of each unit, and the 30 men a Warband has more stand in its rear ranks. With a general on both sides it wins 15 of 40, with everything twice 3 of 40. The fight is even when Aquilar comes with a tenth fewer men (20 of 40). The computer does nothing foolish here. In mixed armies a number for Warbands against Heavy Infantry makes the odds no better: in the random battles it points the other way. So there is none.
+
+- **The chart means these two units to be even** (`docs/units/roster.md`), so the fault may lie in the unit and not in the settling. In copies of the battle with other numbers for the Warband, 40 duels each: as it is it wins 6. With one more armor or one more defense skill 10, with both 14, with attack 14 in place of 12 it wins 13. With armor 4 in place of 2 and defense skill 5 in place of 4 it wins 22, and Morivik's second army then beats Aquilar's 19 times in 32, where it is told 48 in 100.
+- Those were only trials. What such a change does to the other pairs, to the price of the unit and to whole battles was not looked at. The unit numbers are Eric's.
 
 ### Settling: how sure the odds are
 
@@ -1817,21 +1821,24 @@ Dec 27 (#397). 24 pairs of random armies in the open and 24 at a gate, all told 
 
 ### Settling: a rule that looks at how two armies fit
 
-In work since Dec 27 (#326). **Nothing of it is in the rules yet.** 5,759 battles were used to fit a rule that weighs, beside the worth of the men, how wide the front of each side is, how the foot of the two trade blows, their shooters, horse and pace, and a table of which traits meet. It was fixed before the battles held back were looked at.
+Dec 27 (#326). **It was tried and is not in the rules.** 5,759 battles were used to fit a rule that weighs, beside the worth of the men, how wide the front of each side is, how the foot of the two trade blows, their shooters, horse and pace, and a table of which traits meet. A small model of the fight itself, step by step, was tried too and did no better. The form of the rule was fixed before it was compared on the battles held back.
 
 | Held back | Battles | How far off the odds, today | With the fit |
 |---|---|---|---|
 | Armies of all sorts, log loss | 581 | 0.217 | 0.204 |
 | Named battles, log loss | 1,247 | 0.344 | 0.355 |
+| Newer named battles, log loss | 802 | 0.481 | 0.480 |
 | Gate, on the battle AI as it ships, log loss | 295 | 0.265 | 0.237 |
 | Late armies at a gate, log loss | 102 | 0.546 | 0.559 |
 | Single named pairs, open, points in a hundred | 20 pairs | 7 | 13 |
 | The same, stand | 8 pairs | 6 | 18 |
 | The same, gate | 15 pairs | 11 | 6 |
 
-- **It is better for random armies and worse for whole starting armies** in the open and against a stand. A lower log loss is better.
-- **The width of the front counts most.** A unit's front goes by the root of the share of its men that are left.
-- **The order of the units hardly matters:** 27 pairs fought 8 times each with their units shuffled went the same way as before in about 85 of 100 battles.
+A lower log loss is better.
+
+- **It is better for random armies and worse for the armies a campaign has,** in the open and against a stand. At a gate it is better on average, but Tallas against Morivik at 70%, which today's rule has right, it tells 55 where 77 to 81 are won. So it was not taken for gates either.
+- **The width of the front counts most** in the fit. A unit's front goes by the root of the share of its men that are left.
+- **The order of the units hardly matters:** 27 pairs fought 8 times each with their units shuffled went the same way as before in about 85 of 100 battles. So the kinds and numbers of the units decide, and a better rule can exist. This was not it.
 
 ### Settling: battles after the battle AI changed
 

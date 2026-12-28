@@ -149,6 +149,20 @@ describe('settling a battle', () => {
     expect(strength([...bows, ...units('archer', 60, 80)])).toBeGreaterThan(strength(bows));
   });
 
+  it('never makes a side weaker for more men in a unit or for one more unit, whatever the armies and the place', () => {
+    // Splitting a unit in two is another matter: thin units fight better man for man, so the parts count for up to a tenth more. No order splits a unit.
+    let x = 7;
+    const r = (n: number): number => { x = (Math.imul(x, 1103515245) + 12345) >>> 0; return Math.floor((x / 4294967296) * n); }, kinds = (Object.keys(TYPES) as (keyof typeof TYPES)[]).filter(t => TYPES[t].val > 0);
+    const any = (id: number): CampaignUnit => { const t = kinds[r(kinds.length)]!, { men } = TYPES[t]; return { id, t, name: '', men: r(2) ? men : 1 + r(men) }; }, army = (id: number): CampaignUnit[] => Array.from({ length: 1 + r(12) }, (_, i) => any(id + i));
+    for (let i = 0; i < 6000; i++) {
+      const a = army(1), d = army(50), how = (['open', 'stand', 'gate', 'ram', 'axes'] as const)[r(5)]!, k = r(a.length), was = chances(a, d, how).ratio - 1e-6;
+      const fuller = a.map((u, j) => (j === k ? { ...u, men: Math.min(TYPES[u.t as keyof typeof TYPES].men, u.men + 1 + r(80)) } : u)), told = `${how}: ${[...a, ...d].map(u => `${u.men} ${u.t}`).join(', ')}`;
+      expect(chances(fuller, d, how).ratio, told).toBeGreaterThanOrEqual(was); expect(chances([...a, any(99)], d, how).ratio, told).toBeGreaterThanOrEqual(was);
+    }
+    const thin = units('heavy', 320, 1).flatMap(u => [{ ...u, men: 40 }, { ...u, id: u.id + 50, men: 40 }]), full = units('heavy', 320, 1);
+    for (const [how, n] of [['open', SETTLE_WORN.field], ['gate', SETTLE_WORN.gate]] as const) expect(strength(thin, how) / strength(full, how), how).toBeCloseTo(1 + n / 100, 3);
+  });
+
   it('counts horse for less at a gate, on both sides, and foot the same', () => {
     const horse = units('rr_horse', 200, 1), foot = units('heavy', 400, 1);
     expect(strength(horse, 'gate')).toBeLessThan(strength(horse, 'open') * 0.8);
