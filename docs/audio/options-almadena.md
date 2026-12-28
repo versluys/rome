@@ -39,7 +39,7 @@ Measured with one tool for all. "Off the line" is how far the beat stands from o
 | A before | wandered | 54, 98 | 86 to 102 | 58 % | 6 beats | 1.1 |
 | **A now** | 74 | 4, 11 | 73.9 to 74.0 | 99 % | 1 | 15.8 |
 | B before | wandered | 67, 147 | 68 to 77 | 47 % | 10 | 1.8 |
-| **B now** | 72 | 1, 3 | 72.0 to 72.1 | 99 % | 1 | 12.7 |
+| **B now** | 72 | 2, 3 | 72.0 to 72.1 | 100 % | 0 | 17.6 |
 | C before | wandered | 60, 125 | 99 to 112 | 40 % | 11 | 1.3 |
 | **C now** | 66 | 3, 8 | 66.0 to 66.1 | 98 % | 1 | 9.8 |
 | The valley's `music-travel-1`, which Eric likes | 105 | 1, 1 | 105.2 to 105.3 | 87 % | 2 | 17.9 |
@@ -49,7 +49,7 @@ Without being told the tempo, the tool finds 74.00, 72.00 and 66.00 by itself.
 | Calm all the way? | Strokes a second, in thirds | Loudness, in thirds, dB |
 |---|---|---|
 | A | 2.9, 2.4, 2.6 | -18, -18, -18 |
-| B | 1.9, 2.1, 1.6 | -18, -18, -18 |
+| B | 1.9, 2.1, 1.8 | -18, -18, -18 |
 | C | 3.5, 3.1, 2.9 | -18, -19, -19 |
 
 In the score, notes of the tunes in A stand around the grid with a spread of 5 to 6 ms, and in B 5 ms. The thumb and drums are set to 3 ms, apart from the rolled chords.
@@ -72,8 +72,8 @@ Some fell back from the first round: the loudness of B spreads 3.8 dB (4.3 befor
 | | Seconds | LUFS | Peak, dBTP | Phone, % | Largest jump | Last 1.8 s, dB | Silence |
 |---|---|---|---|---|---|---|---|
 | almadena-a.mp3 | 58.6 | -18.0 | -1.8 | 46 | 11.4 | -8.7 | none |
-| almadena-b.mp3 | 60.2 | -18.0 | -2.9 | 47 | 10.0 | -5.9 | none |
-| almadena-c.mp3 | 58.4 | -18.0 | -3.0 | 54 | 15.2 | -11.6 | none |
+| almadena-b.mp3 | 60.2 | -18.0 | -3.0 | 47 | 10.0 | -5.9 | none |
+| almadena-c.mp3 | 58.4 | -18.0 | -2.9 | 54 | 15.2 | -11.6 | none |
 
 "Phone" is the share of energy from 500 Hz to 4 kHz (40 asked). "Largest jump" is the biggest step between two samples against its neighbours, and 14 is the alarm. The 15.2 of C is a tick of the player's hand on the strings: the untouched recording has the same 15.2 at 10.85 seconds. In the spectrogram pictures no hole, hard cut or level jump was found beyond the attacks of notes and the chopped chords of C.
 
@@ -92,7 +92,9 @@ All CC0 1.0. An agent read each page or license file on Dec 28, 2026. Freesound 
 
 No longer used: the flamenco recording 847641 and Santur Phrase III (256998).
 
-**Changed in the ney.** Its second and third steps lie between our half steps. Note by note they were moved, by 1.4 half steps at most in B and 0.8 in C. Phrases were then moved onto the beat: most stretches changed by 9 percent or less, one held note by 16. In B the first long note lost 2.5 seconds of its middle. Attacks keep their own speed. Steady hiss was turned down by up to 10 dB.
+**Changed in the ney.** Its second and third steps lie between our half steps. Note by note they were moved, by 1.4 half steps at most in B and 0.8 in C. Phrases were then moved onto the beat: most stretches changed by 9 percent or less, one held note by 16. In B the first long note lost 2.5 seconds of its middle. Attacks keep their own speed.
+
+**The ney's hiss.** At first a band of blown air from 2.5 to 8 kHz came and went with each phrase. Now the pitch is followed, the overtones are kept, and the breath between them is turned down: by 4 to 11 dB up to 1.5 kHz and by 34 dB above 3 kHz, less in the first tenth of a second of each note. The amount depends on pitch and time, never on loudness, so it does not pump. The breath fades in over 0.32 seconds and out over 0.6. Noise between the overtones from 3 to 8 kHz, bars with the ney against bars without it: in B 26 dB over before, 5 under now; in C 7 over before, 2 under now. In the quietest tenth of the moments, B was 30 over and is 4 over, C was 15 over and is 3 over. Its quick changes (under half a second) spread by 1.8 to 3.1 dB, against 1.8 to 2.8 in the untouched recording, so the filter adds little flutter.
 
 **Made in code:** the hum of open strings, the scratch of a nail, the hand sliding on low strings, the echo.
 
@@ -107,7 +109,7 @@ A and B play leads listed in `lands.md`. The quick tune counts twelve; here each
 - **C is slower than the 72 to 76 planned for this land.** Faster would mean cutting off more of every ring.
 - **The guitarist of C calls it "vaguely Spanish".** It is a guitar between a classical and a steel string one, not a flamenco guitar.
 - **The recording of C is quiet,** so its hiss comes up with it. In its silences it stays about 20 dB under the playing.
-- **The ney carries a lot of breath and some hiss,** and moving it onto our scale takes away the steps between the steps that make it Persian or Turkish.
+- **The ney has lost most of its air above 3 kHz.** That is the price of a quiet background, and it may sound rounder than a real one. Moving it onto our scale takes away the steps between the steps that make it Persian or Turkish.
 - **A borrows neighbouring pitches.** The wood of the guitar moves with them, by up to a tenth.
 - **The santur rests on 11 strokes,** several damped by the player and brightened by us.
 - **A and B were made brighter for a phone.** The tunes lie low, with most of their energy under 500 Hz by nature.
