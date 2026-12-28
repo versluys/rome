@@ -62,7 +62,7 @@ export function melee(b: SeaBattle, rng: Rng, dt: number, tell: (e: SeaEvent) =>
   // All blows of this moment are rolled before anybody falls, so that neither side strikes first.
   for (const { a, x } of fights) {
     if (a.grip === null || (hauls(a) && a.navy !== 'span') || (a.held += dt) < OVER) continue;
-    const both = Math.max(1, holders(b, x).filter(h => h.held >= OVER).length), front = Math.min(a.men, a.navy === 'span' ? FRONT.bridge : FRONT.hooks), deck = Math.min(x.men, FRONT.deck) / both;
+    const both = Math.max(1, holders(b, x).filter(h => h.held >= OVER).length), front = Math.min(a.men, a.navy === 'span' ? FRONT.bridge : FRONT.hooks) * CRAFT[x.navy].climb, deck = Math.min(x.men, FRONT.deck) / both;
     // Whoever goes back no longer strikes.
     if (rng.next() < front * FELLS * dt && !a.leaves) fell(x);
     if (rng.next() < deck * FELLS * dt) fell(a);

@@ -850,6 +850,54 @@
         }
       ]
     },
+    "413": {
+      "changed": [
+        "Sunbeaks are stronger at the same price: twice the hull, 16 marines, a high deck that is hard to board, faster bolts, a tighter turn.",
+        "Beaten fleets flee sooner. Sunbeaks against Span Galleys take 4 to 5 minutes, where they took 6 to 7.",
+        "Settled sea battles go like fought ones: a squadron without a hull sinks, and one without men is captured."
+      ],
+      "watch": [
+        "Open /naval and fight 9 Sunbeaks against 15 Span Galleys, then the other way round. Each side costs about the same.",
+        "In the campaign, compare the odds on the card with how the battle goes when you fight it."
+      ],
+      "questions": [
+        {
+          "id": "strength",
+          "type": "choice",
+          "ref": "changed.0",
+          "text": "How strong are Sunbeaks now, for 860 coin and 12 bronze?",
+          "options": [
+            "Right",
+            "Still too weak",
+            "Too strong",
+            "They should cost more"
+          ]
+        },
+        {
+          "id": "length",
+          "type": "choice",
+          "ref": "watch.0",
+          "text": "Battles between Sunbeaks and Span Galleys now last 4 to 5 minutes. Is that right?",
+          "options": [
+            "Yes",
+            "Too long",
+            "Could be longer"
+          ]
+        },
+        {
+          "id": "settle",
+          "type": "choice",
+          "ref": "changed.2",
+          "text": "Did settled sea battles end the way you expected?",
+          "options": [
+            "Yes",
+            "Sunbeaks won too often",
+            "Sunbeaks lost too often",
+            "I fought them all"
+          ]
+        }
+      ]
+    },
     "386": {
       "changed": [
         "Four elite units. Try them at /battle?elite=aquilar,tallas or /battle?elite=almadena,morivik. The first is yours.",
