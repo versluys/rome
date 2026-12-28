@@ -7,7 +7,7 @@ import { CRAFT, fit, flank, hauls, holders, type SeaBattle, type SeaEvent, type 
 import { chain, Geo, rotX, rotY, scale3, translate, type V3, type Xf } from '../style/hero/geom';
 import { FACTION_COLORS } from '../style/palettes';
 import { hx, spike, spar } from '../style/ships/build';
-import { SHIPS } from '../style/ships/fleet';
+import { LIVERY } from '../style/ships/livery';
 import { BENCH, LINES, room, TIERS } from '../style/ships/hulls';
 import { plainSkin, skinned } from '../style/ships/skin';
 import { RIGS, shroudAt } from '../style/ships/rig';
@@ -16,7 +16,7 @@ import { hooks } from './grapples';
 import { along, Lines, matrixAt, put, within, write } from './lines';
 import { Many } from './many';
 import { berth, cross, DECKS, flight, GO, melee, over, post, type Fighter, type Spot } from './places';
-import { MODEL } from './models';
+import { MODEL, type Owners } from './models';
 import type { Stroke } from './oars';
 
 type Hue = readonly number[];
@@ -29,16 +29,16 @@ interface Fall { readonly on: number | null; readonly at: Spot; readonly face: n
 interface Shot { readonly from: Spot; readonly to: Spot; readonly high: number; readonly takes: number; readonly long: number; ago: number }
 
 export class Crew {
-  private readonly m: Record<'tunic' | 'shield' | 'far' | 'marine' | 'sailor' | 'sword' | 'spear' | 'pull' | 'hook' | 'rower', Many>; /** What throws a shadow. */ readonly meshes: readonly Mesh[];
+  private readonly m: Record<'tunic' | 'shield' | 'far' | 'marine' | 'sailor' | 'sword' | 'spear' | 'pull' | 'hook' | 'rower0' | 'rower1', Many>; /** What throws a shadow. */ readonly meshes: readonly Mesh[];
   private readonly shots: Lines; private readonly ropes: Lines; private readonly one = new Float32Array(16);
   /** Where each marine is on the deck he is on, so that he walks to his next place and does not jump. */
   private readonly walks = new Map<number, { on: number; at: [number, number, number]; face: number }>();
   private readonly had: number[]; private falls: Fall[] = []; private flying: Shot[] = []; private cuts: { readonly by: number; readonly ship: number; ago: number }[] = []; private seed = 7;
-  constructor(scene: Scene, private readonly b: SeaBattle, private readonly colors: readonly [string, string]) {
-    const f = figures(scene), men = b.ships.reduce((n, s) => n + CRAFT[s.navy].men + RIGS[MODEL[s.navy]].hands.length + 3, 0) + 60, many = (m: Parameters<typeof this.keep>[0], colored = false): Many => this.keep(m, men, colored);
+  constructor(scene: Scene, private readonly b: SeaBattle, private readonly colors: readonly [string, string], private readonly owners: Owners) {
+    const f = figures(scene, owners.map(o => LIVERY[o].main)), men = b.ships.reduce((n, s) => n + CRAFT[s.navy].men + RIGS[MODEL[s.navy]].hands.length + 3, 0) + 60, many = (m: Parameters<typeof this.keep>[0], colored = false): Many => this.keep(m, men, colored);
     const hook = new Geo(); spar(hook, [0, 0, -0.35], [0, 0, 0.05], 0.035, 0.035, hx('#80858e'), 4); for (let i = 0; i < 3; i++) { const a = i * 2.094, c = Math.cos(a), n = Math.sin(a); spar(hook, [0, 0, 0.05], [c * 0.2, n * 0.2, 0.0], 0.03, 0.03, hx('#80858e'), 4); spike(hook, [c * 0.2, n * 0.2, 0], [c * 0.26, n * 0.26, -0.24], 0.035, hx('#ccd0d6'), 4); }
     const iron = skinned(scene, 'hook', hook); iron.material = plainSkin(scene, 'hook', 0.45, 1);
-    this.m = { tunic: many(f.tunic, true), shield: many(f.shield, true), far: many(f.far, true), marine: many(f.marine), sailor: many(f.sailor), sword: many(f.sword), spear: many(f.spear), pull: many(f.pull), hook: many(iron), rower: many(f.rower) }; this.meshes = [f.tunic, f.shield, f.marine, f.sailor, f.sword, f.spear, f.pull, f.rower];
+    this.m = { tunic: many(f.tunic, true), shield: many(f.shield, true), far: many(f.far, true), marine: many(f.marine), sailor: many(f.sailor), sword: many(f.sword), spear: many(f.spear), pull: many(f.pull), hook: many(iron), rower0: many(f.rowers[0]!), rower1: many(f.rowers[1]!) }; this.meshes = [f.tunic, f.shield, f.marine, f.sailor, f.sword, f.spear, f.pull, ...f.rowers];
     this.shots = new Lines(scene, 'shots', 700, [0.95, 0.9, 0.78], 0.45); this.ropes = new Lines(scene, 'hook-ropes', 900, [0.60, 0.48, 0.30], 0);
     this.had = b.ships.map(s => s.men);
   }
@@ -74,7 +74,7 @@ export class Crew {
     for (const s of this.b.ships) {
       const was = this.had[s.id]!; this.had[s.id] = s.men;
       if (s.gone || s.sink > 0.25) continue;
-      const foe = s.grip === null ? null : this.b.ships[s.grip]!, body = rgb(FACTION_COLORS[SHIPS[MODEL[s.navy]].faction].lead), side = rgb(this.colors[s.side]), close = near[s.id]! > 0;
+      const foe = s.grip === null ? null : this.b.ships[s.grip]!, body = rgb(FACTION_COLORS[this.owners[s.side]].lead), side = rgb(this.colors[s.side]), close = near[s.id]! > 0;
       if (close && s.navy === 'fin') this.rowers(s, hulls, strokes[s.id]!);
       if (close) this.sailors(s, hulls, time, busy(s.id), foe !== null);
       if (foe && (close || near[foe.id]!)) this.grapple(s, foe, hulls);
@@ -129,7 +129,7 @@ export class Crew {
   /** The rowers of an open boat sit with their backs to the bow, lean into the stroke and fall back with it. Fewer oars, fewer men at them. */
   private rowers(s: Vessel, hulls: Float32Array, k: Stroke): void {
     if (!fit(s) || s.sink > 0.1) return; const hull = matrixAt(hulls, s.id * 16), a = Math.min(1, Math.abs(k.pull));
-    for (const [e, i] of [[1, 0], [-1, 1]] as const) TIERS.fin_boat[0]!.z.forEach((z, j) => { if (j / 8 >= s.oars[i] + 0.3) return; const lean = 0.12 - 0.40 * a * Math.cos(k.phase + 0.10 * Math.sin(j * 2.3)) * -1; this.m.rower.add(write(chain(rotX(lean), rotY(Math.PI), translate(e * Math.min(BENCH.out, room(LINES.fin_boat, z - 0.1, BENCH.y + 0.25) - 0.34), BENCH.y, z + 0.6), hull), this.one), 0); });
+    for (const [e, i] of [[1, 0], [-1, 1]] as const) TIERS.fin_boat[0]!.z.forEach((z, j) => { if (j / 8 >= s.oars[i] + 0.3) return; const lean = 0.12 - 0.40 * a * Math.cos(k.phase + 0.10 * Math.sin(j * 2.3)) * -1; this.m[s.side ? 'rower1' : 'rower0'].add(write(chain(rotX(lean), rotY(Math.PI), translate(e * Math.min(BENCH.out, room(LINES.fin_boat, z - 0.1, BENCH.y + 0.25) - 0.34), BENCH.y, z + 0.6), hull), this.one), 0); });
   }
   /** The hooks fly over with their ropes behind them, bite, and are hauled in. */
   private grapple(a: Vessel, x: Vessel, hulls: Float32Array): void {

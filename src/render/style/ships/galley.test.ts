@@ -3,9 +3,11 @@ import { DECKS } from '../../naval/places';
 import { CRAFT, type Navy } from '../../../naval';
 import { MODEL } from '../../naval/models';
 import type { Geo } from '../hero/geom';
-import { WEARS } from './fleet';
-import { BLADES, buildGalley, buildOar } from './galley';
+import { FACTION_IDS } from '../palettes';
+import { SHIPS, WEARS } from './fleet';
+import { buildGalley, buildOar } from './galley';
 import { LINES, room } from './hulls';
+import { LIVERY } from './livery';
 import { buildRig } from './rig';
 import { pack, SKINS, type Bag } from './shapes';
 
@@ -35,5 +37,14 @@ it('keeps casks, jars and the awning inside the planks', () => {
   }
 });
 it('has oars and a rig with nothing broken in them', () => {
-  for (const n of NAVIES) { for (const far of [true, false]) sound(buildOar(4, BLADES[MODEL[n]], far).timber, `${n} oar`); for (const lod of [0, 2] as const) { const r = buildRig(MODEL[n], lod); for (const k of SKINS) { sound(r.stand[k], `${n} rig ${k}`); sound(r.wreck[k], `${n} wreck ${k}`); } } }
+  for (const n of NAVIES) { for (const far of [true, false]) sound(buildOar(4, LIVERY[SHIPS[MODEL[n]].faction].blade, far).timber, `${n} oar`); for (const lod of [0, 2] as const) { const r = buildRig(MODEL[n], lod); for (const k of SKINS) { sound(r.stand[k], `${n} rig ${k}`); sound(r.wreck[k], `${n} wreck ${k}`); } } }
+});
+it('paints a ship for whoever leads her and leaves her shape alone (Eric, Dec 27)', () => {
+  const all = (b: Bag, k: 'pos' | 'col'): string => SKINS.map(q => b[q][k].join()).join(';');
+  for (const n of NAVIES) {
+    const id = MODEL[n], own = buildGalley(id, 1), looks = FACTION_IDS.map(f => { const s = buildGalley(id, 1, 'whole', f); expect(all(s.hull, 'pos') + all(s.bridge, 'pos'), `${n} for ${f}`).toBe(all(own.hull, 'pos') + all(own.bridge, 'pos')); return all(s.hull, 'col'); });
+    expect(new Set(looks).size, n).toBe(4); expect(looks[FACTION_IDS.indexOf(SHIPS[id].faction)], n).toBe(all(own.hull, 'col'));
+    expect(new Set(FACTION_IDS.map(f => buildRig(id, 0, f).flag.col.join())).size, `${n}: streamers`).toBe(4);
+  }
+  expect(new Set(FACTION_IDS.map(f => LIVERY[f].blade.join())).size).toBe(4);
 });

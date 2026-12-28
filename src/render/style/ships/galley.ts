@@ -3,16 +3,17 @@
 // are the same ships from afar. Built from planks, wales, an oar box, a carved stern and a bronze ram, each piece of its own stuff
 // (shapes.ts, skin.ts). The oars, the rowers and the rig move, so they are not in here. No Babylon, so the shapes are tested headless.
 import { add, chain, clamp, lerp3, mix, mul, norm, rotX, rotY, rotZ, smooth, spline, sub, surface, translate, TAU, type V3 } from '../hero/geom';
-import { FACTION_COLORS } from '../palettes';
+import type { FactionId } from '../types';
 import { bitten, hx, lit, lod, pit, wound, type C, type Lod } from './build';
 import { SHIPS, type ShipId, type Wear } from './fleet';
 import { BENCH, LINES, OARBOX, onHull, rise, room, share, TIERS, type Lines, type On } from './hulls';
 import { burn, CHAR, lost } from './hurt';
+import { LIVERY, type Livery } from './livery';
 import { bag, block, bow, mapped, pole, round, strip, type Bag } from './shapes';
 
 type Hurt = 0 | 1 | 2;
 export const OAK = hx('#a87b4c'), PINE = hx('#cfa878'), PLANKS = hx('#d3b386'), PITCH = hx('#3b3029'), ROPE = hx('#cdb88c'), IRON = hx('#767a80'), BRONZE = hx('#d99a4a'), GOLD = hx('#ffb648'), WHITE = hx('#efe8d8'), DARK = hx('#1d1713');
-const BLUE = hx(FACTION_COLORS.valley.lead), RED = hx(FACTION_COLORS.valley.trim), SUN = hx('#e2a522'), FIR = hx(FACTION_COLORS.cascadia.trim), CEDAR = hx('#a4633a'), YELLOW = hx('#e6951f');
+const CEDAR = hx('#a4633a');
 const blend = (a: C, b: C, t: number): C => lerp3(a as V3, b as V3, clamp(t));
 
 interface Band { /** Up to this share of the side. */ readonly to: number; readonly color: C; readonly rows?: number }
@@ -136,48 +137,48 @@ function hurts(b: Bag, L: Lod, h: Hurt, at: On, wood: C, marks: Parameters<typeo
 const worn = (id: ShipId, h: Hurt): Lines => { const o = LINES[id]; return h ? { ...o, rail: bitten(o.rail, h === 1 ? [[0.5, 0.07, 0.5]] : [[0.5, 0.09, 0.62], [0.33, 0.06, 0.45], [0.8, 0.05, 0.55]]) } : o; };
 
 // ---------- Aquilar: the Span Galley ----------
-function span(L: Lod, h: Hurt): Ship {
-  const b = bag(), o = worn('span_galley', h), at = shell(b, L, o, [{ to: 0.24, color: PITCH }, { to: 0.60, color: OAK }, { to: 0.86, color: BLUE }, { to: 1, color: WHITE }], { inside: hx('#b3573c'), cap: RED, deck: PLANKS, transom: true }), y = o.deck;
-  wale(b, L, o, at, () => 0.245, 0.12, 0.16, blend(OAK, PITCH, 0.4)); wale(b, L, o, at, () => 0.61, 0.11, 0.14, WHITE); wale(b, L, o, at, () => 0.86, 0.10, 0.12, RED);
-  oarbox(b, L, 'span_galley', at, blend(OAK, PINE, 0.2), RED); eyes(b, L, at, 0.925, 0.60, 1, hx('#3f78c4')); ribs(b, L, o, at, 15, 0.08, 0.93, OAK);
-  shields(b, L, at, 13, 0.24, 0.74, 0.43, i => (i % 2 ? [WHITE, BLUE, 'half'] : [BLUE, WHITE, 'star']), h);
+function span(L: Lod, h: Hurt, p: Livery): Ship {
+  const b = bag(), o = worn('span_galley', h), at = shell(b, L, o, [{ to: 0.24, color: PITCH }, { to: 0.60, color: OAK }, { to: 0.86, color: p.main }, { to: 1, color: p.edge }], { inside: hx('#b3573c'), cap: p.trim, deck: PLANKS, transom: true }), y = o.deck;
+  wale(b, L, o, at, () => 0.245, 0.12, 0.16, blend(OAK, PITCH, 0.4)); wale(b, L, o, at, () => 0.61, 0.11, 0.14, p.edge); wale(b, L, o, at, () => 0.86, 0.10, 0.12, p.trim);
+  oarbox(b, L, 'span_galley', at, blend(OAK, PINE, 0.2), p.trim); eyes(b, L, at, 0.925, 0.60, 1, p.iris); ribs(b, L, o, at, 15, 0.08, 0.93, OAK);
+  shields(b, L, at, 13, 0.24, 0.74, 0.43, i => (i % 2 ? [p.edge, p.main, 'half'] : [p.main, p.edge, 'star']), h);
   hurts(b, L, h, at, OAK, h === 1 ? [[1.2, y, -5.4, 3.0, 0.8], [3.2, 1.8, 0.6, 2.6, 0.75], [-3.0, 2.0, 4, 1.9, 0.6]] : [[0.6, y, -5.6, 4.0, 0.92], [0, y, 2.2, 4.4, 0.86], [3.2, 1.8, 1, 4.2, 0.85], [-3.2, 1.8, -2, 3.6, 0.85]],
     h === 1 ? [[1, 0.52, 0.80, 0.06, 0.16], [-1, 0.46, 0.34, 0.04, 0.12]] : [[1, 0.52, 0.80, 0.09, 0.18], [-1, 0.47, 0.80, 0.08, 0.16], [1, 0.82, 0.5, 0.05, 0.2], [-1, 0.30, 0.34, 0.05, 0.14]], h === 1 ? [[-0.9, y, -5.6, 1.15, 1.0]] : [[0.4, y, 1.9, 1.7, 1.5], [-0.7, y, -5.5, 1.4, 1.2]]);
   const stem = spline([[0, 0.15, 10.55], [0, 1.4, 10.95], [0, 2.7, 11.35], [0, 3.5, 11.45]]); ram(b, L, 10.2, 12.4, 0.12, 0.42, 0.52, stem);
-  bow(b.timber, spline([[0, 0.9, -10.6], [0, 2.4, -11.25], [0, 4.2, -12.1], [0, 5.6, -12.2]]), () => 0.42, () => 0.30, L.by(8, 6, 4), L.by(8, 5, 3), () => OAK); tail(b, L, [0, 4.6, -11.95], L.by(5, 4, 2), 3.1, 1, [RED, WHITE, BLUE], 'timber');
-  canopy(b, L, o, y, -10.4, -7.5, 1.75, 2.45, RED, WHITE, h); helm(b, L, 2.55, 2.5, -8.8, 5.6, BLUE, h); gear(b, L, o, at, [[1.55, -6.6]], 9.0, [-2.25, y, -1.6]);
+  bow(b.timber, spline([[0, 0.9, -10.6], [0, 2.4, -11.25], [0, 4.2, -12.1], [0, 5.6, -12.2]]), () => 0.42, () => 0.30, L.by(8, 6, 4), L.by(8, 5, 3), () => OAK); tail(b, L, [0, 4.6, -11.95], L.by(5, 4, 2), 3.1, 1, [p.trim, p.edge, p.main], 'timber');
+  canopy(b, L, o, y, -10.4, -7.5, 1.75, 2.45, p.trim, p.pale, h); helm(b, L, 2.55, 2.5, -8.8, 5.6, p.main, h); gear(b, L, o, at, [[1.55, -6.6]], 9.0, [-2.25, y, -1.6]);
   // The post at the bow that the bridge hangs from, and the step it turns on.
   const [hy, hz] = SHIPS.span_galley.hinge!, post = hz - 0.55; pole(b.timber, [0, y, post], [0, 9.2, post], 0.25, 0.19, OAK, L.by(12, 7, 5)); if (L.n < 2) for (const q of [0.12, 0.35, 0.62, 0.88]) pole(b.metal, [0, mix(y, 9.2, q), post], [0, mix(y, 9.2, q) + 0.12, post], 0.27 - 0.06 * q, 0.27 - 0.06 * q, IRON, 10);
-  block(b.timber, 0.55, 0.5, 0.55, translate(0, 9.25, post), RED); round(b.metal, [0, 9.5, post], [1, 0, 0], [0, 0, 1], [0, 1, 0], () => 0.22, 0.34, L.by(10, 6, 4), [0, 0.4, 0.8, 1], () => GOLD);
+  block(b.timber, 0.55, 0.5, 0.55, translate(0, 9.25, post), p.trim); round(b.metal, [0, 9.5, post], [1, 0, 0], [0, 0, 1], [0, 1, 0], () => 0.22, 0.34, L.by(10, 6, 4), [0, 0.4, 0.8, 1], () => GOLD);
   for (const e of [1, -1]) { block(b.timber, 0.16, hy - y, 1.5, translate(e * 1.12, (hy + y) / 2, hz + 0.45), OAK); if (L.n < 2) { pole(b.timber, [e * 0.9, y, post - 1.3], [e * 0.14, y + 2.6, post], 0.08, 0.07, OAK, 6); pole(b.timber, [e * 1.0, y, hz + 1.1], [e * 1.0, hy, hz - 0.2], 0.07, 0.07, OAK, 5); } }
   block(b.timber, 2.4, 0.16, 1.5, translate(0, hy - 0.16, hz + 0.45), PINE); if (L.n < 2) { pole(b.timber, [0.33, 9.1, post], [0.42, 3.4, hz - 0.62], 0.035, 0.035, ROPE, 5); pole(b.timber, [-0.5, y + 0.75, post - 0.55], [0.5, y + 0.75, post - 0.55], 0.14, 0.14, PINE, 8); }
-  return { hull: b, bridge: corvus(L, hy, hz, h) };
+  return { hull: b, bridge: corvus(L, hy, hz, h, p) };
 }
 /** The boarding bridge, lying level from its hinge: planks on two beams, a parapet, and the iron beak that bites the other deck. */
-function corvus(L: Lod, y: number, z: number, h: Hurt): Bag {
+function corvus(L: Lod, y: number, z: number, h: Hurt, p: Livery): Bag {
   const b = bag(), LEN = 7.4, W = 1.75, n = L.by(22, 9, 1);
   for (let i = 0; i < n; i++) if (h < 2 || L.n === 2 || i % 7 !== 4) block(b.deck, W, 0.09, LEN / n - (L.n ? 0 : 0.035), translate(0, y + 0.02, z + LEN * (i + 0.5) / n), lit(PLANKS, 0.88 + 0.12 * ((i * 5) % 4) / 3));
   for (const e of [1, -1]) {
     block(b.timber, 0.16, 0.16, LEN, translate(e * 0.6, y - 0.10, z + LEN / 2), OAK); const long = h === 2 && e > 0 ? LEN * 0.45 : LEN;
-    block(b.plank, 0.07, 0.62, long, translate(e * W / 2, y + 0.34, z + long / 2), BLUE); block(b.timber, 0.15, 0.10, long + 0.05, translate(e * W / 2, y + 0.68, z + long / 2), RED); if (L.n < 2) for (let i = 0; i < 6; i++) if (LEN * i / 5.2 < long) block(b.timber, 0.12, 0.66, 0.10, translate(e * (W / 2 + 0.05), y + 0.33, z + 0.15 + LEN * i / 5.2), WHITE);
+    block(b.plank, 0.07, 0.62, long, translate(e * W / 2, y + 0.34, z + long / 2), p.main); block(b.timber, 0.15, 0.10, long + 0.05, translate(e * W / 2, y + 0.68, z + long / 2), p.trim); if (L.n < 2) for (let i = 0; i < 6; i++) if (LEN * i / 5.2 < long) block(b.timber, 0.12, 0.66, 0.10, translate(e * (W / 2 + 0.05), y + 0.33, z + 0.15 + LEN * i / 5.2), p.edge);
   }
   block(b.metal, W + 0.2, 0.2, 0.28, translate(0, y, z + LEN), IRON); pole(b.metal, [0, y - 0.02, z + LEN - 0.35], [0, y - 1.75, z + LEN - 0.12], 0.23, 0.015, IRON, L.by(8, 6, 4)); if (L.n < 2) { round(b.metal, [0, y + 0.07, z + LEN - 0.35], [1, 0, 0], [0, 0, 1], [0, 1, 0], () => 0.30, 0.10, 10, [0, 0.6, 1], () => IRON); round(b.metal, [0, y + 0.78, z + LEN - 0.35], [0, 0, 1], [0, 1, 0], [1, 0, 0], () => 0.14, 0.05, 8, [0, 1], () => IRON); pole(b.metal, [0, y + 0.07, z + LEN - 0.35], [0, y + 0.75, z + LEN - 0.35], 0.05, 0.05, IRON, 5); }
   return b;
 }
 
 // ---------- Almadena: the Sunbeak ----------
-function sunbeak(L: Lod, h: Hurt): Ship {
-  const b = bag(), o = worn('sunbeak', h), at = shell(b, L, o, [{ to: 0.22, color: PITCH }, { to: 0.54, color: blend(OAK, WHITE, 0.25) }, { to: 0.87, color: WHITE }, { to: 1, color: YELLOW }], { inside: hx('#b98d55'), cap: hx('#8a5a2c'), deck: hx('#dcc295'), transom: true }), y = o.deck;
-  wale(b, L, o, at, () => 0.225, 0.13, 0.18, blend(OAK, PITCH, 0.4)); wale(b, L, o, at, () => 0.545, 0.12, 0.15, YELLOW); wale(b, L, o, at, () => 0.87, 0.11, 0.13, hx('#8a5a2c'));
-  oarbox(b, L, 'sunbeak', at, WHITE, YELLOW); eyes(b, L, at, 0.93, 0.62, 1.15, hx('#c9871a')); ribs(b, L, o, at, 18, 0.07, 0.94, OAK);
-  shields(b, L, at, 16, 0.22, 0.80, 0.46, i => (i % 2 ? [WHITE, YELLOW, 'star'] : [YELLOW, WHITE, 'plain']), h);
+function sunbeak(L: Lod, h: Hurt, p: Livery): Ship {
+  const b = bag(), o = worn('sunbeak', h), at = shell(b, L, o, [{ to: 0.22, color: PITCH }, { to: 0.54, color: blend(OAK, WHITE, 0.25) }, { to: 0.87, color: p.main }, { to: 1, color: p.trim }], { inside: hx('#b98d55'), cap: hx('#8a5a2c'), deck: hx('#dcc295'), transom: true }), y = o.deck;
+  wale(b, L, o, at, () => 0.225, 0.13, 0.18, blend(OAK, PITCH, 0.4)); wale(b, L, o, at, () => 0.545, 0.12, 0.15, p.trim); wale(b, L, o, at, () => 0.87, 0.11, 0.13, hx('#8a5a2c'));
+  oarbox(b, L, 'sunbeak', at, p.main, p.trim); eyes(b, L, at, 0.93, 0.62, 1.15, p.iris); ribs(b, L, o, at, 18, 0.07, 0.94, OAK);
+  shields(b, L, at, 16, 0.22, 0.80, 0.46, i => (i % 2 ? [p.main, p.trim, 'star'] : [p.trim, p.main, 'plain']), h);
   // Plates of bronze over the bow, where she strikes.
   if (L.n < 2) for (const e of [1, -1]) for (const [r, v0, v1] of [[0, 0.24, 0.40], [1, 0.38, 0.54]] as const) for (let i = 0; i < L.by(7, 4, 0); i++) { const n = L.by(7, 4, 1), a = 0.80 + 0.185 * (i + r * 0.4) / (n + 0.4), z = a + 0.185 / (n + 0.4) * 1.04; surface(b.metal, 2, 2, (u, v) => at(mix(a, z, u), mix(v0, v1, v), e, 0.03 + 0.04 * (1 - v) + 0.02 * u), { inside: [0, 1.4, 0], uvFn: (u, v) => [u + i * 0.37, v * 0.8 + r * 0.3], col: (_u, v) => lit(BRONZE, 0.80 + 0.2 * v) }); }
   hurts(b, L, h, at, OAK, h === 1 ? [[1.4, y, 3.6, 3.2, 0.8], [3.5, 2.2, 0, 2.8, 0.7], [-3.5, 2.4, -5, 2.4, 0.6]] : [[0.4, y, 3.4, 4.8, 0.92], [0, y, -4.4, 4.2, 0.88], [3.5, 2, 0.5, 4.8, 0.85], [-3.5, 2, -4, 4.4, 0.85]],
     h === 1 ? [[1, 0.50, 0.80, 0.055, 0.15], [-1, 0.44, 0.34, 0.035, 0.12]] : [[1, 0.50, 0.80, 0.08, 0.18], [-1, 0.46, 0.80, 0.07, 0.16], [1, 0.27, 0.34, 0.045, 0.14], [-1, 0.70, 0.36, 0.045, 0.14]], h === 1 ? [[0.9, y, 4.4, 1.3, 1.2]] : [[0.3, y, 5.0, 1.7, 1.8], [-0.4, y, -3.6, 1.8, 1.6]]);
-  beak(b, L); bow(b.timber, spline([[0, 1.0, -13.2], [0, 2.9, -14.0], [0, 4.9, -14.9], [0, 6.4, -15.0]]), () => 0.46, () => 0.34, L.by(8, 6, 4), L.by(8, 5, 3), () => WHITE); tail(b, L, [0, 5.4, -14.8], L.by(7, 5, 3), 3.7, 1, [GOLD, YELLOW], 'metal');
+  beak(b, L); bow(b.timber, spline([[0, 1.0, -13.2], [0, 2.9, -14.0], [0, 4.9, -14.9], [0, 6.4, -15.0]]), () => 0.46, () => 0.34, L.by(8, 6, 4), L.by(8, 5, 3), () => p.main); tail(b, L, [0, 5.4, -14.8], L.by(7, 5, 3), 3.7, 1, [GOLD, p.trim], 'metal');
   for (const e of [1, -1]) sun(b, L, [e * 0.36, 5.2, -14.7], [e, 0, 0], 0.62);
-  canopy(b, L, o, y, -12.6, -8.6, 1.95, 2.55, YELLOW, WHITE, h); helm(b, L, 2.7, 3.2, -10.9, 6.6, YELLOW, h); gear(b, L, o, at, [[1.7, -7.9], [-2.0, -8.0]], 9.8, [-2.35, y, -1.2]);
+  canopy(b, L, o, y, -12.6, -8.6, 1.95, 2.55, p.trim, p.pale, h); helm(b, L, 2.7, 3.2, -10.9, 6.6, p.trim, h); gear(b, L, o, at, [[1.7, -7.9], [-2.0, -8.0]], 9.8, [-2.35, y, -1.2]);
   return { hull: b, bridge: bag() };
 }
 /** The sun of Almadena in gilded bronze. */
@@ -194,8 +195,8 @@ function beak(b: Bag, L: Lod): void {
 }
 
 // ---------- Morivik: the Fin Boat ----------
-function fin(L: Lod, h: Hurt): Ship {
-  const b = bag(), o = worn('fin_boat', h), at = shell(b, L, o, [{ to: 0.62, color: CEDAR, rows: L.by(6, 4, 2) }, { to: 0.87, color: FIR, rows: L.by(2, 1, 1) }, { to: 1, color: hx('#d9a02c') }], { inside: CEDAR, cap: CEDAR, deck: hx('#b98752'), lap: L.n === 2 ? 0 : 0.06 });
+function fin(L: Lod, h: Hurt, p: Livery): Ship {
+  const b = bag(), o = worn('fin_boat', h), at = shell(b, L, o, [{ to: 0.62, color: CEDAR, rows: L.by(6, 4, 2) }, { to: 0.87, color: p.main, rows: L.by(2, 1, 1) }, { to: 1, color: p.trim }], { inside: CEDAR, cap: CEDAR, deck: hx('#b98752'), lap: L.n === 2 ? 0 : 0.06 });
   // Frames across her, the benches, and a gangway down the middle that the marines stand on.
   if (L.n < 2) for (let i = 0; i < L.by(11, 6, 0); i++) { const t = mix(0.10, 0.90, i / (L.by(11, 6, 2) - 1)); for (const e of [1, -1]) { let p = at(t, 0.05, e, -0.10); for (const v of [0.3, 0.6, 0.97]) { const q = at(t, v, e, -0.10); pole(b.timber, p, q, 0.05, 0.05, blend(CEDAR, OAK, 0.6), 4); p = q; } } }
   for (const z of L.n === 2 ? [] : TIERS.fin_boat[0]!.z) { const x = o.beam(share(o, z)) * 0.93; if (h && lost(Math.round(z * 3), h * 0.22, 3)) continue; block(b.deck, 2 * x, 0.07, 0.30, translate(0, BENCH.y - 0.04, z + 0.6), PINE); }
@@ -203,19 +204,19 @@ function fin(L: Lod, h: Hurt): Ship {
   hurts(b, L, h, at, CEDAR, h === 1 ? [[0.9, 0.5, -1.6, 2.2, 0.75], [1.6, 1.0, 1.2, 1.7, 0.7]] : [[1.6, 0.9, 0.6, 2.8, 0.85], [-1.6, 0.9, -1.6, 2.4, 0.85], [0, 1.4, -5.8, 1.9, 0.85]], h === 1 ? [[1, 0.56, 0.62, 0.065, 0.24], [-1, 0.54, 0.62, 0.05, 0.2]] : [[1, 0.56, 0.62, 0.10, 0.34], [-1, 0.50, 0.62, 0.085, 0.3]], []);
   // Both ends rise and curl: a fish's head before, its tail behind.
   const curl = (s: 1 | -1, top: number): ((t: number) => V3) => spline([[0, -0.2, s * 6.0], [0, 1.1, s * 6.8], [0, 2.5, s * 7.45], [0, top * 0.80, s * 7.9], [0, top * 0.98, s * 7.7], [0, top + 0.12, s * 7.05], [0, top - 0.22, s * 6.6], [0, top - 0.5, s * 6.9], [0, top - 0.38, s * 7.2]]);
-  for (const [s, top] of [[1, 5.1], [-1, 4.3]] as const) { const f = curl(s, top), end = h === 2 && s < 0 ? 0.40 : 1; bow(b.timber, t => f(t * end), t => mix(0.44, 0.13, t), t => mix(0.24, 0.10, t), L.by(8, 6, 4), L.by(26, 13, 5), t => (t > 0.72 ? GOLD : Math.floor(t * 26) % 4 === 0 && t > 0.3 ? hx('#d9a02c') : t > 0.45 ? FIR : CEDAR)); }
+  for (const [s, top] of [[1, 5.1], [-1, 4.3]] as const) { const f = curl(s, top), end = h === 2 && s < 0 ? 0.40 : 1; bow(b.timber, t => f(t * end), t => mix(0.44, 0.13, t), t => mix(0.24, 0.10, t), L.by(8, 6, 4), L.by(26, 13, 5), t => (t > 0.72 ? GOLD : Math.floor(t * 26) % 4 === 0 && t > 0.3 ? p.trim : t > 0.45 ? p.main : CEDAR)); }
   // The fin on the bow, and one astern.
-  for (const e of [1, -1]) surface(b.timber, L.by(10, 6, 3), L.by(3, 2, 1), (u, v) => { const q = curl(1, 5.1)(mix(0.24, 0.56, u)); return add(q, [e * 0.05 * (1 - v), -0.3 * v, -0.15 - v * 1.35 * Math.sin(Math.PI * Math.min(1, u * 0.78 + 0.06))]); }, { inside: [-e * 20, 4, 6], uvFn: (u, v) => [u * 2, v], col: (u, v) => lit(v > 0.72 ? GOLD : Math.sin(u * 22) > 0.55 ? hx('#d9a02c') : FIR, 1) });
-  eyes(b, L, at, 0.915, 0.70, 0.55, GOLD);
-  shields(b, L, at, 9, 0.17, 0.83, 0.42, i => (i % 2 ? [hx('#d9a02c'), FIR, 'half'] : [FIR, hx('#e9d9a8'), 'star']), h, 0.09);
+  for (const e of [1, -1]) surface(b.timber, L.by(10, 6, 3), L.by(3, 2, 1), (u, v) => { const q = curl(1, 5.1)(mix(0.24, 0.56, u)); return add(q, [e * 0.05 * (1 - v), -0.3 * v, -0.15 - v * 1.35 * Math.sin(Math.PI * Math.min(1, u * 0.78 + 0.06))]); }, { inside: [-e * 20, 4, 6], uvFn: (u, v) => [u * 2, v], col: (u, v) => lit(v > 0.72 ? GOLD : Math.sin(u * 22) > 0.55 ? p.trim : p.main, 1) });
+  eyes(b, L, at, 0.915, 0.70, 0.55, p.iris);
+  shields(b, L, at, 9, 0.17, 0.83, 0.42, i => (i % 2 ? [p.trim, p.main, 'half'] : [p.main, p.pale, 'star']), h, 0.09);
   // The steering oar on the right quarter, and what they have with them.
-  const top: V3 = [1.05, 2.2, -5.3], low: V3 = [1.75, -0.8, -6.6]; pole(b.timber, top, low, 0.06, 0.05, PINE, L.by(7, 5, 4)); block(b.timber, 0.07, 1.35, 0.46, chain(rotX(0.40), rotZ(0.20), translate(1.62, -0.2, -6.35)), FIR); if (L.n < 2) { pole(b.timber, top, [0.35, 2.05, -5.0], 0.035, 0.03, OAK, 5); block(b.timber, 0.62, 0.40, 0.42, chain(rotY(0.2), translate(-0.05, 0.98, 4.6)), CEDAR); block(b.metal, 0.66, 0.05, 0.46, chain(rotY(0.2), translate(-0.05, 1.19, 4.6)), IRON); }
+  const top: V3 = [1.05, 2.2, -5.3], low: V3 = [1.75, -0.8, -6.6]; pole(b.timber, top, low, 0.06, 0.05, PINE, L.by(7, 5, 4)); block(b.timber, 0.07, 1.35, 0.46, chain(rotX(0.40), rotZ(0.20), translate(1.62, -0.2, -6.35)), p.main); if (L.n < 2) { pole(b.timber, top, [0.35, 2.05, -5.0], 0.035, 0.03, OAK, 5); block(b.timber, 0.62, 0.40, 0.42, chain(rotY(0.2), translate(-0.05, 0.98, 4.6)), CEDAR); block(b.metal, 0.66, 0.05, 0.46, chain(rotY(0.2), translate(-0.05, 1.19, 4.6)), IRON); }
   return { hull: b, bridge: bag() };
 }
 
 export interface Ship { readonly hull: Bag; /** The boarding bridge, which moves; empty on ships without one. */ readonly bridge: Bag }
-/** A warship at a level of detail, 0 close by to 2 far off, and as hurt as she is. */
-export function buildGalley(id: ShipId, level: 0 | 1 | 2, wear: Wear = 'whole'): Ship { const L = lod(level), h: Hurt = wear === 'wrecked' ? 2 : wear === 'damaged' ? 1 : 0; return id === 'span_galley' ? span(L, h) : id === 'sunbeak' ? sunbeak(L, h) : fin(L, h); }
+/** A warship at a level of detail, 0 close by to 2 far off, and as hurt as she is. `faction`: whose colors she wears; left out, those of the people who build her. */
+export function buildGalley(id: ShipId, level: 0 | 1 | 2, wear: Wear = 'whole', faction: FactionId = SHIPS[id].faction): Ship { const L = lod(level), p = LIVERY[faction], h: Hurt = wear === 'wrecked' ? 2 : wear === 'damaged' ? 1 : 0; return id === 'span_galley' ? span(L, h, p) : id === 'sunbeak' ? sunbeak(L, h, p) : fin(L, h, p); }
 /** One oar lying along +x: it turns about the origin, its handle inboard, its blade out at `long` metres. `far`: a flat one. */
 export function buildOar(long: number, blade: C, far: boolean): Bag {
   const b = bag(), g = b.timber, wide = 0.13;
@@ -226,6 +227,4 @@ export function buildOar(long: number, blade: C, far: boolean): Bag {
 }
 /** What is left of one that broke. */
 export function buildStub(long: number): Bag { const b = bag(); pole(b.timber, [-1.1, 0, 0], [long * 0.42, 0, 0], 0.05, 0.045, PINE, 6); for (let i = 0; i < 3; i++) pole(b.timber, [long * 0.41, 0, 0], [long * 0.41 + 0.25 + 0.1 * i, 0.03 * (i - 1), 0.04 * (i - 1)], 0.03, 0.004, lit(PINE, 1.1), 3); return b; }
-/** The color of a navy's oar blades. */
-export const BLADES: Readonly<Record<ShipId, C>> = { span_galley: RED, sunbeak: SUN, fin_boat: hx('#d9a02c') };
 export { CHAR };

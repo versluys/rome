@@ -10,8 +10,8 @@ import { VertexData } from '@babylonjs/core/Meshes/mesh.vertexData';
 import { PBRMaterial } from '@babylonjs/core/Materials/PBR/pbrMaterial';
 import { RawTexture } from '@babylonjs/core/Materials/Textures/rawTexture';
 import type { Geo } from '../hero/geom';
+import type { FactionId } from '../types';
 import { fbm, metalTex, normalMap, paint, type MatTex, type Tex } from '../hero/textures';
-import type { ShipId } from './fleet';
 import { sailPicture } from './sail';
 import type { Skin } from './shapes';
 
@@ -84,10 +84,10 @@ export function weathered(t: Tex): Tex {
   }
   return { ...t, data };
 }
-/** A navy's sail: linen with its device. */
-export function sailSkin(scene: Scene, id: ShipId, size: number): PBRMaterial {
-  const name = `skin-sail-${id}`, had = scene.getMaterialByName(name) as PBRMaterial | null; if (had) return had;
-  const m = new PBRMaterial(name, scene), pic = raw(scene, weathered(sailPicture(id, size)), true, 1), cloth = texOf('linen', size); pic.wrapU = pic.wrapV = Constants.TEXTURE_CLAMP_ADDRESSMODE;
+/** A faction's sail: linen with its device. */
+export function sailSkin(scene: Scene, faction: FactionId, size: number): PBRMaterial {
+  const name = `skin-sail-${faction}`, had = scene.getMaterialByName(name) as PBRMaterial | null; if (had) return had;
+  const m = new PBRMaterial(name, scene), pic = raw(scene, weathered(sailPicture('span_galley', size, faction)), true, 1), cloth = texOf('linen', size); pic.wrapU = pic.wrapV = Constants.TEXTURE_CLAMP_ADDRESSMODE;
   m.albedoTexture = pic; m.bumpTexture = raw(scene, cloth.normal, false, 0.12); m.metallic = 0; m.roughness = 0.9; lets(m); return m;
 }
 /** Plain color with a shine, for what is too small to have a grain: people, arms, ropes, hooks. */

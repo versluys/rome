@@ -2998,11 +2998,11 @@
     "396": {
       "changed": [
         "All three ships are built anew: planked hulls, painted rails and shields, wood, bronze and linen that take the light, every oar on its own, and rowers on the benches of the Fin Boat. The sun throws shadows, and the sea has swell, wakes and foam.",
-        "You choose the ships: up to 20 a side, of any mix of the three kinds. Three of a kind row as one squadron.",
+        "You choose the ships and who leads them: up to 20 a side, of any mix of the three kinds. Ships, sails, oars and marines wear the colors of the faction that leads them, so your Fin Boats and the enemy's no longer look alike. A small sign on each flag shows the kind of ship.",
         "Boarding: Fin Boats and Sunbeaks throw hooks and haul the enemy alongside before anybody goes over. Until then the crew can cut the ropes: one time in four, a Fin Boat one time in two. Span Galleys board over the bridge at the bow, and nobody can cut that."
       ],
       "watch": [
-        "Add /naval to the address of the preview. Choose the ships with + and \u2212, or hold the button down. Then fight the same enemy twice with different ships.",
+        "Add /naval to the address of the preview. Choose the ships with + and \u2212, or hold the button down. Then fight the same enemy twice with different ships. Give both sides Fin Boats once, to see the colors.",
         "Take Sunbeaks, press Board, end the line on an enemy, then press Watch the boarding."
       ],
       "questions": [

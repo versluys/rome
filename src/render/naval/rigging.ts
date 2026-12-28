@@ -10,7 +10,7 @@ import { sailSkin, skinned, skinOf } from '../style/ships/skin';
 import type { Geo } from '../style/hero/geom';
 import { Lines, matrixAt, put, write } from './lines';
 import { Many } from './many';
-import { MODEL } from './models';
+import { fleets, kindOf, MODEL, type Owners } from './models';
 import type { Spot } from './places';
 
 interface Sheet { readonly yard: Many; readonly furl: Many; readonly cloth: Readonly<Record<'right' | 'left' | 'tornRight' | 'tornLeft', Many | null>> }
@@ -21,10 +21,10 @@ export class Rigging {
   private readonly kinds = new Map<string, Pieces>(); private readonly ropes: Lines; private readonly one = new Float32Array(16); private readonly burnt = new Set<number>();
   /** How the sails of each ship stand now. */
   readonly trims: Trim[][]; /** What throws a shadow. */ readonly meshes: Mesh[] = [];
-  constructor(scene: Scene, private readonly b: SeaBattle, size: number) {
+  constructor(scene: Scene, private readonly b: SeaBattle, owners: Owners, size: number) {
     this.trims = b.ships.map(s => RIGS[MODEL[s.navy]].sails.map(x => { const t = trim(x.kind, s.heading, b.wind.to, b.wind.force); return { ...t }; }));
-    for (const navy of new Set(b.ships.map(s => s.navy))) for (const near of [true, false]) {
-      const id = MODEL[navy], most = b.ships.filter(s => s.navy === navy).length, r = buildRig(id, near ? 0 : 2), key = `${navy} ${near}`, many = (name: string, g: Geo, stuff: Skin | 'sail'): Many => { const m = skinned(scene, `rig-${key}-${name}`, g); m.material = stuff === 'sail' ? sailSkin(scene, id, size) : skinOf(scene, stuff, size); m.receiveShadows = true; this.meshes.push(m); return new Many(m, most); }, all = (name: string, b: Bag): Many[] => SKINS.filter(q => b[q].verts).map(q => many(`${name}-${q}`, b[q], q));
+    for (const { side, navy, key: kind, count: most } of fleets(b.ships)) for (const near of [true, false]) {
+      const r = buildRig(MODEL[navy], near ? 0 : 2, owners[side]), key = `${kind} ${near}`, many = (name: string, g: Geo, stuff: Skin | 'sail'): Many => { const m = skinned(scene, `rig-${key}-${name}`, g); m.material = stuff === 'sail' ? sailSkin(scene, owners[side], size) : skinOf(scene, stuff, size); m.receiveShadows = true; this.meshes.push(m); return new Many(m, most); }, all = (name: string, b: Bag): Many[] => SKINS.filter(q => b[q].verts).map(q => many(`${name}-${q}`, b[q], q));
       this.kinds.set(key, { stand: all('stand', r.stand), wreck: all('wreck', r.wreck), flag: near ? many('flag', r.flag, 'linen') : null, sails: r.sails.map((x, i) => ({ yard: many(`yard${i}`, x.yard, 'timber'), furl: many(`furl${i}`, x.furl, 'linen'), cloth: { right: many(`r${i}`, x.right, 'sail'), left: x.left.verts ? many(`l${i}`, x.left, 'sail') : null, tornRight: many(`tr${i}`, x.tornRight, 'sail'), tornLeft: x.tornLeft.verts ? many(`tl${i}`, x.tornLeft, 'sail') : null } })) });
     }
     this.ropes = new Lines(scene, 'rig-ropes', 700, [0.62, 0.52, 0.36], 0);
@@ -37,7 +37,7 @@ export class Rigging {
     this.ropes.begin();
     for (const s of this.b.ships) {
       if (s.gone || s.sink >= 1) continue;
-      const rig = RIGS[MODEL[s.navy]], close = near[s.id]! > 0, k = this.kinds.get(`${s.navy} ${close}`)!, o = s.id * 16, hull = matrixAt(hulls, o);
+      const rig = RIGS[MODEL[s.navy]], close = near[s.id]! > 0, k = this.kinds.get(`${kindOf(s)} ${close}`)!, o = s.id * 16, hull = matrixAt(hulls, o);
       if (s.hull <= STANDS) { for (const m of k.wreck) m.add(hulls, o); continue; }
       for (const m of k.stand) m.add(hulls, o); if (s.fire > 0.42) this.burnt.add(s.id);
       const down = !fit(s) || s.grip !== null || holders(this.b, s).length > 0, cloth = !this.burnt.has(s.id), torn = s.hull < 90;

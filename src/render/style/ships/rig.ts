@@ -4,12 +4,13 @@
 // Metres of ship, bow to +z. The pieces of a sail are built about its mast: x and z are measured from there, y from the water.
 import { Geo, add, apply, chain, clamp, lerp3, mix, rotY, scale3, spline, sub, surface, translate, TAU } from '../hero/geom';
 import type { V3, Xf } from '../hero/geom';
-import { FACTION_COLORS } from '../palettes';
+import type { FactionId } from '../types';
 import { cloth, hx, lit, lod, flagTo } from './build';
 import type { C, Lod } from './build';
-import type { ShipId } from './fleet';
+import { SHIPS, type ShipId } from './fleet';
 import { LINES, room, type Lines } from './hulls';
 import { all, hole, rags } from './hurt';
+import { LIVERY } from './livery';
 import { bag, block, mapped, pole, round, type Bag } from './shapes';
 
 const PINE = hx('#c99a68'), OAK = hx('#a87b4c'), ROPE = hx('#c4ab7a'), TARRED = hx('#43352a'), IRON = hx('#767a80'), BRONZE = hx('#d99a4a'), LINEN = hx('#e6dcc2');
@@ -190,8 +191,8 @@ function sailOf(s: Sail, L: Lod, side: 1 | -1, torn: boolean): Geo {
 
 /** Every piece of a rig at one level: `stand` and `wreck` go with the hull, the rest is there once for each sail. */
 export interface RigParts { readonly stand: Bag; readonly wreck: Bag; readonly flag: Geo; readonly sails: readonly { readonly yard: Geo; readonly furl: Geo; /** Bellied right (or forward) and left, whole and torn. */ readonly right: Geo; readonly left: Geo; readonly tornRight: Geo; readonly tornLeft: Geo }[] }
-export function buildRig(id: ShipId, level: 0 | 1 | 2): RigParts {
-  const L = lod(level), f = { span_galley: 'valley', sunbeak: 'southland', fin_boat: 'cascadia' }[id] as 'valley' | 'southland' | 'cascadia', col = FACTION_COLORS[f], lead = hx(id === 'span_galley' ? '#c23a2e' : col.trim), other = hx(id === 'span_galley' ? '#f1ebdc' : col.lead), flag = new Geo();
+export function buildRig(id: ShipId, level: 0 | 1 | 2, faction: FactionId = SHIPS[id].faction): RigParts {
+  const L = lod(level), { flag: lead, tip: other } = LIVERY[faction], flag = new Geo();
   flagTo(flag, L, [0, 0, 0.1], 3.0, 0.75, lead, other); mapped(flag);
   return { stand: standing(id, L), wreck: wreck(id, L), flag, sails: RIGS[id].sails.map(s => ({ yard: yardOf(s, RIGS[id].masts[s.mast]!, L), furl: furled(s, L, lead), right: sailOf(s, L, 1, false), left: s.kind === 'square' ? new Geo() : sailOf(s, L, -1, false), tornRight: sailOf(s, L, 1, true), tornLeft: s.kind === 'square' ? new Geo() : sailOf(s, L, -1, true) })) };
 }

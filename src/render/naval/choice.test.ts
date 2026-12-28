@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { FULL, MOST, NONE, read, squadrons, step, total } from './choice';
+import { FULL, lead, MOST, NONE, owners, read, squadrons, step, total } from './choice';
 
 describe('the choice of ships', () => {
   const d = { ...NONE, sunbeak: 3 };
@@ -15,5 +15,11 @@ describe('the choice of ships', () => {
   it('makes squadrons of three of one kind, the last one smaller, and never more than eight', () => {
     expect(squadrons({ span: 7, sunbeak: 0, fin: 2 })).toEqual({ navies: ['span', 'span', 'span', 'fin'], sizes: [3, 3, 1, 2] });
     for (let a = 0; a <= MOST; a++) for (let b = 0; a + b <= MOST; b++) { const c = { span: a, sunbeak: b, fin: MOST - a - b }, q = squadrons(c); expect(q.sizes.reduce((n, x) => n + x, 0)).toBe(MOST); expect(q.navies.length).toBeLessThanOrEqual(8); expect(Math.min(...q.sizes)).toBeGreaterThan(0); }
+  });
+  it('gives each side its own faction, by the address or by whose ships it has most of', () => {
+    const span = { ...NONE, span: 9, fin: 3 }, fin = { ...NONE, fin: 18 };
+    expect(owners(null, null, span, fin)).toEqual(['valley', 'cascadia']); expect(owners('basin', null, span, fin)).toEqual(['basin', 'cascadia']); expect(owners('whale', 'southland', fin, fin)).toEqual(['cascadia', 'southland']);
+    for (const [a, b] of [[null, null], ['cascadia', null], ['cascadia', 'cascadia'], [null, 'cascadia']] as const) { const o = owners(a, b, fin, fin); expect(o[0]).toBe('cascadia'); expect(o[1]).not.toBe('cascadia'); }
+    expect(lead(['valley', 'basin'], 0, 'southland')).toEqual(['southland', 'basin']); expect(lead(['valley', 'basin'], 0, 'basin')).toEqual(['basin', 'valley']); expect(lead(['valley', 'basin'], 1, 'valley')).toEqual(['basin', 'valley']);
   });
 });
