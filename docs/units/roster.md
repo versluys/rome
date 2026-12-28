@@ -635,6 +635,60 @@ Close, but inside the margin: Ward Shields beat a Legion 26 of 40 and win 17 of 
 2. **Palm Shields against horse.** Keep "even" in the chart and ask the Sim agent for a weaker wall, or say that spearmen behind a wall beat horse from the front. Nothing in `counters.json` has been changed.
 3. **One Cornel Lances or two** in the starting list. One is even against all three enemies. Two is more of a hammer, and uneven.
 
+## Warband in #326 (proposal)
+
+**Waits for Eric.** One number changes: the Warband's morale goes from 12 to 14. By the cost formula its `val` goes from 1.06 to 1.14 and its coin from 620 to 655. Grain (11) and manpower (110) stay. Nothing in `counters.json` was touched.
+
+**Why.** The chart wants Warband against Heavy Infantry to be even. With the battle rules of Dec 27 the Warband wins 15 of 80. Out of 12 battles watched closely:
+
+- **The charge does almost nothing.** Only the front rank delivers it, about 25 blows, and a blow by foot kills with 5% on the charge and 2.4% without. In the first five seconds the Warband kills two men. Charge 30 in place of 10 won 10 of 40, against 8 of 40 today. This is a rule for foot in `src/sim/`, so no number of the unit can give it "the hardest first charge".
+- **The blows favor the Legion.** A legionary's blow has 1.5 times the chance to kill of a warrior's (attack 10 against defense 9, and 12 against 16). The Warband loses 64 men for 41.
+- **Its number does not reach the enemy.** Both sides have the same 13 to 22 men in contact at a time. More files (32) or fewer (20) did not help.
+- **It breaks first.** Both units give way at a bit under 60% losses, and the Warband gets there sooner. Foot does not tire in the rules, so "they tire and break" is only this.
+
+**Three candidates**, 80 battles a pair (seeds 1 to 40, both sides of the field), wins of the Warband. "Fails" means the chart is outside the 95% margin, about 11 points either way.
+
+| Against | Intended | Today | A: armor 4, skill 5 | B: attack 14 | C: morale 14 |
+|---|---|---|---|---|---|
+| Heavy Infantry | even | 15, fails | 55, fails | 47 | **40** |
+| Torcbearers | even | 54, fails | 74, fails | 69, fails | 57, fails |
+| Sun Axes | even | 43 | 65, fails | 75, fails | 66, fails |
+| Ward Shields | lose | 3 | 26 | 20 | 14 |
+| Palm Shields | win | 57 | 79 | 77 | 75 |
+| Coin, `val` | | 620, 1.06 | 720, 1.16 | 650, 1.13 | 655, 1.14 |
+
+The other 17 pairs are met today and with every candidate. Torcbearers and Sun Axes are lucky for the Warband in these seeds: with 40 others it won 17 and 20 of 40 today, and 26 of 40 against each with C. So their failures are less sure than they look. (Those 40 with C still had `val` 1.06.)
+
+**Whole armies**, 48 battles each, the computer on both sides, wins of the attacker in percent. In brackets is what the settling rule in `src/campaign/settle.ts` says with the new `val`.
+
+| Attacker, defender | Today | A | B | C |
+|---|---|---|---|---|
+| Morivik's second, Aquilar's second, open | 8 (48) | 71 (65) | 33 (61) | 33 (61) |
+| Tallas, Morivik at 70%, gate | 77 (77) | 31 (68) | 62 (70) | 77 (70) |
+| Morivik, Almadena, open | 38 (54) | 71 (64) | 75 (62) | 52 (62) |
+| Morivik, Aquilar, open | 52 (64) | 67 (74) | 71 (72) | 58 (72) |
+| Aquilar, Morivik, open | 75 (40) | 38 (30) | 48 (33) | 60 (33) |
+| Morivik's wins against Aquilar, both rows together (96) | 39 | 65 | 61 | 49 |
+| Sandbox battle, Aquilar's wins | 62 | not run | not run | 38 |
+
+The margin of a number from 48 battles is about 14 points.
+
+**Recommendation: C.** It is the only one that makes Heavy Infantry even while moving the Torcbearers the least, and it brings Morivik's armies closest to even in the campaign.
+
+**What gets worse with C**
+
+- Sun Axes, even today, lose to the Warband 66 of 80.
+- The sandbox battle swings from Aquilar (30 of 48) to Morivik (30 of 48). It misses the range of 45 to 55% by as much as today, on the other side.
+- Morale 14 is one more than a Legion's, so a stalled Warband holds longer. That goes against "if it stalls, they tire and break". Attack 14 (B) fits the character better, but the armies then overshoot.
+- **Two tests fail with it**, and neither is the Unit Designer's to change. `tests/sim/worn-units.test.ts` wants a small general's guard near its foot for half of the time in seeds 1 to 3 of the default battle, and gets 0.36 in seed 1. `tests/sim/general-lists.test.ts` wants the two sides of the grand battle to cost about the same (at most 5% apart), and at 840 men they are 6% apart, because of the new price.
+- Settling still gives Morivik too much in most of these pairs. If C is taken, `SETTLE_WORTH` for the Warband has to be measured again. 69 in place of 74 would keep what settling says today.
+
+**Choices for Eric**
+
+1. Morale 14, attack 14, or no change.
+2. If C, whether the sandbox armies get new places or a smaller step is measured. Morale 13 won 13 of 40 against Heavy Infantry and was not tested further.
+3. Whether the Sim agent should look at the charge of foot. That is the way to a Warband that wins by its first charge and breaks when it stalls.
+
 ## Deferred or not picked
 
 - **Clan chariots** (Hill Chariots, Chief's Chariot): after v1 (Eric, 2026-12-04, PR #16). They need a new body type and rule R7.

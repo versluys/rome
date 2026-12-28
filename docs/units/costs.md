@@ -135,6 +135,8 @@ Eric picked these armies on Dec 22, 2026. Prices come from the formula above wit
 
 **Proposed in #326, until Eric approves the pull request:** the row of Ward Shields, the men of Hinge Guards (80 before), Hide Shields (100), Dust Riders (40), Palm Shields (80) and Shade Bows (72), and defence skill 6 for Kiln Riders (5 before). Their coin, grain, manpower and `val` follow from the formula. Ward Shields cost 110 coin less than the provisional 710, because they have two points less armour, one point less attack and four men fewer. Their bronze stays at 10. The formula has no term for the shield wall, so taking it from Hide Shields does not change their price a man.
 
+**Also proposed in #326, until Eric approves it:** Warband morale 14 (12 before). V becomes (1.45 + 0.048) x 1.16 = 1.74, `val` 1.14 (1.06 before) and coin 655 (620 before). Grain and manpower stay. The v1 table above keeps the approved numbers. Why: "Warband in #326" in `roster.md`.
+
 **Bronze** (Eric, Dec 22). Only these three units need it: 1 bronze arms 10 foot or 5 riders, rounded up, and horse armour counts the same again. Replacing losses costs the same share, rounded up. Coin does not change, because coin pays the smith and bronze is the metal. The numbers go into `src/data/units.ts` when the contract has the field (#283). The amounts are first guesses that spiral 3 tests.
 
 ## The first prices for the phalanx and heavy horse (Dec 4)
