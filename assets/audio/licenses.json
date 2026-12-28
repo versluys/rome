@@ -3852,7 +3852,7 @@
       "measured": {
         "seconds": 2.8,
         "lufs": -21.0,
-        "dbtp": -8.7,
+        "dbtp": -9.1,
         "head_ms": 0,
         "tail_ms": 128,
         "kb": 39

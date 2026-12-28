@@ -213,7 +213,7 @@ def elite(h):
     for who, note, pan, g in (("F Horn/sus/", "D3", -0.2, 1.0), ("Tenor Trombone/sus/", "D3", 0.2, 0.6), ("Tuba/sus/", "D2", 0.0, 0.5)):
         Inst(h.src, V, BR + who, pan, g).play(horn, 0.92, note, 1.45, 0.7, end=0.5, release=0.45)
     call = dsp.bell(dsp.filt(horn.b, "highpass", 130), 900, 10, 0.5)              # so that a phone, which has no low notes, still plays it
-    call = dsp.shelf(call, 420, -6, high=False)
+    call = dsp.shelf(call, 420, -9, high=False)
     call = call * 0.28 * np.abs(bus.b).max() / np.abs(call).max()
     return finish(bus.b + call, 2.8, 1.0, 91, 0.16, 0.7)
 

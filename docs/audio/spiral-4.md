@@ -160,3 +160,69 @@ The join is checked by repeating in Python what `src/audio/loop.ts` does, with a
 - **Size.** Only about 25 KB of the 2.5 MB is left. The loops are at 48 and 56 kbit/s and the music at 80, where the battle's music has 160. When Eric has chosen a season, that pair leaves the page and frees 0.13 MB. If he drops one of the two pieces of music, that frees 0.43 MB.
 - **One wind does not say how it was made.** The page of "winter wind 01c" (Freesound 117513), used in `map.winter` and `map.storm`, says CC0 and nothing about the method. The page of "river rushing rapids" (454154) in `map.river` has no description either.
 - **License rows list every recording a cue may draw from,** so a few rows name a take that did not end up in that file.
+
+# Spiral 4, the rest: news of towns, buildings, smiths, elites and envoys (#406)
+
+Five cues in six files, 0.20 MB of the 0.35 MB allowed. The older news is played on instruments. These are small scenes made of recordings. Only the elite has an instrument in it.
+
+| Target | What it does |
+|---|---|
+| `mapnews` | builds the six files, their license rows and the manifest. Needs Freesound. About a minute, on any machine whose ffmpeg writes MP3 |
+| `mapnews-rows` | writes the license rows and the manifest again from the files on disk. No network, no new sound. For after a merge |
+| `mapnews-hear` | a speech recognizer listens for words in the town, in six languages. Runs in the `audio-build` workflow |
+
+Everything is in `scripts/audio/mapnews.py`: the contract (`SPEC`), the recordings with their checksums, what each cue is made of (`USES`) and the check. A cue that uses a recording not named in `USES` stops the build.
+
+## What each cue is made of
+
+- **`news.town`.** Two men drive stakes in turn, one near and one farther off. The second blow of each sounds a little higher, as a stake does when less of it stands out. Then a mooring rope is drawn tight, and a small crowd is glad.
+- **`news.built`** (2). Three quick dry blows of a hammer and a heavy beam put down. In the second file there are two blows and another beam. The beam is a thrown log and a dropped batten.
+- **`news.smiths`.** One breath of bellows, two blows on an anvil and the small one a smith lets fall after them, then hot metal in water.
+- **`news.elite`.** Ten shields struck together three times on an even beat, then one low horn that holds one note.
+- **`news.envoy`.** One horse comes near, slows and stops. A bridle moves, the horse blows, and a small bell is struck once. The contract allows a bell or a staff on stone. The bell was taken because a staff is one more knock beside the hammers and stakes.
+
+## Sources
+
+All CC0. An agent read each Freesound page on Dec 27, 2026, and the build reads it again.
+
+| Cue | Recordings (Freesound number, author) | Libraries |
+|---|---|---|
+| `news.town` | hammer on a wooden pillar (154465, lucaslara), tree stump hit with a hammer (386226, ldezem), about twenty people cheering (264377, HowardV), mooring rope (145721, Rmutt) | VCSL: frame drum |
+| `news.built` | hammer on wood (125531, krissyeliot), heavy logs (734628, Vrymaa), wooden batten (577455, Manim8) | none |
+| `news.smiths` | bellows of a children's accordion with no key pressed (522208, fthrll), blacksmith at work on a glowing iron (609757, LarsErikErtzgaardRingen), hot pan dipped in water (45579, burriss) | VCSL: anvil |
+| `news.elite` | wooden thud (449955, Breviceps), shaken gear (180231, juryduty) | VCSL: box, rim, brake drum. VSCO 2 CE: horn, trombone, tuba |
+| `news.envoy` | two horses on a dirt road (159498, davilca), a horse that comes to a stop (343165, theatertech455), bridle (870711, CHallSmith), snort (538697, bruno.auzet) | VCSL: Nepalese hand bell |
+
+## Measurements
+
+Measured as in the first part. "Nearest" is the most similar other news or season cue. It is the mean difference in level over 12 bands and 3 seconds, in dB, after the best fit in time within 0.15 seconds. It is our own yardstick and does not say what an ear would confuse. For scale: among the older cues, the closest two with different meanings are `turn.autumn` and `news.battle`, 4.6 dB apart. No new cue is nearer than 6.3 to an older one or to another new cue. The two files of `news.built` are 5.1 apart.
+
+| File | Seconds | LUFS | Peak, dBTP | Phone, % | KB | Nearest |
+|---|---|---|---|---|---|---|
+| news-town-1.mp3 | 2.95 | -21.0 | -8.2 | 78 | 41 | news-battle-2, 8.5 |
+| news-built-1.mp3 | 1.60 | -22.7 | -10.2 | 77 | 23 | news-bad-2, 6.7 |
+| news-built-2.mp3 | 1.75 | -23.0 | -10.1 | 59 | 25 | news-envoy-1, 6.3 |
+| news-smiths-1.mp3 | 2.40 | -22.0 | -13.1 | 89 | 34 | news-built-1, 6.8 |
+| news-elite-1.mp3 | 2.80 | -21.0 | -9.1 | 41 | 39 | turn-autumn-1, 6.3 |
+| news-envoy-1.mp3 | 2.45 | -22.0 | -10.6 | 75 | 34 | news-built-2, 6.3 |
+
+## Words
+
+The recognizer listened to the finished `news.town` six times, told to expect a different language each time. For English, Dutch and German it writes nothing. For Italian and French it writes a subtitle credit, and for Spanish "¡Suscríbete!" (subscribe). Those are phrases it is known to make up over noise. So the test found no word, but it does not prove that there is none.
+
+## Tried and dropped
+
+- **Clapping in the town.** `news.good` has hand claps, so the crowd with applause was left out.
+- **A fifth stake.** It fell under the rope and the crowd.
+- **Hooves from the dirt road alone.** Wind and road noise filled the gaps between the steps. Each step is now cut short and has a cleaner hoof under it.
+- **A real recording of hot metal in water** (Freesound 395864). Only 7 percent of its energy is where a phone speaks, and its author calls it noisy.
+- **Uploads that look like old Hollywood effects,** as in the first part.
+
+## Likely weak points
+
+- **`news.built` and `news.town` both begin with blows on wood.** The town's are slower, lower and come from two sides, but the first half second may not tell them apart. The crowd and the beam do.
+- **`news.elite` has a low horn, as `turn.autumn` and `news.battle` do.** The autumn figure is the nearest by our yardstick. The difference rests on the three strokes before it and on the horn holding one note.
+- **The horn is thinned for phones.** Its low notes are turned down and 900 Hz is lifted by 10 dB, to reach the 40 percent. It may sound less deep than the word "low" promises.
+- **The hiss is a pan, the bellows an accordion,** and the shields are boxes, rims and brake drums. None is the real thing.
+- **The page of "Clomping.wav" (343165) says "a horse running in a straight line".** Its five steps are so clean that it could be made by hand.
+- **The crowd is cut into pieces of a third to half a second.** That removes words, but could make it flutter.
