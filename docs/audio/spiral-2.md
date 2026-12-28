@@ -49,6 +49,14 @@ The players are the ones of the two pieces Eric kept, from the same free librari
 
 There are no voices in any of the music, and no chant.
 
+**Version B for Morivik, on the listening page as `battle-morivik-1`.** On Dec 28, 2026 Eric chose the map music of this land: wooden flutes over soft great drums and plucked bass, with no fiddle and no harp. The five pieces above have a harp and bowed strings, and grew out of an older piece that he kept. So he hears both, each as a battle in a minute: 15 seconds of the wait, 15 of the closing, 20 of the fight, then the victory. The game plays A until he chooses. The defeat is not in the clips.
+
+- The band of B is that of `land_morivik.py`: tenor, small and low flute, great drums, hand drum, plucked double bass, bagpipe drones. There is no harp, nothing bowed, no war horn and no shield. The score is in `battle_flutes.py`.
+- A bar stays 2.5 seconds, so it changes from piece to piece as A does. It holds three slow beats, 72 a minute, where the map has 70. The tempo is the same from the wait to the victory. Only the strokes in a beat grow in number and force.
+- The tunes are the slow air of `music.morivik.travel` and its second part.
+- To put B in the game: `MORIVIK = "b"` in `battlemusic.py`, then `build.py fight`. All five pieces of B were built that way into the cache and pass `battlemusic.check`: 42, 44, 44, 61 and 41 percent of the energy where a phone speaks, every bar line struck, and loops that join.
+- Weak points: in the fight the tune stands only 0 to 2 dB over the band in three of sixteen bars, by our measure, and the air is a gentle tune for a battle.
+
 **The six voices** are `voice.hold`, `voice.flank`, `voice.charge`, `voice.pursue`, `voice.cry` and `voice.crowd`. They are byte for byte the files Eric picked last, on Dec 28, 2026 on his iPhone (the comment is on PR 414). For `voice.hold`, `voice.charge` and `voice.flank` that is version B, `listen/voice-*-tough.mp3`. For `voice.pursue`, `voice.cry` and `voice.crowd` it is version A, `listen/voice-*-picked.mp3`. Before, he had picked B for all six (#269). The list is `VOICES` in `battlemusic.py`, and `check` compares the files. The three A files are spoken by other voices than B, while the other lines below all have the voice of B. So "They are breaking! After them!" and the war cry of Aquilar can now change voice from one time to the next.
 
 ## Measurements

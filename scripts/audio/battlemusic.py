@@ -10,6 +10,8 @@ for another at any bar line. Aquilar counts 12 to a bar, or 12 to two bars while
 A LOOP IS A CIRCLE: what rings past the end lands at the start (`Score.ring`). The file then carries the first quarter
 second once more at its end, shaped so that the fold in src/audio/loop.ts gives back the circle as it was written.
 
+Morivik has a version B in battle_flutes.py. `pair` makes the clips by which Eric compares the two.
+
 Also here: the six voice files Eric picked, copied to be cues (#405), and the check that holds both contracts."""
 import json
 import shutil
@@ -25,6 +27,7 @@ from sources import CC0, LIBS
 
 BAR = 2.5
 ARMIES = ("aquilar", "morivik")
+MORIVIK = "a"      # the version the game plays: "a" is in this file, "b" has the band of land_morivik.py and is in battle_flutes.py. Eric chooses.
 # What the contract on issue #404 asks: bars and whether it loops, or shortest and longest in seconds.
 KINDS = {"wait": {"bars": 16}, "close": {"bars": 12}, "fight": {"bars": 16}, "won": {"seconds": (8, 12)}, "lost": {"seconds": (8, 12)}}
 SPEC = {f"battle.{a}.{k}": want for a in ARMIES for k, want in KINDS.items()}
@@ -663,13 +666,48 @@ def path(cue):
     return f"cues/{cue.replace('.', '-')}{'' if 'bars' in SPEC[cue] else '-1'}.mp3"
 
 
+def piece(src, p, army, kind, version=None):
+    if army == "morivik" and (version or MORIVIK) == "b":
+        import battle_flutes
+        return getattr(battle_flutes, kind)(src)
+    return globals()[f"{army}_{kind}"](p)
+
+
+def pair(src, book, ours):
+    """The listening pair for Morivik: a battle in a minute, as the game would lead from piece to piece. It changes on a bar line,
+    the piece before fades out over a second, and the new loop comes up from 7 dB below (src/audio/battle-music.ts)."""
+    import battle_flutes
+    second = np.arange(SR) / SR
+    up, down = (10 ** (-7 * (1 - second) / 20))[:, None], np.cos(second * np.pi / 2)[:, None]
+    for version, did in (("a", DID["morivik"]), ("b", battle_flutes.DID)):
+        src.credits()
+        p, out, at = Players(src), np.zeros((int(61 * SR), 2)), 0
+        for kind, first, bars in PAIR:
+            x = piece(src, p, "morivik", kind, version)
+            i, n = int(first * BAR * SR), int(bars * BAR * SR)
+            x = np.concatenate([x[i:i + n], x[(i + n) % (len(x) - int(FOLD * SR)):][:SR] if kind != "won" else x[i + n:]])
+            if kind != "won":
+                x[n:n + SR] *= down[:len(x) - n]
+                if at:
+                    x[:SR] *= up
+            out[at:at + len(x)] += x[:len(out) - at]
+            at += n
+        if "recorders" in src.used:         # the same library under a second name
+            src.used["vcsl"] = src.used.pop("recorders")
+        book.ship(out, f"listen/battle-morivik-{version}.mp3", LUFS, src.credits() + [ours], f"{did} Parts of four of its pieces, one after another.", kbps=64, rate=RATE)
+
+
+PAIR = (("wait", 0, 6), ("close", 6, 6), ("fight", 0, 8), ("won", 0, 4.4))         # piece, first bar, bars: a minute in all
+
+
 def render(src, out, only=None):
     """Make the music files in `out`. Writes no rows."""
     p = Players(src)
     for cue in SPEC:
         if only and only not in cue:
             continue
-        x = globals()["_".join(cue.split(".")[1:])](p)
+        _, army, kind = cue.split(".")
+        x = piece(src, p, army, kind)
         i, tp = dsp.ship(x, out / path(cue), LUFS, kbps=KBPS, rate=RATE)
         print(f"  {path(cue)}: {i} LUFS, {tp} dBTP, {(out / path(cue)).stat().st_size / 1e3:.0f} KB", flush=True)
     print("  brought in tune, semitones:", {k: {n: round(o, 2) for n, o in w.off.items() if abs(o) > 0.1} for k, w in vars(p).items() if getattr(w, "off", None)})
@@ -678,12 +716,16 @@ def render(src, out, only=None):
 def rows(out, book, ours):
     """The license rows of all sixteen cues, from the files on disk. Needs no network and renders nothing, so it can be run
     again after another branch has changed licenses.json. The voices are byte for byte the files Eric picked (VOICES)."""
-    libs = [{"source": f"https://github.com/{LIBS[k]['repo']}/tree/{LIBS[k]['commit']}", "title": LIBS[k]["name"], "author": LIBS[k]["author"], "license": CC0} for k in USES]
+    row = lambda k: {"source": f"https://github.com/{LIBS[k]['repo']}/tree/{LIBS[k]['commit']}", "title": LIBS[k]["name"], "author": LIBS[k]["author"], "license": CC0}
+    libs = [row(k) for k in USES]
     for cue in SPEC:
         f = path(cue)
         if (out / f).exists():
-            credit = libs + [ours]
-            book.rows[f] = {"file": f, "sources": credit, "license": book.sum(credit), "changes": DID[cue.split(".")[1]], "measured": dsp.measure(out / f)}
+            credit, did = libs + [ours], DID[cue.split(".")[1]]
+            if ".morivik." in cue and MORIVIK == "b":
+                import battle_flutes
+                credit, did = libs + [row("pipes"), ours], battle_flutes.DID
+            book.rows[f] = {"file": f, "sources": credit, "license": book.sum(credit), "changes": did, "measured": dsp.measure(out / f)}
     for k, version in VOICES.items():
         f, old = f"cues/voice-{k}.mp3", f"listen/voice-{k}-{version}.mp3"
         shutil.copyfile(out / old, out / f)

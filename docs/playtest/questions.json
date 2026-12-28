@@ -1415,7 +1415,8 @@
     },
     "408": {
       "changed": [
-        "Almadena, Tallas and Morivik each have two pieces of music of their own. The valley keeps its strings and flute.",
+        "Almadena and Morivik play the versions you picked, each with a second piece in the same style. Both keep one slow beat.",
+        "Tallas still has its first music here. New versions follow on the listening page.",
         "The music follows the land you look at, whoever holds it now."
       ],
       "watch": [
@@ -1423,22 +1424,10 @@
       ],
       "questions": [
         {
-          "id": "tallas",
-          "type": "choice",
-          "ref": "changed.0",
-          "text": "Does Tallas's music fit its land?",
-          "options": [
-            "Yes",
-            "Right idea, needs work",
-            "Sounds made by a machine",
-            "Wrong direction"
-          ]
-        },
-        {
           "id": "almadena",
           "type": "choice",
           "ref": "changed.0",
-          "text": "Does Almadena's music fit its land?",
+          "text": "Almadena's second piece: does it belong with the one you picked?",
           "options": [
             "Yes",
             "Right idea, needs work",
@@ -1450,7 +1439,7 @@
           "id": "morivik",
           "type": "choice",
           "ref": "changed.0",
-          "text": "Does Morivik's music fit its land?",
+          "text": "Morivik's second piece: does it belong with the one you picked?",
           "options": [
             "Yes",
             "Right idea, needs work",
@@ -1461,7 +1450,7 @@
         {
           "id": "follow",
           "type": "choice",
-          "ref": "changed.1",
+          "ref": "changed.2",
           "text": "How does the music change when you move to another land?",
           "options": [
             "Good",
@@ -2071,6 +2060,54 @@
             "Yes, but it took too many taps",
             "No",
             "I did not try it"
+          ]
+        }
+      ]
+    },
+    "411": {
+      "changed": [
+        "When your fleet meets an enemy, a card shows both fleets and your odds. You fight the battle yourself or have it settled.",
+        "Damage, sunk ships, drowned men and captured ships come back to the campaign map."
+      ],
+      "watch": [
+        "Attack an enemy fleet, press Fight, and see on the map what is left of both fleets.",
+        "A captured squadron comes home a wreck and needs two turns of repair."
+      ],
+      "questions": [
+        {
+          "id": "way",
+          "type": "choice",
+          "ref": "changed.0",
+          "text": "Is the way from the map into the battle and back clear?",
+          "options": [
+            "Yes",
+            "The card needs work",
+            "I got lost coming back",
+            "It takes too long"
+          ]
+        },
+        {
+          "id": "odds",
+          "type": "choice",
+          "ref": "changed.0",
+          "text": "Did the odds on the card fit the battle you fought?",
+          "options": [
+            "Yes",
+            "It was easier",
+            "It was harder",
+            "I only settled"
+          ]
+        },
+        {
+          "id": "prizes",
+          "type": "choice",
+          "ref": "changed.1",
+          "text": "Is capturing ships worth it?",
+          "options": [
+            "Yes",
+            "Too generous",
+            "Not worth the repair",
+            "I captured none"
           ]
         }
       ]
@@ -3188,6 +3225,100 @@
             "Yes",
             "A Fin Boat should have a chance",
             "Every ship should have a chance"
+          ]
+        }
+      ]
+    },
+    "410": {
+      "changed": [
+        "The narrow pass is about 150 m long now, two and a half times as long as before, with a ledge along its whole length on each side.",
+        "Archers and javelins stay on the ledges. They used to run down behind the legions after one volley.",
+        "From a ledge they shoot by themselves at enemies your legion is fighting, and four times the usual arrows and javelins lie ready there."
+      ],
+      "watch": [
+        "On the first card choose Battle, Hold a pass. Start with a quarter more, then try half more. You can leave everybody where they stand at first.",
+        "Watch the enemy pile up before the first legion. Do the ledges do most of the killing?"
+      ],
+      "questions": [
+        {
+          "id": "few",
+          "type": "choice",
+          "ref": "watch.0",
+          "text": "Could you hold the pass against more men than you had?",
+          "options": [
+            "Yes, against twice as many",
+            "Yes, against half more",
+            "Only against a quarter more",
+            "No"
+          ]
+        },
+        {
+          "id": "feel",
+          "type": "choice",
+          "ref": "changed.0",
+          "text": "Is this how a narrow pass should look and play?",
+          "options": [
+            "Yes",
+            "It should be wider",
+            "It should be narrower",
+            "The ledges are wrong"
+          ]
+        },
+        {
+          "id": "zone",
+          "type": "choice",
+          "ref": "changed.2",
+          "text": "Is this the kill zone you had in mind?",
+          "options": [
+            "Yes",
+            "The missiles kill too much",
+            "The missiles kill too little",
+            "No"
+          ]
+        },
+        {
+          "id": "map",
+          "type": "choice",
+          "ref": "changed.0",
+          "text": "Should mountain passes in the campaign be fought on ground like this?",
+          "options": [
+            "Yes, all of them",
+            "Only the narrowest",
+            "No, keep the real ground"
+          ]
+        }
+      ]
+    },
+    "412": {
+      "changed": [
+        "The sea battle's panels, buttons and cards now have the firelight look of the campaign map.",
+        "A sea battle in which nobody loses anything for four minutes ends in a draw. Nobody keeps captured ships then."
+      ],
+      "watch": [
+        "Pick a squadron, change its order and open the info marks. Is everything easy to read over the water?"
+      ],
+      "questions": [
+        {
+          "id": "look",
+          "type": "choice",
+          "ref": "changed.0",
+          "text": "Do the panels look right in a sea battle?",
+          "options": [
+            "Yes",
+            "Too dark",
+            "Too much glow",
+            "No"
+          ]
+        },
+        {
+          "id": "draw",
+          "type": "choice",
+          "ref": "changed.1",
+          "text": "Is a draw the right end for a battle in which nothing happens?",
+          "options": [
+            "Yes",
+            "Whoever has more ships left should win",
+            "The attacker should lose"
           ]
         }
       ]

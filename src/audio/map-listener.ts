@@ -41,7 +41,7 @@ export interface MapView {
   readonly film: number;
 }
 /** The parts of the campaign's state that say whether news is good or bad. */
-export type Books = Pick<CampaignState, 'seed' | 'turn' | 'player' | 'regions' | 'towns' | 'won' | 'lost' | 'battle' | 'fleets' | 'shipyards'> & NewsBooks;
+export type Books = Pick<CampaignState, 'seed' | 'turn' | 'player' | 'regions' | 'towns' | 'won' | 'lost' | 'battle' | 'seaBattle' | 'fleets' | 'shipyards'> & NewsBooks;
 /** The good and the bad news of a turn that have been heard. It outlives the map, which closes for every battle. */
 export interface Heard { turn: string; good: boolean; bad: boolean; minor?: MinorHeard }
 
@@ -179,7 +179,7 @@ export class MapListener {
     const was = this.was = this.now; this.now = after;
     this.seas = events.filter(e => e.kind === 'seaBattle' && e.sea);
     this.minor.ordered(events, was, after, `${was.seed}|${was.turn}`, e => e.kind === 'met' || (e.kind !== 'seaBattle' && !!verdict(e, was, after)));
-    if (after.turn > was.turn) { this.turned = this.clock; this.due = this.due.filter(d => d.news); this.say({ cue: TURN[this.view.season()], back: BACK.season, room: ROOM.season, until: this.clock + WAITS_SEASON }); } else if (!was.battle) this.once('order', ORDER);
+    if (after.turn > was.turn) { this.turned = this.clock; this.due = this.due.filter(d => d.news); this.say({ cue: TURN[this.view.season()], back: BACK.season, room: ROOM.season, until: this.clock + WAITS_SEASON }); } else if (!was.battle && !was.seaBattle) this.once('order', ORDER);
   }
 
   /** The player is told this now. */

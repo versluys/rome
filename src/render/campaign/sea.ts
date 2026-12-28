@@ -92,7 +92,7 @@ const RATINGS: readonly (readonly [key: 'hull' | 'speed' | 'ram' | 'marines', la
   ['marines', 'Marines', 'The fight on deck, from the second round on, and how well a ship holds off the men of the other.'],
 ];
 export const RATING_TIPS = joinTips('The four ratings run from 1, poor, to 10, best.', ...RATINGS.map(([, label, tip]) => `${label}\t${tip}`));
-const ratings = (t: ShipView): string => `${t.label}\t${RATINGS.map(([k, label]) => `${label} ${t[k]}`).join(', ')}.`;
+export const ratings = (t: ShipView): string => `${t.label}\t${RATINGS.map(([k, label]) => `${label} ${t[k]}`).join(', ')}.`;
 const inTurns = (n: number): string => (n <= 1 ? 'next turn' : `in ${n} turns`);
 
 /** "860 coin, 12 bronze, 120 men": what a squadron costs, in the words of the city panel for soldiers. */
@@ -196,22 +196,23 @@ export function seaAim(api: Seas, s: CampaignState, own: OwnFleet, foe: SeenFlee
   if (!now) return 'later';
   if (foe.detail !== 'full') return 'unsure';
   const r = api.apply(seaInSight(api.sea, s), { kind: 'sail', fleet: own.id, to: foe.hex });
-  return !r.ok ? 'unsure' : r.events.some(e => e.kind === 'seaBattle') ? 'fights' : 'flees';
+  // A battle of his waits for him in the state, and no event says so (#379).
+  return !r.ok ? 'unsure' : r.state.seaBattle ? 'fights' : 'flees';
 }
 export function seaAimWords(own: OwnFleet, foe: SeenFleet, aim: SeaAim): { title: string; go: string; facts: PanelFact[] } {
   const odds: PanelFact = { text: `${squadrons(own.ships.length)} against ${foe.detail === 'full' ? foe.ships.length : sizeOf(foe)}`, ...(foe.detail === 'rough' && { tip: 'As far as you can tell from here. Come closer to count them.' }) };
   return { title: `${aim === 'flees' ? 'Chase' : 'Attack'} the ${foe.name}`, go: aim === 'later' ? 'Sail up' : aim === 'flees' ? 'Chase' : 'Attack', facts: [odds,
-    aim === 'fights' ? { text: 'Will fight', tip: 'The battle is settled at once. Men aboard a ship that sinks drown.' } : aim === 'flees' ? { text: 'Will slip away', tip: 'It is faster than your fleet and much weaker, so expect no battle.' }
-      : aim === 'later' ? { text: 'Out of reach this turn', tip: 'Your fleet sails toward it and stops there. Give the order again next turn.' } : { text: 'May fight or slip away', tip: 'A fleet that is faster and much weaker slips away. Another gives battle, and it is settled at once.' }] };
+    aim === 'fights' ? { text: 'Will fight', tip: 'You can fight the battle yourself or have it settled. Men aboard a ship that sinks drown.' } : aim === 'flees' ? { text: 'Will slip away', tip: 'It is faster than your fleet and much weaker, so expect no battle.' }
+      : aim === 'later' ? { text: 'Out of reach this turn', tip: 'Your fleet sails toward it and stops there. Give the order again next turn.' } : { text: 'May fight or slip away', tip: 'A fleet that is faster and much weaker slips away. Another gives battle, and you can fight it yourself or have it settled.' }] };
 }
 
 // ---- after a battle ----
 
-export interface SeaReport { readonly title: string; readonly sides: readonly { readonly name: string; readonly faction: FactionCode; readonly won: boolean; readonly ships: string; readonly prizes: string; readonly drowned: string }[] }
+export interface SeaReport { readonly title: string; /** How it was fought, when it was not settled. */ readonly how: string; readonly sides: readonly { readonly name: string; readonly faction: FactionCode; readonly won: boolean; readonly ships: string; readonly prizes: string; readonly drowned: string }[] }
 /** A sea battle in a few plain words, for the card over the place where it was. */
 export function reportWords(b: SeaBattleReport): SeaReport {
   const side = (i: 0 | 1) => { const x = b.sides[i]; return { name: `${x.name}`, faction: x.faction, won: b.winner === i, ships: x.sunk ? `${x.sunk} of ${squadrons(x.ships)} lost` : `No squadron lost of ${x.ships}`, prizes: x.prizes ? `${squadrons(x.prizes)} captured` : '', drowned: x.drowned ? `${count(x.drowned, 'man', 'men')} drowned` : '' }; };
-  return { title: b.winner === -1 ? 'Nobody wins at sea' : `The ${b.sides[b.winner].name} wins`, sides: [side(0), side(1)] };
+  return { title: b.winner === -1 ? 'Nobody wins at sea' : `The ${b.sides[b.winner].name} wins`, how: b.played ? 'You fought it' : '', sides: [side(0), side(1)] };
 }
 
 /** Fleets and the harbor in a hex, as tabs beside those of the armies and the place. */

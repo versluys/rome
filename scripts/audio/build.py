@@ -12,6 +12,7 @@ map. search and look find and measure candidate
 recordings (see look.py). mapnews builds the five smaller news of the map (#406); mapnews-rows writes only their license rows
 and the manifest, from the files on disk; mapnews-hear listens for words. clash, cues, march, battle, campaign and voices need Freesound and Hugging Face, so they run in the audio-build workflow."""
 import argparse
+import importlib
 import json
 import shutil
 import sys
@@ -45,7 +46,14 @@ SR_TOP = dsp.SR / 2
 LISTEN_LUFS = {"clash": -18.0, "music": -18.0, "voice": -16.0}
 
 # Questions for Eric's ears, newest first. How each version was made, by its letter.
-CHOICES, CHOICE_HOW = [], {}
+CHOICES = [("battle-morivik", 1, "New: the battle music of Morivik", "A battle in a minute: the armies wait, the lines close, they fight, and it is won. The game now uses A.")]
+CHOICE_HOW = {
+    "battle-morivik": [("a", "Grown out of the piece you kept: harp, flute, bowed strings, war horns and shields."),
+                       ("b", "The band you picked for the map: wooden flutes, great drums, a hand drum, plucked bass and bagpipe drones. One steady beat, near that of the map.")],
+}
+# Eric answered all of these on Dec 28, 2026, so the page does not ask again. Their files stay: the voice cues are copies of the picked ones.
+ANSWERED = {*(f"voice-{k}-3" for k in ("hold", "charge", "flank", "pursue", "cry", "crowd")), "new-marching", "new-murmur", "kept-clash", "kept-aquilar", "kept-morivik"}
+ANSWERED_FILES = ("listen/voice-", "listen/clash-a", "listen/music-")
 PICKED = "Kept from round one, unchanged."
 NEW = [
     {"id": "new-marching", "title": "New: marching", "about": "Plays while troops are on the move.", "loop": True,
@@ -292,8 +300,10 @@ def do_lands(src, book, cache, only=None):
             continue
         print(cue, flush=True)
         src.credits()
-        x = getattr(lands, f"{land}_{mood}")(lands.Hall(src))
-        book.ship(x, f"cues/{cue.replace('.', '-')}-1.mp3", want["lufs"], src.credits() + [OURS], lands.DID[cue], kbps=want["kbps"], rate=32000)
+        own = importlib.import_module(f"land_{land}") if (HERE / f"land_{land}.py").exists() else None          # a land that has left lands.py
+        x = getattr(own, mood)(src) if own else getattr(lands, f"{land}_{mood}")(lands.Hall(src))
+        did = own.DID[mood] if own else lands.DID[cue]
+        book.ship(x, f"cues/{cue.replace('.', '-')}-1.mp3", want["lufs"], src.credits() + [OURS], did, kbps=want["kbps"], rate=32000)
 
 
 def the_lands(out, got):
@@ -327,6 +337,11 @@ def do_fight(src, book, cache, only=None):
     """The music of the battle (#404) and the six voice cues (#405)."""
     battlemusic.render(src, OUT, only)
     do_fight_rows(src, book, cache)
+
+
+def do_fight_pair(src, book, cache):
+    """The two versions of the battle music of Morivik for the listening page. The game's own files are not touched."""
+    battlemusic.pair(src, book, OURS)
 
 
 def do_fight_rows(src, book, cache):
@@ -424,6 +439,7 @@ def manifest():
     cues |= {cue: rel(sorted((OUT / "cues").glob(f"{cue.replace('.', '-')}*.mp3"), key=order)) for cue in (*battle.SPEC, *campaign.SPEC, *campaign.LANDS)}
     cues |= {cue: rel(sorted((OUT / "cues").glob(f"{cue.replace('.', '-')}*.mp3"))) for cue in battlemusic.CUES}
     cues |= officer.cues(OUT)
+    listen = [g for g in listen if g["id"] not in ANSWERED]
     dsp.dump({"version": 1, "listen": listen, "cues": {k: v for k, v in cues.items() if v}}, OUT / "manifest.json")
 
 
@@ -434,7 +450,7 @@ def check():
     files = {p.relative_to(OUT).as_posix() for p in OUT.rglob("*") if p.is_file() and p.suffix != ".json"}
     bad = [f"no license row: {f}" for f in files - rows] + [f"row without a file: {f}" for f in rows - files]
     named = [v["file"] for g in man["listen"] for v in g["versions"]] + [f for c in man["cues"].values() for f in c]
-    bad += [f"in the manifest but missing: {f}" for f in set(named) - files] + [f"not in the manifest: {f}" for f in files - set(named)]
+    bad += [f"in the manifest but missing: {f}" for f in set(named) - files] + [f"not in the manifest: {f}" for f in files - set(named) if not f.startswith(ANSWERED_FILES)]
     got = {}
     print(f"{'file':32s} {'s':>6s} {'LUFS':>6s} {'dBTP':>6s} {'head ms':>8s} {'tail ms':>8s} {'KB':>5s}")
     for f in sorted(files):
@@ -467,7 +483,7 @@ def main():
     tools = {f"voices-{t}": (lambda s, b, c, t=t: do_voices(s, b, c, t)) for t in voices.TOOLS}
     steps = {"music": do_music, "clash": do_clash, "cues": do_cues, "march": do_march, "battle": do_battle, "charge": do_charge, "battle-try": try_battle, "campaign": do_campaign, "campaign-try": try_campaign, "lands": do_lands, **{k: (lambda s, b, c, k=k: do_lands(s, b, c, k)) for k in ("almadena", "tallas", "morivik")}, "voices": do_voices, "mapnews": mapnews.build, "mapnews-rows": mapnews.rows, "mapnews-hear": mapnews.hear, **tools}
     steps |= officer.STEPS
-    steps |= {"fight": do_fight, "fight-rows": do_fight_rows, "fight-try": try_fight}
+    steps |= {"fight": do_fight, "fight-rows": do_fight_rows, "fight-try": try_fight, "fight-pair": do_fight_pair}
     ap.add_argument("target", choices=[*steps, "all", "check", "look", "search"])
     ap.add_argument("--cache", default=".audio-cache")
     a = ap.parse_args()

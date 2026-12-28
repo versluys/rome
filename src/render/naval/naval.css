@@ -1,5 +1,7 @@
 body.navalview{background:#24485a}
 #navalRoot,#navalRoot>canvas,#navalRoot .nui{position:fixed;inset:0;width:100%;height:100%}
+/* A campaign's battle lies over the screens (src/screens/, z-index 1000), as a battle on land does. */
+#navalRoot.campaign{z-index:1001;background:#24485a;color:var(--ink);font:16px/1.4 "Alegreya Sans",system-ui,sans-serif}
 #navalRoot>canvas{outline:none;touch-action:none}
 #navalRoot .chart,#navalRoot .nui{pointer-events:none}
 #navalRoot .nui>*{pointer-events:auto}
@@ -48,3 +50,31 @@ body.navalview{background:#24485a}
 .nacts{position:absolute;left:50%;bottom:calc(max(8px,env(safe-area-inset-bottom)) + 88px);transform:translateX(-50%);display:flex;gap:6px;white-space:nowrap}
 @media (max-height:500px){.nacts{bottom:calc(max(8px,env(safe-area-inset-bottom)) + 78px)}}
 #navalRoot .nacts .recall{border-color:#ffb48a;color:#ffd9c2}
+.nset .forces{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:6px}
+.nset .force b{display:block}
+.nset .force small{font-size:14px;color:var(--mute)}
+.nset .force ul{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0 0;padding:0;list-style:none}
+.nset .force li{display:flex;flex-direction:column;gap:3px}
+.nset .force u{display:block;height:5px;border-radius:2px;background:linear-gradient(90deg,#7fd08a var(--h),#4a2b24 var(--h))}
+
+/* ---- Firelight (Eric, Dec 25, #327): slabs of dusk-blue stone with fire below, as on the campaign map before and after the battle.
+   The colors and states are those of src/ui/fire.css. That file holds for the screens and the map only, and the test page /naval does not load it. ---- */
+#navalRoot{--ember:#EE6A2C;--gold:#E0A93A;--light:#FFD373;--ink:#FFF5E0;--mute:#C5BABC;--bronze2:var(--gold);--dark:#141318;color:var(--ink);
+  --slab:linear-gradient(rgb(255 245 224/.2),rgb(255 245 224/.2)) 0 0/100% 1px no-repeat,linear-gradient(90deg,transparent,rgb(238 106 44/.9) 25% 75%,transparent) 0 100%/100% 2px no-repeat,radial-gradient(70% 46px at 50% 100%,rgb(238 106 44/.24),transparent),linear-gradient(#262C3A,#1C202B);
+  --cut:polygon(9px 0,calc(100% - 9px) 0,100% 9px,100% calc(100% - 9px),calc(100% - 9px) 100%,9px 100%,0 calc(100% - 9px),0 9px)}
+#navalRoot .panel,#navalRoot .rose{border:0;border-radius:0;background:var(--slab);box-shadow:none;clip-path:var(--cut)}
+#navalRoot button{border:1px solid #0E1016;border-radius:3px;color:var(--ink);background:linear-gradient(#141821,#1A1E29 70%,#33241F);box-shadow:inset 0 2px 3px rgb(0 0 0/.55),inset 0 -2px 0 rgb(238 106 44/.75),0 1px 0 rgb(255 245 224/.1)}
+#navalRoot button.on{border-color:var(--gold);color:var(--light);background:radial-gradient(90% 90% at 50% 115%,rgb(238 106 44/.55),rgb(224 169 58/.14) 70%,transparent),#231C22;box-shadow:inset 0 -3px 0 var(--light),0 0 14px -2px rgb(238 106 44/.55)}
+#navalRoot button.go{border-color:transparent;color:var(--dark);background:linear-gradient(var(--light),var(--gold) 45%,var(--ember));box-shadow:inset 0 1px 0 rgb(255 245 224/.6),0 2px 16px -2px rgb(238 106 44/.55)}
+@media (hover:hover){#navalRoot button:not(.on):hover{background:linear-gradient(#1C1C26,#4A2B21 70%,#7A3A20)}#navalRoot button.go:hover{background:linear-gradient(#FFE9B8,var(--light) 50%,#F28A3A)}}
+#navalRoot button:active{background:linear-gradient(#5A2C1B,#A54A20);box-shadow:inset 0 0 0 1px var(--light),0 0 22px rgb(238 106 44/.55)}
+#navalRoot button.go:active{background:linear-gradient(var(--ember),var(--gold))}
+#navalRoot button:disabled{border-color:#3C4356;color:var(--mute);background:rgb(23 27 37/.7);box-shadow:none}
+#navalRoot button:focus-visible,#navalRoot select:focus-visible{outline:2px solid var(--light);outline-offset:2px}
+#navalRoot .ncard.on small{color:var(--ink)}
+#navalRoot .ncard s,#navalRoot .ncard u{box-shadow:0 0 0 1px rgb(16 18 24/.6)}
+#navalRoot .ncard s{background:#101218}
+#navalRoot .nacts .recall{border-color:var(--ember);color:#FFD9C2}
+.nset .who select{background:#101218;border-color:#4A526A;border-radius:3px}
+.nset .forces>.force{padding:10px 12px;background:#171B25;box-shadow:inset 0 1px 2px rgb(0 0 0/.5)}
+@media (max-height:500px){.nset .forces{gap:10px}.nset .forces>.force{padding:6px 10px}}

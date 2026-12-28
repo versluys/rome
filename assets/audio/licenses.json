@@ -3889,50 +3889,11 @@
       "file": "cues/music-almadena-calm-1.mp3",
       "sources": [
         {
-          "source": "https://github.com/freepats/spanish-classical-guitar/tree/6f4eb1b092acc88f5448cea1a0001bd07b971af8",
-          "title": "Spanish classical guitar",
-          "author": "FreePats project, recorded by Roberto (zenvoid.org)",
+          "source": "https://freesound.org/s/440815/",
+          "title": "ney-1.wav",
+          "author": "avnonsen",
           "license": "CC0 1.0"
         },
-        {
-          "source": "https://github.com/sgossner/VCSL/tree/c1ea7bcc3c7309650ab0da9d15c9cd1fbc4a4c7e",
-          "title": "Versilian Community Sample Library",
-          "author": "Versilian Studios (Sam Gossner) and contributors",
-          "license": "CC0 1.0"
-        },
-        {
-          "source": "https://github.com/sgossner/VSCO-2-CE/tree/440300901dfe9275fd84e0b7763af1f8443ae62e",
-          "title": "VSCO 2 Community Edition",
-          "author": "Versilian Studios (Sam Gossner) and Simon Dalzell",
-          "license": "CC0 1.0"
-        },
-        {
-          "source": "https://github.com/sfzinstruments/hungarian_zither/tree/973d9445ba890661a4f4cd8e417d36134fb5f337",
-          "title": "Hungarian zither",
-          "author": "D. Smolken (sfzinstruments)",
-          "license": "CC0 1.0"
-        },
-        {
-          "source": "scripts/audio/",
-          "title": "Made in code for this game",
-          "author": "Rome USA project",
-          "license": "CC0 1.0"
-        }
-      ],
-      "license": "CC0 1.0",
-      "changes": "Original score written in scripts/audio/lands.py; single notes from the libraries brought in tune, shaped, mixed and given an echo. The low lute is the guitar played slower and in pairs, the dulcimer a zither struck again and again.",
-      "measured": {
-        "seconds": 46.8,
-        "lufs": -18.0,
-        "dbtp": -2.7,
-        "head_ms": 20,
-        "tail_ms": 1368,
-        "kb": 366
-      }
-    },
-    {
-      "file": "cues/music-almadena-travel-1.mp3",
-      "sources": [
         {
           "source": "https://github.com/freepats/spanish-classical-guitar/tree/6f4eb1b092acc88f5448cea1a0001bd07b971af8",
           "title": "Spanish classical guitar",
@@ -3943,12 +3904,6 @@
           "source": "https://github.com/sgossner/VCSL/tree/c1ea7bcc3c7309650ab0da9d15c9cd1fbc4a4c7e",
           "title": "Versilian Community Sample Library",
           "author": "Versilian Studios (Sam Gossner) and contributors",
-          "license": "CC0 1.0"
-        },
-        {
-          "source": "https://github.com/sgossner/VSCO-2-CE/tree/440300901dfe9275fd84e0b7763af1f8443ae62e",
-          "title": "VSCO 2 Community Edition",
-          "author": "Versilian Studios (Sam Gossner) and Simon Dalzell",
           "license": "CC0 1.0"
         },
         {
@@ -3958,9 +3913,48 @@
           "license": "CC0 1.0"
         },
         {
-          "source": "https://github.com/sfzinstruments/hungarian_zither/tree/973d9445ba890661a4f4cd8e417d36134fb5f337",
-          "title": "Hungarian zither",
-          "author": "D. Smolken (sfzinstruments)",
+          "source": "scripts/audio/",
+          "title": "Made in code for this game",
+          "author": "Rome USA project",
+          "license": "CC0 1.0"
+        }
+      ],
+      "license": "CC0 1.0",
+      "changes": "Original score for one guitar and a frame drum in scripts/audio/land_almadena.py; phrases of the ney recording retuned note by note by up to two half steps, moved onto the beat, its breath turned down; the ring of open strings, the finger noise and the echo are made in code.",
+      "measured": {
+        "seconds": 60.22,
+        "lufs": -18.0,
+        "dbtp": -3.3,
+        "head_ms": 121,
+        "tail_ms": 319,
+        "kb": 471
+      }
+    },
+    {
+      "file": "cues/music-almadena-travel-1.mp3",
+      "sources": [
+        {
+          "source": "https://freesound.org/s/440815/",
+          "title": "ney-1.wav",
+          "author": "avnonsen",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://github.com/freepats/spanish-classical-guitar/tree/6f4eb1b092acc88f5448cea1a0001bd07b971af8",
+          "title": "Spanish classical guitar",
+          "author": "FreePats project, recorded by Roberto (zenvoid.org)",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://github.com/sgossner/VCSL/tree/c1ea7bcc3c7309650ab0da9d15c9cd1fbc4a4c7e",
+          "title": "Versilian Community Sample Library",
+          "author": "Versilian Studios (Sam Gossner) and contributors",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://github.com/freepats/world-percussion/tree/e54eb2912a0d6d4444ab205d52f778e27da0fc96",
+          "title": "World percussion",
+          "author": "FreePats project, played by Xavimart, recorded by Gonzalo and Roberto (zenvoid.org)",
           "license": "CC0 1.0"
         },
         {
@@ -3971,14 +3965,14 @@
         }
       ],
       "license": "CC0 1.0",
-      "changes": "Original score written in scripts/audio/lands.py; single notes from the libraries brought in tune, shaped, mixed and given an echo. The low lute is the guitar played slower and in pairs, the dulcimer a zither struck again and again.",
+      "changes": "Original score for one guitar and a frame drum in scripts/audio/land_almadena.py, a companion to the calm piece; phrases of the ney recording retuned note by note by up to two half steps, moved onto the beat, its breath turned down; the ring of open strings, the finger noise and the echo are made in code.",
       "measured": {
-        "seconds": 43.4,
+        "seconds": 60.05,
         "lufs": -18.0,
-        "dbtp": -1.8,
-        "head_ms": 300,
-        "tail_ms": 1267,
-        "kb": 425
+        "dbtp": -1.9,
+        "head_ms": 35,
+        "tail_ms": 269,
+        "kb": 470
       }
     },
     {
@@ -4043,14 +4037,14 @@
         }
       ],
       "license": "CC0 1.0",
-      "changes": "Original score written in scripts/audio/lands.py; single notes from the libraries brought in tune, shaped, mixed and given an echo. The breath in the flute and the wind are made in code, and the great drums are driven until a small speaker can play them.",
+      "changes": "Original score written in scripts/audio/land_morivik.py. Single notes from the libraries, joined into slurs, brought in tune, shaped, mixed and given an echo. The breath in the flutes is made in code.",
       "measured": {
-        "seconds": 45.2,
+        "seconds": 58.56,
         "lufs": -18.0,
-        "dbtp": -2.2,
-        "head_ms": 38,
-        "tail_ms": 1255,
-        "kb": 354
+        "dbtp": -2.0,
+        "head_ms": 27,
+        "tail_ms": 770,
+        "kb": 458
       }
     },
     {
@@ -4082,14 +4076,14 @@
         }
       ],
       "license": "CC0 1.0",
-      "changes": "Original score written in scripts/audio/lands.py; single notes from the libraries brought in tune, shaped, mixed and given an echo. The breath in the flute is made in code, and the great drums are driven until a small speaker can play them.",
+      "changes": "Original score written in scripts/audio/land_morivik.py. Single notes from the libraries, joined into slurs, brought in tune, shaped, mixed and given an echo. The breath in the flutes is made in code.",
       "measured": {
-        "seconds": 44.3,
+        "seconds": 58.19,
         "lufs": -18.0,
-        "dbtp": -2.0,
-        "head_ms": 185,
-        "tail_ms": 763,
-        "kb": 433
+        "dbtp": -2.1,
+        "head_ms": 14,
+        "tail_ms": 618,
+        "kb": 455
       }
     },
     {
@@ -9439,6 +9433,78 @@
         "head_ms": 0,
         "tail_ms": 0,
         "kb": 285
+      }
+    },
+    {
+      "file": "listen/battle-morivik-a.mp3",
+      "sources": [
+        {
+          "source": "https://github.com/sgossner/VCSL/tree/c1ea7bcc3c7309650ab0da9d15c9cd1fbc4a4c7e",
+          "title": "Versilian Community Sample Library",
+          "author": "Versilian Studios (Sam Gossner) and contributors",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://github.com/sgossner/VSCO-2-CE/tree/440300901dfe9275fd84e0b7763af1f8443ae62e",
+          "title": "VSCO 2 Community Edition",
+          "author": "Versilian Studios (Sam Gossner) and Simon Dalzell",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "scripts/audio/",
+          "title": "Made in code for this game",
+          "author": "Rome USA project",
+          "license": "CC0 1.0"
+        }
+      ],
+      "license": "CC0 1.0",
+      "changes": "Original score written in scripts/audio/battlemusic.py, grown out of listen/music-b.mp3; single notes retuned, shaped, mixed and given an echo; the war horn is an old trombone bent and driven. Parts of four of its pieces, one after another.",
+      "measured": {
+        "seconds": 61.0,
+        "lufs": -18.0,
+        "dbtp": -2.0,
+        "head_ms": 0,
+        "tail_ms": 435,
+        "kb": 477
+      }
+    },
+    {
+      "file": "listen/battle-morivik-b.mp3",
+      "sources": [
+        {
+          "source": "https://github.com/freepats/bagpipe/tree/496f2f6e82f226d650e270c0f0ad5febbebec249",
+          "title": "Bagpipe",
+          "author": "FreePats project, recorded by Gilles Sadowski",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://github.com/sgossner/VCSL/tree/c1ea7bcc3c7309650ab0da9d15c9cd1fbc4a4c7e",
+          "title": "Versilian Community Sample Library",
+          "author": "Versilian Studios (Sam Gossner) and contributors",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://github.com/sgossner/VSCO-2-CE/tree/440300901dfe9275fd84e0b7763af1f8443ae62e",
+          "title": "VSCO 2 Community Edition",
+          "author": "Versilian Studios (Sam Gossner) and Simon Dalzell",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "scripts/audio/",
+          "title": "Made in code for this game",
+          "author": "Rome USA project",
+          "license": "CC0 1.0"
+        }
+      ],
+      "license": "CC0 1.0",
+      "changes": "Original score written in scripts/audio/battle_flutes.py, on tunes from scripts/audio/land_morivik.py. Single notes from the libraries, joined into slurs, brought in tune, shaped, mixed and given an echo. The breath in the flutes is made in code. Parts of four of its pieces, one after another.",
+      "measured": {
+        "seconds": 61.0,
+        "lufs": -18.0,
+        "dbtp": -2.0,
+        "head_ms": 0,
+        "tail_ms": 594,
+        "kb": 477
       }
     },
     {

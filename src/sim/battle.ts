@@ -640,6 +640,11 @@ export const HIGH_CHARGE = 2.5, HIGH_CHARGE_CAP = [0.5, 1.5] as const;
 export function highCharge(grade: number): number { return Math.max(HIGH_CHARGE_CAP[0], Math.min(HIGH_CHARGE_CAP[1], 1 + HIGH_CHARGE * grade)); }
 /** Missiles reach HIGH_RANGE metres further for each metre the shooters stand higher, and as much less far uphill, at most HIGH_RANGE_CAP of their range. */
 export const HIGH_RANGE = 1, HIGH_RANGE_CAP = 0.2;
+/**
+ * A missile is looked at once, where it comes down to the height of a man. One that is shot down a slope starts below that height, so it was looked at
+ * beside the shooter and could hit nobody after that. From this many metres above the target it is looked at only once it has been clear of the ground, or is there.
+ */
+export const HIGH_SHOT = 3;
 export function highRange(range: number, dh: number): number { return range + Math.max(-HIGH_RANGE_CAP, Math.min(HIGH_RANGE_CAP, dh * HIGH_RANGE / range)) * range; }
 /** The computer: a climb of this grade in front of its line (0.05 is 3 degrees) is high ground worth holding. It then lets the enemy come, for at most HOLD_WAIT seconds longer than on level ground. */
 export const HOLD_GRADE = 0.05, HOLD_WAIT = 100;
@@ -857,7 +862,7 @@ export const SIM = (() => {
     const T = TYPES[d.t], a = side === 0 ? 0 : PI;
     // from here on a unit's size is what it brought (`start`), never its type's full strength (#254)
     const men = menBrought(T, d.men), files = startFiles(T, men);
-    const u = { id: S.units.length, side, T, kit: T.elite ? undefined : d.kit, K: outfit(T, d.kit), name: d.n, cx: d.x, cz: d.z, mx: d.x, mz: d.z, a, ta: a,
+    const u = { id: S.units.length, side, T, supply: d.supply ?? 1, kit: T.elite ? undefined : d.kit, K: outfit(T, d.kit), name: d.n, cx: d.x, cz: d.z, mx: d.x, mz: d.z, a, ta: a,
       order: { kind: 'hold' }, running: false, runToggle: false, fireAtWill: true, skirmish: T.cls === 'skirm' || rides(T),
       guard: false, loose: T.cls === 'skirm', form: 'normal', files, curFiles: files, depth: 1, group: 0,
       state: 'ready', mlabel: 'Steady', morale: T.mor, start: men, n: men, killed: 0, fled: 0, kills: 0,
@@ -873,7 +878,7 @@ export const SIM = (() => {
     for (let i = 0; i < men; i++) {
       const s = { u, side, alive: true, fled: false, state: 'form', x: 0, z: 0, vx: 0, vz: 0, a, file: -1, rank: i,
         target: null, cd: rnd(), chk: rnd() * 0.3, chg: 0, chasing: false, wrap: false, mcd: rnd() * 2.5,
-        ammo: T.mis ? T.mis.ammo : 0, lunge: 0, phase: rnd() * 6.28, fleeX: 0, dieT: 0, dieDir: 1,
+        ammo: T.mis ? T.mis.ammo * u.supply : 0, lunge: 0, phase: rnd() * 6.28, fleeX: 0, dieT: 0, dieDir: 1,
         hp: 1, isCap: false, officer: '', rad: T.rad, down: 0, surge: 0, surge0: 0, sdx: 0, sdz: 0, kd: 0, surgeId: 0, kdBy: 0, volN: 0, hopT: 0, hop: false, hx: 0, hz: 0,
         shotA: 0, shotT: -99, strayX: sin(i * 12.9898 + 1), strayZ: sin(i * 78.233 + 2) }; // which way he strays when the ranks loosen (#70)
       u.soldiers.push(s); S.soldiers.push(s);
@@ -1506,6 +1511,8 @@ export const SIM = (() => {
   }
   /** Rise per metre from the middle of unit f to the middle of unit u, by the average height of their men: above 0 when u stands higher. */
   const above = (u, f) => (u.high - f.high) / Math.max(HIGH_NEAR, udist(u, f));
+  /** Does unit u stand on a ledge above him: he is more than HIGH_SHOT lower and the straight way up is too steep? Then he is no danger to it until he has come round. */
+  const ledge = (u, f) => !!S.land && u.high - f.high > HIGH_SHOT && !clear(S.land, f.mx, f.mz, u.mx, u.mz);
   /** How far unit u's missiles reach at unit f. */
   const rangeTo = (u, f) => S.land ? highRange(u.T.mis.range, u.high - f.high) : u.T.mis.range;
   /** Nothing too steep on the straight way between the two points. */
@@ -1792,7 +1799,7 @@ export const SIM = (() => {
     if (machine(u.T)) return boltTarget(u);
     let best = null, bd = S.land ? 1e9 : u.T.mis.range;
     for (const o of S.units) {
-      if (o.side === u.side || !ready(o) || o.engaged) continue;
+      if (o.side === u.side || !ready(o) || (o.engaged && !ledge(u, o))) continue; // from a ledge they shoot over their own men's heads
       let d = udist(u, o); if (S.land && d >= rangeTo(u, o)) continue; if (rides(o.T) && d < u.T.mis.range) d *= SHOOT_RIDERS; // by how much higher he stands (#229)
       if (d < bd) { bd = d; best = o; }
     }
@@ -1802,7 +1809,7 @@ export const SIM = (() => {
   function evade(u, toFriends) {
     let threat = null, td = u.T.cls === 'skirm' ? SKIRM_EVADE : 42;
     for (const o of S.units) {
-      if (o.side === u.side || !ready(o) || o.T.mis) continue;
+      if (o.side === u.side || !ready(o) || o.T.mis || ledge(u, o)) continue;
       const ns = nearestOf(o, u.mx, u.mz); if (!ns || (S.nav && blocked(S.nav, ns.x, ns.z, u.mx, u.mz)) || (S.land && overWater(S.land, ns.x, ns.z, u.mx, u.mz))) continue;
       const d = hypot(ns.x - u.mx, ns.z - u.mz);
       if (d < td) { td = d; threat = o; }
@@ -1843,7 +1850,7 @@ export const SIM = (() => {
   function nearestMelee(u, x, z) {
     let best = null, bd = 1e9;
     for (const o of S.units) {
-      if (o.side === u.side || !ready(o) || o.T.mis) continue;
+      if (o.side === u.side || !ready(o) || o.T.mis || ledge(u, o)) continue;
       const ns = nearestOf(o, x, z); if (!ns || (S.nav && blocked(S.nav, ns.x, ns.z, x, z)) || (S.land && overWater(S.land, ns.x, ns.z, x, z))) continue;
       const d = hypot(ns.x - x, ns.z - z);
       if (d < bd) { bd = d; best = o; }
@@ -1885,7 +1892,7 @@ export const SIM = (() => {
     if (u.volT > 0) {
       if (u.volT < VOLLEY_MAX && u.soldiers.some(s => s.alive && s.ammo > 0 && s.volN !== u.volN)) return;
       const tg = u.fireTarget0 && active(u.fireTarget0) ? u.fireTarget0 : threat;
-      if (tg) withdraw(u, tg); else nextVolley(u);
+      if (tg && !ledge(u, tg)) withdraw(u, tg); else nextVolley(u); // on a ledge they stay and throw the next one
       return;
     }
     // reset: come forward for the next volley, unless an enemy is already in range or the way is closed
@@ -2149,7 +2156,7 @@ export const SIM = (() => {
     const sy = H(s.x, s.z) + 1.5, ty = H(ax, az) + (M.kind === 2 ? BOLT_AIM : 0.3);
     const dx = ax - s.x, dz = az - s.z, dh = hypot(dx, dz) || 1, tf = dh / M.hs;
     const vy = (ty - sy + 0.5 * G * tf * tf) / tf;
-    S.proj.push({ x: s.x, y: sy, z: s.z, vx: dx / tf, vy, vz: dz / tf, kind: M.kind, u: s.u, atk: M.atk, ap: M.ap, tested: false, life: tf + 2 });
+    S.proj.push({ x: s.x, y: sy, z: s.z, vx: dx / tf, vy, vz: dz / tf, kind: M.kind, u: s.u, atk: M.atk, ap: M.ap, tested: false, low: vy < 0 && H(s.x, s.z) - H(ax, az) > HIGH_SHOT, life: tf + 2 });
     if (M.riding) { s.shotA = atan2(dx, dz); s.shotT = S.t; if (call) S.proj[S.proj.length - 1].whistle = true; } // the horse goes on as it went, he turns in the saddle
     else s.a = atan2(dx, dz);
   }
@@ -2392,6 +2399,7 @@ export const SIM = (() => {
       p.vy -= G * dt; p.x += p.vx * dt; p.y += p.vy * dt; p.z += p.vz * dt; p.life -= dt;
       const gy = H(p.x, p.z);
       if (p.kind === 2) { if (!p.tested && boltHits(p, dt)) { S.proj.splice(i, 1); continue; } }
+      else if (p.low && p.life > 2) { if (p.y >= gy + 1.8) p.low = false; }
       else if (!p.tested && p.vy < 0 && p.y < gy + 1.8) {
         p.tested = true;
         let best = null, bd = 0;
@@ -3056,6 +3064,9 @@ export const SIM = (() => {
       }
       return back;
     };
+    // missile troops who already stand on a ledge over it, within their range, stay there
+    const over = u => !!u.T.mis && u.high - H(px, pz) > HIGH_SHOT && hypot(u.mx - px, u.mz - pz) < u.T.mis.range && !clear(S.land, px, pz, u.mx, u.mz);
+    me = me.filter(u => { if (over(u)) put(u, u.mx, u.mz, out, 2); return !over(u); });
     let back = rows(me.filter(u => u.T.cls === 'inf').sort((a, b) => b.n * b.K.val - a.n * a.K.val || a.id - b.id), 0, 1, 16);
     back = rows(me.filter(u => u.T.cls === 'skirm'), back, 3, 14);
     back = rows(me.filter(u => u.T.cls === 'archer'), back, 3, 14);
