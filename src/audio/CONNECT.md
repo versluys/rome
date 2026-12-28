@@ -75,6 +75,12 @@ Nothing is called from the map's frame loop. Sound looks at the map ten times a 
   - Under the menu or a city (`quiet`), or with a sea battle on show, it goes on, 4 dB softer. When the map closes it fades out over 2.5 seconds, and the other piece is next when it opens anew.
   - A piece is fetched and unpacked 6 seconds before it begins, or when another land is in view, and let go when it is over. One takes up to 18 MB, and there are never more than two.
 - One piece of good news and one of bad play in a turn. The rest of that turn's news is silent, also after a battle that opened the map anew.
+- **The smaller news needs no line of its own (issue #406).** It comes from `ordered` and `told`, and `src/audio/map-news.ts` decides it from the event and the campaign's state, never from the words of a line.
+  - `news.envoy`: an envoy of another faction waits for his answer. `news.elite`: an elite unit of his is ready. `news.town`: a town of his stands. `news.smiths`: his foundry or forge stands, or goes up a level, or his smiths made the first of a good. `news.built`: any other building of his does, or a city of his has grown.
+  - At most two of the five play in a turn, each at most once, and the first in that order win. The limit holds when the map opens anew after a battle.
+  - They come after a battle, good news and bad news, in the same queue. So they wait until he has been told of all of those that the order brought. They do not wait for the marches after that.
+  - A `trained` event does not say which unit it is about. Sound looks at who was in training in that place before the turn and is due now, so `ordered` has to get every state in turn, as it does.
+  - They are heard a little softer than good and bad news, and the rest of the map steps back less for them.
 
 - Neither call can throw into the frame loop. After an unexpected error sound turns itself off with one console warning.
 - With `assets/audio/` missing or empty, the build works, the battle is silent and the panel says so.

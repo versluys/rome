@@ -7,12 +7,14 @@
 //                 of the screen where they are.
 //   single ones   a button, an order, a refusal, the season, a battle, good news and bad news. The last five take
 //                 their turn, so that two never sound as one, and good and bad news come once a turn at most.
+//                 After them comes the smaller news (map-news.ts), two of it a turn at most.
 import type { CampaignEvent, CampaignState } from '../shared/campaign';
 import type { FactionCode } from '../shared/hexmap';
 import type { MapOut } from './engine';
 import { BAD, BATTLE, FOREST, GOOD, OARS, ORDER, REFUSED, RIVER, SHORE, STORM, TAP, TOWN, TURN, WAGONS, type SeasonName } from './map-cues';
 import { AIR, airOf, ALONE, BACK, BEYOND, byHeight, CROWD_MOST, DRY_RATE, EDGE, FADE, gainFor, MOVE, MOVE_DOWN, MOVE_UP, OFF, PLACE, SAID } from './map-mix';
 import { ease, FEET } from './mix';
+import { MINOR_ROOM, MINOR_WAITS, MinorNews, type MinorHeard, type NewsBooks } from './map-news';
 
 /** What lies at a point: `bay` is water where no storm strikes, `snow` is above the snow line in any season. */
 export type Cover = 'open' | 'forest' | 'dry' | 'snow' | 'sea' | 'bay';
@@ -39,9 +41,9 @@ export interface MapView {
   readonly film: number;
 }
 /** The parts of the campaign's state that say whether news is good or bad. */
-export type Books = Pick<CampaignState, 'seed' | 'turn' | 'player' | 'regions' | 'towns' | 'won' | 'lost' | 'battle' | 'fleets' | 'shipyards'>;
+export type Books = Pick<CampaignState, 'seed' | 'turn' | 'player' | 'regions' | 'towns' | 'won' | 'lost' | 'battle' | 'fleets' | 'shipyards'> & NewsBooks;
 /** The good and the bad news of a turn that have been heard. It outlives the map, which closes for every battle. */
-export interface Heard { turn: string; good: boolean; bad: boolean }
+export interface Heard { turn: string; good: boolean; bad: boolean; minor?: MinorHeard }
 
 /** Points round the middle, in parts of the reach: the nearer, the more they count. */
 const POINTS: readonly (readonly [number, number, number])[] = [[0, 0, 2], ...[[0.35, 6, 1], [0.7, 8, 0.7], [1, 10, 0.4]].flatMap(([r, n, w]) => Array.from({ length: n! }, (_, k) => [r! * Math.cos((2 * Math.PI * k) / n!), r! * Math.sin((2 * Math.PI * k) / n!), w!] as const))];
@@ -61,7 +63,7 @@ const BREATH = 0.09;
 
 export interface Spot { readonly cue: string; readonly score: number; readonly lufs: number; readonly rate: number }
 interface Slot extends Spot { /** 0 silent to 1 all there. */ v: number; level: number; rateNow: number }
-interface Due { readonly cue: string; readonly back: number; readonly room: number; readonly until: number; readonly news?: 'good' | 'bad' }
+interface Due { readonly cue: string; readonly back: number; readonly room: number; readonly until: number; readonly news?: 'good' | 'bad'; /** Whatever is bigger goes before it. */ readonly minor?: true }
 
 const clip = (v: number): number => Math.max(0, Math.min(1, v));
 const CUE_OF: Readonly<Record<Mover, string>> = { army: FEET, fleet: OARS, caravan: WAGONS };
@@ -96,8 +98,9 @@ export class MapListener {
   /** Battles at sea of this order whose end he has not seen, and whether one is on show. */
   private seas: CampaignEvent[] = []; private filmed = false;
   private covered = false;
+  private readonly minor: MinorNews;
 
-  constructor(private readonly out: MapOut, private readonly view: MapView, start: Books, private readonly heard: Heard = { turn: '', good: false, bad: false }) { this.was = this.now = start; }
+  constructor(private readonly out: MapOut, private readonly view: MapView, start: Books, private readonly heard: Heard = { turn: '', good: false, bad: false }) { this.was = this.now = start; this.minor = new MinorNews(heard.minor ??= { turn: '', cues: [] }, cue => out.has(cue) === 'no'); }
 
   /** For QA: the loops of the place now, and what else could be heard there. */
   get places(): readonly string[] { return this.slots.filter(s => s.v > 0).map(s => s.cue); }
@@ -106,7 +109,7 @@ export class MapListener {
   /** dt in real seconds, about ten times a second. */
   frame(dt: number): void {
     this.clock += dt;
-    if (!this.covered) { this.place(dt); this.motion(dt); this.film(); }
+    if (!this.covered) { this.place(dt); this.motion(dt); this.film(); this.smaller(); }
     this.next();
   }
 
@@ -115,7 +118,7 @@ export class MapListener {
     if (on === this.covered) return;
     this.covered = on;
     if (!on) return;
-    this.out.silence(); this.due = [];
+    this.out.silence(); this.due = []; this.minor.drop();
     for (const cue of [...this.slots.map(s => s.cue), ...this.moves.keys()]) this.out.rest(cue);
     this.slots = []; this.moves.clear();
   }
@@ -175,12 +178,19 @@ export class MapListener {
   ordered(events: readonly CampaignEvent[], after: Books): void {
     const was = this.was = this.now; this.now = after;
     this.seas = events.filter(e => e.kind === 'seaBattle' && e.sea);
+    this.minor.ordered(events, was, after, `${was.seed}|${was.turn}`, e => e.kind === 'met' || (e.kind !== 'seaBattle' && !!verdict(e, was, after)));
     if (after.turn > was.turn) { this.turned = this.clock; this.due = this.due.filter(d => d.news); this.say({ cue: TURN[this.view.season()], back: BACK.season, room: ROOM.season, until: this.clock + WAITS_SEASON }); } else if (!was.battle) this.once('order', ORDER);
   }
 
   /** The player is told this now. */
   told(e: CampaignEvent): void {
     if (e.kind === 'met') this.battle(); else { const news = verdict(e, this.was, this.now); if (news) this.news(news); }
+    this.minor.tell(e, this.covered);
+  }
+  /** The smaller news, once he has been told of all that comes before it. A battle at sea is told by its film. */
+  private smaller(): void {
+    if (this.seas.length || this.filmed) return;
+    for (const cue of this.minor.take(!this.view.showing)) this.say({ cue, back: BACK.season, room: MINOR_ROOM, until: this.clock + MINOR_WAITS, minor: true });
   }
   private battle(): void { this.say({ cue: BATTLE, back: BACK.news, room: ROOM.battle, until: this.clock + WAITS }); }
   private news(news: 'good' | 'bad'): void {
@@ -202,7 +212,7 @@ export class MapListener {
   }
   private result(e: CampaignEvent | undefined): void { const v = e && verdict(e, this.was, this.now); if (v) this.news(v); }
 
-  private say(d: Due): void { if (this.covered) return; this.due.push(d); this.next(); }
+  private say(d: Due): void { if (this.covered) return; const k = d.minor ? -1 : this.due.findIndex(x => x.minor); this.due.splice(k < 0 ? this.due.length : k, 0, d); this.next(); }
   /** The big sounds take their turn. One whose file is still loading waits for it: the map opens anew after every battle, with its news. */
   private next(): void {
     while (this.due.length && this.clock > this.due[0]!.until) this.due.shift();

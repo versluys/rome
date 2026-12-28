@@ -2,7 +2,7 @@
 // a city, the season, an order, what moves near the middle of the screen, the place. The place is felt more than heard.
 //
 // All numbers are LUFS at the player's ear with the effects slider where it starts, as in mix.ts.
-import { AIR_CUE, BAD, BATTLE, COLD, GOOD, ORDER, REFUSED, TAP, TURN } from './map-cues';
+import { AIR_CUE, BAD, BATTLE, BUILT, COLD, ELITE, ENVOY, GOOD, ORDER, REFUSED, SMITHS, STANDS, TAP, TURN } from './map-cues';
 import { lufsOf, START_DB, volume } from './mix';
 
 /** Loudness by the camera's distance from the ground it looks at, km: straight lines between the points on a logarithmic scale. */
@@ -34,6 +34,7 @@ export const CROWD_MOST = 2;
 /** The single sounds. */
 export const SAID: Readonly<Record<string, number>> = {
   [BATTLE]: -22, [GOOD]: -23, [BAD]: -23, [TURN.spring]: -24.5, [TURN.summer]: -24.5, [TURN.autumn]: -24.5, [TURN.winter]: -24.5,
+  [ENVOY]: -24.5, [ELITE]: -24.5, [STANDS]: -24.5, [SMITHS]: -25, [BUILT]: -25.5,
   [ORDER]: -26.5, [REFUSED]: -28, [TAP]: -30,
 };
 /** While these land the rest steps back this much, dB. */
