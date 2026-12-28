@@ -450,6 +450,54 @@
     ],
     "music.morivik.travel": [
       "cues/music-morivik-travel-1.mp3"
+    ],
+    "battle.aquilar.wait": [
+      "cues/battle-aquilar-wait.mp3"
+    ],
+    "battle.aquilar.close": [
+      "cues/battle-aquilar-close.mp3"
+    ],
+    "battle.aquilar.fight": [
+      "cues/battle-aquilar-fight.mp3"
+    ],
+    "battle.aquilar.won": [
+      "cues/battle-aquilar-won-1.mp3"
+    ],
+    "battle.aquilar.lost": [
+      "cues/battle-aquilar-lost-1.mp3"
+    ],
+    "battle.morivik.wait": [
+      "cues/battle-morivik-wait.mp3"
+    ],
+    "battle.morivik.close": [
+      "cues/battle-morivik-close.mp3"
+    ],
+    "battle.morivik.fight": [
+      "cues/battle-morivik-fight.mp3"
+    ],
+    "battle.morivik.won": [
+      "cues/battle-morivik-won-1.mp3"
+    ],
+    "battle.morivik.lost": [
+      "cues/battle-morivik-lost-1.mp3"
+    ],
+    "voice.hold": [
+      "cues/voice-hold.mp3"
+    ],
+    "voice.flank": [
+      "cues/voice-flank.mp3"
+    ],
+    "voice.charge": [
+      "cues/voice-charge.mp3"
+    ],
+    "voice.pursue": [
+      "cues/voice-pursue.mp3"
+    ],
+    "voice.cry": [
+      "cues/voice-cry.mp3"
+    ],
+    "voice.crowd": [
+      "cues/voice-crowd.mp3"
     ]
   }
 }
