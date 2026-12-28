@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { SeaBattle } from '../../naval';
-import { endCount, endReason } from './ending';
+import { endCount, endReason, endTitle } from './ending';
 
 type Loose = { hull: number; taken: 0 | 1 | null; gone: boolean; oars: [number, number] };
 /** Two squadrons against two, six ships a side, with the ships of side 0 changed by hand. */
@@ -19,7 +19,7 @@ describe('the last card of a sea battle', () => {
   });
   it('says why a fleet has lost that can still row, and nothing when it is plain', () => {
     const gone = Array.from({ length: 6 }, () => ({ hull: 0 }));
-    expect(endReason(battle(1, ...gone.slice(1)))).toMatch(/^Your fleet gives up/); expect(endReason(battle(1, ...gone))).toBeNull(); expect(endReason(battle(-1))).toBeNull();
+    expect(endReason(battle(1, ...gone.slice(1)))).toMatch(/^Your fleet gives up/); expect(endReason(battle(1, ...gone))).toBeNull(); expect(endReason(battle(-1))).toMatch(/fleets part/); expect(endTitle(battle(-1))).toBe('A draw');
     expect(endReason(battle(1, ...gone.slice(1), { oars: [0, 0] }))).toBeNull(); // the card says that it has no oars
     expect(endReason(battle(0))).toMatch(/^The enemy gives up/);
   });

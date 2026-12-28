@@ -44,6 +44,14 @@ export const STUCK = 1.5, BACKS = 6, BACK_PACE = -2.5;
 export const SINKS = 22;
 /** A fleet flees, and has lost, when no more than this share of its ships is left and the other has at least twice as many. */
 export const FLEES = 0.25;
+/**
+ * Seconds in which no hull, no marine and no ship is lost on either side, after which the fleets part and nobody has won. Without it a fleet
+ * that gets no orders could lie there for ever, with enemies who have rowers but no marines going round it. Between fleets that fight, the longest such stretch
+ * measured was 155 s.
+ */
+export const QUIET = 240;
+/** Seconds after which they part in any case. Battles that are fought take 2 to 8 minutes. */
+export const DUSK = 1800;
 /** Oars broken when two hulls scrape at one metre a second. */
 export const SCRAPE = 0.05;
 /** Oars that a ram square into the side smashes there, as a share of that bank. */

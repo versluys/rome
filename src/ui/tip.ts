@@ -227,7 +227,7 @@ export class Tips {
   private show(el: HTMLElement, how: How, described: Element = el): void {
     this.wait(); clearTimeout(this.closing);
     const text = el.dataset.tip, box = this.element();
-    box.classList.toggle('fire', !!el.closest('.sierra')); // on the screens and the campaign map it looks like the panels there (./fire.css)
+    box.classList.toggle('fire', !!el.closest('.sierra,#navalRoot.campaign')); // on the screens, the campaign map and in its battles at sea it looks like the panels there (./fire.css)
     if (!text || !el.isConnected) return;
     // Over a question that is open, which lies above everything else on the page.
     const roof = el.closest('dialog[open]') ?? this.doc.body;
