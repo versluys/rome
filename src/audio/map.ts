@@ -31,14 +31,14 @@ export interface MapSound {
 }
 
 /** These two outlive the map, which closes for every battle. */
-const heard: Heard = { turn: '', good: false, bad: false }, played: Played = { next: 0, free: 0 };
+const heard: Heard = { turn: '', good: false, bad: false }, played: Played = { next: 0 };
 const SILENT: MapSound = { ordered: () => undefined, told: () => undefined, refused: () => undefined, quiet: () => undefined, close: () => undefined };
 
 /** `bar`: where the sound button goes, after what is in it. `start`: the campaign as the map shows it now. */
 export function startMapSound(view: MapView, start: Books, bar?: HTMLElement): MapSound {
   let seat: Seat | null = null, timer: ReturnType<typeof setInterval> | undefined, listener: MapListener | null = null, music: MapMusic | null = null, off = false, covered = false, last = performance.now();
   const end = new AbortController();
-  const close = (): void => { off = true; clearInterval(timer); end.abort(); music?.close(); listener = music = null; seat?.leave(); };
+  const close = (): void => { off = true; clearInterval(timer); end.abort(); listener = music = null; seat?.leave(); };
   /** Everything goes through here, so that no error of sound's gets into the map. */
   const safe = (what: () => void): void => { if (off) return; try { what(); } catch (e) { console.warn('[sound] turned off after an error; the map goes on', e); try { close(); } catch { /* already failing */ } } };
   try {
@@ -52,7 +52,7 @@ export function startMapSound(view: MapView, start: Books, bar?: HTMLElement): M
     timer = setInterval(() => safe(() => {
       const now = performance.now(), dt = Math.min(LONG, (now - last) / 1000); last = now;
       listener?.frame(dt);
-      music?.frame(dt, covered, listener?.waiting ?? false);
+      music?.frame(covered);
       seat?.levels(dt, () => `map, ${view.camera.dist.toFixed(0)} km up`);
     }), LOOK * 1000);
     // Any button on the page is a tap, and nothing of it is asked of the map. It is answered when the button has done

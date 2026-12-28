@@ -1327,6 +1327,41 @@
         }
       ]
     },
+    "401": {
+      "changed": [
+        "The picture of a city's size is back in its Growth panel.",
+        "Music plays on the campaign map all the time, softer under a city, the menu or a sea battle."
+      ],
+      "watch": [
+        "Stay on the map for two minutes and listen to how one piece leads into the next."
+      ],
+      "questions": [
+        {
+          "id": "join",
+          "type": "choice",
+          "ref": "changed.1",
+          "text": "How does one piece of music lead into the next?",
+          "options": [
+            "Smoothly",
+            "I hear a break",
+            "They clash",
+            "I heard no music"
+          ]
+        },
+        {
+          "id": "again",
+          "type": "choice",
+          "ref": "changed.1",
+          "text": "Two pieces of 44 seconds take turns. Is that enough?",
+          "options": [
+            "Yes",
+            "I want more pieces",
+            "They repeat too soon",
+            "Too much music"
+          ]
+        }
+      ]
+    },
     "203": {
       "changed": [
         "Every soldier in both armies is a modelled figure now, on foot and mounted. The box men are gone.",

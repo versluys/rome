@@ -112,16 +112,16 @@
 .sierra.sierra>:not(.room) .hunger::before{background:var(--hatch),linear-gradient(var(--ember),var(--ember)) 0 0/100% 3px no-repeat,#1A1B23}
 .sierra.sierra>:not(.room) .waiting{--edge:var(--light)}
 
-/* The title is Eric's painting of the ridge at dusk. Three fires burn and one is cold. `.sky` covers the page and keeps the
+/* The title is Eric's painting of the ridge at dusk. Three fires burn and one is cold. `.dusk` covers the page and keeps the
    painting's own shape, so the glow of a fire stays on its fire. */
 .sierra.sierra>.sheet:has(.title){isolation:isolate;background:#1B2030}
-.sierra.sierra>.sheet .sky{position:fixed;left:0;top:0;z-index:-1;width:max(100vw,177.8vh);aspect-ratio:16/9;pointer-events:none;background:url(../../assets/paintings/ridge.webp) 0 0/100% 100%}
-.sierra.sierra>.sheet .sky i{position:absolute;width:15%;aspect-ratio:1;translate:-50% -50%;background:radial-gradient(closest-side,rgb(255 168 72/.5),rgb(238 106 44/.22) 40%,transparent);mix-blend-mode:screen;opacity:.6}
+.sierra.sierra>.sheet .dusk{position:fixed;left:0;top:0;z-index:-1;width:max(100vw,177.8vh);aspect-ratio:16/9;pointer-events:none;background:url(../../assets/paintings/ridge.webp) 0 0/100% 100%}
+.sierra.sierra>.sheet .dusk i{position:absolute;width:15%;aspect-ratio:1;translate:-50% -50%;background:radial-gradient(closest-side,rgb(255 168 72/.5),rgb(238 106 44/.22) 40%,transparent);mix-blend-mode:screen;opacity:.6}
 .sierra.sierra>.sheet .title .name{align-self:flex-start;padding-top:max(20px,13vh)}
 .sierra.sierra>.sheet .title h1{color:var(--light);text-shadow:0 2px 0 rgb(20 19 24/.6),0 10px 34px rgb(238 106 44/.55)}
 .sierra.sierra>.sheet .title .name p{color:var(--text);text-shadow:0 1px 6px rgb(20 19 24/.8)}
 /* The fires breathe, each in its own time, unless the player asked his device for less motion. */
-@media (prefers-reduced-motion:no-preference){.sierra.sierra>.sheet .sky i{animation:fire 4s ease-in-out infinite alternate}.sierra.sierra>.sheet .sky i:nth-child(2){animation-duration:5.3s;animation-delay:-2s}.sierra.sierra>.sheet .sky i:nth-child(3){animation-duration:4.6s;animation-delay:-3.1s}}
+@media (prefers-reduced-motion:no-preference){.sierra.sierra>.sheet .dusk i{animation:fire 4s ease-in-out infinite alternate}.sierra.sierra>.sheet .dusk i:nth-child(2){animation-duration:5.3s;animation-delay:-2s}.sierra.sierra>.sheet .dusk i:nth-child(3){animation-duration:4.6s;animation-delay:-3.1s}}
 @keyframes fire{0%{opacity:.25}35%{opacity:.8}60%{opacity:.45}100%{opacity:1}}
 @media (max-height:520px){
 .sierra.sierra>.sheet .title .name{padding-top:26px}
