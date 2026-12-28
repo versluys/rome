@@ -5926,6 +5926,171 @@
       }
     },
     {
+      "file": "listen/almadena-a.mp3",
+      "sources": [
+        {
+          "source": "https://freesound.org/s/258079/",
+          "title": "Santur Phrase II",
+          "author": "nsmusic",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/258090/",
+          "title": "Santur Phrase I",
+          "author": "nsmusic",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://github.com/freepats/spanish-classical-guitar/tree/6f4eb1b092acc88f5448cea1a0001bd07b971af8",
+          "title": "Spanish classical guitar",
+          "author": "FreePats project, recorded by Roberto (zenvoid.org)",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://github.com/sgossner/VCSL/tree/c1ea7bcc3c7309650ab0da9d15c9cd1fbc4a4c7e",
+          "title": "Versilian Community Sample Library",
+          "author": "Versilian Studios (Sam Gossner) and contributors",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://github.com/sgossner/VSCO-2-CE/tree/440300901dfe9275fd84e0b7763af1f8443ae62e",
+          "title": "VSCO 2 Community Edition",
+          "author": "Versilian Studios (Sam Gossner) and Simon Dalzell",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://github.com/freepats/world-percussion/tree/e54eb2912a0d6d4444ab205d52f778e27da0fc96",
+          "title": "World percussion",
+          "author": "FreePats project, played by Xavimart, recorded by Gonzalo and Roberto (zenvoid.org)",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "scripts/audio/",
+          "title": "Made in code for this game",
+          "author": "Rome USA project",
+          "license": "CC0 1.0"
+        }
+      ],
+      "license": "CC0 1.0",
+      "changes": "Original score from scripts/audio/lands.py, performed anew by scripts/audio/options_almadena.py: up to five recordings for each guitar note taken in turn, slurs, slides, rolled chords and tremolo with uneven fingers; single strokes cut out of the santur phrases and retuned; the ring of open strings, the finger noise and the echo are made in code.",
+      "measured": {
+        "seconds": 57.33,
+        "lufs": -18.0,
+        "dbtp": -1.9,
+        "head_ms": 333,
+        "tail_ms": 1160,
+        "kb": 785
+      }
+    },
+    {
+      "file": "listen/almadena-b.mp3",
+      "sources": [
+        {
+          "source": "https://freesound.org/s/440815/",
+          "title": "ney-1.wav",
+          "author": "avnonsen",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://github.com/freepats/spanish-classical-guitar/tree/6f4eb1b092acc88f5448cea1a0001bd07b971af8",
+          "title": "Spanish classical guitar",
+          "author": "FreePats project, recorded by Roberto (zenvoid.org)",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://github.com/sgossner/VCSL/tree/c1ea7bcc3c7309650ab0da9d15c9cd1fbc4a4c7e",
+          "title": "Versilian Community Sample Library",
+          "author": "Versilian Studios (Sam Gossner) and contributors",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://github.com/freepats/world-percussion/tree/e54eb2912a0d6d4444ab205d52f778e27da0fc96",
+          "title": "World percussion",
+          "author": "FreePats project, played by Xavimart, recorded by Gonzalo and Roberto (zenvoid.org)",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "scripts/audio/",
+          "title": "Made in code for this game",
+          "author": "Rome USA project",
+          "license": "CC0 1.0"
+        }
+      ],
+      "license": "CC0 1.0",
+      "changes": "Original score for one guitar and drums in scripts/audio/options_almadena.py; phrases cut from the ney recording and retuned note by note by up to two half steps; the ring of open strings, the finger noise and the echo are made in code.",
+      "measured": {
+        "seconds": 59.93,
+        "lufs": -18.0,
+        "dbtp": -2.2,
+        "head_ms": 352,
+        "tail_ms": 333,
+        "kb": 820
+      }
+    },
+    {
+      "file": "listen/almadena-c.mp3",
+      "sources": [
+        {
+          "source": "https://freesound.org/s/256998/",
+          "title": "Santur Phrase III",
+          "author": "nsmusic",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/258079/",
+          "title": "Santur Phrase II",
+          "author": "nsmusic",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/440815/",
+          "title": "ney-1.wav",
+          "author": "avnonsen",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/847641/",
+          "title": "Spanish guitar for middle east people",
+          "author": "yunclas",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://github.com/sgossner/VCSL/tree/c1ea7bcc3c7309650ab0da9d15c9cd1fbc4a4c7e",
+          "title": "Versilian Community Sample Library",
+          "author": "Versilian Studios (Sam Gossner) and contributors",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://github.com/sgossner/VSCO-2-CE/tree/440300901dfe9275fd84e0b7763af1f8443ae62e",
+          "title": "VSCO 2 Community Edition",
+          "author": "Versilian Studios (Sam Gossner) and Simon Dalzell",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://github.com/freepats/world-percussion/tree/e54eb2912a0d6d4444ab205d52f778e27da0fc96",
+          "title": "World percussion",
+          "author": "FreePats project, played by Xavimart, recorded by Gonzalo and Roberto (zenvoid.org)",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "scripts/audio/",
+          "title": "Made in code for this game",
+          "author": "Rome USA project",
+          "license": "CC0 1.0"
+        }
+      ],
+      "license": "CC0 1.0",
+      "changes": "Whole phrases cut from the guitarist's recording, kept in his order and time, played a half step higher and 6 percent faster; whole santur phrases two half steps lower in their own time; ney phrases retuned; drums and a held low string laid on his beats by scripts/audio/options_almadena.py; the echo is made in code.",
+      "measured": {
+        "seconds": 59.54,
+        "lufs": -18.0,
+        "dbtp": -1.8,
+        "head_ms": 108,
+        "tail_ms": 461,
+        "kb": 815
+      }
+    },
+    {
       "file": "listen/clash-a.mp3",
       "sources": [
         {
