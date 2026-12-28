@@ -2,10 +2,10 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { SoundEngine } from '../../src/audio/engine';
 import { MAP_LIMITS, MAP_LOOPS } from '../../src/audio/map';
-import { BATTLE, CALM, GOOD, MAP_SORTS, ORDER, TRAVEL, TUNES, TURN } from '../../src/audio/map-cues';
+import { ALL_TUNES, BATTLE, CALM, GOOD, LAND_TUNES, MAP_SORTS, ORDER, TRAVEL, TUNES, TURN } from '../../src/audio/map-cues';
 import { MapListener, type Books, type MapView } from '../../src/audio/map-listener';
 import { AIR, byHeight, COVERED, gainFor, MUSIC, PLACE, SAID } from '../../src/audio/map-mix';
-import { LEAD, MapMusic, OVER, type Played } from '../../src/audio/map-music';
+import { GIVE, HEARD, LEAD, MapMusic, OVER, STAYS, type Played } from '../../src/audio/map-music';
 import { ASIDE, FEET, OUT, together } from '../../src/audio/mix';
 import { SoundSettings } from '../../src/audio/settings';
 import { FakeContext, settle } from './fakes';
@@ -22,7 +22,7 @@ const LONG = 43; // seconds of music, 3 of a call, 20 of a loop
 const bytes = (p: string): ArrayBuffer => new ArrayBuffer(p.startsWith('music.') ? LONG * 10 : p.startsWith('map.') ? 200 : 30);
 const books = (o: Partial<Books> = {}): Books => ({ seed: 1, turn: 2, player: 'basin', regions: {}, towns: {}, won: 0, lost: 0, ...o }) as Books;
 type View = { -readonly [K in keyof MapView]: MapView[K] };
-const world = (): View => ({ camera: { tx: 0, tz: 0, dist: 420 }, screen: () => [0, 0], cover: () => 'forest', river: () => Infinity, town: () => Infinity, season: () => 'spring', moving: () => [], showing: false, film: 0 });
+const world = (): View => ({ camera: { tx: 0, tz: 0, dist: 420 }, screen: () => [0, 0], cover: () => 'forest', land: () => 'valley', river: () => Infinity, town: () => Infinity, season: () => 'spring', moving: () => [], showing: false, film: 0 });
 
 let warn: ReturnType<typeof vi.spyOn>;
 beforeEach(() => { warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined); });
@@ -31,16 +31,16 @@ afterEach(() => { vi.restoreAllMocks(); vi.unstubAllGlobals(); vi.useRealTimers(
 interface Rig { ctx: FakeContext; engine: SoundEngine; l: MapListener; m: MapMusic; w: View; settings: SoundSettings; begun: { cue: string; at: number }[]; asked: string[]; cover(on: boolean): void; run(seconds: number, each?: () => void): Promise<void>; until(ok: () => boolean, most?: number): Promise<number> }
 async function rig(o: { played?: Played; cap?: number; missing?: readonly string[]; settings?: SoundSettings; ctx?: FakeContext } = {}): Promise<Rig> {
   const ctx = o.ctx ?? new FakeContext('size'), settings = o.settings ?? new SoundSettings(null), w = world(), asked: string[] = [], begun: Rig['begun'] = [];
-  const engine = new SoundEngine(CUES, settings, o.cap ?? MAP_LIMITS.desktop, MAP_LOOPS, { open: () => ctx as unknown as AudioContext, lazy: true, music: TUNES, resolve: p => p, fetchBytes: p => { asked.push(p); return o.missing?.includes(p) ? Promise.reject(new Error('HTTP 404')) : Promise.resolve(bytes(p)); } });
+  const engine = new SoundEngine(CUES, settings, o.cap ?? MAP_LIMITS.desktop, MAP_LOOPS, { open: () => ctx as unknown as AudioContext, lazy: true, music: ALL_TUNES, resolve: p => p, fetchBytes: p => { asked.push(p); return o.missing?.includes(p) ? Promise.reject(new Error('HTTP 404')) : Promise.resolve(bytes(p)); } });
   const begin = engine.beginTune.bind(engine); engine.beginTune = (c, g, over) => { const ok = begin(c, g, over); if (ok) begun.push({ cue: c, at: ctx.currentTime }); return ok; };
   engine.preload(); engine.wake(); await settle();
   let covered = false;
   const l = new MapListener(engine, w, books()), m = new MapMusic(engine, w, o.played ?? { next: 0 });
-  const run = async (seconds: number, each: () => void = () => undefined): Promise<void> => { for (let k = 0; k < Math.round(seconds * 10); k++) { l.frame(0.1); m.frame(covered); ctx.pass(0.1); each(); if (k % 5 === 0) await tick(); } };
+  const run = async (seconds: number, each: () => void = () => undefined): Promise<void> => { for (let k = 0; k < Math.round(seconds * 10); k++) { l.frame(0.1); m.frame(covered, 0.1); ctx.pass(0.1); each(); if (k % 5 === 0) await tick(); } };
   const until = async (ok: () => boolean, most = 200): Promise<number> => { const from = ctx.currentTime; while (!ok() && ctx.currentTime - from < most) await run(0.1); await settle(); expect(ok()).toBe(true); return ctx.currentTime - from; };
   return { ctx, engine, l, m, w, settings, begun, asked, cover: on => { covered = on; l.quiet(on); }, run, until };
 }
-const level = (r: Rig): number => Math.max(-99, ...TUNES.map(c => r.engine.heard()[c] ?? -99));
+const level = (r: Rig): number => Math.max(-99, ...ALL_TUNES.map(c => r.engine.heard()[c] ?? -99));
 
 describe('it plays all the time (Eric, Dec 27)', () => {
   it('begins as soon as the map is heard, and then one piece follows the other without a break', async () => {
@@ -50,7 +50,7 @@ describe('it plays all the time (Eric, Dec 27)', () => {
     r.begun.slice(1).forEach((b, k) => { const over = r.begun[k]!.at + LONG - b.at; expect(over).toBeGreaterThan(OVER - 0.3); expect(over).toBeLessThanOrEqual(OVER + 0.01); }); // on the last notes, no sooner
   }, 30_000);
   it('waits for the first tap, and begins with it', async () => {
-    const r = await rig(); void r.ctx.suspend(); for (let k = 0; k < 300; k++) r.m.frame(false);
+    const r = await rig(); void r.ctx.suspend(); for (let k = 0; k < 300; k++) r.m.frame(false, 0.1);
     expect(r.begun).toEqual([]); void r.ctx.resume(); await r.until(() => r.begun.length === 1, 1);
   });
   it('is there again at once when he comes back from a battle, with the other piece', async () => {
@@ -131,6 +131,37 @@ describe('what covers the map', () => {
     vi.advanceTimersByTime(1000); r.ctx.pass(1); expect(r.ctx.live.size).toBe(1); expect(cut).not.toHaveBeenCalled(); r.settings.setMute(true); expect(master.gain.value).toBe(0);
     r.ctx.pass(2); vi.advanceTimersByTime(2000); expect(r.ctx.live.size).toBe(0); expect(cut).toHaveBeenCalledTimes(1);
     r.settings.setMute(false); expect(master.gain.value).toBe(0); // it listens to nothing any more
+  });
+});
+
+describe('it follows the land (#403)', () => {
+  const [ALM, TAL, MOR] = [LAND_TUNES.southland, LAND_TUNES.basin, LAND_TUNES.cascadia];
+  it('begins with the land he looks at, and its two pieces take turns', async () => {
+    const r = await rig(); r.w.land = () => 'basin'; await r.run(150);
+    expect(r.begun.length).toBeGreaterThan(3); expect(r.begun.map(b => b.cue)).toEqual(r.begun.map((_, k) => TAL[k % 2]));
+  }, 20_000);
+  it('another land: a moment later its music takes over, without a gap, a jump or a third piece unpacked', async () => {
+    const r = await rig(); await r.until(() => !!r.engine.tune); await r.run(12); r.w.land = () => 'cascadia'; const from = r.ctx.currentTime;
+    let gap = 0, jump = 0, most = 0, was = level(r);
+    await r.run(12, () => { if (!r.engine.tuneLeft) gap++; const v = level(r); if (r.engine.tune === CALM) jump = Math.max(jump, Math.abs(v - was)); was = v; most = Math.max(most, ALL_TUNES.filter(c => r.engine['ready'].has(c)).length); });
+    expect(r.begun.map(b => b.cue)).toEqual([CALM, MOR[1]]); expect(r.begun[1]!.at - from).toBeGreaterThan(STAYS); expect(r.begun[1]!.at - from).toBeLessThan(STAYS + GIVE + 0.5);
+    expect([gap, most]).toEqual([0, 2]); expect(jump).toBeLessThan(1); expect(r.engine['ready'].has(CALM)).toBe(false); expect(level(r)).toBeCloseTo(MUSIC, 1);
+  });
+  it('a glance across the border, a border in the middle of the screen, and the sea change nothing', async () => {
+    const r = await rig(); await r.until(() => !!r.engine.tune); await r.run(8);
+    r.w.land = () => 'southland'; await r.run(STAYS - 0.5); r.w.land = () => 'valley'; await r.run(3);
+    let k = 0; r.w.land = x => (x + (k++ % 2 ? 1 : -1) > 0 ? 'southland' : 'valley'); await r.run(8);
+    r.w.land = () => null; await r.run(8); expect(r.begun).toHaveLength(1); expect(r.engine.tune).toBe(CALM);
+  });
+  it('hurrying over all four lands: no piece is cut before it has been heard, never three at once', async () => {
+    const r = await rig(), lands = ['southland', 'valley', 'cascadia', 'basin'] as const; let k = 0, most = 0; r.w.land = () => lands[Math.floor(k / 25) % 4]!;
+    await r.run(120, () => { k++; most = Math.max(most, ALL_TUNES.filter(c => r.engine['ready'].has(c)).length); });
+    r.begun.slice(1).forEach((b, i) => expect(b.at - r.begun[i]!.at).toBeGreaterThanOrEqual(HEARD)); expect(most).toBeLessThanOrEqual(2);
+  }, 20_000);
+  it('with no land in view it begins with his own people, and a land without files has the valley\'s', async () => {
+    const r = await rig(); r.w.land = () => null; const m = new MapMusic(r.engine, r.w, { next: 0 }, 'southland');
+    for (let k = 0; k < 20 && !r.engine.tune; k++) { m.frame(false, 0.1); await tick(); } expect(r.engine.tune).toBe(ALM[0]);
+    const q = await rig({ missing: TAL.map(c => `${c}.mp3`) }); q.w.land = () => 'basin'; await q.run(60); expect(TUNES).toContain(q.engine.tune);
   });
 });
 

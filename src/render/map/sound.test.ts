@@ -12,7 +12,7 @@ import type { MapCamera } from './camera';
 import { CODE } from './ground';
 import type { MapFiles } from './index';
 import { hexCenter } from './hexmath';
-import { coverOf, mapView, nearest } from './sound';
+import { coverOf, landOf, mapView, nearest } from './sound';
 
 vi.mock('./army/panel', async real => ({ ...await real<object>(), ArmyPanel: class { boxes = []; addTag(): void {} dropTag(): void {} nameTag(): void {} setFlags(): void {} setTurn(): void {} setButton(): void {} setNext(): void {} update(): void {} show(): void {} topAt(): null { return null; } tagAt(): undefined { return undefined; } rest(): void {} } }));
 vi.mock('./layers/march', () => ({ MarchLayer: class { setReach(): void {} setWay(): void {} setZoom(): void {} } }));
@@ -99,5 +99,12 @@ describe('what the map lends to sound', () => {
     const pts = Array.from({ length: 400 }, (_, i) => [((i * 7919) % 900) - 450, ((i * 104729) % 800) - 400] as const), find = nearest(pts);
     for (let i = 0; i < 200; i++) { const x = ((i * 31) % 1000) - 500, z = ((i * 57) % 900) - 450, d = Math.min(...pts.map(p => Math.hypot(p[0] - x, p[1] - z))); expect(find(x, z)).toBeCloseTo(d <= 96 ? d : Infinity, 9); }
     expect(nearest([])(0, 0)).toBe(Infinity);
+  });
+});
+
+describe('whose homeland is in view (#403)', () => {
+  it('every capital stands in the land of its people, whoever holds it, and the open sea is nobody\'s', () => {
+    const land = landOf(files); for (const r of world.regions.regions) expect(land(r.xy[0] / 1000, r.xy[1] / 1000)).toBe(r.faction);
+    expect(new Set(world.regions.regions.map(r => r.faction)).size).toBe(4); expect(land(-3000, 0)).toBeNull();
   });
 });

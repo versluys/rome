@@ -3,6 +3,7 @@
 // places he has found, and the figures that are drawn.
 import { startMapSound, type Cover, type MapSound, type MapView, type Mover } from '../../audio';
 import { seasonOf, type CampaignState, type PlaceView } from '../../shared/campaign';
+import type { FactionCode } from '../../shared/hexmap';
 import type { MapCamera } from './camera';
 import type { MapFiles } from './index';
 import { CODE, OVERVIEW_KM, snowLine } from './ground';
@@ -50,13 +51,19 @@ export function coverOf(f: Pick<MapFiles, 'ground' | 'hf' | 'movement' | 'networ
   };
 }
 
+/** Whose homeland a point is in, from the regions as the map's files have them: it stays theirs whoever holds it. */
+export function landOf(f: Pick<MapFiles, 'network' | 'networkGrid'>): (x: number, z: number) => FactionCode | null {
+  const R = f.networkGrid.meta.radiusM, of = new Map(f.network.regions.regions.flatMap(r => r.hexes.map(h => [h, r.faction] as const)));
+  return (x, z) => of.get(hexAt(x * 1000, z * 1000, R).join()) ?? null;
+}
+
 export function mapView(files: MapFiles, camera: MapCamera, game: Game): MapView {
   const { root, armies } = game, canvas = root.querySelector('canvas')!, px = { x: 0, y: 0 };
   const river = nearest(files.network.rivers.rivers.flatMap(r => { const from = r.flow.find(f => f[1] >= BROAD); return from ? r.points.slice(from[0]).filter((_, i) => i % 4 === 0).map(([x, y]) => [x / 1000, y / 1000] as const) : []; }));
   const spots = new Map<string, readonly number[]>([...files.network.regions.regions.map(r => [`capital:${r.id}`, r.xy] as const), ...(files.settlementsFile?.towns ?? []).map(t => [`town:${t.id}`, t.xy] as const)]);
   let of: CampaignState | null = null, town = nearest([]);
   return {
-    camera, cover: coverOf(files), river,
+    camera, cover: coverOf(files), land: landOf(files), river,
     town(x, z) {
       const s = game.state();
       if (s !== of) { of = s; town = nearest([...game.places()].flatMap(p => { const at = spots.get(p.id); return at ? [[at[0]! / 1000, at[1]! / 1000] as const] : []; })); }

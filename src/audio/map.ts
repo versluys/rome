@@ -5,7 +5,7 @@
 import type { CampaignEvent } from '../shared/campaign';
 import { theDesk, type Seat } from './desk';
 import { isPhone } from './device';
-import { ofMap, ORDER, PLACES, OARS, TUNES, WAGONS } from './map-cues';
+import { ALL_TUNES, ofMap, ORDER, PLACES, OARS, WAGONS } from './map-cues';
 import { MapListener, type Books, type Heard, type MapView } from './map-listener';
 import { gainFor, SAID } from './map-mix';
 import { MapMusic, type Played } from './map-music';
@@ -45,14 +45,14 @@ export function startMapSound(view: MapView, start: Books, bar?: HTMLElement): M
     const cap = isPhone() ? MAP_LIMITS.phone : MAP_LIMITS.desktop;
     let books = start;
     seat = theDesk().sit({
-      name: 'map', uses: c => ofMap(c) || c === FEET, loops: MAP_LOOPS, music: TUNES, cap, lazy: true, ...(bar && { bar }),
+      name: 'map', uses: c => ofMap(c) || c === FEET, loops: MAP_LOOPS, music: ALL_TUNES, cap, lazy: true, ...(bar && { bar }),
       test: e => { e.play(ORDER, { gain: gainFor(ORDER, SAID[ORDER]!), pan: 0 }); },
-      ready: e => { listener = new MapListener(e, view, books, heard); music = new MapMusic(e, view, played); if (covered) listener.quiet(true); },
+      ready: e => { listener = new MapListener(e, view, books, heard); music = new MapMusic(e, view, played, start.player); if (covered) listener.quiet(true); },
     });
     timer = setInterval(() => safe(() => {
       const now = performance.now(), dt = Math.min(LONG, (now - last) / 1000); last = now;
       listener?.frame(dt);
-      music?.frame(covered);
+      music?.frame(covered, dt);
       seat?.levels(dt, () => `map, ${view.camera.dist.toFixed(0)} km up`);
     }), LOOK * 1000);
     // Any button on the page is a tap, and nothing of it is asked of the map. It is answered when the button has done
