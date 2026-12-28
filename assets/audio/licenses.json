@@ -6017,11 +6017,11 @@
         }
       ],
       "license": "CC0 1.0",
-      "changes": "Original score for one guitar and a frame drum in scripts/audio/options_almadena.py; phrases of the ney recording retuned note by note by up to two half steps and moved onto the beat; the ring of open strings, the finger noise and the echo are made in code.",
+      "changes": "Original score for one guitar and a frame drum in scripts/audio/options_almadena.py; phrases of the ney recording retuned note by note by up to two half steps, moved onto the beat, its breath turned down; the ring of open strings, the finger noise and the echo are made in code.",
       "measured": {
         "seconds": 60.22,
         "lufs": -18.0,
-        "dbtp": -2.9,
+        "dbtp": -3.0,
         "head_ms": 121,
         "tail_ms": 282,
         "kb": 824
@@ -6080,11 +6080,11 @@
         }
       ],
       "license": "CC0 1.0",
-      "changes": "The guitarist's recording cut between the strokes and set from 60 to 66 beats a minute by shortening the ring before the next stroke, not retuned, bars repeated and reordered; a line for single santur strokes and a phrase of the ney moved onto the beat by scripts/audio/options_almadena.py; drums and plucked bass added; the echo is made in code.",
+      "changes": "The guitarist's recording cut between the strokes and set from 60 to 66 beats a minute by shortening the ring before the next stroke, not retuned, bars repeated and reordered; a line for single santur strokes and a phrase of the ney moved onto the beat, its breath turned down, by scripts/audio/options_almadena.py; drums and plucked bass added; the echo is made in code.",
       "measured": {
         "seconds": 58.4,
         "lufs": -18.0,
-        "dbtp": -3.0,
+        "dbtp": -2.9,
         "head_ms": 109,
         "tail_ms": 389,
         "kb": 799

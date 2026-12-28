@@ -34,10 +34,10 @@ HOW = {
 DID = {
     "a": "Melodies from scripts/audio/lands.py, set to one steady beat and performed by scripts/audio/options_almadena.py: up to five recordings for each guitar note taken in turn, slurs, slides "
          "and rolled chords; single strokes cut out of the santur phrases and retuned; the ring of open strings, the finger noise and the echo are made in code.",
-    "b": "Original score for one guitar and a frame drum in scripts/audio/options_almadena.py; phrases of the ney recording retuned note by note by up to two half steps and moved onto the beat; "
+    "b": "Original score for one guitar and a frame drum in scripts/audio/options_almadena.py; phrases of the ney recording retuned note by note by up to two half steps, moved onto the beat, its breath turned down; "
          "the ring of open strings, the finger noise and the echo are made in code.",
     "c": "The guitarist's recording cut between the strokes and set from 60 to 66 beats a minute by shortening the ring before the next stroke, not retuned, bars repeated and reordered; a line "
-         "for single santur strokes and a phrase of the ney moved onto the beat by scripts/audio/options_almadena.py; drums and plucked bass added; the echo is made in code.",
+         "for single santur strokes and a phrase of the ney moved onto the beat, its breath turned down, by scripts/audio/options_almadena.py; drums and plucked bass added; the echo is made in code.",
 }
 
 
@@ -310,14 +310,46 @@ NEY = {
 }
 
 
-def quiet(x, keep=0.3):
-    """Turns down the steady hiss of the home recording, never by more than about 10 dB, and leaves the tones and the changes in the breath."""
-    n = 2048
-    s = signal.stft(x, SR, nperseg=n, noverlap=n - 512)[2]
-    p = np.abs(s) ** 2
-    floor = signal.medfilt(np.percentile(p, 25, 1), 61)[:, None]        # across the spectrum, so that a held tone does not count as hiss
-    g = np.clip(1 - 1.6 * floor / np.maximum(signal.lfilter([0.3], [1, -0.7], p), 1e-15), keep ** 2, 1) ** 0.5
-    return signal.istft(s * g, SR, nperseg=n, noverlap=n - 512)[1][:len(x)]
+def pitch(x, low, hop=512, n=2048):
+    """The height of the tone in Hz, one value for each `hop` samples: the row of overtones that stands out most, on the smoothest path.
+    `low` is a note just under the lowest one of the phrase, or a tone would now and then be taken for the one an octave below."""
+    s = np.abs(signal.stft(x, SR, nperseg=n, noverlap=n - hop, nfft=4 * n)[2]) ** 0.5
+    hz = 440 * 2 ** ((np.arange(low, 78, 0.25) - 69) / 12)
+    at = lambda f: s[np.round(f * 4 * n / SR).astype(int)]
+    score = sum((at(hz * k) - at(hz * (k - 0.5))) / k ** 0.5 for k in range(1, 6)).T
+    score = score / np.maximum(np.abs(score).max(1, keepdims=True), 1e-9)
+    step = 0.04 * np.minimum(np.abs(np.subtract.outer(np.arange(len(hz)), np.arange(len(hz)))), 30)
+    best, back = score[0], []
+    for row in score[1:]:
+        t = best[None] - step
+        back.append(t.argmax(1))
+        best = row + t.max(1)
+    path = [int(best.argmax())]
+    for b in back[::-1]:
+        path.append(int(b[path[-1]]))
+    return hz[path[::-1]]
+
+
+def tone_and_breath(x, starts, low):
+    """Splits the ney into its tone, which is the overtones of the note and a narrow strip around each, and the breath between them.
+    The breath is turned down by an amount that depends on the pitch and never on the loudness, so that it stays even: a little below
+    1 kHz, by 34 dB above 3 kHz. More of it is let through in the first tenth of a second of each note (`starts`, seconds)."""
+    n, hop = 2048, 512
+    f, t, s = signal.stft(x, SR, nperseg=n, noverlap=n - hop)
+    hz = pitch(x, low)[:s.shape[1]]
+    hz = np.pad(hz, (0, s.shape[1] - len(hz)), "edge")
+    k = np.maximum(1, np.round(f[:, None] / hz))
+    away = np.abs(f[:, None] - k * hz)
+    strip = np.clip((36 + 0.006 * k * hz + 30 - away) / 30, 0, 1)
+    strip = strip * strip * (3 - 2 * strip) * (f[:, None] > 0.8 * hz) * np.interp(f, [0, 2000, 3000, 4500], [1, 1, 0.35, 0])[:, None]
+    strip = strip * np.interp(k, [4, 6, 9], [1, 0.55, 0.25])                 # the higher overtones hardly stand out of the breath, so they go with it
+    tone = signal.istft(s * strip, SR, nperseg=n, noverlap=n - hop)[1]
+    less = 10 ** (np.interp(f, [0, 700, 1500, 3000, 22050], [-4, -6, -11, -34, -44]) / 20)
+    onset = 10 ** (np.interp(f, [0, 1500, 3000, 6000, 22050], [-2, -4, -16, -30, -44]) / 20)
+    near = sum(np.interp(t, [q - 0.06, q - 0.01, q + 0.05, q + 0.14], [0, 1, 1, 0]) for q in starts).clip(0, 1)
+    breath = signal.istft(s * (1 - strip) * (less[:, None] * (1 - near) + onset[:, None] * near), SR, nperseg=n, noverlap=n - hop)[1]
+    fit = lambda y: np.pad(y, (0, max(0, len(x) - len(y))))[:len(x)]
+    return fit(tone), fit(breath)
 
 
 def stretch(x, src, dst, hop=0.010, reach=0.007):
@@ -360,7 +392,6 @@ def ney(src, name, marks, q, skip=None, end=None):
     x = dsp.filt(x, "highpass", 170, 3)
     at = a - 0.05 + np.arange(len(x)) / SR
     steps = np.array([s for _, s in moves])[np.searchsorted([t for t, _ in moves], at, "right") - 1]
-    x = quiet(x)
     k = int(0.07 * SR)
     steps = np.convolve(np.pad(steps, k, "edge"), np.hanning(k) / np.hanning(k).sum(), "same")[k:-k]
     two = signal.resample_poly(x, 2, 1)
@@ -384,7 +415,9 @@ def ney(src, name, marks, q, skip=None, end=None):
     y = stretch(y, points, goal)
     e = np.sqrt(signal.sosfiltfilt(signal.butter(1, 1.6, fs=SR, output="sos"), y ** 2).clip(1e-9))
     y = y * (np.median(e) / np.maximum(e, 0.25 * np.median(e))) ** 0.55
-    return dsp.fade(dsp.rms_norm(y, 0.1), min(0.25, 0.8 * lead), 0.5), lead
+    tone, breath = tone_and_breath(y, goal[1:-1], {"call": 67, "dance": 67, "answer": 57.5, "home": 55.5}[name])
+    y = dsp.fade(tone, min(0.25, 0.8 * lead), 0.5) + dsp.fade(breath, 0.32, 0.6)
+    return dsp.rms_norm(y, 0.1), lead
 
 
 # --- drums -----------------------------------------------------------------------------------------------
