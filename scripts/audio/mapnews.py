@@ -43,8 +43,6 @@ RECORDINGS = {
               "sha": "82aa3300a05bcf00a21dff6223d4f92b33bd2dab8939a9758517d2dd6a4cab8a"},
     "cheer": {"id": 264377, "user": 1654262, "by": "HowardV", "title": "small crowd cheering", "made": "about twenty people cheering in a small hall, Somerset, for an amateur show",
               "sha": "b966896486d71242e6b4115947776b487c7b8436f0ceefaa1419b9ec83a1d36b"},
-    "few": {"id": 752709, "user": 9250976, "by": "Nox_Sound", "title": "Voice_Crowd_Small_Expression_Applause_Cheer_Stereo", "made": "a small crowd cheering and clapping",
-            "sha": "c59bdeadbf94d280525c40a7af978a96923c7cdfe02d54e0367a13446effc465"},
     "hammer": {"id": 125531, "user": 2273305, "by": "krissyeliot", "title": "hammering.L.wav", "made": "slow blows of a metal hammer on wood",
                "sha": "b41abc7f2844fa2a9d520b22bb5fef16ef311b69ce4e41c153b550cbf03c2150"},
     "logs": {"id": 734628, "user": 13973196, "by": "Vrymaa", "title": "Wood logs - woodshed", "made": "heavy logs thrown on other logs and on a pallet",
@@ -59,6 +57,8 @@ RECORDINGS = {
             "sha": "f8d6bfd1681e6429f69e2a3b5f57d57bbe9cdc02a48c33b745685b2384a9c916"},
     "bridle": {"id": 870711, "user": 18412227, "by": "CHallSmith", "title": "Bridle Movement, Foley for Running Horse", "made": "a bridle of metal and leather, moved by hand",
                "sha": "70c4640f0cc8e68d9826e7c4d32bc20c6192a01776eede301fa47530420a38ae"},
+    "clomp": {"id": 343165, "user": 6071037, "by": "theatertech455", "title": "Clomping.wav", "made": "a horse running in a straight line and coming to a stop",
+              "sha": "5bfe54491e070351204c3b0b6437fc3715d6824805f66520be5941b6daacead3"},
     "snort": {"id": 538697, "user": 11519060, "by": "bruno.auzet", "title": "horse snort.wav", "made": "a horse snorting as it walks, France, 2009",
               "sha": "19512ba41f174fdb9d4ac2febf78bbcee9cfbdace99a186a06b39180c3694407"},
 }
@@ -67,18 +67,18 @@ sources.FREESOUND.update(RECORDINGS)
 # What each cue is made of: recordings by key, then libraries. `build` stops if a cue used anything else, so that the license
 # rows can be written again without building.
 USES = {
-    "news.town": ("pillar", "stump", "cheer", "few", "mooring", "vcsl"),
+    "news.town": ("pillar", "stump", "cheer", "mooring", "vcsl"),
     "news.built": ("hammer", "logs", "batten"),
     "news.smiths": ("squeeze", "smithy", "dip", "vcsl"),
     "news.elite": ("thud", "gear", "vcsl", "vsco"),
-    "news.envoy": ("steps", "bridle", "snort", "vcsl"),
+    "news.envoy": ("steps", "clomp", "bridle", "snort", "vcsl"),
 }
 DID = {
-    "news.town": "Two men drive stakes in turn, each blow a little higher as the stake goes in; a mooring rope is drawn tight; two small crowds, lowered and cut into pieces of a third to half a second, shuffled and laid several deep, swell and die away.",
+    "news.town": "Two men drive stakes in turn, each blow a little higher as the stake goes in; a mooring rope is drawn tight; a small crowd, lowered and cut into pieces of a third to half a second, shuffled and laid seven deep, swells and dies away.",
     "news.built": "The last blows of a hammer on wood, then a heavy beam put down, made of a thrown log and a dropped batten, and settling.",
     "news.smiths": "One breath of an accordion's bellows, shaped; blows on a glowing iron with a struck anvil under them; the hiss of a hot pan dipped in water, its highest part taken down.",
     "news.elite": "Ten shields struck together three times on an even beat, each made of a wooden thud, a box, a rim and a brake drum, with a little shaken gear; then one low horn on one note, played by a horn, a trombone and a tuba.",
-    "news.envoy": "Single steps of a horse, laid out as one horse that comes near, slows and stops; a bridle, a short snort, and one stroke on a small Nepalese hand bell.",
+    "news.envoy": "Single steps from two recordings of horses, laid out as one horse that comes near, slows and stops; a bridle, a short snort, and one stroke on a small Nepalese hand bell.",
 }
 
 
@@ -122,12 +122,11 @@ def people(h, seconds, seed):
     """A few dozen people who are glad. Pieces too short for a word, lowered by 2 to 5 half-steps, each beginning
     where another has not ended, and no two in step."""
     r = np.random.default_rng(seed)
-    pools = [dsp.rms_norm(h("cheer", 1.0, 20.0, 180, 2), 0.1), dsp.rms_norm(h("few", 0.4, 1.3, 180, 2), 0.1)]
+    y = h("cheer", 1.0, 20.0, 180, 2)
     bus = dsp.Bus(seconds + 1)
     for layer in range(7):
         t = -r.uniform(0, 0.4)
         while t < seconds:
-            y = pools[0 if r.random() < 0.75 else 1]
             n = int(r.uniform(0.34, 0.5) * SR)
             i = r.integers(0, len(y) - n)
             p = np.stack([tune(y[i:i + n, c], s) for s in (r.uniform(-5, -2),) for c in (0, 1)], 1)
@@ -139,10 +138,10 @@ def people(h, seconds, seed):
 
 def town(h):
     bus = dsp.Bus(4)
-    blow = [h.bit("pillar", t, 0.24, 0.12) for t in (0.80, 1.46, 4.65, 0.13, 2.76, 3.38)]
+    blow = [h.bit("pillar", t, 0.24, 0.12) for t in (0.80, 1.46, 4.65, 0.13)]
     stump = h.bit("stump", 0, 0.3, 0.12)
     earth = choke(h.lib(MEM + "Frame Drum/HDrumL_HitMuted_v3_rr1_Sum.wav"), 0.12)
-    for k, t in enumerate((0.0, 0.27, 0.62, 0.89, 1.24)):       # one near, one farther off, in turn
+    for k, t in enumerate((0.0, 0.27, 0.62, 0.89)):       # one near, one farther off, in turn
         far, m = k % 2, Mix(0.6)
         up = 0.9 * (k // 2) + (2.5 if far else 0)               # what still stands of the stake grows shorter, and sounds higher
         m.add(tune(blow[k], -6 + up), 0, 1.0)
@@ -150,10 +149,10 @@ def town(h):
         m.add(earth, 0.003, 0.35)
         bus.add(dsp.far(dsp.bell(m.x, 1100, 4, 0.7), 18 if far else 7, 7), t, 1.0 if not far else 1.3, 0.4 if far else -0.3)
     rope = dsp.fade(dsp.rms_norm(np.clip(h("mooring", 55.5, 0.75, 250), -0.5, 0.5), 0.1), 0.12, 0.25)
-    bus.add(tune(rope, -5), 1.18, 0.9, 0.15)
-    glad = shape(people(h, 2.3, 61), ((0, 0), (0.35, 0.35), (0.75, 1), (1.05, 0.9), (1.75, 0)))
-    bus.add(dsp.filt(glad, "lowpass", 4500, 1), 1.12, 1.9)
-    return finish(bus.b, 2.85, 0.6, 61, 0.14, 0.5)
+    bus.add(tune(rope, -5), 1.05, 1.2, 0.15)
+    glad = shape(people(h, 2.3, 61), ((0, 0), (0.3, 0.4), (0.65, 1), (0.95, 0.9), (1.6, 0)))
+    bus.add(dsp.filt(glad, "lowpass", 4500, 1), 1.35, 1.9)
+    return finish(bus.b, 2.95, 0.6, 61, 0.14, 0.5)
 
 
 def built(h, i):
@@ -162,7 +161,7 @@ def built(h, i):
     times, at = ((0.0, 0.23, 0.46), 0.86) if i == 0 else ((0.0, 0.29), 0.74)
     for k, t in enumerate(times):
         y = choke(tune(h.bit("hammer", (2.00, 3.46, 6.55, 5.02, 9.44)[k + 3 * i], 0.2, 0.08), (0.5, 1.5, 2.5)[k] - i), 0.16)
-        bus.add(y, t, 0.75 + 0.1 * k, -0.2)
+        bus.add(y, t, 1.05 + 0.12 * k, -0.2)
     m = Mix(1.6)
     log, drop = ((3.01, 0.5), (0.12, 0.45)) if i == 0 else ((11.17, 0.8), (0.65, 0.7))
     m.add(tune(h.bit("logs", *log, 0.25), (-4, -3)[i]), 0, 1.0)
@@ -176,7 +175,7 @@ def smiths(h):
     bus = dsp.Bus(4)
     air = dsp.filt(tune(h("squeeze", 9.2, 1.4, 250), 3), "lowpass", 2600, 2)
     air = shape(dsp.rms_norm(air, 0.1), ((0, 0), (0.28, 1), (0.42, 0.9), (0.66, 0)))[:int(0.68 * SR)]
-    bus.add(air, 0, 1.7, -0.35)
+    bus.add(air, 0, 3.2, -0.35)
     ring = [h.lib(IDIO + f"Anvil/Anvil_Hit{k}_v3_rr1_Mid.wav") for k in (2, 3)]
     for k, (t, g) in enumerate(((0.62, 0.9), (0.98, 1.0), (1.22, 0.45))):       # two blows and the small one a smith lets fall after them
         m = Mix(1.2)
@@ -213,23 +212,29 @@ def elite(h):
     horn = dsp.Bus(5)
     for who, note, pan, g in (("F Horn/sus/", "D3", -0.2, 1.0), ("Tenor Trombone/sus/", "D3", 0.2, 0.6), ("Tuba/sus/", "D2", 0.0, 0.5)):
         Inst(h.src, V, BR + who, pan, g).play(horn, 0.92, note, 1.45, 0.7, end=0.5, release=0.45)
-    call = dsp.bell(dsp.filt(horn.b, "highpass", 100), 900, 7, 0.6)
-    call = call * 0.55 * np.abs(bus.b).max() / np.abs(call).max()
+    call = dsp.bell(dsp.filt(horn.b, "highpass", 130), 900, 10, 0.5)              # so that a phone, which has no low notes, still plays it
+    call = dsp.shelf(call, 420, -6, high=False)
+    call = call * 0.28 * np.abs(bus.b).max() / np.abs(call).max()
     return finish(bus.b + call, 2.8, 1.0, 91, 0.16, 0.7)
 
 
 def envoy(h):
     r, bus = np.random.default_rng(101), dsp.Bus(4)
-    hoof = [y for y in slices(h("steps"), 0.16, 0.24, 0.15)]
-    hoof = sorted(hoof, key=lambda y: -np.abs(np.fft.rfft(y, SR))[500:2500].sum() / np.abs(np.fft.rfft(y, SR)).sum())[:9]
+    dirt = [choke(y, 0.09) for y in slices(h("steps"), 0.16, 0.24, 0.15)]
+    own = lambda y: (y[:SR // 50] ** 2).mean() / (y[-SR // 20:] ** 2).mean()              # how far a step stands over the road behind it
+    dirt = sorted(dirt, key=own)[-8:]
+    body = [choke(dsp.bell(h.bit("clomp", t, 0.28, 0.12), 1000, 8, 0.6), 0.14) for t in (0.47, 0.82, 1.38)]
     # A trot is two beats, a pair of feet to each. He comes on, breaks into a walk, and stands.
     for k, (t, d) in enumerate(((0.0, 26), (0.19, 22), (0.38, 18), (0.58, 14), (0.80, 11), (1.05, 9), (1.17, 8))):
         for foot in (0, 1):
-            y = dsp.rms_norm(np.clip(tune(hoof[(2 * k + foot) % len(hoof)], r.uniform(-6, -3)), -0.7, 0.7), 0.1)
-            bus.add(dsp.far(y, d, 10), t + foot * (0.018 if k < 4 else 0.05), (1.6 if k < 6 else 1.0) * r.uniform(0.85, 1), -0.6 + 0.09 * k)
+            m = Mix(0.4)
+            m.add(tune(body[(2 * k + foot) % 3], r.uniform(-1, 3)), 0, 1.0)
+            m.add(tune(dirt[(2 * k + foot) % len(dirt)], r.uniform(-4, -1)), 0, 0.6)
+            y = m.x
+            bus.add(dsp.far(y, d, 10), t + foot * (0.018 if k < 4 else 0.05), (1.0 if k < 6 else 0.6) * r.uniform(0.85, 1), -0.6 + 0.09 * k)
     tack = dsp.shelf(dsp.rms_norm(np.clip(h("bridle", 6.9, 0.7, 500), -0.12, 0.12), 0.1), 5000, -9)
-    bus.add(dsp.fade(tack, 0.05, 0.35), 0.95, 0.55, 0.05)
-    bus.add(dsp.fade(dsp.rms_norm(h("snort", 7.8, 0.5, 200), 0.1), 0.05, 0.25), 1.2, 0.7, 0.0)
+    bus.add(dsp.fade(tack, 0.05, 0.35), 0.95, 0.25, 0.05)
+    bus.add(dsp.fade(dsp.rms_norm(h("snort", 7.8, 0.5, 200), 0.1), 0.05, 0.25), 1.22, 0.75, 0.0)
     bell = tune(h.lib(IDIO + "Hand Bells, Nepalese/HB_3.wav"), 0)
     bus.add(shape(bell, ((0, 1), (0.25, 0.7), (0.95, 0.2), (1.2, 0))), 1.6, 0.42, 0.3)
     return finish(bus.b, 2.45, 0.5, 101, 0.12, 0.5)

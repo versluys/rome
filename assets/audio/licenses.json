@@ -3754,6 +3754,156 @@
       }
     },
     {
+      "file": "cues/news-built-1.mp3",
+      "sources": [
+        {
+          "source": "https://freesound.org/s/125531/",
+          "title": "hammering.L.wav",
+          "author": "krissyeliot",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/734628/",
+          "title": "Wood logs - woodshed",
+          "author": "Vrymaa",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/577455/",
+          "title": "Wood Fall 2.wav",
+          "author": "Manim8 (Richard Edwards)",
+          "license": "CC0 1.0"
+        }
+      ],
+      "license": "CC0 1.0",
+      "changes": "The last blows of a hammer on wood, then a heavy beam put down, made of a thrown log and a dropped batten, and settling.",
+      "measured": {
+        "seconds": 1.6,
+        "lufs": -22.7,
+        "dbtp": -10.2,
+        "head_ms": 11,
+        "tail_ms": 82,
+        "kb": 23
+      }
+    },
+    {
+      "file": "cues/news-built-2.mp3",
+      "sources": [
+        {
+          "source": "https://freesound.org/s/125531/",
+          "title": "hammering.L.wav",
+          "author": "krissyeliot",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/734628/",
+          "title": "Wood logs - woodshed",
+          "author": "Vrymaa",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/577455/",
+          "title": "Wood Fall 2.wav",
+          "author": "Manim8 (Richard Edwards)",
+          "license": "CC0 1.0"
+        }
+      ],
+      "license": "CC0 1.0",
+      "changes": "The last blows of a hammer on wood, then a heavy beam put down, made of a thrown log and a dropped batten, and settling.",
+      "measured": {
+        "seconds": 1.75,
+        "lufs": -23.0,
+        "dbtp": -10.1,
+        "head_ms": 11,
+        "tail_ms": 163,
+        "kb": 25
+      }
+    },
+    {
+      "file": "cues/news-elite-1.mp3",
+      "sources": [
+        {
+          "source": "https://freesound.org/s/449955/",
+          "title": "Wooden Thud (Mono)",
+          "author": "Breviceps",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/180231/",
+          "title": "armor",
+          "author": "juryduty",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://github.com/sgossner/VCSL/tree/c1ea7bcc3c7309650ab0da9d15c9cd1fbc4a4c7e",
+          "title": "Versilian Community Sample Library",
+          "author": "Versilian Studios (Sam Gossner) and contributors",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://github.com/sgossner/VSCO-2-CE/tree/440300901dfe9275fd84e0b7763af1f8443ae62e",
+          "title": "VSCO 2 Community Edition",
+          "author": "Versilian Studios (Sam Gossner) and Simon Dalzell",
+          "license": "CC0 1.0"
+        }
+      ],
+      "license": "CC0 1.0",
+      "changes": "Ten shields struck together three times on an even beat, each made of a wooden thud, a box, a rim and a brake drum, with a little shaken gear; then one low horn on one note, played by a horn, a trombone and a tuba.",
+      "measured": {
+        "seconds": 2.8,
+        "lufs": -21.0,
+        "dbtp": -8.7,
+        "head_ms": 0,
+        "tail_ms": 128,
+        "kb": 39
+      }
+    },
+    {
+      "file": "cues/news-envoy-1.mp3",
+      "sources": [
+        {
+          "source": "https://freesound.org/s/159498/",
+          "title": "sfx-horse-steps-1.wav",
+          "author": "davilca",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/343165/",
+          "title": "Clomping.wav",
+          "author": "theatertech455",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/870711/",
+          "title": "Bridle Movement, Foley for Running Horse",
+          "author": "CHallSmith",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/538697/",
+          "title": "horse snort.wav",
+          "author": "bruno.auzet",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://github.com/sgossner/VCSL/tree/c1ea7bcc3c7309650ab0da9d15c9cd1fbc4a4c7e",
+          "title": "Versilian Community Sample Library",
+          "author": "Versilian Studios (Sam Gossner) and contributors",
+          "license": "CC0 1.0"
+        }
+      ],
+      "license": "CC0 1.0",
+      "changes": "Single steps from two recordings of horses, laid out as one horse that comes near, slows and stops; a bridle, a short snort, and one stroke on a small Nepalese hand bell.",
+      "measured": {
+        "seconds": 2.45,
+        "lufs": -22.0,
+        "dbtp": -10.6,
+        "head_ms": 0,
+        "tail_ms": 114,
+        "kb": 34
+      }
+    },
+    {
       "file": "cues/news-good-1.mp3",
       "sources": [
         {
@@ -3817,6 +3967,90 @@
         "head_ms": 0,
         "tail_ms": 256,
         "kb": 23
+      }
+    },
+    {
+      "file": "cues/news-smiths-1.mp3",
+      "sources": [
+        {
+          "source": "https://freesound.org/s/522208/",
+          "title": "BREATHING SQUEEZE ORGAN.wav",
+          "author": "fthrll",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/609757/",
+          "title": "Blacksmith.wav",
+          "author": "LarsErikErtzgaardRingen",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/45579/",
+          "title": "pan_hiss.wav",
+          "author": "burriss",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://github.com/sgossner/VCSL/tree/c1ea7bcc3c7309650ab0da9d15c9cd1fbc4a4c7e",
+          "title": "Versilian Community Sample Library",
+          "author": "Versilian Studios (Sam Gossner) and contributors",
+          "license": "CC0 1.0"
+        }
+      ],
+      "license": "CC0 1.0",
+      "changes": "One breath of an accordion's bellows, shaped; blows on a glowing iron with a struck anvil under them; the hiss of a hot pan dipped in water, its highest part taken down.",
+      "measured": {
+        "seconds": 2.4,
+        "lufs": -22.0,
+        "dbtp": -13.1,
+        "head_ms": 7,
+        "tail_ms": 135,
+        "kb": 34
+      }
+    },
+    {
+      "file": "cues/news-town-1.mp3",
+      "sources": [
+        {
+          "source": "https://freesound.org/s/154465/",
+          "title": "Hammering on Wood_1-2.aif",
+          "author": "lucaslara",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/386226/",
+          "title": "Wood - Steel on Wood 1",
+          "author": "ldezem",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/264377/",
+          "title": "small crowd cheering",
+          "author": "HowardV",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/145721/",
+          "title": "Mooring Rope.wav",
+          "author": "Rmutt",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://github.com/sgossner/VCSL/tree/c1ea7bcc3c7309650ab0da9d15c9cd1fbc4a4c7e",
+          "title": "Versilian Community Sample Library",
+          "author": "Versilian Studios (Sam Gossner) and contributors",
+          "license": "CC0 1.0"
+        }
+      ],
+      "license": "CC0 1.0",
+      "changes": "Two men drive stakes in turn, each blow a little higher as the stake goes in; a mooring rope is drawn tight; a small crowd, lowered and cut into pieces of a third to half a second, shuffled and laid seven deep, swells and dies away.",
+      "measured": {
+        "seconds": 2.95,
+        "lufs": -21.0,
+        "dbtp": -8.2,
+        "head_ms": 0,
+        "tail_ms": 97,
+        "kb": 41
       }
     },
     {
