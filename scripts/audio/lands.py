@@ -370,7 +370,7 @@ class Hall:
 
 # --- Tallas ----------------------------------------------------------------------------------------------
 # A wide, dry western. Both pieces leave out every F and F sharp, so the calls of the seasons never rub against them.
-# The leads never move up by a fourth, and no lead swings between two notes.
+# The leads never move up by a fourth, so none can swing back and forth over one.
 
 TALLAS_CALM = [     # whistle, in E minor: (bar, beat, beats, note, loudness). Each half phrase waits before the next one
     (1, 0.5, 1.5, "E5", 0.62), (1, 2, 0.5, "G5", 0.7), (1, 2.5, 1.9, "D6", 0.95), (2, 1.5, 0.5, "C6", 0.8), (2, 2, 0.5, "B5", 0.78), (2, 2.5, 1.6, "G5", 0.82),

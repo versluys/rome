@@ -3,9 +3,9 @@
     python scripts/audio/tools/apart.py <folder with the cues> [seconds from the start, default 3]
 
 For each pair: how alike their notes are (energy of the twelve notes, each piece in its own key) and how alike their
-colour is (energy in 24 bands). 1.00 is the same. Then, for every call of the seasons and the news over every piece: the
-share of seconds in which one of the three strongest notes of the music lies a half step from a note of that call and is
-not in the call itself."""
+colour is (energy in 24 bands). 1.00 is the same. Then how many new sounds begin in the opening. Then, for every call of
+the seasons and the news over every piece: the share of seconds in which one of the three strongest notes of the music
+lies a half step from a note of that call and is not in the call itself."""
 import sys
 from pathlib import Path
 
@@ -43,6 +43,17 @@ def colour(x):
     return np.maximum(v - v.max(), -60) + 60
 
 
+def strokes(x):
+    """How many new sounds begin: rises of 6 dB or more within 0.03 s, over 200 Hz, at least 0.07 s apart."""
+    k = SR // 100
+    y = dsp.filt(x, "highpass", 200)
+    e = 10 * np.log10((y[:len(y) // k * k].reshape(-1, k) ** 2).mean(1) + 1e-9)
+    up, last, n = e[3:] - e[:-3], -9, 0
+    for i in np.flatnonzero((up > 6) & (e[3:] > e.max() - 30)):
+        n, last = n + (i - last > 7), i
+    return n
+
+
 def alike(a, b):
     a, b = a - a.mean(), b - b.mean()
     return float(a @ b / np.sqrt((a @ a) * (b @ b)))
@@ -58,6 +69,7 @@ if __name__ == "__main__":
             print(f"\n{what}, {part}\n{'':12s}" + "".join(f"{SHORT(n):>11s}" for n in v))
             for a in v:
                 print(f"{SHORT(a):12s}" + "".join(f"{alike(v[a], v[b]):11.2f}" for b in v))
+    print(f"\nnew sounds in the first {secs:.0f} s\n{'':16s}" + "".join(f"{strokes(x):11d}" for x in head.values()))
     print("\nseconds in which the music leans on a note a half step from the call, %")
     print(f"{'':16s}" + "".join(f"{SHORT(n):>11s}" for n in got))
     strong = {n: [set(np.argsort(notes(x[i:i + SR]))[-3:]) for i in range(0, len(x) - 3 * SR, SR)] for n, x in got.items()}
