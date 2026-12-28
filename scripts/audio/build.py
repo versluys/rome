@@ -3,12 +3,14 @@
 
     python scripts/audio/build.py <target> --cache <dir>
 
-Targets: music, clash, cues, march, battle, battle-try, campaign, campaign-try, lands (or almadena, tallas, morivik for one of them), voices (or voices-qwen, voices-chatterbox for one tool's
+Targets: music, clash, cues, march, battle, battle-try, campaign, campaign-try, lands (or almadena, tallas, morivik for one of them), options (or options-almadena,
+options-tallas, options-morivik: what Eric compares on the listening page), voices (or voices-qwen, voices-chatterbox for one tool's
 takes, then voices), all, and check, which measures the files and changes nothing. battle-try builds the
 battle effects into the cache only, and prints what they measure; campaign-try does the same for the campaign
 map. search and look find and measure candidate
 recordings (see look.py). clash, cues, march, battle, campaign and voices need Freesound and Hugging Face, so they run in the audio-build workflow."""
 import argparse
+import importlib
 import json
 import shutil
 import sys
@@ -296,6 +298,28 @@ def do_lands(src, book, cache, only=None):
         book.ship(x, f"cues/{cue.replace('.', '-')}-1.mp3", want["lufs"], src.credits() + [OURS], lands.DID[cue], kbps=want["kbps"], rate=32000)
 
 
+OPTION_LANDS = {"almadena": "Almadena", "tallas": "Tallas", "morivik": "Morivik"}
+
+
+def options(land):
+    """scripts/audio/options_<land>.py, or None while it is not written. It holds HOW, DID, and one function for each
+    letter, a, b and c, that takes the sources and gives back a finished stereo piece."""
+    return importlib.import_module(f"options_{land}") if (HERE / f"options_{land}.py").exists() else None
+
+
+def do_options(src, book, cache, only=None):
+    """Three versions of each land's music for the listening page (#403). The game plays none of them."""
+    for land in OPTION_LANDS:
+        made = options(land)
+        if made is None or (only and land != only):
+            continue
+        for letter in "abc":
+            print(f"{land} {letter}", flush=True)
+            src.credits()
+            x = getattr(made, letter)(src)
+            book.ship(x, f"listen/{land}-{letter}.mp3", LISTEN_LUFS["music"], src.credits() + [OURS], made.DID[letter], kbps=112, rate=44100)
+
+
 def the_lands(out, got):
     """What in the soundtrack of the lands breaks its contract. got: measurements by file."""
     bad, size = [], 0
@@ -380,6 +404,11 @@ def manifest():
     """The list the game reads: only files that exist get in."""
     rows = {r["file"]: r for r in json.loads((OUT / "licenses.json").read_text())["files"]}
     listen = []
+    for land, name in OPTION_LANDS.items():
+        made = options(land)
+        vs = [{"id": v, "label": v.upper(), "how": made.HOW[v], "file": f"listen/{land}-{v}.mp3", "loop": False} for v in "abc" if made and (OUT / f"listen/{land}-{v}.mp3").exists()]
+        if vs:
+            listen.append({"id": f"land-{land}-1", "title": f"The music of {name}", "about": "Three ways to make the strings sound played by a person.", "versions": vs})
     for k, n, title, about in CHOICES:
         vs = [{"id": v, "label": v.upper(), "how": how, "file": f"listen/{k}-{v}.mp3", "loop": False} for v, how in CHOICE_HOW[k] if (OUT / f"listen/{k}-{v}.mp3").exists()]
         if vs:
@@ -432,7 +461,7 @@ def check():
     print(f"total {size / 1e6:.2f} MB")
     # 8 MB until Dec 27, 2026. The soundtrack of the lands (#403) added 2.5 MB of its own, which a player loads piece by
     # piece as the lands come into view, and half a megabyte is left for the rows and lists that go with it.
-    if size > 11e6:
+    if size - sum(p.stat().st_size for land in OPTION_LANDS for p in (OUT / "listen").glob(f"{land}-?.mp3")) > 11e6:  # the options never ship
         bad.append("over 11 MB")
     print("\n".join(["PROBLEMS:"] + bad) if bad else "All checks pass.")
     return not bad
@@ -441,7 +470,7 @@ def check():
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     tools = {f"voices-{t}": (lambda s, b, c, t=t: do_voices(s, b, c, t)) for t in voices.TOOLS}
-    steps = {"music": do_music, "clash": do_clash, "cues": do_cues, "march": do_march, "battle": do_battle, "charge": do_charge, "battle-try": try_battle, "campaign": do_campaign, "campaign-try": try_campaign, "lands": do_lands, **{k: (lambda s, b, c, k=k: do_lands(s, b, c, k)) for k in ("almadena", "tallas", "morivik")}, "voices": do_voices, **tools}
+    steps = {"music": do_music, "clash": do_clash, "cues": do_cues, "march": do_march, "battle": do_battle, "charge": do_charge, "battle-try": try_battle, "campaign": do_campaign, "campaign-try": try_campaign, "lands": do_lands, **{k: (lambda s, b, c, k=k: do_lands(s, b, c, k)) for k in ("almadena", "tallas", "morivik")}, "options": do_options, **{f"options-{k}": (lambda s, b, c, k=k: do_options(s, b, c, k)) for k in OPTION_LANDS}, "voices": do_voices, **tools}
     ap.add_argument("target", choices=[*steps, "all", "check", "look", "search"])
     ap.add_argument("--cache", default=".audio-cache")
     a = ap.parse_args()
