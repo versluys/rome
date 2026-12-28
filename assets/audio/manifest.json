@@ -485,19 +485,40 @@
       "cues/voice-hold.mp3"
     ],
     "voice.flank": [
-      "cues/voice-flank.mp3"
+      "cues/voice-flank.mp3",
+      "cues/voice-flank-b.mp3"
     ],
     "voice.charge": [
-      "cues/voice-charge.mp3"
+      "cues/voice-charge.mp3",
+      "cues/voice-charge-c.mp3"
     ],
     "voice.pursue": [
-      "cues/voice-pursue.mp3"
+      "cues/voice-pursue.mp3",
+      "cues/voice-pursue-d.mp3"
     ],
     "voice.cry": [
       "cues/voice-cry.mp3"
     ],
     "voice.crowd": [
       "cues/voice-crowd.mp3"
+    ],
+    "voice.general": [
+      "cues/voice-general-d.mp3"
+    ],
+    "voice.leader": [
+      "cues/voice-leader-d.mp3"
+    ],
+    "voice.last": [
+      "cues/voice-last-d.mp3"
+    ],
+    "voice.won": [
+      "cues/voice-won-d.mp3"
+    ],
+    "voice.lost": [
+      "cues/voice-lost-d.mp3"
+    ],
+    "voice.volley.throw": [
+      "cues/voice-volley-d.mp3"
     ]
   }
 }
