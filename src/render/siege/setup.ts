@@ -7,6 +7,7 @@ import { h } from '../../ui/aar/dom';
 import { mark } from '../../ui/tip';
 import { $ } from '../dom';
 import type { BattleSetup } from '../setup';
+import { passAsked, passSearch } from '../land/pass';
 import { siegeStyles } from './css';
 
 /** The wall of a campaign's city: the numbers of `battleWalls` in src/campaign/battles.ts, which a test compares. The battle page does not load the campaign for them. */
@@ -21,13 +22,13 @@ const AWAY = ['Torcbearers', 'Clan Archers II'];
 export interface SiegeChoice { readonly side: Side; readonly ram: boolean; readonly roof: boolean; readonly trial: boolean }
 
 export function siegeAsked(search: string): SiegeChoice | null {
-  const q = new URLSearchParams(search), v = q.get('siege'); if (v === null || v === 'off' || q.has('map') || q.has('field')) return null; // a named ground has no city
+  const q = new URLSearchParams(search), v = q.get('siege'); if (v === null || v === 'off' || q.has('pass') || q.has('map') || q.has('field')) return null; // a named ground has no city
   const has = new Set(v.toLowerCase().split(/[\s,+]+/));
   return { side: q.get('side') === '1' ? 1 : 0, ram: has.has('ram'), roof: has.has('roof'), trial: has.has('trial') };
 }
 /** The address of a choice, with what else stood in it. */
 export function siegeSearch(search: string, c: SiegeChoice | null): string {
-  const q = new URLSearchParams(search); for (const k of ['siege', 'side', 'field', 'map', 'n', 'big']) q.delete(k);
+  const q = new URLSearchParams(search); for (const k of ['siege', 'side', 'field', 'map', 'n', 'big', 'pass', 'foe']) q.delete(k);
   const s = q.toString(); if (!c) return s && `?${s}`;
   const has = [c.ram && 'ram', c.roof && 'roof', c.trial && 'trial'].filter(Boolean).join(',') || 'axes';
   return `?${s && `${s}&`}siege=${has}&side=${c.side}`;
@@ -48,15 +49,17 @@ const HELP = [
   'Hold a city\tYou stand inside and the River Republic attacks.',
   'Ram\tBuilt before the battle. Once it stands there it breaks the gate in about a minute. Axes take about four.',
   'Sappers\tThey dig to a piece of wall and bring it down. It takes nine minutes, and longer when they are heard.',
+  'Hold a pass\tA gap in the rock as wide as one unit, with a ledge on each side for archers. The enemy brings more men.',
+  'Storm a pass\tYou bring more men, and the enemy holds the gap.',
   'Test hole\tA button that drops any piece of wall at once, to see what a hole is worth.',
 ].join('\n');
 /** The choice of battle on the sandbox's first card. `again` starts the battle anew with what was changed. */
 export function offerSiege(again: () => void): void {
   siegeStyles();
   const box = $('startOv').querySelector('.box')!, vs = box.querySelector('.vs')!, go = (c: SiegeChoice | null): void => { location.search = siegeSearch(location.search, c); };
-  const kinds = [['', 'Open field'], ['0', 'Storm a city'], ['1', 'Hold a city']] as const, pick = h('select', { id: 'siegePick', 'aria-label': 'Battle' }, ...kinds.map(([v, t]) => h('option', { value: v, text: t })));
-  pick.value = now ? String(now.side) : '';
-  pick.addEventListener('change', () => go(pick.value === '' ? null : { ram: true, roof: false, trial: false, ...now, side: pick.value === '1' ? 1 : 0 }));
+  const kinds = [['', 'Open field'], ['0', 'Storm a city'], ['1', 'Hold a city'], ['hold', 'Hold a pass'], ['storm', 'Storm a pass']] as const, pick = h('select', { id: 'siegePick', 'aria-label': 'Battle' }, ...kinds.map(([v, t]) => h('option', { value: v, text: t })));
+  const pass = passAsked(location.search); pick.value = now ? String(now.side) : pass ? pass.hold ? 'hold' : 'storm' : '';
+  pick.addEventListener('change', () => { if (pick.value === 'hold' || pick.value === 'storm') { location.search = passSearch(location.search, { odds: 1.5, ...pass, hold: pick.value === 'hold' }); return; } go(pick.value === '' ? null : { ram: true, roof: false, trial: false, ...now, side: pick.value === '1' ? 1 : 0 }); });
   const row = h('p', { class: 'where siegerow', 'data-sandbox': true }, h('label', { for: 'siegePick', text: 'Battle' }), pick);
   if (now) for (const [k, t] of [['ram', 'Ram'], ['roof', 'Sappers'], ['trial', 'Test hole']] as const) {
     const b = h('button', { type: 'button', 'data-siege': k, text: t }), show = (): void => { b.classList.toggle('on', now![k]); b.setAttribute('aria-pressed', String(now![k])); };
