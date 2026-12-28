@@ -611,9 +611,9 @@ Eric, Dec 22: whoever holds the mouth of a river or bay decides what passes ("Th
 One between two others is settled at once. One of the player's waits until he fights it or has it settled (#379, see "A battle that waits" below). Settled, it goes by `clash` in `src/campaign/seabattle.ts`, as follows. The seed comes from the campaign's own random numbers, so the same campaign has the same battle.
 
 1. **Slipping away.** A fleet that is attacked by a slower one and is worth less coin than it does not fight. It runs to its nearest harbor, and the attacker's turn at sea is over all the same. A fleet that lies in a harbor of its own is caught there.
-2. **In each round** every squadron strikes one of the other side, picked at random, all at the same moment. 50 strokes in 100 reach the enemy, and 2 more or fewer for each point of speed between the two.
-3. **The first round is the charge.** A stroke takes 55 in 100 times ram over hull. From the second round on the ram has half that weight, and the men on deck fight too: 15 in 100 times marines over marines. Luck makes it 0.6 to 1.4 of that, and a damaged squadron strikes for less.
-4. **A side breaks off** when what it has left is worth under 35 in 100 of what it came with, and less than the other side has. If the winner is faster it strikes once more. After 20 rounds it is a draw.
+2. **In each round** every squadron strikes one of the other side, picked at random, all at the same moment. 32 strokes in 100 reach the enemy, 5 more or fewer for each point of speed between the two, and up to 12 more for the side with more squadrons (12 times the difference over the sum of both, rounded down: 1 more at 4 against 3, 4 more at 4 against 2). The other side has as many fewer.
+3. **The first round is the charge.** A stroke takes 50 in 100 times ram over hull. From the second round on the ram has half that weight, and the men on deck fight too: 64 in 100 times the third power of the squadron's own marines, over the enemy's marines. So Span Galleys take nearly a whole squadron with one good stroke, and Fin Boats hardly board at all. Luck makes it 0.1 to 1.5 of that. Half of a stroke is as weak as the hull it comes from is worn, the other half is not.
+4. **A side breaks off** when what it has left is worth under 30 in 100 of what it came with, and less than the other side has. If the winner is faster it strikes once more. After 20 rounds it is a draw.
 5. **Men aboard** do not fight. As many drown as were on the squadrons of their fleet that were lost, spread evenly over all units, the general's guard too.
 6. **The beaten fleet runs** to the nearest harbor of its own with no enemy before it, at any distance, through no mouth that is shut to it. With none it stays in the harbor it lies in, or is lost with all aboard.
 7. **The attacker** sails no more that turn. The defender stays where it is if it wins.
@@ -648,32 +648,92 @@ A squadron is drawn as 3 ships (`SQUADRON_SHIPS`). **Eric's (Dec 27):** the winn
 
 The 3 to 1 rule of the armies does not hold at sea: a small fleet may attack a big one.
 
-**Each navy has a way to win.** Coin destroyed in a round for each 100 coin of ships, by the rule with average luck:
+**What each navy does.** Coin destroyed in a round for each 100 coin of ships, by the rule with average luck and as many squadrons on both sides:
 
 | | In the charge | In each round after it |
 |---|---|---|
-| Sunbeaks against Span Galleys | 28 and 11 | 18 and 26 |
-| Sunbeaks against Fin Boats | 22 and 22 | 21 and 20 |
-| Span Galleys against Fin Boats | 13 and 22 | 22 and 14 |
+| Sunbeaks against Span Galleys | 14 and 5 | 9 and 41 |
+| Sunbeaks against Fin Boats | 6 and 15 | 5 and 10 |
+| Span Galleys against Fin Boats | 3 and 15 | 10 and 8 |
 
-- **Almadena rams:** it does 2.5 times Aquilar's damage in the charge, and loses fewer than half as many squadrons as its enemy, whoever that is.
-- **Aquilar boards:** it does about 1.5 times its enemy's damage in every round after the charge, against both.
-- **Morivik outruns:** it fights only when it is worth more, or when it is caught in harbor. In an even battle it loses to Aquilar a little more often than not.
+- **Almadena rams:** it does more than twice Aquilar's damage in the charge, and sinks what it beats. Squadron for squadron it beats Morivik.
+- **Aquilar boards:** it does over four times Almadena's damage in every round after the charge, and takes what it beats.
+- **Morivik comes in numbers:** its strokes land more often, and with a third more squadrons than Aquilar it wins more often than not.
 
-**About the same coin,** 2,000 battles for each line, with no slipping away:
+**The same coin is no longer even.** Until #379 the numbers were chosen so that fleets of the same price won about as often. The battles that are fought do not come out so, and settling now follows them. 100 battles fought and 2,000 settled for each line, won by the first in a hundred:
 
-| | Won by the first | Squadrons lost, of each side |
+| | Price | Fought | Settled |
+|---|---|---|---|
+| 3 Sunbeaks against 5 Span Galleys | 2,580 and 2,700 | 0 | 2 |
+| 5 against 8 | 4,300 and 4,320 | 0 | 1 |
+| 3 Sunbeaks against 6 Fin Boats | 2,580 and 2,760 | 1 | 2 |
+| 6 Span Galleys against 7 Fin Boats | 3,240 and 3,220 | 45 | 58 |
+
+So Sunbeaks are too dear for what they do, whether a battle is fought or settled. Their rating and price are the Unit Designer's and Eric's to judge. Damaged squadrons are mended for nothing, so a long war still favors whoever loses hull and not squadrons.
+
+### Settling at sea: the measured battles
+
+#379. The player chooses between fighting a sea battle and settling it, so both have to come to about the same. Until then they did not: 4 Span Galleys won against 4 Sunbeaks 69 times in 100 when it was fought, and once when it was settled.
+
+**How it was measured.** `tests/campaign/settling/sea.ts` makes 192 battles: 87 between whole fleets of one kind, 45 between worn fleets of one kind (hull 20 to 100), and 60 between mixed fleets, with 1 to 8 squadrons a side. In the last two neither side is worth over two and a half times the other. Each is fought in `src/naval` with the computer on both sides, which change places every second time, and is read into the campaign as a played battle is. 56 of the 192 were kept back. Which ones was in the script before the first battle was fought, and they were looked at once, after the numbers were committed. The other 136 were fought about 60 times each and the numbers were fitted to them. The 56 were fought 100 times each.
+
+**What was changed.** Other numbers alone brought the mean gap on the fitted battles from 17 in 100 to 9, with several wrong winners. Three small rules in `clash` did the rest: boarding goes by the third power of a squadron's own marines, half of a stroke does not depend on the worn hull, and the side with more squadrons lands more strokes. Without any one of them the fit is worse. A full table by kinds of ship, 18 numbers, was hardly better, so there is none. No rating of a ship was changed.
+
+**The 56 battles kept back,** settled 400 times each:
+
+| | Before | Now | Aim |
+|---|---|---|---|
+| Mean gap in battles won, in 100 | 20.8 | 7.4 | 8 |
+| of one kind, worn, mixed | 18.4, 28.8, 17.4 | 5.3, 10.3, 7.4 | |
+| Wrong winner, where one side won by 20 or more | 9 | 2 | 0 |
+| Settled over 99.5, and lost in more than 3 of 100 when fought | 11 | 3 | 0 |
+| Squadrons lost, off by, for each side | 0.90 | 0.52 | about 0.5 |
+| Squadrons captured, off by | 0.66 | 0.40 | |
+
+**The pairings that showed it,** won by the first in a hundred, 200 battles fought for each:
+
+| | Fought | Before | Now |
+|---|---|---|---|
+| 4 Span Galleys against 4 Sunbeaks | 69 | 1 | 54 |
+| 4 Span Galleys against 3 Sunbeaks | 99 | 21 | 88 |
+| 4 Fin Boats against 3 Sunbeaks | 55 | 7 | 53 |
+| 4 Fin Boats against 4 Span Galleys | 36 | 13 | 21 |
+
+**What is still off:**
+
+- **As many Fin Boats as Span Galleys, in big fleets.** 6 against 6 is won 54 times by the Fin Boats when fought and 12 times when settled, 8 against 8 about 50 and 10. It is the largest gap.
+- **Fin Boats against fewer Fin Boats are settled too surely.** 7 against 5 wins 83 of 100 fought and every one settled, so the offer says 100. 5 against 3 wins 96.
+- **A mixed fleet far weaker than the other** (hull 53 on average against a whole one) won 6 of 100 fought and none settled.
+- **Two of the kept battles have the wrong winner:** 1 worn Sunbeak against 1 worn Fin Boat (87 fought, 48 settled), and 4 worn Span Galleys with a Sunbeak against 3 Sunbeaks and a Span Galley (74 and 42).
+- **Span Galleys lose too much against each other.** Fought, the bigger fleet loses hardly a ship and takes nearly all of the smaller one. Settled it takes about half.
+- **Sunbeaks take Fin Boats less often** than when it is fought: 0.6 squadrons against 2.4 at 5 against 3. About as many are lost, but more are sunk.
+
+**Above 8 squadrons** nothing is fought, so nothing can be compared. Settled, nothing jumps between 8 and 9, and a bigger or a fresher fleet never did worse in any of the pairings tried, up to 9 squadrons and from hull 10 to 100.
+
+**In whole campaigns.** 80 of ten years with a player who only builds warships (`navy` in `tests/campaign/wars/`), 20 for each faction, the same seeds before and after. Without a player's fleet the stewards build none, so there is no war at sea.
+
+| | Before | Now |
 |---|---|---|
-| 3 Sunbeaks against 5 Span Galleys | 41% | 0.6 and 1.5 |
-| 5 against 8 | 44% | 1.1 and 2.7 |
-| 10 against 16 | 43% | 2.4 and 5.8 |
-| 6 Span Galleys against 7 Fin Boats | 60% | 1.1 and 2.2 |
-| 11 against 13 | 58% | 2.4 and 4.3 |
-| 3 Sunbeaks against 6 Fin Boats | 38% | 0.8 and 2.2 |
-| 5 against 9 | 57% | 0.9 and 4.0 |
-| 10 against 19 | 40% | 2.6 and 8.2 |
+| Sea battles in a campaign | 4.7 | 5.1 |
+| Almadena's player against Aquilar, won | 25 of 54 | 3 of 29 |
+| Aquilar's player against Almadena, won | 23 of 109 | 28 of 74 |
+| Aquilar's player against Tallas, won | 3 of 11 | 3 of 7 |
+| Morivik's player against Tallas, won | 23 of 152 | 30 of 225 |
+| Morivik's player against Aquilar, won | 0 of 47 | 0 of 69 |
+| Regions at the end: Aquilar, Tallas, Almadena, Morivik | 13.6, 14.3, 14.8, 11.3 | 13.6, 14.5, 14.6, 11.2 |
+| Tin sent to Tallas | 54 | 54 |
 
-The fleets do not cost quite the same (2,580 and 2,760 in the line with 38%, 4,300 and 4,140 in the one with 57%), and that shows. The numbers of the rule were chosen for these ships out of a few hundred sets. Other ships need them chosen again. Damaged squadrons are mended for nothing, so a long war favors Almadena.
+Aquilar gains at sea and Almadena loses. The land and the tin road stay as they were. This player never sails out, so it says little about a player who does. A steward still judges a fleet by its price (80 in 100 of its worth), which now misleads him about Sunbeaks.
+
+**To measure again,** after a change in `src/naval` or in the ships, with a folder of your own:
+
+```
+npx tsx tests/campaign/settling/sea.ts fight <folder> fit 60 600
+npx tsx tests/campaign/settling/sea.ts score <folder> fit all
+npx tsx tests/campaign/settling/sea.ts pair 4 span 4 sunbeak 200
+```
+
+`fight` goes on where it stopped, and can be split over several processes with a part and the number of parts at the end. With `kept` in place of `fit` it does the battles kept back. They have been seen now, so whoever fits again should draw others, with another seed in `cases`.
 
 ### The stewards' ships
 
@@ -684,7 +744,7 @@ The fleets do not cost quite the same (2,580 and 2,760 in the line with 38%, 4,3
 
 ### What the ship numbers rest on
 
-Guesses, all of them: everything in the table of types, the pace by speed, how many a harbor builds, 50 hull a turn, all the numbers of the sea battle, 3,000 coin, 12 hexes, the wind's 150 in 100. Not guesses: the costs of sailing, boarding and landing, the harbors, the rivers and who holds what, which come from the map data.
+Guesses, all of them: everything in the table of types, the pace by speed, how many a harbor builds, 50 hull a turn, 3,000 coin, 12 hexes, the wind's 150 in 100. Fitted to fought battles: the numbers of the sea battle that is settled. Not guesses: the costs of sailing, boarding and landing, the harbors, the rivers and who holds what, which come from the map data.
 
 ## End of turn
 

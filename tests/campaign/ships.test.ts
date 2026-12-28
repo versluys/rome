@@ -403,12 +403,12 @@ describe('a sea battle', () => {
   });
 
   it('goes each navy its own way: the ram wins the charge, the marines what comes after it', () => {
-    // Coin's worth one whole squadron destroys in a round, for each coin it cost, by the rule with average luck between as many of each.
+    // Coin's worth one whole squadron destroys in a round, for each coin it cost, by the rule with a luck of 100, between as many of each.
     const hit = (a: string, b: string, charge: boolean): number => { const me = SHIPS[a]!, he = SHIPS[b]!; return Math.min(100, (SEA_STROKE.ram * (charge ? 1 : SEA_STROKE.later / 100) * me.ram) / he.hull + (charge ? 0 : (SEA_STROKE.board * me.marines ** 3) / 100 / he.marines)); };
     const does = (a: string, b: string, charge: boolean): number => ((SEA_STROKE.lands + SEA_STROKE.quick * (SHIPS[a]!.speed - SHIPS[b]!.speed)) * hit(a, b, charge) * SHIPS[b]!.coin) / SHIPS[a]!.coin;
     expect(does('sunbeak', 'span', true)).toBeGreaterThan(2 * does('span', 'sunbeak', true));
     expect(does('span', 'sunbeak', false)).toBeGreaterThan(1.3 * does('sunbeak', 'span', false));
-    // A Span Galley that gets hold of any other ship takes it whole, with average luck. A Fin Boat strikes four times as often, and does little each time.
+    // A Span Galley that gets hold of any other ship takes nearly all of it. A Fin Boat strikes four times as often, and does little each time.
     for (const x of ['sunbeak', 'fin']) expect(hit('span', x, false), x).toBeGreaterThan(95);
     expect(hit('fin', 'span', false)).toBeLessThan(25);
   });
