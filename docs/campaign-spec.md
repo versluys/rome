@@ -637,7 +637,7 @@ One between two others is settled at once. One of the player's waits until he fi
 
 #### How a played battle is read
 
-A squadron is drawn as 3 ships (`SQUADRON_SHIPS`). **These readings are the Lead's assumptions, for Eric to judge.**
+A squadron is drawn as 3 ships (`SQUADRON_SHIPS`). **Eric's (Dec 27):** the winner keeps a squadron if he holds 2 of its 3 ships, boarded or stuck, and gets back his own. **Still the Lead's assumptions, for Eric to judge:** the hull of 30 at most, that the third ship of a captured squadron is lost, that nobody keeps anything after a draw, and how hulls are added up.
 
 1. **Hull.** What is left of a squadron is the hulls of the ships it still has, added up, divided by 3 and rounded up. With none left it is gone.
 2. **The winner holds the water.** He gets back his own ships that were taken and are afloat. He holds every ship of the beaten side that is afloat and was taken or cannot get away (`stuck`). All others that are afloat have escaped.
@@ -698,7 +698,7 @@ In this order:
 6. If it is winter, every army standing on a closed pass loses 15% of each unit, rounded to the nearest man (`snowLoss` in the movement file; Eric, Dec 22). This happens once a winter, to every faction, and the army may then march out.
 7. Every army gets a full allowance back. Nothing is carried over.
 8. Men come out of the other factions' capitals (see "Stewards"), and each steward looks at his war aim (see "War aims").
-9. Fleets sail, by id: the player's toward their goals, the others as their steward says. Their battles are settled at once.
+9. Fleets sail, by id: the player's toward their goals, the others as their steward says. A battle of the player's stops the turn here until it is over, and then the others sail on (#379). One between two others is settled at once.
 10. By id, the player's armies with a goal walk on and the others do what their steward says. A battle between two others is settled at once and the walking goes on. If the player is in it, the walking stops there.
 
 **Battles met while walking on.** The turn has already changed, and the battle has to be settled first. Then the armies that were still waiting go on, as part of the `battle` order. The engine knows them by their full allowance, because an army that has had its turn never has a full one. Nothing extra is stored, so a save made before the battle loses nothing. If a second army meets an enemy, there is a second battle, and so on. Each army attacks at most once a turn.
