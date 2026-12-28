@@ -65,21 +65,21 @@
         {
           "id": "a",
           "label": "A",
-          "how": "The tunes you know. The fiddle now has real short bow strokes, slurs and slides, and nobody plays to a clock. Listen to the reel.",
+          "how": "The slow tune you know, on flute, then fiddle, over a harp that never stops. Count a slow one, two, three, the same to the end.",
           "file": "listen/morivik-a.mp3",
           "loop": false
         },
         {
           "id": "b",
           "label": "B",
-          "how": "Great drums and wooden flutes carry it over pipe drones. No fiddle, no harp, one long low string. Listen for the space between strokes.",
+          "how": "Wooden flutes over big drums, played softly, and a plucked bass. A gentle rocking beat all the way. No fiddle, no harp.",
           "file": "listen/morivik-b.mp3",
           "loop": false
         },
         {
           "id": "c",
           "label": "C",
-          "how": "Real people: a fiddle air, then a 14-string guitar, each in the player's own time. The drums and flute follow them.",
+          "how": "Real people: an old 14-string guitar keeps the beat, and two fiddlers and a flute take turns. Count a slow one, two, three, four.",
           "file": "listen/morivik-c.mp3",
           "loop": false
         }

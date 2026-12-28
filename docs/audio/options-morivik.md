@@ -1,6 +1,14 @@
-# Three versions of Morivik's music (#403)
+# Three versions of Morivik's music, second round (#403)
 
-Eric, Dec 28: "The strings for the three new factions sound too robotic. Give me a listening page with 3 options for each faction soundtrack so I can dial you in." These are the three for Morivik. The game plays none of them. No agent can hear: everything below is a measurement or a design choice, and only Eric can say which one sounds like people.
+These are the three for Morivik on the listening page. The game plays none of them. No agent can hear: everything below is a measurement or a design choice, and only Eric can say whether it is steady, calm and human enough.
+
+**What Eric said.** Of the first pieces: "The strings for the three new factions sound too robotic." Of the first round of options, after hearing all nine: "There is no consistent beat with any of the options. Don't increase the tempo later, just keep it chill for the whole song. It's background music."
+
+**What changed.** In the first round the beat leaned, wandered and waited for breaths, and each piece had a slow part and then a faster one. All of that is gone.
+- One tempo and one meter from the first stroke to the last. Every player stands on the same straight row of beats.
+- A quiet groove starts in the first bar and never stops: great drums struck softly, a hand drum in the manner of a bodhran (the Irish frame drum) and a plucked double bass.
+- The quick reel is gone, and so are the runs of sticks and the big last strokes.
+- What made the players less even stays: several recordings per note in turn, slurs, slides, cuts, rolled chords, uneven loudness, breath and bow at the start of a note.
 
 ## Rebuild them
 
@@ -13,24 +21,28 @@ The score and the players are in `scripts/audio/options_morivik.py`. It needs Gi
 
 ## The three
 
-**A, the same tunes, played by a person (58 s).** The slow tune in G for flute and then fiddle, then the reel in A, both as Eric heard them.
-- Every short note of the reel is now a bow stroke that was recorded short, with the bite of the bow in it. There are four takes for each recorded pitch, and those of neighboring pitches are borrowed, so no take comes back soon.
-- About half of the notes share a bow with one or two others. The later ones are the left hand only: a held recording, begun at another place each time, joined without a new attack.
-- Long notes are turned by a roll (a touch from above and one from below) inside one bow. Strokes on the push are louder and often take an open string with them. The open strings ring on after the bow leaves.
-- The harp gives each string its own small faults in pitch, brightness and force, and each pluck lands at another place on the string. The strings of a chord are not struck together.
-- Nobody plays to a clock. The fiddle leads, leans forward and settles over two bars, and takes a breath. The others follow it.
+| | A | B | C |
+|---|---|---|---|
+| Beats a minute | 66 | 70 | 68 |
+| Meter | three to a bar | a slow six, two beats to a bar | four to a bar |
+| Who keeps the beat | harp, plucked bass, drums | plucked bass, drums | recorded guitar, plucked bass, drums |
+| Who has the tune | flute, then fiddle | flute, then low flute with a small one | two recorded fiddlers and a flute, in turn |
 
-**B, fewer strings (59 s).** Great drums and wooden flutes over pipe drones. The slow flute tune in G, then the quick one in A, which returns with a second flute an octave higher. A low flute answers in the gaps. The only string is one held double bass note, about 7 seconds with its fade, that carries the change from G to A.
-- One breath pressure drives the flutes. Blown harder, a note is louder, brighter, a little higher and has more air. Phrases swell and fall over two bars, notes that lead are pushed, and passing notes are soft.
-- Seven soft flute notes are held up a little, because the pipes, the low flute or a drum would bury them.
+**A, the slow tune Eric knows (58 s, 21 bars).** Two bars of groove, eight of the flute, four of the fiddle's answer, two of groove, then the second half of the tune on the fiddle.
+- The harp plays six notes in every bar and never rests.
+- The flute is now the player from B, whose breath gets louder, brighter and softer within a phrase.
+- The second half of each beat comes a little late (27 thousandths of a second), the same in every beat.
 
-**C, real players (60 s).** Whole phrases from three recordings of people playing.
-- From 2.3 s: 29 seconds of a slow fiddle air in A minor, in two long phrases, in the player's own free time. The great drums strike where the fiddle comes to rest.
-- From 29 s: 28 seconds of an old 14-string guitar tuned D A D G A D, up to the player's own ending. It repeats a figure of sixteen pulses, and the player's pulse wanders by about 15 thousandths of a second. The script finds every pulse in the recording and sets each drum stroke and flute note there.
-- Twice a second fiddler comes in over the guitar, with two improvised phrases.
-- The flutes are played as in B. Seven notes are held up over the guitar.
-- Nothing is stretched. Only the improvised phrases are retuned, by a tenth of a half step.
-- The harp and the sampled fiddle of A are left out.
+**B, fewer strings (59 s, 32 bars of six).** The flute tune in A, which used to be quick, now goes at the calm speed with a rocking lilt. Then the low flute answers for four bars, and half of the tune returns on the low flute with a small flute an octave above. The only string is the plucked bass.
+
+**C, real players (57 s, 16 bars).** The old 14-string guitar plays from the first bar to the last. Two violin phrases by one player and two by another take turns over it with two phrases of the flute. In between there is a bar or so of only the groove.
+- The recordings were played in free time, so every note start was moved onto the beat. A script finds each stroke of the guitar and each note of the violins. The first 45 thousandths of a second of a note stay as they were played. The sound held after that is made longer or shorter by laying short overlapping pieces down again where their waves meet. The pitch does not change.
+- The guitar comes out 5 percent quicker than it was played. The usual change of one note against its played length is 5 percent, one in ten changes by more than 12 to 14, and the most is 19. A small part of the player's own unevenness is kept, 7 thousandths of a second at most.
+- The violins: the usual change is 9 percent. Ten of 24 notes change by more than 10: held notes made up to 24 percent longer, a grace note 27 percent longer, short notes up to 16 percent longer or shorter, and one held note a third shorter. This is more than the 8 percent we aimed for.
+- The moved sound was compared with the played one at the same place in the music. The loudness of the violins strays by 0.1 to 0.4 dB (one sigma) and dips by 4 dB at most. That of the guitar strays by 1 dB. In a few places it dips by 9 to 12 dB for a moment, probably where a stroke comes a little later than the script expects, but that was not proved.
+- The guitar is lowered by 0.15 of a half step and the improvised violin raised by 0.1, to meet the other instruments.
+
+**The drums are not an even row.** Each bar has a low stroke, a middle one and light ones between: low, light, light, middle, light, light in B. They always come together with a plucked string. Nothing in the three imitates the music, language or ceremony of a Native nation. There is no voice and no recording sold or named as Native. The flutes are baroque recorders with the cuts of an Irish player.
 
 ## Sources
 
@@ -41,7 +53,7 @@ All are CC0 1.0. The license files on GitHub were read at the pinned commits and
 | [mournful violin2.aif](https://freesound.org/s/90061/) | cottager | C | "I played this violin for background music for a book on tape." |
 | [balalaika-esque.aiff](https://freesound.org/s/91983/) | cottager | C | "me playing a small antique 14-string guitar tuned dadgad to make it sound like an ethnic instrument" |
 | [violin improv.wav](https://freesound.org/s/276887/) | christopherbrooks | C | "This is a recording on an old italian violin of me improvising" |
-| [VSCO 2 CE](https://github.com/sgossner/VSCO-2-CE/tree/440300901dfe9275fd84e0b7763af1f8443ae62e) | Versilian Studios | A, B, C | solo violin short and long, great drums, cellos, double bass |
+| [VSCO 2 CE](https://github.com/sgossner/VSCO-2-CE/tree/440300901dfe9275fd84e0b7763af1f8443ae62e) | Versilian Studios | A, B, C | solo violin short and long, great drums, plucked double bass |
 | [VCSL](https://github.com/sgossner/VCSL/tree/c1ea7bcc3c7309650ab0da9d15c9cd1fbc4a4c7e) | Versilian Studios | A, B, C | baroque recorders short and long, folk harp, frame drums, bass drum |
 | [Bagpipe](https://github.com/freepats/bagpipe/tree/496f2f6e82f226d650e270c0f0ad5febbebec249) | FreePats project | A, B, C | the drones, not the melody pipe |
 
@@ -52,72 +64,70 @@ All are CC0 1.0. The license files on GitHub were read at the pinned commits and
 - [Arkansas Traveler](https://freesound.org/s/135127/) by ecfike, CC0, is played by the uploader's teacher and not by the uploader. It was only measured.
 - Wikimedia Commons holds fiddlers recorded by Swedish Radio in the 1950s, for example a [reel from 1957](https://commons.wikimedia.org/wiki/File:Reel_-_SMV_-_SVA_BB_5364_30.wav), given out under CC0 by the Swedish Performing Arts Agency. The players did not upload them, so our rule leaves them out. It is the best place to look if that rule is ever relaxed for archives.
 
-## The new lead
+## The leads
 
-A and B play the leads listed in `lands.md`. C has one new lead, the flute over the guitar. A slash is a round of sixteen pulses.
+A and B play the leads listed in `lands.md`. Two short lines are ours and not listed there. A slash is a bar.
 
-- **C, flute.** `A4 D5 E5 F5 E5 D5 C5 A4 / G4 A4 C5 E5 D5 / F5 E5 D5 E5 G5 F5 E5 / D5 C5 A4 C5 D5`
-  Steps: `+5 +2 +1 -1 -2 -2 -3 -2 +2 +3 +4 -2 +3 -1 -2 +2 +3 -2 -1 -2 -2 -3 +3 +2`
+- **B, the low flute's answer.** `E4 G4 A4 E4 / D4 E4 D4 A3`. Steps: `+3 +2 -5 -2 +2 -2 -5`
+- **C, flute over the guitar** (from the first round). `A4 D5 E5 F5 E5 D5 C5 A4 / G4 A4 C5 E5 D5 / F5 E5 D5 E5 G5 F5 E5 / D5 C5 A4 C5 D5`. Steps: `+5 +2 +1 -1 -2 -2 -3 -2 +2 +3 +4 -2 +3 -1 -2 +2 +3 -2 -1 -2 -2 -3 +3 +2`
 
-It was compared from memory with well known airs, reels and film themes and matches none known to us. It does not open with the season figure A, D, F, E. The two recorded fiddle phrases (`A B C B A B C D`, then `A B C D E D C B C D C B A B C E A`) and the guitar figure (`F E D C D A`) were written down by a pitch tracker and compared in the same way. There was no database to search, so this is a careful check and not a proof.
+Both were compared from memory with well known airs, reels and film themes and match none known to us. The recorded violin phrases (`A B C B A B C D`, `C B A E`, `A B C D E D`, `A B C A C E`, `A B G D`) and the guitar figure (`F E D C D A`) were written down by a pitch tracker and compared in the same way. There was no database to search, so this is a careful check and not a proof.
 
-**Morivik and Native music.** Nothing in the three imitates the music, language or ceremony of a Native nation. There is no voice, no recording sold or named as Native, and no even row of drum strokes. The flutes are baroque recorders that play bagpipe scales, or natural D minor in C, with the cuts of an Irish player.
+## Is there a steady beat?
 
-## Is it less robotic?
+One script read every file. "Stray" is how far the beats of any 12 seconds lie from one straight row laid over the whole piece, usual and most. "Own tempo" is the tempo found in each 12 seconds alone. "Felt" is the share of beats with a clear stroke on them, and "gap" the longest run of beats without one. "Strength" is strokes on the beat and halfway against strokes elsewhere, where 1 means no beat.
 
-The same script read every line. The reels were read on the fiddle alone, before the mix. "Real reel" is the solo opening of the Navvy recording. "Real teacher" is three stretches of 15 seconds of Arkansas Traveler.
+| | Tempo | Stray, ms | Own tempo | Felt, gap | Strength | Strokes a second, in thirds | Loudness, in thirds, dB |
+|---|---|---|---|---|---|---|---|
+| A, first round | 111 at best | 31 (67) | 111 to 125 | 49%, 8 | 2.7 | 1.8, 3.7, 4.8 | -20, -19, -17 |
+| **A, now** | 66 | 1 (2) | 66.0 | 100%, 0 | 9.0 | 2.3, 2.4, 2.5 | -19, -18, -19 |
+| B, first round | 110 at best | 34 (63) | 100 to 123 | 39%, 8 | 1.8 | 1.7, 2.6, 3.8 | -20, -20, -17 |
+| **B, now** | 70 | 4 (10) | 70.0 | 100%, 0 | 4.8 | 2.4, 2.4, 2.7 | -18, -19, -18 |
+| C, first round | 65 at best | 59 (156) | 63 to 72 | 48%, 9 | 2.0 | 1.5, 3.6, 5.2 | -21, -19, -17 |
+| **C, now** | 68 | 3 (7) | 67.9 to 68.1 | 100%, 0 | 7.1 | 4.9, 4.4, 4.5 | -19, -18, -18 |
 
-| Fiddle reel | Heard piece | A | Real reel | Real teacher |
-|---|---|---|---|---|
-| Two strokes of one note, how alike (middle, and the most alike tenth) | 0.90, 0.96 | 0.73, 0.86 | 0.81, 0.91 | 0.71 to 0.88, 0.89 to 0.94 |
-| Pairs of strokes that are nearly the same sound (over 0.98) | 1.7% | none | none | none |
-| Note starts around the beat, spread in ms | 4.9 | 9.7 | 9.6 | 7.4 to 8.9 |
-| Drift of the beat over a phrase, ms (widest) | 2 (14) | 13 (55) | 18 (80) | 19 to 22 (79 to 90) |
-| Loudness, usual step from note to note, dB | 3.5 | 3.1 | 3.0 | 2.9 to 4.4 |
-| Time to full sound of a short stroke, ms | 15 | 30 | 29 | 40 to 50 |
-| Loudness over a phrase, spread in dB | 1.7 | 1.9 | 1.9 | 2.8 to 3.2 |
+The script finds the same tempo by itself when it is not told. With everything under 450 Hz taken away, as on a phone, the beat is still felt on every beat (strength 9.1, 5.6 and 6.8). B's strength is lower because its light strokes lie on the thirds of a beat, which the script counts as off the beat.
 
-| Other lines | Heard piece | New | Real |
+## Has it become robotic again?
+
+The same script as in the first round, on each player alone with its echo. "Alike" compares every two notes of one pitch, the middle pair and the most alike tenth: 1.00 would be the same sound twice. "Same" is the share of pairs over 0.98.
+
+| Player | Alike | Same | Usual step in loudness from note to note, dB |
 |---|---|---|---|
-| Harp against C's guitar: how alike | 0.80, 0.94 | A: 0.81, 0.92 | 0.58, 0.78 |
-| Harp against C's guitar: pairs nearly the same | 2.4% | A: none | none |
-| Harp against C's guitar: spread around the beat, ms | 5.7 | A: 11.0 | 14.6 |
-| Slow fiddle against C's air: how alike | 0.87, 0.93 | A: 0.72, 0.90 | 0.82, 0.91 |
-| Flute against a [real recorder](https://freesound.org/s/324085/): how alike | 0.88, 0.96 | B: 0.85, 0.93 | 0.91, 0.97 |
+| Heard piece, slow fiddle | 0.87, 0.93 | 0.5% | 1.7 |
+| A, fiddle | 0.71, 0.91 | none | 2.1 |
+| C, recorded air | 0.85, 0.92 | none | 1.9 |
+| Heard piece, slow flute | 0.92, 0.95 | none | 2.5 |
+| A, flute | 0.88, 0.95 | none | 4.3 |
+| B, flute and low flute | 0.92, 0.96 and 0.85, 0.92 | 0.2%, none | 4.2 and 3.9 |
+| C, flute | 0.87, 0.94 | none | 4.8 |
+| A [real recorder](https://freesound.org/s/324085/) | 0.91, 0.97 | 3.6% | 7.6 |
+| Heard piece, harp | 0.87, 0.95 | 0.8% | 3.4 |
+| A, harp | 0.85, 0.93 | 0.6% | 2.7 |
+| C, guitar as played | 0.57, 0.79 | none | 4.9 |
+| C, guitar moved onto the beat | 0.58, 0.81 | 0.2% | 4.8 |
+| Plucked bass, A, B and C | 0.89 to 0.92, 0.96 | 1.1 to 1.5% | 4.1 to 5.7 |
 
-The flutes of B and C were played again after a first version whose loudness was too even. This table reads each note that the score asks for, 66 in B and 25 in C. The recorder has no score, so a script had to find its notes.
+Notes of a tune stand about 8 thousandths of a second (one sigma) round the beat and 4 behind it, drums and bass 3, harp 4. In C the violin's slurred notes slide into place, so their pitch arrives up to about 35 thousandths after the beat, and once 50.
 
-| Flute | B, first | B, now | C, first | C, now | Real recorder |
-|---|---|---|---|---|---|
-| Loudness, usual step from note to note, dB | 2.5 | 5.6 | 1.6 | 5.6 | 7.5 |
-| Loudness, softest to loudest note, leaving out a twentieth at each end, dB | 8.2 | 14.1 | 5.7 | 13.3 | 22.4 |
-| Brighter for each dB louder, dB | -0.41 | 0.23 | 0.04 | 0.41 | 0.60 |
-| Higher for 10 dB louder, hundredths of a half step | 2.7 | 6.9 | 0.0 | 6.2 | 0.0 |
-| Weakest note against the rest of the band, dB | 1.3 | 1.0 | -7.0 | 0.2 | |
-| Notes weaker than the band in every octave | 0 | 0 | 2 | 0 | |
-
-If the script has to find the notes in B's quick tune too, it cuts the 47 notes into 115 pieces and reads a step of 4.5 dB. The first version read 3.1 that way, and the recorder reads 7.6.
-
-How it was read. "Alike" is the correlation of two pictures of the first tenth of a second, 5 steps by 28 bands from 200 Hz, in dB. The beat is the best row of evenly bending steps through the note starts. The time to full sound runs from a tenth to nine tenths of the rise.
+The air between the overtones of the flute, which may have been heard as hiss, is 7 dB lower in B and 5 dB lower in C than in the first round.
 
 ## The files
 
 | File | Seconds | LUFS | Peak, dBTP | Phone, % | Low, middle, high, % | Largest sample jump | KB |
 |---|---|---|---|---|---|---|---|
-| morivik-a.mp3 | 58.12 | -18.0 | -2.0 | 49 | 27, 67, 7 | 5.0 | 795 |
-| morivik-b.mp3 | 59.09 | -18.0 | -1.8 | 47 | 20, 79, 2 | 5.4 | 809 |
-| morivik-c.mp3 | 59.73 | -18.0 | -1.9 | 58 | 18, 77, 6 | 5.9 | 818 |
+| morivik-a.mp3 | 57.95 | -18.0 | -2.2 | 42 | 24, 70, 6 | 5.1 | 793 |
+| morivik-b.mp3 | 58.56 | -18.0 | -1.9 | 47 | 24, 75, 1 | 5.1 | 801 |
+| morivik-c.mp3 | 57.24 | -18.0 | -2.1 | 53 | 18, 77, 6 | 7.2 | 784 |
 
-"Phone" is the share of energy from 500 Hz to 4 kHz. No file has a silence inside. The jump is against the usual jump around it. The alarm for a click is 14. The lead stands 3 dB over everything else in at least one octave for 93, 82 and 99 parts of 100 of the time. In B the drums share the lead by design.
+"Phone" is the share of energy from 500 Hz to 4 kHz. No file has a silence inside. The jump is against the usual jump around it, and the alarm for a click is 14. Bars with only the groove are 2 to 5 dB softer than those with a tune. The tune stands 3 dB over everything else in at least one octave for 85, 77 and 98 parts of 100 of the time.
 
 ## Likely weak points
 
-- **A's fiddle is still built from pieces.** The numbers lie near a real player's, but they do not measure whether a slur sounds like a finger or like a cross-fade. A real player also drifts more than A does.
-- **A's strokes vary a little more than a real reel's.** Takes from neighboring pitches are borrowed, which may sound uneven.
-- **C's fiddler plays a sad, slow air and already has an echo on the recording.** It is a real person, but it is not a reel.
-- **C's guitar was played to sound like a balalaika.** It may sound more eastern than Celtic.
-- **C's two fiddlers and the guitarist never met.** They are laid over each other in the same key, not playing together.
-- **C's recordings are preview files** from Freesound (MP3), not the originals, which need an account.
-- **B's flutes are recorders,** with breath added in code. Their loudness still covers a smaller range than the real recorder's, and on loud notes they carry far more air than it does.
-- **B's flutes stand further forward than in the first version.** The file has a set loudness, so the great drums came out 1.6 dB softer.
-- **A's flute still has the even breath** of the first version. A was not touched.
+- **C's violins were bent to the beat.** They were played freely, and ten notes were changed by 11 to 32 percent. The numbers show no holes, but they do not say whether the phrasing still sounds natural.
+- **C's guitar was played to sound like a balalaika.** It may sound more eastern than Celtic, and now it is there from start to end. From the eighth bar on, much of what it played before comes again.
+- **C's two violinists and the guitarist never met.** They are laid over each other in the same key. Their recordings are preview files from Freesound (MP3), and the slow air has an echo of its own.
+- **A's harp and the plucked basses are the least varied players.** The harp's loudness is more even than in the first piece, and in the first round of A no two of its notes were nearly the same.
+- **The groove is the same in every bar,** by design. In a long session it may wear thin.
+- **A's fiddle is still built from pieces,** and B's flutes are recorders with breath added in code.
+- **The drums are soft.** If Morivik should feel heavier, they can come up without touching the tempo.

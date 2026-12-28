@@ -6254,14 +6254,14 @@
         }
       ],
       "license": "CC0 1.0",
-      "changes": "Original score written in scripts/audio/options_morivik.py; the tunes are those of the first Morivik pieces. Single notes and short bow strokes from the libraries, joined into slurs, brought in tune, shaped, mixed and given an echo. The breath in the flute is made in code.",
+      "changes": "Original score written in scripts/audio/options_morivik.py; the tune is that of the first slow Morivik piece. Single notes and short bow strokes from the libraries, joined into slurs, brought in tune, shaped, mixed and given an echo. The breath in the flute is made in code.",
       "measured": {
-        "seconds": 58.12,
+        "seconds": 57.95,
         "lufs": -18.0,
-        "dbtp": -2.0,
-        "head_ms": 33,
-        "tail_ms": 792,
-        "kb": 795
+        "dbtp": -2.2,
+        "head_ms": 21,
+        "tail_ms": 256,
+        "kb": 793
       }
     },
     {
@@ -6293,14 +6293,14 @@
         }
       ],
       "license": "CC0 1.0",
-      "changes": "Original score written in scripts/audio/options_morivik.py; the tunes are those of the first Morivik pieces. Single notes from the libraries, joined into slurs, brought in tune, shaped, mixed and given an echo. The breath in the flutes is made in code.",
+      "changes": "Original score written in scripts/audio/options_morivik.py; the tune is the flute tune of the first Morivik pieces, slowed down. Single notes from the libraries, joined into slurs, brought in tune, shaped, mixed and given an echo. The breath in the flutes is made in code.",
       "measured": {
-        "seconds": 59.09,
+        "seconds": 58.56,
         "lufs": -18.0,
-        "dbtp": -1.8,
-        "head_ms": 40,
-        "tail_ms": 1229,
-        "kb": 809
+        "dbtp": -1.9,
+        "head_ms": 26,
+        "tail_ms": 696,
+        "kb": 801
       }
     },
     {
@@ -6350,14 +6350,14 @@
         }
       ],
       "license": "CC0 1.0",
-      "changes": "Original score written in scripts/audio/options_morivik.py, around whole phrases cut from three recordings of people playing, kept at their own speed and pitch, except that the improvised phrases are raised by a tenth of a half step. Drums, flute and drones from the libraries; mixed and given an echo.",
+      "changes": "Original score written in scripts/audio/options_morivik.py, around phrases cut from three recordings of people playing. The start of each note is moved onto one steady beat by lengthening or shortening held sound; the guitar is lowered by 0.15 of a half step and the improvised phrases raised by 0.1. Drums, bass, flute and drones from the libraries; mixed and given an echo.",
       "measured": {
-        "seconds": 59.73,
+        "seconds": 57.24,
         "lufs": -18.0,
-        "dbtp": -1.9,
-        "head_ms": 29,
-        "tail_ms": 1552,
-        "kb": 818
+        "dbtp": -2.1,
+        "head_ms": 19,
+        "tail_ms": 1041,
+        "kb": 784
       }
     },
     {
