@@ -17,6 +17,8 @@ function browserStore(): Store | null { try { return typeof localStorage === 'un
 export const DEFAULT_FX = DEFAULTS.fx ** 2;
 /** The same for the music slider. */
 export const DEFAULT_MUSIC = DEFAULTS.music ** 2;
+/** And for the voices slider. */
+export const DEFAULT_VOICE = DEFAULTS.voice ** 2;
 
 export class SoundSettings {
   private s: Stored = { ...DEFAULTS };
