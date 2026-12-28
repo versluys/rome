@@ -3713,14 +3713,14 @@
         }
       ],
       "license": "CC0 1.0",
-      "changes": "Original score written in scripts/audio/lands.py; single notes from the libraries brought in tune, shaped, mixed and given an echo. The breath in the flute and the wind are made in code, and the great drums are driven until a small speaker can play them.",
+      "changes": "Original score written in scripts/audio/land_morivik.py. Single notes from the libraries, joined into slurs, brought in tune, shaped, mixed and given an echo. The breath in the flutes is made in code.",
       "measured": {
-        "seconds": 45.2,
+        "seconds": 58.56,
         "lufs": -18.0,
-        "dbtp": -2.2,
-        "head_ms": 38,
-        "tail_ms": 1255,
-        "kb": 354
+        "dbtp": -2.0,
+        "head_ms": 27,
+        "tail_ms": 770,
+        "kb": 458
       }
     },
     {
@@ -3752,14 +3752,14 @@
         }
       ],
       "license": "CC0 1.0",
-      "changes": "Original score written in scripts/audio/lands.py; single notes from the libraries brought in tune, shaped, mixed and given an echo. The breath in the flute is made in code, and the great drums are driven until a small speaker can play them.",
+      "changes": "Original score written in scripts/audio/land_morivik.py. Single notes from the libraries, joined into slurs, brought in tune, shaped, mixed and given an echo. The breath in the flutes is made in code.",
       "measured": {
-        "seconds": 44.3,
+        "seconds": 58.19,
         "lufs": -18.0,
-        "dbtp": -2.0,
-        "head_ms": 185,
-        "tail_ms": 763,
-        "kb": 433
+        "dbtp": -2.1,
+        "head_ms": 14,
+        "tail_ms": 618,
+        "kb": 455
       }
     },
     {
