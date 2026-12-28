@@ -3,6 +3,7 @@
 //
 //   npx tsx tests/campaign/settling/sea.ts fight <folder> <fit|kept> <battles for each case> <seconds> [part] [parts]
 //   npx tsx tests/campaign/settling/sea.ts score <folder> <fit|kept> [all]
+//   npx tsx tests/campaign/settling/sea.ts pair 4 span 4 sunbeak <battles>
 //
 // The rows go into the folder as they come, and a run that was stopped goes on where it was. Which cases are kept back was
 // settled before the first battle, by `keep` below. Never look at the kept ones while the numbers are being chosen.
@@ -81,7 +82,10 @@ export function mean(all: readonly (Ended | null)[]): Mean {
   return { n: l.length, won: [100 * of(e => +(e[0] === 0)), 100 * of(e => +(e[0] === 1))], lost: [of(e => e[1]), of(e => e[2])], took: [of(e => e[3]), of(e => e[4])], hull: [of(e => e[5]), of(e => e[6])] };
 }
 
-if (process.argv[1] === fileURLToPath(import.meta.url)) {
+if (process.argv[1] === fileURLToPath(import.meta.url) && process.argv[2] === 'pair') {
+  const [n, a, m, b, battles = '100'] = process.argv.slice(3), lot = (k: string, t: string): Lot => Array.from({ length: +k }, () => [t, 100] as const), c = { a: lot(n!, a!), b: lot(m!, b!) }, say = (x: Mean): string => `${x.won.map(y => y.toFixed(0)).join('/')}, squadrons lost ${x.lost.map(y => y.toFixed(1)).join(' and ')}`;
+  console.log(`${n} ${a} against ${m} ${b}: fought ${say(mean(Array.from({ length: +battles }, (_, k) => fought(c, k))))}; settled ${say(mean(Array.from({ length: 2000 }, (_, k) => settled(c, Math.imul(k + 1, 2654435761) >>> 0))))}`);
+} else if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const [what, folder, set, n = '40', seconds = '50', part = '0', parts = '1'] = process.argv.slice(2);
   if (!what || !folder || (set !== 'fit' && set !== 'kept')) throw new Error('Say fight or score, a folder of your own, and fit or kept.');
   mkdirSync(folder, { recursive: true });
