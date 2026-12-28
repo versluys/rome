@@ -388,8 +388,8 @@ describe('a sea battle', () => {
   const won = (a: string, n: number, b: string, m: number): number => wins(ships(1, a, n), ships(50, b, m));
 
   it('is won about as often as the same battle fought in src/naval (#379)', () => {
-    // How many of a hundred the first won with the computer on both sides, 200 battles for each line: settling/sea.ts measures them again. The Sunbeak is the stronger one of Dec 28.
-    const FOUGHT = [['span', 4, 'sunbeak', 4, 1], ['span', 4, 'sunbeak', 3, 14], ['span', 5, 'sunbeak', 3, 69], ['span', 3, 'sunbeak', 2, 35], ['span', 4, 'sunbeak', 2, 94], ['fin', 4, 'sunbeak', 3, 2], ['fin', 6, 'sunbeak', 3, 61], ['fin', 8, 'sunbeak', 4, 46], ['fin', 4, 'span', 4, 36], ['fin', 4, 'span', 3, 76], ['sunbeak', 8, 'span', 6, 100]] as const;
+    // How many of a hundred the first won with the computer on both sides, 200 battles for each line: settling/sea.ts measures them again. With the ships, and the flight of a beaten fleet, of the evening of Dec 28.
+    const FOUGHT = [['span', 4, 'sunbeak', 4, 0], ['span', 4, 'sunbeak', 3, 11], ['span', 5, 'sunbeak', 3, 47], ['span', 8, 'sunbeak', 5, 31], ['span', 3, 'sunbeak', 2, 21], ['span', 4, 'sunbeak', 2, 92], ['fin', 4, 'sunbeak', 3, 3], ['fin', 6, 'sunbeak', 3, 49], ['fin', 8, 'sunbeak', 4, 36], ['fin', 4, 'span', 4, 36], ['fin', 6, 'span', 6, 52], ['fin', 7, 'span', 7, 42], ['fin', 4, 'span', 3, 76], ['sunbeak', 8, 'span', 6, 100]] as const;
     for (const [a, n, b, m, fought] of FOUGHT) expect(Math.abs(won(a, n, b, m) - fought), `${n} ${a} against ${m} ${b}`).toBeLessThan(20);
     expect(won('fin', 10, 'fin', 10)).toBeGreaterThan(40); expect(won('fin', 10, 'fin', 10)).toBeLessThan(60);
     expect(won('fin', 20, 'fin', 10)).toBeGreaterThan(95);
@@ -449,12 +449,12 @@ describe('a sea battle', () => {
   it('Aquilar takes ships and Almadena sinks them, and nobody boards in the charge', () => {
     const taken = (by: string, of: string): number => { let all = 0, lost = 0; for (let i = 0; i < 300; i++) { const { film } = clash({ ships: ships(1, by, 8) }, { ships: ships(50, of, 8) }, i * 7919); lost += film.hulls.at(-1)![1].filter(h => !h).length; all += film.taken.filter(([side]) => side === 1).length; for (const [side, k] of film.taken) expect(film.hulls[1]![side][k]).toBeGreaterThan(0); } return all / lost; };
     expect(taken('span', 'fin')).toBeGreaterThan(0.6);
-    // Fought, she takes about one in ten of the Span Galleys that are lost. Settled it is more, since her marines count for more after the charge.
-    expect(taken('sunbeak', 'span')).toBeLessThan(0.5);
+    // Her ram sinks Span Galleys. Fought she takes hardly any of them, and settled too.
+    expect(taken('sunbeak', 'span')).toBeLessThan(0.1);
   });
 
   it('names the harbor a beaten fleet of his runs to', () => {
-    const g = float(game(), fleet(900, 'cascadia', '14,-1', 'fin', 5), fleet(950, 'valley', '16,-1', 'span', 6)); g.do({ kind: 'sail', fleet: 900, to: '16,-1' });
+    const g = float(game(), fleet(900, 'cascadia', '14,-1', 'fin', 4), fleet(950, 'valley', '16,-1', 'span', 6)); g.do({ kind: 'sail', fleet: 900, to: '16,-1' });
     expect(g.text).toContain('beats off the Fleet 900'); expect(ship(g, 900).hex).toBe('10,0');
     expect(g.text).toContain('The Fleet 900 runs to Port cove and lies in harbor there.');
   });

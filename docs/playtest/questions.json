@@ -852,8 +852,9 @@
     },
     "413": {
       "changed": [
-        "Sunbeaks are stronger at the same price: a hull twice as strong, 16 marines, a high deck that is hard to board, and faster bolts.",
-        "Settled sea battles now go like fought ones. Sunbeaks hold their own against as many Span Galleys or Fin Boats as the same coin buys."
+        "Sunbeaks are stronger at the same price: twice the hull, 16 marines, a high deck that is hard to board, faster bolts, a tighter turn.",
+        "Beaten fleets flee sooner. Sunbeaks against Span Galleys take 4 to 5 minutes, where they took 6 to 7.",
+        "Settled sea battles go like fought ones: a squadron without a hull sinks, and one without men is captured."
       ],
       "watch": [
         "Open /naval and fight 9 Sunbeaks against 15 Span Galleys, then the other way round. Each side costs about the same.",
@@ -876,7 +877,7 @@
           "id": "length",
           "type": "choice",
           "ref": "watch.0",
-          "text": "These battles now last 6 to 7 minutes. Is that right?",
+          "text": "Battles between Sunbeaks and Span Galleys now last 4 to 5 minutes. Is that right?",
           "options": [
             "Yes",
             "Too long",
@@ -886,7 +887,7 @@
         {
           "id": "settle",
           "type": "choice",
-          "ref": "changed.1",
+          "ref": "changed.2",
           "text": "Did settled sea battles end the way you expected?",
           "options": [
             "Yes",
