@@ -1,0 +1,80 @@
+/* Firelight, what the screens and the panels over the campaign map share (Eric, Dec 25, #327; the map since #397): the colors,
+   the stone, the slab and every state of a button. One source, so that a change here changes both. What only the screens
+   have is in src/screens/firelight.css, and what only the map has is with each panel in src/render/.
+
+   Loaded by src/screens/index.ts between screens.css and firelight.css. A rule ends in `:where(...)`, which says where it
+   holds and weighs nothing: on the pages of the screens and on what lies over the map of a campaign, never in a battle, on
+   the plain map page or in the sandbox. `.sierra` three times makes a rule win from the plain one in screens.css.
+
+   A button has four parts: fill, ink, line, sh (shadow). Each state is one set of the four:
+     --b-   at rest          --bh-  under the pointer     --bp-  held down
+     --m-   the main one     --mh-  under the pointer     --mp-  held down
+     --d-   deletes          --dh-  under the pointer
+     --s-   picked           --o-   off
+   Rows that can be pressed, like a city or a unit, use --r-, --rh- and --s-. */
+
+/* ---- The colors and the stone ---- */
+.sierra.sierra>:not(.room),.sierra #mapRoot.play,#tip.fire{
+  --coin:#141318;       /* icon ground 20% over the coin field, in shadow */
+  --panel:#1E232E;      /* icon ground 55% over the coin field */
+  --raised:#36344C;     /* dusk 40% over the panel */
+  --rule:rgb(12 11 16/.75);
+  --ground:radial-gradient(90% 46% at 50% 112%,rgb(238 106 44/.42),rgb(238 106 44/.12) 55%,transparent),linear-gradient(#1B2334,#17161F 62%,#1D1416);
+  --bar:linear-gradient(#1B2334 80%,transparent);--veil:rgb(12 11 16/.82);
+
+  --b-r:3px;
+  --b-fill:linear-gradient(#141821,#1A1E29 70%,#33241F);--b-ink:var(--text);--b-line:#0E1016;
+  --b-sh:inset 0 2px 3px rgb(0 0 0/.55),inset 0 -2px 0 rgb(238 106 44/.75),0 1px 0 rgb(255 245 224/.1);
+  --bh-fill:linear-gradient(#1C1C26,#4A2B21 70%,#7A3A20);--bh-ink:var(--text);--bh-line:#0E1016;
+  --bh-sh:inset 0 -3px 0 var(--ember),0 4px 18px -4px rgb(238 106 44/.6);
+  --bp-fill:linear-gradient(#5A2C1B,#A54A20);--bp-ink:var(--text);--bp-sh:inset 0 0 0 1px var(--light),0 0 22px rgb(238 106 44/.55);
+  --m-fill:linear-gradient(var(--light),var(--gold) 45%,var(--ember));--m-ink:var(--coin);--m-line:transparent;
+  --m-sh:inset 0 1px 0 rgb(255 245 224/.6),0 2px 16px -2px rgb(238 106 44/.55);
+  --mh-fill:linear-gradient(#FFE9B8,var(--light) 50%,#F28A3A);--mh-sh:inset 0 1px 0 rgb(255 245 224/.8),0 2px 26px rgb(238 106 44/.75);
+  --mp-fill:linear-gradient(var(--ember),var(--gold));--mp-sh:inset 0 2px 6px rgb(20 19 24/.5);
+  --hatch:repeating-linear-gradient(135deg,rgb(238 106 44/.17) 0 5px,transparent 5px 11px);
+  --d-fill:var(--hatch),#15161D;--d-ink:var(--warn);--d-line:var(--ember);--d-sh:none;
+  --dh-fill:repeating-linear-gradient(135deg,rgb(20 19 24/.14) 0 5px,transparent 5px 11px),var(--ember);--dh-ink:var(--coin);--dh-sh:none;
+  --r-fill:linear-gradient(#171B25,#1B1F2A);--r-line:transparent;--r-sh:inset 0 1px 2px rgb(0 0 0/.5),0 1px 0 rgb(255 245 224/.07);--rh-fill:linear-gradient(#1D1F2A,#3D2822);
+  --s-fill:radial-gradient(90% 90% at 50% 115%,rgb(238 106 44/.55),rgb(224 169 58/.14) 70%,transparent),#231C22;--s-ink:var(--light);--s-line:var(--gold);--s-sh:inset 0 -3px 0 var(--light),0 0 14px -2px rgb(238 106 44/.55);
+  --o-fill:transparent;--o-line:#3C4356;--o-sh:none;
+
+  --c-r:3px;--c-line:transparent;--c-fill:linear-gradient(#232936,#1C212C);--c-sh:inset 0 1px 0 rgb(255 245 224/.09),0 2px 4px rgb(0 0 0/.35);--ch-fill:linear-gradient(#262B38,#3A2A28);
+  --dot-fill:#101218;--dot-on:radial-gradient(circle,#FFF5E0 0 2px,var(--light) 4px,var(--ember) 9px);--dot-on-line:var(--light);--box-on:var(--dot-on);
+  --i-line:1px solid #4A526A;--i-r:3px;--i-fill:#101218;--i-sh:inset 0 2px 5px rgb(0 0 0/.6);
+
+  --p-line:0;--p-r:0;--p-fill:transparent;--p-sh:none;
+  --warn:#F49B6B;--focus:var(--light);--ring:3px;--off:2px;
+  --stone:url(../screens/stone.svg),linear-gradient(#262C3A,#1C202B); /* a slab */
+  --course:#171B25;     /* a row on it */
+}
+
+/* Buttons */
+.sierra.sierra.sierra :is(button,.btn):where(.sierra>:not(.room) *,#mapRoot.play *){border:var(--b-w,1px) solid var(--line,var(--b-line));border-radius:var(--b-r);background:var(--fill,var(--b-fill));color:var(--ink,var(--b-ink));box-shadow:var(--sh,var(--b-sh));transition:background-color .12s,box-shadow .12s,border-color .12s,transform .08s}
+.sierra.sierra.sierra :is(button,.btn).main:where(.sierra>:not(.room) *,#mapRoot.play *){--fill:var(--m-fill);--ink:var(--m-ink);--line:var(--m-line);--sh:var(--m-sh)}
+.sierra.sierra.sierra button.danger:where(.sierra>:not(.room) *,#mapRoot.play *){--fill:var(--d-fill);--ink:var(--d-ink);--line:var(--d-line);--sh:var(--d-sh)}
+.sierra.sierra.sierra button:is(.who,.city):where(.sierra>:not(.room) *,#mapRoot.play *){--fill:var(--r-fill);--ink:var(--text);--line:var(--r-line);--sh:var(--r-sh)}
+@media (hover:hover){
+.sierra.sierra.sierra :is(button,.btn):hover:where(.sierra>:not(.room) *,#mapRoot.play *){--fill:var(--bh-fill);--ink:var(--bh-ink);--line:var(--bh-line);--sh:var(--bh-sh)}
+.sierra.sierra.sierra :is(button,.btn).main:hover:where(.sierra>:not(.room) *,#mapRoot.play *){--fill:var(--mh-fill);--ink:var(--m-ink);--line:var(--m-line);--sh:var(--mh-sh)}
+.sierra.sierra.sierra button.danger:hover:where(.sierra>:not(.room) *,#mapRoot.play *){--fill:var(--dh-fill);--ink:var(--dh-ink);--line:var(--d-line);--sh:var(--dh-sh)}
+.sierra.sierra.sierra button:is(.who,.city):hover:where(.sierra>:not(.room) *,#mapRoot.play *){--fill:var(--rh-fill);--ink:var(--text);--line:var(--r-line);--sh:var(--r-sh)}
+}
+.sierra.sierra.sierra :is(button,.btn):active:where(.sierra>:not(.room) *,#mapRoot.play *){--fill:var(--bp-fill);--ink:var(--bp-ink);--line:var(--bh-line);--sh:var(--bp-sh);transform:var(--bp-move,none)}
+.sierra.sierra.sierra :is(button,.btn).main:active:where(.sierra>:not(.room) *,#mapRoot.play *){--fill:var(--mp-fill);--ink:var(--m-ink);--line:var(--m-line);--sh:var(--mp-sh)}
+.sierra.sierra.sierra button.danger:active:where(.sierra>:not(.room) *,#mapRoot.play *){--fill:var(--dh-fill);--ink:var(--dh-ink);--line:var(--d-line);--sh:var(--bp-sh)}
+/* Picked. Stays so under the pointer. */
+.sierra.sierra.sierra button:is(.picked,.on):where(.sierra>:not(.room) *,#mapRoot.play *),.sierra.sierra.sierra button:is(.picked,.on):is(:hover,:active):where(.sierra>:not(.room) *,#mapRoot.play *){--fill:var(--s-fill);--ink:var(--s-ink);--line:var(--s-line);--sh:var(--s-sh);border-width:var(--b-w,1px)}
+/* Off. Nothing moves and nothing lights up. Said four times over, so that it wins from the main button under the pointer. */
+.sierra.sierra.sierra button:disabled:disabled:disabled:disabled:where(.sierra>:not(.room) *,#mapRoot.play *){--fill:var(--o-fill);--ink:var(--quiet);--line:var(--o-line);--sh:var(--o-sh);border-style:var(--o-style,solid);transform:none}
+
+/* A slab with its corners cut, and the fire on its lower edge */
+.sierra.sierra.sierra .panel:where(.sierra>:not(.room) *,#mapRoot.play *){position:relative;isolation:isolate;background:none}
+.sierra.sierra.sierra .panel:where(.sierra>:not(.room) *,#mapRoot.play *)::before{content:'';position:absolute;inset:0;z-index:-1;--n:var(--cut,11px);clip-path:polygon(var(--n) 0,calc(100% - var(--n)) 0,100% var(--n),100% calc(100% - var(--n)),calc(100% - var(--n)) 100%,var(--n) 100%,0 calc(100% - var(--n)),0 var(--n));
+  background:linear-gradient(rgb(255 245 224/.16),rgb(255 245 224/.16)) 0 0/100% 1px no-repeat,linear-gradient(90deg,transparent,var(--edge,rgb(238 106 44/.85)) 25% 75%,transparent) 0 100%/100% 2px no-repeat,radial-gradient(70% var(--rise,46px) at 50% 100%,rgb(238 106 44/var(--heat,.2)),transparent),var(--stone)}
+
+/* The page while a map, a battle or the way back from one is loaded, over the ridge at dusk */
+.sierra.sierra>.wait,.sierra.sierra .room>.wait{background:linear-gradient(rgb(20 19 24/.35),rgb(20 19 24/.6)),url(../../assets/paintings/ridge.webp) 0 0/cover #1B2030}
+
+/* The tooltip of something on the screens or the campaign map (src/ui/tip.ts). In a battle it is as it was. */
+#tip.fire{border:1px solid #6B7592;border-bottom:2px solid #EE6A2C;border-radius:3px;background:var(--stone);box-shadow:0 0 0 2px rgb(12 11 16/.7),0 10px 34px 4px rgb(12 11 16/.75),0 6px 26px -6px rgb(238 106 44/.45)}

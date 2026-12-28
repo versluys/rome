@@ -79,9 +79,9 @@ export const ROSTER_CSS = `
 #mapRoot.play .mmarch.cards{max-width:min(840px,calc(100% - 612px))}
 #mapRoot.play .mmarch .mfoot{margin-top:8px}
 #mapRoot.play .mmarch ul{display:flex;flex-wrap:wrap;gap:6px;margin:0;padding:0;list-style:none;max-height:min(262px,34vh);overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y;scrollbar-width:thin;scrollbar-color:var(--quiet) transparent}
-#mapRoot.play .uc{position:relative;box-sizing:border-box;flex:none;width:84px;margin:0;padding:5px 5px 4px;display:grid;grid-template-rows:26px 34px 20px 7px 15px;row-gap:2px;border:1px solid var(--dusk);border-radius:5px;background:var(--coin);color:var(--text)}
-#mapRoot.play .uc.gen{border-color:var(--gold);box-shadow:inset 0 0 0 1px var(--gold)}
-#mapRoot.play .uc .ic{width:30px;height:26px;display:flex;align-items:center;justify-content:center;border-radius:4px;background:var(--lead)}
+#mapRoot.play .uc{position:relative;box-sizing:border-box;flex:none;width:84px;margin:0;padding:5px 5px 4px;display:grid;grid-template-rows:26px 34px 20px 7px 15px;row-gap:2px;border:1px solid var(--uc-line,#0E1016);border-radius:3px;background:var(--uc-hurt,none),var(--uc-fill,var(--r-fill));box-shadow:var(--uc-gen,0 0),var(--uc-foot,0 0),var(--r-sh);color:var(--text)}
+#mapRoot.play .uc.gen{--uc-line:var(--gold);--uc-gen:inset 0 0 0 1px var(--gold)}
+#mapRoot.play .uc .ic{width:30px;height:26px;display:flex;align-items:center;justify-content:center;border-radius:3px;background:var(--lead)}
 #mapRoot.play .uc svg{width:22px;height:22px;stroke:var(--on);fill:none;stroke-width:2.4;stroke-linecap:round}
 #mapRoot.play .uc.gen svg{fill:var(--on)}
 #mapRoot.play .uc .kt{position:absolute;left:39px;top:9px;display:flex;color:var(--light)}
@@ -89,25 +89,24 @@ export const ROSTER_CSS = `
 #mapRoot.play .uc .nm{font-size:14px;line-height:17px;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;align-self:end}
 #mapRoot.play .uc .ct{font-size:15px;line-height:20px;color:var(--quiet);white-space:nowrap}
 #mapRoot.play .uc .ct b{font-size:18px;color:var(--text)}
-#mapRoot.play .uc .bar{display:block;height:7px;border:1px solid var(--quiet);border-radius:2px;box-sizing:border-box;margin:0;background:repeating-linear-gradient(135deg,var(--quiet) 0 1px,transparent 1px 4px)}
-#mapRoot.play .uc .bar i{display:block;height:100%;background:var(--gold)}
+#mapRoot.play .uc .bar{display:block;height:7px;border:1px solid #4A526A;border-radius:2px;box-sizing:border-box;margin:0;background:repeating-linear-gradient(135deg,var(--quiet) 0 1px,transparent 1px 4px),#101218}
+#mapRoot.play .uc .bar i{display:block;height:100%;background:linear-gradient(var(--light),var(--gold))}
 #mapRoot.play .uc .wd{font:700 14px/15px "Alegreya Sans",system-ui,sans-serif;white-space:nowrap}
-#mapRoot.play .uc.hurt .wd,#mapRoot.play .uc.hurt .ct b{color:var(--ember)}
+#mapRoot.play .uc.hurt .wd,#mapRoot.play .uc.hurt .ct b{color:var(--warn)}
 #mapRoot.play .uc.hurt .bar i{background:var(--ember)}
-#mapRoot.play .uc.bad{background:repeating-linear-gradient(135deg,rgba(238,106,44,.16) 0 5px,transparent 5px 10px),var(--coin)}
-#mapRoot.play .uc[data-unit]{cursor:pointer;user-select:none;-webkit-user-select:none;touch-action:manipulation}
-#mapRoot.play .uc[data-unit]:hover{background-color:var(--raised)}
-#mapRoot.play .uc:focus-visible{outline:2px solid var(--light);outline-offset:1px}
-#mapRoot.play .uc[aria-pressed=true]{border-color:var(--light);box-shadow:inset 0 0 0 2px var(--light);background-color:var(--raised)}
+#mapRoot.play .uc.bad{--uc-hurt:var(--hatch)}
+/* One he can pick is warm at its foot, and one he has picked burns. */
+#mapRoot.play .uc[data-unit]{--uc-foot:inset 0 -2px 0 rgb(238 106 44/.75);cursor:pointer;user-select:none;-webkit-user-select:none;touch-action:manipulation}
+@media (hover:hover){#mapRoot.play .uc[data-unit]:hover{--uc-fill:var(--rh-fill)}}
+#mapRoot.play .uc:focus-visible{outline:2px solid var(--focus);outline-offset:1px}
+#mapRoot.play .uc[aria-pressed=true]{--uc-line:var(--s-line);--uc-fill:var(--s-fill);--uc-foot:var(--s-sh)}
 #mapRoot.play .uc[aria-pressed=true]::after{content:"\\2713";position:absolute;right:3px;bottom:3px;width:18px;height:18px;border-radius:50%;background:var(--light);color:var(--coin);font:700 14px/18px system-ui,sans-serif;text-align:center}
 #mapRoot.play .mtop{margin-bottom:6px}
 #mapRoot.play .mtabs{display:flex;flex-wrap:wrap;gap:6px}
-#mapRoot.play .mtabs button{display:inline-flex;flex-direction:row;align-items:center;white-space:nowrap;background:transparent;border:1px solid var(--quiet);color:var(--text);padding:0 12px;font:700 16px/1 "Alegreya Sans",system-ui,sans-serif}
-#mapRoot.play .mtabs button.on{background:var(--raised);border-color:var(--gold);box-shadow:inset 0 -4px 0 var(--gold)}
+#mapRoot.play .mtabs button{display:inline-flex;flex-direction:row;align-items:center;white-space:nowrap;padding:0 12px;font:700 16px/1 "Alegreya Sans",system-ui,sans-serif}
 #mapRoot.play .mtabs .place::before{content:"";display:inline-block;width:13px;height:11px;margin-right:7px;background:currentColor;clip-path:polygon(0 0,22% 0,22% 25%,39% 25%,39% 0,61% 0,61% 25%,78% 25%,78% 0,100% 0,100% 100%,62% 100%,62% 55%,38% 55%,38% 100%,0 100%)}
 #mapRoot.play .macts{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
 #mapRoot.play .macts button{white-space:nowrap;padding:0 16px}
-#mapRoot.play .macts .on{background:var(--gold);color:var(--coin)}
 @media (max-height:500px){
   #mapRoot.play .mtop{margin-bottom:3px}
   #mapRoot.play .mtabs{flex-wrap:nowrap;overflow-x:auto;touch-action:pan-x;scrollbar-width:none}

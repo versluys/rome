@@ -32,7 +32,7 @@ const HOIST = 0.74;
 export const SHOW_CSS = `
 #mapRoot.play .cbar,#mapRoot.play .news,#mapRoot.play .minfo,#mapRoot.play .mmarch,#mapRoot.play .mnext,#mapRoot.play .mturn,#mapRoot.play .mturn div,#mapRoot .mlabels,#mapRoot .aover,#mapRoot .hmarks{transition:opacity .35s,visibility .35s}
 #mapRoot.play.film .cbar,#mapRoot.play.film .mbar,#mapRoot.play.film .news,#mapRoot.play.film .minfo,#mapRoot.play.film .mlegend,#mapRoot.play.film .mmarch,#mapRoot.play.film .mnext,#mapRoot.play.film .mturn div,#mapRoot.film .mlabels,#mapRoot.film .aover,#mapRoot.film .hmarks{opacity:0;visibility:hidden;pointer-events:none}
-#mapRoot.play.film .mturn{background:transparent;border-color:transparent;box-shadow:none}
+#mapRoot.play.film .mturn::before,#mapRoot.play.film .mturn::after{display:none}
 @media (prefers-reduced-motion:reduce){#mapRoot.play *{transition:none!important}}
 `;
 

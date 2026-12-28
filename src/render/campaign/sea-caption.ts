@@ -10,7 +10,7 @@ export const CAPTION_CSS = `
 #mapRoot.play .seastrip div{border-left:5px solid var(--fc);padding-left:10px}
 #mapRoot.play .seastrip b{display:block;font:700 17px/1.2 Cinzel,Georgia,serif;color:var(--gold);white-space:nowrap}
 #mapRoot.play .seastrip span{display:flex;flex-wrap:wrap;gap:3px;margin-top:4px}
-#mapRoot.play .seastrip i{position:relative;width:28px;height:25px;display:flex;align-items:center;justify-content:center;border-radius:4px;background:var(--fc)}
+#mapRoot.play .seastrip i{position:relative;width:28px;height:25px;display:flex;align-items:center;justify-content:center;border-radius:3px;background:var(--fc)}
 #mapRoot.play .seastrip svg{width:21px;height:21px;stroke:var(--on);fill:none;stroke-width:2.6;stroke-linecap:round}
 #mapRoot.play .seastrip .hurt{box-shadow:inset 0 -5px 0 var(--ember)}
 #mapRoot.play .seastrip .bad{box-shadow:inset 0 -13px 0 var(--ember)}
@@ -18,6 +18,8 @@ export const CAPTION_CSS = `
 #mapRoot.play .seastrip .lost svg{stroke:var(--quiet)}
 #mapRoot.play .seastrip .lost::after{content:"";position:absolute;inset:0;background:linear-gradient(to top right,transparent 44%,var(--ember) 45% 55%,transparent 56%)}
 @media (max-height:500px){#mapRoot.play .seastrip{left:max(8px,env(safe-area-inset-left));transform:none;max-width:calc(100% - 210px);padding:5px 10px;gap:2px 16px}#mapRoot.play .seastrip b{font-size:14px}#mapRoot.play .seastrip i{width:22px;height:19px}#mapRoot.play .seastrip svg{width:16px;height:16px}#mapRoot.play .seastrip span{margin-top:2px;gap:2px}}
+/* Upright there is room for one fleet above the other, beside Skip. */
+@media (max-width:600px){#mapRoot.play .seastrip{left:max(8px,env(safe-area-inset-left));transform:none;grid-template-columns:auto;gap:8px;max-width:calc(100% - 100px);padding:8px 12px}#mapRoot.play .seastrip b{font-size:15px}}
 `;
 
 export interface Caption { readonly name: string; readonly faction: FactionCode }

@@ -1568,6 +1568,49 @@
         }
       ]
     },
+    "402": {
+      "changed": [
+        "The panels on the campaign map now look like the menus and the city page: dark stone, glowing edges, an orange main button.",
+        "Tooltips look the same everywhere in the campaign.",
+        "On a phone the sound panel has larger controls and no longer comes near End turn."
+      ],
+      "watch": [
+        "Pick an army, open Show and turn a few toggles on and off, then end the turn and read the news."
+      ],
+      "questions": [
+        {
+          "id": "glow",
+          "type": "choice",
+          "ref": "changed.0",
+          "text": "How is the glow at the foot of the panels while you play?",
+          "options": [
+            "Right",
+            "Too strong",
+            "Too weak",
+            "It distracts from the map"
+          ]
+        },
+        {
+          "id": "toggle",
+          "type": "choice",
+          "ref": "watch.0",
+          "text": "Can you tell at a glance which toggles are on?",
+          "options": [
+            "Yes",
+            "Only after a second look",
+            "No"
+          ]
+        },
+        {
+          "id": "look",
+          "type": "scale",
+          "ref": "changed.0",
+          "text": "How well do the panels and the map go together?",
+          "low": "Two different games",
+          "high": "One game"
+        }
+      ]
+    },
     "260": {
       "changed": [
         "Your army no longer halts when it sights another. It walks on, and the news tells you who came into sight. Captains now have names of their own faction.",

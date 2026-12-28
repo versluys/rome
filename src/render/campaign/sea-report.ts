@@ -9,14 +9,14 @@ import { upper } from './roster';
 import { reportWords } from './sea';
 
 export const REPORT_CSS = `
-#mapRoot.play .seafight{position:absolute;left:0;top:0;width:max-content;max-width:min(360px,calc(100% - 16px));padding:10px 8px 10px 14px;display:flex;gap:8px;align-items:flex-start;border-color:var(--gold);will-change:transform}
+#mapRoot.play .seafight{position:absolute;left:0;top:0;width:max-content;max-width:min(360px,calc(100% - 16px));padding:10px 8px 10px 14px;display:flex;gap:8px;align-items:flex-start;--edge:var(--ember);will-change:transform}
 #mapRoot.play .seafight.there{animation:seafight .3s}
 @keyframes seafight{from{opacity:0}}
 #mapRoot.play .seafight h3{margin:0 0 5px;font:700 18px/1.15 Cinzel,Georgia,serif;color:var(--gold)}
 #mapRoot.play .seafight p{margin:0;padding-left:9px;border-left:5px solid var(--fc);font-size:16px;line-height:1.25}
 #mapRoot.play .seafight p+p{margin-top:6px}
 #mapRoot.play .seafight p b{display:block}
-#mapRoot.play .seafight .dead{color:var(--ember);font-weight:700}
+#mapRoot.play .seafight .dead{color:var(--warn);font-weight:700}
 #mapRoot.play .seafight button{flex:none;min-width:46px;padding:0}
 @media (max-height:500px){#mapRoot.play .seafight{padding:5px 4px 6px 10px;gap:4px}#mapRoot.play .seafight h3{font-size:15px;margin-bottom:3px}#mapRoot.play .seafight p{font-size:14px;line-height:1.15}#mapRoot.play .seafight p+p{margin-top:3px}#mapRoot.play .seafight p b{display:inline;margin-right:6px}#mapRoot.play .seafight button{min-width:44px}}
 `;

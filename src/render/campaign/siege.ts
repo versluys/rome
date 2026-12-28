@@ -119,21 +119,20 @@ const scope = (at: string): string => ART.replace(/\.([a-z]\d?)\{/g, `${at} .$1{
 export const SIEGE_CSS = `
 ${scope('#mapRoot.play .way svg')}${scope('#mapRoot.play .gate svg')}
 #mapRoot.play .ways{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:10px;width:100%}
-#mapRoot.play .way{display:grid;grid-template:auto 1fr auto/64px 1fr;column-gap:12px;row-gap:3px;align-items:start;min-height:112px;padding:12px 14px;border:1px solid var(--dusk);border-radius:7px;background:linear-gradient(180deg,#2b2024,#1b1418);color:var(--text);text-align:left;font:16px/1.25 "Alegreya Sans",system-ui,sans-serif;white-space:normal}
+#mapRoot.play .way{display:grid;grid-template:auto 1fr auto/64px 1fr;column-gap:12px;row-gap:3px;align-items:start;min-height:112px;padding:12px 14px;text-align:left;font:16px/1.25 "Alegreya Sans",system-ui,sans-serif;white-space:normal}
 #mapRoot.play .way svg{grid-area:1/1/4/2;width:64px;height:54px;align-self:center;color:var(--text)}
 #mapRoot.play .way b{grid-area:1/2;font:700 18px/1.15 Cinzel,Georgia,serif;color:var(--gold)}
 #mapRoot.play .way .does{grid-area:2/2}
 #mapRoot.play .way .when{grid-area:3/2;font-weight:700;color:var(--gold)}
-#mapRoot.play .way.warm,#mapRoot.play .way.hot{border-color:var(--gold);box-shadow:inset 0 -18px 26px -18px rgba(238,106,44,.55)}
-#mapRoot.play .way.warm:hover,#mapRoot.play .way.hot:hover{background:linear-gradient(180deg,#38282a,#2a1a18)}
-#mapRoot.play .way.hot{background:linear-gradient(180deg,#4a2c1c,#7a3a16);box-shadow:inset 0 -26px 34px -14px rgba(255,150,50,.75),0 0 16px rgba(238,106,44,.45)}
-#mapRoot.play .way.hot:hover{background:linear-gradient(180deg,#5a3420,#8c4419)}
-#mapRoot.play .way.busy{border-color:#b9662c;border-style:dashed;cursor:default}
-#mapRoot.play .way.busy .when{color:#ffb43c}
-#mapRoot.play .way.off{cursor:default;border-color:#4b4f62;color:var(--quiet)}
-#mapRoot.play .way.off b,#mapRoot.play .way.off .when{color:#9aa0b4}
+/* What can be ordered is warm at its foot like any button. What stands ready burns, what is being built glows from below, and what is off is cold. */
+#mapRoot.play .way.hot{--fill:var(--s-fill);--line:var(--s-line);--sh:var(--s-sh)}
+@media (hover:hover){#mapRoot.play .way.hot:hover{--sh:inset 0 -4px 0 var(--light),0 0 24px rgb(238 106 44/.75)}}
+#mapRoot.play .way.busy{--fill:radial-gradient(90% 110% at 18% 115%,rgb(238 106 44/.42),transparent),var(--course);--line:#B9662C;--sh:none;border-style:dashed;cursor:default}
+#mapRoot.play .way:is(.hot,.busy) .when{color:var(--light)}
+#mapRoot.play .way.off{--fill:var(--o-fill);--ink:var(--quiet);--line:var(--o-line);--sh:var(--o-sh);cursor:default}
+#mapRoot.play .way.off b,#mapRoot.play .way.off .when{color:#ABB1C4}
 #mapRoot.play .way.off svg{filter:grayscale(1) brightness(.72)}
-#mapRoot.play .meet .gate{display:flex;align-items:center;gap:12px;margin:0;padding:8px 12px;border:1px solid #b9662c;border-radius:6px;background:linear-gradient(90deg,rgba(238,106,44,.2),transparent);font-weight:700}
+#mapRoot.play .meet .gate{display:flex;align-items:center;gap:12px;margin:0;padding:8px 12px;border-radius:3px;background:linear-gradient(90deg,rgb(238 106 44/.24),transparent 70%),var(--course);box-shadow:inset 3px 0 0 var(--ember),0 1px 0 rgb(255 245 224/.07);font-weight:700}
 #mapRoot.play .meet .gate svg{flex:none;width:52px;height:44px;color:var(--text)}
 @media (max-height:500px){
   #mapRoot.play .ways{gap:6px}
@@ -142,5 +141,11 @@ ${scope('#mapRoot.play .way svg')}${scope('#mapRoot.play .gate svg')}
   #mapRoot.play .way b{font-size:14px}
   #mapRoot.play .meet .gate{padding:4px 10px}
   #mapRoot.play .meet .gate svg{width:38px;height:32px}
+}
+/* A short and narrow phone: the words go under the picture, so that the reason why a way is off is not cut. */
+@media (max-height:500px) and (max-width:700px){
+  #mapRoot.play .way{grid-template-columns:32px 1fr}
+  #mapRoot.play .way svg{grid-area:1/1;width:32px;height:27px}
+  #mapRoot.play .way :is(.does,.when){grid-column:1/3}
 }
 `;

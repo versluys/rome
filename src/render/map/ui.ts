@@ -24,7 +24,9 @@ body.mapview{background:#1d2a33}
 #mapRoot .mcounts h2,#mapRoot .minfo h2{font:600 15px/1.1 "Cinzel",serif;color:var(--bronze2);margin:0 0 4px}
 #mapRoot table{font-size:13px;margin:0}
 #mapRoot td{padding:2px 4px}
-#mapRoot .minfo{position:absolute;left:max(8px,env(safe-area-inset-left));bottom:max(8px,env(safe-area-inset-bottom));padding:8px 10px;width:250px;max-height:calc(100% - 90px);overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y}
+#mapRoot .minfo{position:absolute;left:max(8px,env(safe-area-inset-left));bottom:max(8px,env(safe-area-inset-bottom));padding:8px 10px;width:250px;max-height:calc(100% - 90px);display:flex;flex-direction:column}
+#mapRoot .minfo>*{flex:none}
+#mapRoot .minfo .mscroll{flex:0 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y;scrollbar-width:thin}
 #mapRoot .minfo .wall td:last-child{color:#ffb08a;font-weight:600}
 #mapRoot .minfo .pass td:last-child{color:#ffd76e;font-weight:600}
 #mapRoot .minfo td{white-space:normal}
@@ -71,7 +73,7 @@ const meant = (l: Line): Line => { const tip = joinTips(l.tip, MEANS[l.k]); retu
 /** The lines as they stand on a card, and behind its mark what they mean. A card that only follows the mouse has no tooltips: the mouse cannot reach it. */
 export function cardHtml(title: string, sub: string, lines: readonly Line[], pinned: boolean): string {
   const all = pinned ? lines.map(meant) : lines.map(({ tip: _, ...l }) => l);
-  return `<h2><span>${title}</span>${markHtml(joinTips(...all.map(l => 'tip' in l && l.tip && `${l.k}\t${l.tip}`)))}</h2>${sub}<table>${all.map(plain).join('')}</table>`;
+  return `<h2><span>${title}</span>${markHtml(joinTips(...all.map(l => 'tip' in l && l.tip && `${l.k}\t${l.tip}`)))}</h2>${sub}<div class="mscroll"><table>${all.map(plain).join('')}</table></div>`;
 }
 
 const m = (n: number) => `${num(n)} m`;
