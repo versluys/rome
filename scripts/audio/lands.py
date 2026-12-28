@@ -958,11 +958,11 @@ def morivik_travel(hall):
     for b, at, n, p, g in reel(MORIVIK_REEL):
         t = T(b + 11, at / 4)
         v = 0.84 if at in (0, 6, 8, 14) else 0.68 if at % 2 == 0 else 0.6
-        cut(hall.fiddle, d["lead2"], t, p, n * s16 * 0.97, v, g, attack=0.012, release=0.045, start=0.05)
+        cut(hall.fiddle, d["lead2"], t, p, n * s16 * 0.8, v, g, end=v * 0.66, attack=0.006, release=0.022, start=0.05)     # the bow leaves each note, or the row would smear
         if at % 8 == 0 and p[0] in "AE":            # the open string next to it sounds along
             hall.fiddle.play(d["lead2"], t, "A4" if p != "A4" else "E4", 1.6 * s16, 0.45, attack=0.012, release=0.05, start=0.05)
         if b >= 4:
-            cut(hall.whistlepipe, d["second"], t, p, n * s16 * 0.93, v - 0.06, g, attack=0.01, release=0.035, start=0.03)
+            cut(hall.whistlepipe, d["second"], t, p, n * s16 * 0.78, v - 0.06, g, end=(v - 0.06) * 0.7, attack=0.006, release=0.022, start=0.05)
         elif at in (0, 6, 8, 14):                   # at first the flute only marks the stresses
             hall.flute.play(d["second"], t, p, 1.8 * s16, 0.66, attack=0.012, release=0.06, start=0.03)
     # The great stroke at the end, a harp that falls through it, and the drones going down.

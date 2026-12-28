@@ -3685,6 +3685,84 @@
       }
     },
     {
+      "file": "cues/music-morivik-calm-1.mp3",
+      "sources": [
+        {
+          "source": "https://github.com/freepats/bagpipe/tree/496f2f6e82f226d650e270c0f0ad5febbebec249",
+          "title": "Bagpipe",
+          "author": "FreePats project, recorded by Gilles Sadowski",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://github.com/sgossner/VCSL/tree/c1ea7bcc3c7309650ab0da9d15c9cd1fbc4a4c7e",
+          "title": "Versilian Community Sample Library",
+          "author": "Versilian Studios (Sam Gossner) and contributors",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://github.com/sgossner/VSCO-2-CE/tree/440300901dfe9275fd84e0b7763af1f8443ae62e",
+          "title": "VSCO 2 Community Edition",
+          "author": "Versilian Studios (Sam Gossner) and Simon Dalzell",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "scripts/audio/",
+          "title": "Made in code for this game",
+          "author": "Rome USA project",
+          "license": "CC0 1.0"
+        }
+      ],
+      "license": "CC0 1.0",
+      "changes": "Original score written in scripts/audio/lands.py; single notes from the libraries brought in tune, shaped, mixed and given an echo. The breath in the flute and the wind are made in code, and the great drums are driven until a small speaker can play them.",
+      "measured": {
+        "seconds": 45.2,
+        "lufs": -18.0,
+        "dbtp": -2.2,
+        "head_ms": 38,
+        "tail_ms": 1255,
+        "kb": 354
+      }
+    },
+    {
+      "file": "cues/music-morivik-travel-1.mp3",
+      "sources": [
+        {
+          "source": "https://github.com/freepats/bagpipe/tree/496f2f6e82f226d650e270c0f0ad5febbebec249",
+          "title": "Bagpipe",
+          "author": "FreePats project, recorded by Gilles Sadowski",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://github.com/sgossner/VCSL/tree/c1ea7bcc3c7309650ab0da9d15c9cd1fbc4a4c7e",
+          "title": "Versilian Community Sample Library",
+          "author": "Versilian Studios (Sam Gossner) and contributors",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://github.com/sgossner/VSCO-2-CE/tree/440300901dfe9275fd84e0b7763af1f8443ae62e",
+          "title": "VSCO 2 Community Edition",
+          "author": "Versilian Studios (Sam Gossner) and Simon Dalzell",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "scripts/audio/",
+          "title": "Made in code for this game",
+          "author": "Rome USA project",
+          "license": "CC0 1.0"
+        }
+      ],
+      "license": "CC0 1.0",
+      "changes": "Original score written in scripts/audio/lands.py; single notes from the libraries brought in tune, shaped, mixed and given an echo. The breath in the flute is made in code, and the great drums are driven until a small speaker can play them.",
+      "measured": {
+        "seconds": 44.3,
+        "lufs": -18.0,
+        "dbtp": -2.0,
+        "head_ms": 185,
+        "tail_ms": 763,
+        "kb": 433
+      }
+    },
+    {
       "file": "cues/music-tallas-calm-1.mp3",
       "sources": [
         {

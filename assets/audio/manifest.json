@@ -428,6 +428,12 @@
     ],
     "music.tallas.travel": [
       "cues/music-tallas-travel-1.mp3"
+    ],
+    "music.morivik.calm": [
+      "cues/music-morivik-calm-1.mp3"
+    ],
+    "music.morivik.travel": [
+      "cues/music-morivik-travel-1.mp3"
     ]
   }
 }
