@@ -11,12 +11,15 @@ import { atSea, fleetById, foesOf, guarded, withFleet, withFleets } from './flee
 import type { Land } from './land';
 import { News } from './news';
 import { roll } from './rng';
-import { PRIZE_HULL, PRIZE_SHIPS, SEA_BREAK, SEA_LUCK, SEA_ODDS_RUNS, SEA_ROUNDS, SEA_SLIP_PERCENT, SEA_STROKE, SQUADRON_SHIPS } from './rules';
+import { PRIZE_HULL, PRIZE_SHIPS, SEA_BREAK, SEA_LUCK, SEA_ODDS_RUNS, SEA_OWN, SEA_ROUNDS, SEA_SLIP_PERCENT, SEA_STROKE, SQUADRON_SHIPS } from './rules';
 import { paceOf, roomOf, shipType, speedOf, worthOf } from './ships';
 import { chart, holds, mayEnter } from './water';
 
 type Fleet = Pick<CampaignFleet, 'ships'>;
 export interface Clash { readonly fleets: readonly [Fleet['ships'], Fleet['ships']]; readonly winner: Side | -1; readonly rounds: number; readonly film: SeaFilm; /** The squadrons the winner took and keeps, as they are now. */ readonly prizes: readonly Ship[] }
+
+/** How a squadron strikes and holds in a settled battle. */
+const crew = (t: string): { readonly speed: number; readonly ram: number; readonly hull: number; readonly marines: number; readonly held: number } => { const { speed, ram, hull, marines } = shipType(t); return { speed, ram, hull, marines, held: marines, ...SEA_OWN[t] }; };
 
 /** The fight alone: who is afloat after it, with what is left of each hull, and the film of it. The film only writes down what the dice did, and never throws one. */
 export function clash(a: Fleet, b: Fleet, seed: number): Clash {
@@ -31,9 +34,9 @@ export function clash(a: Fleet, b: Fleet, seed: number): Clash {
   const strike = (who: readonly (0 | 1)[]): void => {
     const hurt = now.map(ships => ships.map(() => ({ ram: 0, men: 0, by: [] as number[] })));
     for (const i of who) now[i].forEach((x, n) => {
-      const foes = now[i ? 0 : 1], k = next(foes.length), me = shipType(x.t), he = shipType(foes[k]!.t), luck = SEA_LUCK[0] + next(SEA_LUCK[1] - SEA_LUCK[0] + 1);
+      const foes = now[i ? 0 : 1], k = next(foes.length), me = crew(x.t), he = crew(foes[k]!.t), luck = SEA_LUCK[0] + next(SEA_LUCK[1] - SEA_LUCK[0] + 1);
       if (next(100) >= SEA_STROKE.lands + SEA_STROKE.quick * (me.speed - he.speed) + Math.trunc((SEA_STROKE.more * (now[i].length - foes.length)) / (now[i].length + foes.length))) return;
-      const hit = hurt[i ? 0 : 1]![k]!, force = (SEA_STROKE.worn * x.hull + (100 - SEA_STROKE.worn) * 100) * luck, men = rounds ? Math.floor((SEA_STROKE.board * me.marines * me.marines * me.marines * force) / (he.marines * 100_000_000)) : 0;
+      const hit = hurt[i ? 0 : 1]![k]!, force = (SEA_STROKE.worn * x.hull + (100 - SEA_STROKE.worn) * 100) * luck, men = rounds ? Math.floor((SEA_STROKE.board * me.marines * me.marines * me.marines * force) / (he.held * 100_000_000)) : 0;
       hit.ram += Math.floor((SEA_STROKE.ram * (rounds ? SEA_STROKE.later : 100) * me.ram * force) / (he.hull * 100_000_000));
       if (men) { hit.men += men; hit.by.push(n); }
     });

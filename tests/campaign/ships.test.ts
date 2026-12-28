@@ -4,7 +4,7 @@ import { createCampaign } from '../../src/campaign';
 import { layDown, navy, seaPost } from '../../src/campaign/admirals';
 import { buildable, canBuild } from '../../src/campaign/fleets';
 import { readLand } from '../../src/campaign/land';
-import { PRIZE_HULL, REFIT, SEA_STROKE, STEWARD_FLEET, STORM, SUMMER_WIND } from '../../src/campaign/rules';
+import { PRIZE_HULL, REFIT, SEA_OWN, SEA_STROKE, STEWARD_FLEET, STORM, SUMMER_WIND } from '../../src/campaign/rules';
 import { clash } from '../../src/campaign/seabattle';
 import { paceOf, roomOf, SHIP_LIST, SHIPS, worthOf } from '../../src/campaign/ships';
 import { chart, holds, mayEnter, price } from '../../src/campaign/water';
@@ -404,7 +404,7 @@ describe('a sea battle', () => {
 
   it('goes each navy its own way: the ram wins the charge, the marines what comes after it', () => {
     // Coin's worth one whole squadron destroys in a round, for each coin it cost, by the rule with a luck of 100, between as many of each.
-    const hit = (a: string, b: string, charge: boolean): number => { const me = SHIPS[a]!, he = SHIPS[b]!; return Math.min(100, (SEA_STROKE.ram * (charge ? 1 : SEA_STROKE.later / 100) * me.ram) / he.hull + (charge ? 0 : (SEA_STROKE.board * me.marines ** 3) / 100 / he.marines)); };
+    const hit = (a: string, b: string, charge: boolean): number => { const me = SHIPS[a]!, of = SHIPS[b]!, he = { hull: of.hull, marines: of.marines, ...(SEA_OWN[b] && { hull: SEA_OWN[b].hull, marines: SEA_OWN[b].held }) }; return Math.min(100, (SEA_STROKE.ram * (charge ? 1 : SEA_STROKE.later / 100) * me.ram) / he.hull + (charge ? 0 : (SEA_STROKE.board * me.marines ** 3) / 100 / he.marines)); };
     const does = (a: string, b: string, charge: boolean): number => ((SEA_STROKE.lands + SEA_STROKE.quick * (SHIPS[a]!.speed - SHIPS[b]!.speed)) * hit(a, b, charge) * SHIPS[b]!.coin) / SHIPS[a]!.coin;
     expect(does('sunbeak', 'span', true)).toBeGreaterThan(2 * does('span', 'sunbeak', true));
     expect(does('span', 'sunbeak', false)).toBeGreaterThan(1.3 * does('sunbeak', 'span', false));

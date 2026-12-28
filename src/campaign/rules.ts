@@ -396,8 +396,8 @@ export const RIVER_PACE = 200;
  * 5: lighter ships suffer more and sturdy ones less (weather.ts). First guesses.
  */
 export const STORM = { percent: 60, least: 10, most: 110 } as const;
-/** A sea battle is a draw after so many rounds. */
-export const SEA_ROUNDS = 20;
+/** A sea battle is a draw after so many rounds. With 20, one of four between 4 Sunbeaks and 8 Fin Boats ended so, and none that was fought. */
+export const SEA_ROUNDS = 30;
 /**
  * How a sea battle that is settled goes, fitted to battles fought in src/naval with the computer on both sides (#379,
  * docs/campaign-spec.md, "Settling at sea: the measured battles"). Of a hundred strokes `lands` reach the enemy, `quick` more for
@@ -408,6 +408,12 @@ export const SEA_ROUNDS = 20;
  * the hull it comes from is worn, the rest is not: a leaking ship still rams, and its marines are whole.
  */
 export const SEA_STROKE = { lands: 32, quick: 5, more: 12, ram: 50, later: 50, board: 64, worn: 50 } as const;
+/**
+ * A squadron that holds out better in a sea battle than its ratings say, as the battle has it (src/naval/ships.ts): `hull` against rams, and
+ * `held`, for its marines when it is boarded. On the high deck of a Sunbeak only 55 in 100 of the boarders can fight at once, so its 8 hold
+ * like 14 (Eric, Dec 28: stronger at the same price). Storms go by the rating of the hull.
+ */
+export const SEA_OWN: Readonly<Record<string, { readonly hull: number; readonly held: number }>> = { sunbeak: { hull: 16, held: 14 } };
 /** Luck of each stroke, at least and at most, in a hundred. Fitted with it. */
 export const SEA_LUCK = [10, 150] as const;
 /** A fleet that is attacked by a slower one and is worth less than this of it, in a hundred, slips away, unless it lies in a harbor of its own. */

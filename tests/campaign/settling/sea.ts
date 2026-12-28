@@ -29,14 +29,15 @@ export const ships = (l: Lot, from: number): Ship[] => l.map(([t, hull], i) => (
 
 /** Fleets of one kind, whole; of one kind, worn; and of several kinds, worn or whole. The first two in fixed sizes, the rest by dice with a seed of their own. */
 export function cases(): Case[] {
-  let rng = 379;
+  let rng = 1228;
   const dice = (n: number): number => { const r = roll(rng); rng = r.rng; return r.value % n; };
   const out: Case[] = [], lot = (t: string, n: number, hull = 100): Lot => Array.from({ length: n }, () => [t, hull] as const);
   const add = (kind: Case['kind'], a: Lot, b: Lot, keep: boolean): void => { out.push({ id: `${kind} ${out.length}`, kind, a, b, keep }); };
-  // The sizes 5 to 3 and 7 to 5, and 6 against 6, are kept back. So are a third of all the others.
-  for (const a of KINDS) for (const b of KINDS) for (const [n, m] of [[1, 1], [2, 2], [4, 4], [6, 6], [8, 8], [2, 1], [3, 2], [4, 3], [6, 4], [4, 2], [5, 3], [7, 5], [8, 6]] as const) {
+  // Kept back: the sizes below, which no fit has seen, and a third of all the others. 5 to 8 and 3 to 6 are also about the same coin, for a Sunbeak.
+  const KEPT = ['3 3', '7 7', '5 4', '7 4', '8 5', '6 3'];
+  for (const a of KINDS) for (const b of KINDS) for (const [n, m] of [[1, 1], [2, 2], [4, 4], [6, 6], [8, 8], [2, 1], [3, 2], [4, 3], [6, 4], [4, 2], [5, 3], [7, 5], [8, 6], [8, 4], [3, 3], [7, 7], [5, 4], [7, 4], [8, 5], [6, 3]] as const) {
     if (n === m && a >= b) continue;
-    add('one', lot(a, n), lot(b, m), (n === 6 && m === 6) || (n === 5 && m === 3) || (n === 7 && m === 5));
+    add('one', lot(a, n), lot(b, m), KEPT.includes(`${n} ${m}`));
   }
   const near = (a: Lot, b: Lot): boolean => { const x = worthOf({ ships: ships(a, 1) }), y = worthOf({ ships: ships(b, 1) }); return x * 5 > y * 2 && y * 5 > x * 2; };
   const draw = (kind: 'worn' | 'mixed', n: number): void => {
