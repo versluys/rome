@@ -642,7 +642,7 @@ A squadron is drawn as 3 ships (`SQUADRON_SHIPS`). **Eric's (Dec 27):** the winn
 1. **Hull.** What is left of a squadron is the hulls of the ships it still has, added up, divided by 3 and rounded up. With none left it is gone.
 2. **The winner holds the water.** He gets back his own ships that were taken and are afloat. He holds every ship of the beaten side that is afloat and was taken or cannot get away (`stuck`). All others that are afloat have escaped.
 3. **Prizes.** He keeps a beaten squadron when he holds at least 2 of its 3 ships (`PRIZE_SHIPS`), with the hull of those, by the same division, and at most 30 (`PRIZE_HULL`). One of it that escaped is lost. With fewer the squadron stays with the beaten side, and is what escaped.
-4. **A draw.** Nobody keeps anything. Ships that were taken are lost to both, and `stuck` ones get away.
+4. **A draw.** Both fleets are gone, or they part: nobody lost a hull point, a marine or a ship for 4 minutes (`QUIET`), or the battle has lasted 30 (`DUSK`). Nobody keeps anything. Ships that were taken are lost to both, and `stuck` ones get away.
 5. **All that follows** is the same code as after a settled battle: who drowns, whom the prizes join, where the beaten run. The report says `played`, has 0 rounds and no film. A winner whose own ships are all sunk sails on in those he took, and an army that was aboard has drowned.
 6. **Refused** is a result with squadrons that did not fight, with another number of ships than 3 for each, with a hull that is no whole number from 0 to 100, or with a winner that is none.
 

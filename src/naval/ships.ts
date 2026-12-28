@@ -12,11 +12,18 @@ export interface Craft {
   readonly hull: number; readonly ram: number;
   /** Marines aboard at the start, and metres its bridge or its hooks reach beyond the hull. */
   readonly men: number; readonly reach: number;
+  /** The share of the boarders who can fight at once on its deck. Less than 1: it stands high above the others, and they have to climb. */
+  readonly climb: number;
 }
-const of = (key: Navy, length: number, beam: number, pull: number, turn: number): Craft => { const t = SHIPS[key]!; return { length, beam, speed: 2 + 0.75 * t.speed, pull, turn, hull: t.hull, ram: t.ram, men: 2 * t.marines, reach: key === 'span' ? 5 : 7 }; };
+const of = (key: Navy, length: number, beam: number, pull: number, turn: number, own: Partial<Craft> = {}): Craft => { const t = SHIPS[key]!; return { length, beam, speed: 2 + 0.75 * t.speed, pull, turn, hull: t.hull, ram: t.ram, men: 2 * t.marines, reach: key === 'span' ? 5 : 7, climb: 1, ...own }; };
+/**
+ * The Sunbeak has numbers of its own, which its ratings do not give. Eric, Dec 28: stronger in the battle, at the same price (860 coin, 12 bronze). With 10 marines
+ * and a hull of 8 it was boarded or rammed before it could use its ram, and 3 squadrons beat 5 Span Galleys or 6 Fin Boats, for about the same coin, in no more than 1
+ * battle of 100. Now it is 31 and 44 of 100 (200 battles each), and 5 beat 8 Span Galleys in 59, 4 beat 8 Fin Boats in 55. It keeps its ram, its pace and its wide turns.
+ */
 export const CRAFT: Readonly<Record<Navy, Craft>> = {
   span: of('span', 24, 2.75, 0.55, 0.105),
-  sunbeak: of('sunbeak', 34, 3, 0.45, 0.085),
+  sunbeak: of('sunbeak', 34, 3, 0.45, 0.085, { hull: 16, men: 16, climb: 0.55 }),
   fin: of('fin', 16.5, 1.5, 1.1, 0.21),
 };
 export const NAVIES = Object.keys(CRAFT) as Navy[];
@@ -44,6 +51,14 @@ export const STUCK = 1.5, BACKS = 6, BACK_PACE = -2.5;
 export const SINKS = 22;
 /** A fleet flees, and has lost, when no more than this share of its ships is left and the other has at least twice as many. */
 export const FLEES = 0.25;
+/**
+ * Seconds in which no hull, no marine and no ship is lost on either side, after which the fleets part and nobody has won. Without it a fleet
+ * that gets no orders could lie there for ever, with enemies who have rowers but no marines going round it. Between fleets that fight, the longest such stretch
+ * measured was 155 s.
+ */
+export const QUIET = 240;
+/** Seconds after which they part in any case. Battles that are fought take 2 to 8 minutes. */
+export const DUSK = 1800;
 /** Oars broken when two hulls scrape at one metre a second. */
 export const SCRAPE = 0.05;
 /** Oars that a ram square into the side smashes there, as a share of that bank. */
@@ -95,7 +110,7 @@ export const BACK_AT = 0.4;
 /** Arrows and javelins: metres, seconds between two showers, men who throw, and how many in a hundred hit a man. */
 export const ARROWS = { range: 60, every: 6, most: 12, hits: 1 } as const;
 /** The machine on the deck of the largest ship: metres, seconds to span it, hits in a hundred, the hull and the oars a bolt costs. */
-export const BOLT = { navy: 'sunbeak', range: 170, every: 14, hits: 50, hull: 3, oars: 0.05 } as const;
+export const BOLT = { navy: 'sunbeak', range: 170, every: 9, hits: 50, hull: 3, oars: 0.05 } as const;
 /** The last ship of a squadron flees with less hull, or a smaller share of its marines, than this. */
 export const BROKEN = { hull: 50, men: 0.34 } as const;
 /**
