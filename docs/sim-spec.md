@@ -1218,6 +1218,8 @@ With missile troops behind them the few do a little better: 2 Palm Shields, Arch
 
 Each of the first three rules was left out in turn, 12 battles at 4 against 2 for the computer and 12 for the player: the defenders then won 0 to 1 of 12, or 0 and 5 of 12 without filling the gap. The result turns quickly with rule 4: with 4 points the defenders won 0 of 12 (6 battles each for computer and player), with 6 they won 9 of 12.
 
+**Shooting down a slope** (`HIGH_SHOT`). A missile is looked at once for a hit, where it comes down to the height of a man. One shot steeply down starts below that height, so it was looked at beside the shooter and could hit nobody after that: archers on a ledge 14 m up killed about 40 men each, half of what they killed from behind the foot. Now a shot at a target more than 3 m below is looked at once it has been clear of the ground, or has arrived. Every other shot is as before, so battles on level ground do not change.
+
 **No standstill in a pass** (#229, Phase 4). A pass held well could take 16 minutes, and in 90 s of it only 5 men fell. Three things caused it, and each has a rule for passes only:
 
 1. *The losing line backed out of reach and stopped there.* A line that gives ground steps back until the enemy no longer comes after it. A standing army keeps its place and does not follow, so the attackers stood half a metre out of its reach for minutes. Now a line in a pass gives ground only as far as the enemy comes after it (`holdLine`).
