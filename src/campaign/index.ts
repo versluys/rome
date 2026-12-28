@@ -42,7 +42,7 @@
 //   water.ts     where ships go, harbors, and the mouths that decide who passes
 //   fleets.ts    building ships, splitting a fleet, going aboard and ashore, what the player sees of fleets
 //   sailing.ts   voyages, guarded water, joining and attacking
-//   seabattle.ts a sea battle, settled at once
+//   seabattle.ts a sea battle: pending, settled or played, and what comes of it
 //   admirals.ts  the stewards' ships
 //   sight.ts     the fog of war: what the player sees, and what a faction knows
 //   ground.ts    the ground he sees and has seen
@@ -66,7 +66,7 @@ import { answer, canOffer, envoyViews, offer, recall, relations, route, send } f
 import { atPeace, declare, mayDeclare, stanceOf } from './peace';
 import { equip } from './kit';
 import { logged, refused } from './log';
-import { readLand } from './land';
+import { readLand, type Land } from './land';
 import { holds, noWay, outnumbered, plan, reach, shorten, walk } from './marching';
 import { rename } from './names';
 import { News } from './news';
@@ -77,7 +77,8 @@ import { meetUp, ranks, tooMany } from './ranks';
 import { city, raise } from './recruit';
 import { planVoyage, reachBySea, refuge, setSail } from './sailing';
 import { stormHere } from './weather';
-import { nextTurn, walkOn } from './season';
+import { endSeaBattle, seaSettling, setup } from './seabattle';
+import { nextTurn, setOut, walkOn } from './season';
 import { camp, camps, strike } from './sieges';
 import { settling } from './settle';
 import { buysMetal, idle } from './caravans';
@@ -104,26 +105,38 @@ export const createCampaign: CreateCampaign = world => {
 
   function apply(given: CampaignState, o: CampaignOrder | SeaOrder): OrderResult {
     const s = withEconomy(land(given), fit(given)), news = new News(land(s), s);
-    const yes = (done: CampaignState): OrderResult => {
+    // An older save starts from what he saw when he gave the order.
+    const told = (l: Land, state: CampaignState): OrderResult => ({ ok: true, state: logged(l, s, { ...state, explored: explore(l, state, [...news.trod, ...posts(s)]) }, news.events), events: news.events });
+    const yes = (done: CampaignState, begins = o.kind === 'endTurn'): OrderResult => {
       let l = land(done);
+      // A sea battle has stopped the order halfway. All that is looked at when an order is done is looked at after the battle.
+      if (done.seaBattle) {
+        news.look(done);
+        sighted(l, s, done, news);
+        return told(l, done);
+      }
       const after = led(takeOn(l, meetUp(l, shorten(l, done, news), own, news), news)); // a town may stand now that did not before
       news.tidings();
       let state = strike(l, s, broken(l, judge(l, s, after, news), news), news);
       ({ l, s: state } = rename(l, state, news));
       const over = isOut(state, state.player);
       sighted(l, s, state, news);
-      if (!state.battle && !over) warn(l, s, state, o.kind === 'endTurn', news);
-      // An older save starts from what he saw when he gave the order.
-      return { ok: true, state: logged(l, s, { ...state, explored: explore(l, state, [...news.trod, ...posts(s)]) }, news.events), events: news.events };
+      if (!state.battle && !over) warn(l, s, state, begins, news);
+      return told(l, state);
     };
     if (isOut(s, s.player)) return no('This campaign is lost. Load an earlier save, or begin a new one.');
+    if (s.seaBattle && o.kind !== 'seaBattle') return no(o.kind === 'battle' ? 'The battle that waits is at sea. No armies have met.' : 'Two fleets have met. Settle that battle first.');
     if (o.kind === 'battle') {
       const done = settle(land(s), s, o, news);
       // The end of the turn may have stopped halfway for this battle. Whoever was still to march goes on now.
       return typeof done === 'string' ? no(done) : yes(walkOn(land(s), done, news, false));
     }
     if (s.battle) return no(!s.battle.defender ? 'A garrison is under attack. Settle that battle first.' : 'Two armies have met. Settle that battle first.');
-    if (o.kind === 'seaBattle') return no('No sea battle is waiting.'); // #379, step 3: until the rules for it are here, every one is settled at once
+    if (o.kind === 'seaBattle') {
+      const waiting = s.seaBattle?.waiting, done = endSeaBattle(land(s), s, o, news);
+      // Met while a turn began: the fleets that have not sailed go on now, and then the armies march.
+      return typeof done === 'string' ? no(done) : waiting ? yes(setOut(land(s), done, news, waiting), true) : yes(done);
+    }
     if (o.kind === 'endTurn') return yes(nextTurn(land(s), s, news));
     if (o.kind === 'split' || o.kind === 'join' || o.kind === 'garrison' || o.kind === 'muster') {
       const done = ranks(land(s), s, o, id => own(s, id), news);
@@ -248,6 +261,8 @@ export const createCampaign: CreateCampaign = world => {
       plan: (s, fleet, to) => planVoyage(land(s), s, fleet, to),
       storm: (s, fleet) => stormHere(land(s), s, fleet),
       refuge: (s, fleet) => refuge(land(s), s, fleet),
+      battle: s => setup(land(s), s),
+      settling: s => seaSettling(s),
       lanes: s => tradeRoads(land(s), withEconomy(land(s), s), 'lanes'),
       ships: allShips,
       harbors: s => harbors(land(s), withEconomy(land(s), s), ground(land(s), s).known),

@@ -16,6 +16,7 @@ play(level, player as FactionCode, kind as Kind, +seed, +turns, (s, was, o) => {
   if (o.kind === 'endTurn') console.log(`\n== ${seasonOf(s.turn)} of year ${yearOf(s.turn)} (turn ${s.turn})`);
   for (const p of land.places) if (holderOf(s, p) !== holderOf(was, p) && (p.kind === 'capital' || s.regions[p.region] === was.regions[p.region])) console.log(`  ${FACTION_NAMES[holderOf(s, p)]} takes ${p.name}${p.seat ? ' (a seat)' : ''}${p.kind === 'town' ? ' (a town)' : ''} from ${FACTION_NAMES[holderOf(was, p)]}`);
   if (s.battle) { const a = s.armies.find(x => x.id === s.battle!.attacker)!; console.log(`  BATTLE with the player: ${FACTION_NAMES[a.faction]} #${a.id} ${a.units.length}u/${menOf(a)} attacks at ${at(s.battle.hex)}`); }
+  if (s.seaBattle) console.log(`  BATTLE AT SEA with the player: ${[[s.seaBattle.attacker], s.seaBattle.defenders].map(side => { const all = s.fleets!.filter(f => side.includes(f.id)); return `${FACTION_NAMES[all[0]!.faction]} ${all.reduce((n, f) => n + f.ships.length, 0)} squadrons`; }).join(' attacks ')}`);
   if (o.kind !== 'endTurn') return;
   for (const f of FACTIONS) {
     const aim = s.aims?.[f], inside = land.places.filter(p => holderOf(s, p) === f).reduce((n, p) => n + menOf({ units: s.garrisons?.[p.id] ?? [] }), 0), t = s.economy!.treasury[f];

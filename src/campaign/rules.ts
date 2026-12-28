@@ -413,6 +413,12 @@ export const SEA_SLIP_PERCENT = 100;
 export const SEA_BREAK = 35;
 /** What a squadron that was taken has left of its hull at most, in a hundred: a wreck that a harbor of its new owner mends in two turns. */
 export const PRIZE_HULL = 30;
+/** How many ships a squadron is drawn as in a sea battle that is played (#379). What is left of it is the hulls of the ships it still has, divided by this. An assumption of the Lead's, for Eric to judge. */
+export const SQUADRON_SHIPS = 3;
+/** After a played sea battle the winner keeps a beaten squadron when he holds at least this share of its ships, 2 of 3. With fewer it stays with the beaten side, and is what escaped. An assumption of the Lead's, for Eric to judge. */
+export const PRIZE_SHIPS = [2, 3] as const;
+/** So many battles with other dice tell the odds of settling a sea battle. A first guess: enough to be right to about 4 in a hundred, and quick. */
+export const SEA_ODDS_RUNS = 200;
 /** A fleet's size in words, never a number: fewer ships than this, and what the player reads. */
 export const FLEET_SIZES: readonly (readonly [number, string])[] = [[3, 'a ship or two'], [6, 'a few ships'], [12, 'a strong fleet'], [Infinity, 'a great fleet']];
 /** A steward builds warships only while the player has some, up to the same worth in coin and never more than this. */

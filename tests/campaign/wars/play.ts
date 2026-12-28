@@ -125,8 +125,9 @@ export function play(level: string, player: FactionCode, kind: Kind, seed: numbe
     aims();
     watch?.(s, was, o);
     if (peace) for (const e of r.events) if (e.kind === 'treaty' && e.on && e.faction && ['declared', 'broken', 'yes'].includes(e.treaty!)) (row.treaties ??= []).push({ turn: was.turn, by: e.faction, on: e.on, what: e.treaty === 'yes' ? 'truce' : 'war' });
-    if (o.kind === 'endTurn') {
-      if (peace) (row.atWar ??= []).push(FACTIONS.flatMap(a => FACTIONS.filter(b => a < b && s.out?.[a] === undefined && s.out?.[b] === undefined && stanceOf(s, a, b) === 'war')).length);
+    // A sea battle may have stopped the turn (#379). What comes after it is the rest of that turn.
+    if (o.kind === 'endTurn' || (o.kind === 'seaBattle' && was.seaBattle?.waiting)) {
+      if (peace && !s.seaBattle) (row.atWar ??= []).push(FACTIONS.flatMap(a => FACTIONS.filter(b => a < b && s.out?.[a] === undefined && s.out?.[b] === undefined && stanceOf(s, a, b) === 'war')).length);
       const n = r.events.filter(e => e.text).length;
       row.ms += ms; row.worst = Math.max(row.worst, ms); row.lines += n; row.most = Math.max(row.most, n);
       row.wars += r.events.filter(e => (e.kind === 'taken' && / from /.test(e.text)) || e.kind === 'battle').length;
@@ -142,6 +143,7 @@ export function play(level: string, player: FactionCode, kind: Kind, seed: numbe
       if (a.faction === player && s.battle.siege) { const p = land.placeById.get(s.battle.place!)!; (row.storms ??= []).push({ turn: s.turn, on: holderOf(s, p), ram: !!s.battle.siege.ram, seat: !!p.seat, won: order.winner === 0 }); }
       go(order);
     }
+    if (s.seaBattle) go({ kind: 'seaBattle' });
     return true;
   };
   const open = (): boolean => {
