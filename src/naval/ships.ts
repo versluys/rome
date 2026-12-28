@@ -19,11 +19,12 @@ const of = (key: Navy, length: number, beam: number, pull: number, turn: number,
 /**
  * The Sunbeak has numbers of its own, which its ratings do not give. Eric, Dec 28: stronger in the battle, at the same price (860 coin, 12 bronze). With 10 marines
  * and a hull of 8 it was boarded or rammed before it could use its ram, and 3 squadrons beat 5 Span Galleys or 6 Fin Boats, for about the same coin, in no more than 1
- * battle of 100. Now it is 31 and 44 of 100 (200 battles each), and 5 beat 8 Span Galleys in 59, 4 beat 8 Fin Boats in 55. It keeps its ram, its pace and its wide turns.
+ * battle of 100. Now it is 44 and 56 of 100 (200 battles each), and 5 beat 8 Span Galleys in 69, 4 beat 8 Fin Boats in 59. One squadron of Span Galleys more or less is worth about 35 in
+ * 100, so these cannot all be even. It keeps its ram and its pace, and turns a little better than at first (0.085), but still the widest of all.
  */
 export const CRAFT: Readonly<Record<Navy, Craft>> = {
   span: of('span', 24, 2.75, 0.55, 0.105),
-  sunbeak: of('sunbeak', 34, 3, 0.45, 0.085, { hull: 16, men: 16, climb: 0.55 }),
+  sunbeak: of('sunbeak', 34, 3, 0.45, 0.1, { hull: 16, men: 16, climb: 0.55 }),
   fin: of('fin', 16.5, 1.5, 1.1, 0.21),
 };
 export const NAVIES = Object.keys(CRAFT) as Navy[];
@@ -49,8 +50,13 @@ export const BOW_ON = 0.12, ASTERN = 0.45;
 export const STUCK = 1.5, BACKS = 6, BACK_PACE = -2.5;
 /** Seconds until a ship is gone. */
 export const SINKS = 22;
-/** A fleet flees, and has lost, when no more than this share of its ships is left and the other has at least twice as many. */
-export const FLEES = 0.25;
+/** A fleet flees, and has lost, when less than a third of its ships is left and the other has at least twice as many. */
+export const FLEES = 0.33;
+/**
+ * A fleet that has only ships left which fight by boarding (`HABIT`) also flees when it has less than this share of the marines it set out with, and fewer than the
+ * enemy. Without it Span Galleys went round Sunbeaks for minutes, with nobody left to board them: such battles took 6 to 7 minutes, and now 4 to 5.
+ */
+export const SPENT_CREWS = 0.33;
 /**
  * Seconds in which no hull, no marine and no ship is lost on either side, after which the fleets part and nobody has won. Without it a fleet
  * that gets no orders could lie there for ever, with enemies who have rowers but no marines going round it. Between fleets that fight, the longest such stretch
