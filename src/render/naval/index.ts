@@ -22,6 +22,7 @@ import css from './naval.css?raw';
 import type { Owners } from './models';
 import { sign } from './signs';
 import { FULL, lead, MOST, NONE, owners, read, squadrons, step, total, type Count } from './choice';
+import { endCount, endReason } from './ending';
 import { createSea } from './sea';
 import { Fleet, type Seen } from './ships';
 import { thin, untilNear, windWords } from './trace';
@@ -226,8 +227,8 @@ export class Game {
   }
   private end(w: 0 | 1 | -1): void {
     this.told = true; this.plan.decided?.(this.battle);
-    const of = (side: 0 | 1): string => { const all = this.battle.ships.filter(s => s.side === side), n = (f: (s: (typeof all)[number]) => boolean): number => all.filter(f).length, sunk = n(s => s.hull <= 0), took = n(s => s.hull > 0 && s.taken !== null), fled = n(s => s.gone); return `${sunk} sunk, ${took} taken${fled ? `, ${fled} fled` : ''}`; }, t = Math.round(this.battle.tick * DT);
-    this.ui.append(h('div', { class: 'nset panel', role: 'dialog', 'aria-label': 'The battle is over' }, h('h1', { text: w === 0 ? 'Victory' : w === 1 ? 'Defeat' : 'Nobody is left' }), h('p', { text: `Your ships: ${of(0)}. The enemy\u2019s: ${of(1)}. The battle took ${Math.floor(t / 60)} min ${t % 60} s.` }), h('div', { class: 'foot' }, ...this.plan.last())));
+    const t = Math.round(this.battle.tick * DT), why = endReason(this.battle);
+    this.ui.append(h('div', { class: 'nset panel', role: 'dialog', 'aria-label': 'The battle is over' }, h('h1', { text: w === 0 ? 'Victory' : w === 1 ? 'Defeat' : 'Nobody is left' }), h('p', { text: `${why ? `${why} ` : ''}Your ships: ${endCount(this.battle, 0)}. The enemy\u2019s: ${endCount(this.battle, 1)}. The battle took ${Math.floor(t / 60)} min ${t % 60} s.` }), h('div', { class: 'foot' }, ...this.plan.last())));
   }
   private tell(text: string, seconds = 4): void { this.say.textContent = text; this.sayUntil = performance.now() + seconds * 1000; }
   private pause(): void { this.paused = !this.paused; this.hold.textContent = this.paused ? 'Go on' : 'Pause'; this.hold.classList.toggle('on', this.paused); }
