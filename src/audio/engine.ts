@@ -4,6 +4,7 @@
 //
 //   cue -> its own volume and left/right -> under -> trim -> limiter -> effects volume -> master -> speaker
 //   piece of music -> its own volume -> aside -> music volume -> master (tune.ts)
+//   officer -> its own volume -> voices volume -> master
 //
 // `under` steps back for a moment when something big lands (a charge going home, a unit breaking). The
 // big sounds themselves go straight to the trim. Which sounds are big, and which gives way when every
@@ -11,10 +12,12 @@
 //
 // Everything here fails quietly: a file that is missing or will not play is skipped with one console
 // warning, and a browser that refuses sound leaves the battle silent.
+import { BATTLE_ASIDE, spoken } from './battle-cues';
 import { openContext, type OpenContext } from './device';
 import { loopBuffer } from './loop';
 import { urlOf } from './manifest';
-import { BIG, db, LOOP, lufsOf, NOTED, OUT, rankOf as rankIn, STEP, together, volume } from './mix';
+import { ASIDE, BIG, db, LOOP, lufsOf, NOTED, OUT, rankOf as rankIn, STEP, together, volume } from './mix';
+import { ofMap } from './map-cues';
 import { BUSES, type Bus, type SoundSettings } from './settings';
 import { StepBack, Tune } from './tune';
 
@@ -54,10 +57,11 @@ export interface MusicOut {
   readonly tune: string | null;
   /** Seconds until the last of it is gone. */
   readonly tuneLeft: number;
-  /** over: it may begin so many seconds before the one that is on ends. */
-  beginTune(cue: string, gain: number, over?: number): boolean;
+  /** over: it may begin so many seconds before the one that is on ends. wait: it begins so many seconds from now. rounds: it plays so often without a gap. */
+  beginTune(cue: string, gain: number, over?: number, wait?: number, rounds?: number): boolean;
   levelTune(gain: number): void;
-  endTune(seconds: number): void;
+  /** Fade out over so many seconds, after a wait. */
+  endTune(seconds: number, wait?: number): void;
   /** A piece that was loaded and does not play is not wanted after all. */
   letGo(): void;
 }
@@ -135,13 +139,16 @@ export class SoundEngine implements MapOut, MusicOut {
    * the volumes in force. It does not count what the limiter takes off.
    */
   heard(t = this.ctx?.currentTime ?? 0): Record<string, number> {
-    const all: Record<string, number[]> = {}, fx = this.settings.mute ? 0 : this.settings.gain('fx'), under = this.step?.level(t) ?? 1, { tune } = this, music = this.settings.mute ? 0 : this.settings.gain('music') * (this.music?.gainAt(t) ?? 0);
-    const add = (cue: string, g: number): void => { if (g * fx > 1e-4) (all[cue] ??= []).push(lufsOf(cue) + db(g * fx * (this.rank(cue) < BIG ? under : 1))); };
+    const all: Record<string, number[]> = {}, under = this.step?.level(t) ?? 1, { tune } = this, music = this.settings.mute ? 0 : this.settings.gain('music') * (this.music?.gainAt(t) ?? 0);
+    const add = (cue: string, own: number): void => { const g = this.settings.mute ? 0 : own * this.through(cue); if (g > 1e-4) (all[cue] ??= []).push(lufsOf(cue) + db(g * (this.rank(cue) < BIG ? under : 1))); };
     for (const [cue, b] of this.beds) add(cue, b.g);
     for (const v of this.voices) if (v.from <= t && t < v.until) add(v.cue, v.g);
     if (tune && music > 1e-4) all[tune] = [lufsOf(tune) + db(music)];
     return Object.fromEntries(Object.entries(all).map(([cue, l]) => [cue, together(l)]));
   }
+
+  /** What the slider of a sound lets through. */
+  private through(cue: string): number { return this.settings.gain(spoken(cue) ? 'voice' : 'fx'); }
 
   /** A place for a sound of this rank: 0 if one is free, a moment's wait if a lesser sound had to go, -1 if there is none. */
   private place(rank: number): number {
@@ -175,31 +182,31 @@ export class SoundEngine implements MapOut, MusicOut {
 
   play(cue: string, o: PlayOptions): boolean {
     const ctx = this.ctx, bufs = this.ready.get(cue);
-    if (!ctx || ctx.state !== 'running' || !bufs?.length || this.settings.mute) return false;
+    if (!ctx || ctx.state !== 'running' || !bufs?.length || this.settings.mute || (spoken(cue) && !this.through(cue))) return false;
     const rank = this.rank(cue), wait = this.place(rank); if (wait < 0) return false;
     // Math.random, never the sim's own random numbers: sound must not change the battle.
     const src = ctx.createBufferSource(), gain = ctx.createGain(), pan = ctx.createStereoPanner();
     src.buffer = bufs[Math.floor(Math.random() * bufs.length)]!; src.playbackRate.value = o.rate ?? 1;
     gain.gain.value = o.gain; pan.pan.value = o.pan;
-    src.connect(gain).connect(pan).connect(rank < BIG ? this.under! : this.sum!);
+    src.connect(gain).connect(pan).connect(spoken(cue) ? this.bus!.voice : rank < BIG ? this.under! : this.sum!);
     const from = ctx.currentTime + Math.max(wait, o.delay ?? 0);
     const v: Shot = { src, gain, cue, g: o.gain, from, until: from + src.buffer.duration / (o.rate ?? 1) };
     src.onended = () => { this.voices.delete(v); pan.disconnect(); };
     this.voices.add(v); this.peak = Math.max(this.peak, this.playing);
     src.start(from);
-    if (o.stepBack) this.stepBack(volume(-o.stepBack), Math.max(ctx.currentTime, from - STEP.lead));
-    if (rank >= BIG) this.music?.stepAside(from, v.until);
+    if (o.stepBack) this.stepBack(volume(-o.stepBack), Math.max(ctx.currentTime, from - STEP.lead), spoken(cue) ? v.until - from : STEP.hold);
+    if (rank >= BIG) this.music?.stepAside(from, v.until, ofMap(cue) ? ASIDE.by : BATTLE_ASIDE);
     if (rank >= BIG || NOTED.has(cue)) this.note(v, o.pan);
     return true;
   }
 
   /** Everything smaller goes down to this volume at a moment, holds, and comes back. */
-  private stepBack(to: number, at: number): void {
-    this.step!.go(to, at, at + STEP.hold, this.ctx!.currentTime);
+  private stepBack(to: number, at: number, hold: number): void {
+    this.step!.go(to, at, at + hold, this.ctx!.currentTime);
   }
 
   private note(v: Shot, pan: number): void {
-    const t = v.from + 0.1, own = lufsOf(v.cue) + db(v.g * this.settings.gain('fx') || 1e-4), all = this.heard(t);
+    const t = v.from + 0.1, own = lufsOf(v.cue) + db(v.g * this.through(v.cue) || 1e-4), all = this.heard(t);
     const rest = Object.entries(all).filter(([c]) => c !== v.cue && this.rank(c) < BIG).map(([, l]) => l);
     this.moments.push({ cue: v.cue, at: v.from, lufs: own, over: own - Math.max(-60, together(rest)), pan });
     if (this.moments.length > 40) this.moments.shift();
@@ -254,14 +261,14 @@ export class SoundEngine implements MapOut, MusicOut {
   get calling(): boolean { for (const v of this.voices) if (this.rank(v.cue) >= BIG) return true; return false; }
   get tune(): string | null { return this.music?.cue ?? null; }
   get tuneLeft(): number { return this.music?.left ?? 0; }
-  beginTune(cue: string, gain: number, over = 0): boolean {
+  beginTune(cue: string, gain: number, over = 0, wait = 0, rounds = 1): boolean {
     const buf = this.ready.get(cue)?.[0];
     if (!buf || !this.music || this.music.left > over || !this.hears) return false;
-    this.music.begin(cue, buf, gain, () => this.drop(cue));
+    this.music.begin(cue, buf, gain, () => this.drop(cue), wait, rounds);
     return true;
   }
   levelTune(gain: number): void { this.music?.level(gain); }
-  endTune(seconds: number): void { this.music?.end(seconds); }
+  endTune(seconds: number, wait = 0): void { this.music?.end(seconds, wait); }
   letGo(): void { for (const cue of [...this.pieces]) this.drop(cue); }
   /** Nothing holds the unpacked piece any longer, unless it plays. Its packed file stays, half a megabyte. */
   private drop(cue: string): void { if (this.music?.sounds(cue) || !this.pieces.delete(cue)) return; this.ready.delete(cue); for (const f of this.cues[cue] ?? []) this.decoded.delete(f); }
@@ -335,6 +342,7 @@ export class SoundEngine implements MapOut, MusicOut {
       const buf = await this.decodeFile(ctx, file); if (!buf || this.closed || (this.isMusic(cue) && !this.pieces.has(cue))) return; // let go while it was loading
       const at = this.ready.get(cue) ?? [];
       at.push(loop ? loopBuffer(ctx, buf, file) : buf); this.ready.set(cue, at);
+      if (loop && this.isMusic(cue)) this.decoded.delete(file); // the loop is a copy, so do not hold the piece twice
     }));
   }
 }
