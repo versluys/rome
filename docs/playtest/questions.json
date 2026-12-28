@@ -1463,8 +1463,8 @@
     },
     "408": {
       "changed": [
-        "Almadena and Morivik play the versions you picked, each with a second piece in the same style. Both keep one slow beat.",
-        "Tallas still has its first music here. New versions follow on the listening page.",
+        "Tallas, Almadena and Morivik play the versions you picked, each with a second piece in the same style. All keep one slow beat.",
+        "The valley keeps its strings and flute.",
         "The music follows the land you look at, whoever holds it now."
       ],
       "watch": [
@@ -1472,26 +1472,13 @@
       ],
       "questions": [
         {
-          "id": "almadena",
+          "id": "tallas",
           "type": "choice",
           "ref": "changed.0",
-          "text": "Almadena's second piece: does it belong with the one you picked?",
+          "text": "Tallas's second piece, which opens with the whistle: may it stay?",
           "options": [
             "Yes",
             "Right idea, needs work",
-            "Sounds made by a machine",
-            "Wrong direction"
-          ]
-        },
-        {
-          "id": "morivik",
-          "type": "choice",
-          "ref": "changed.0",
-          "text": "Morivik's second piece: does it belong with the one you picked?",
-          "options": [
-            "Yes",
-            "Right idea, needs work",
-            "Sounds made by a machine",
             "Wrong direction"
           ]
         },
