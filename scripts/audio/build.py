@@ -7,7 +7,8 @@ Targets: music, clash, cues, march, battle, battle-try, campaign, campaign-try, 
 takes, then voices), all, and check, which measures the files and changes nothing. battle-try builds the
 battle effects into the cache only, and prints what they measure; campaign-try does the same for the campaign
 map. search and look find and measure candidate
-recordings (see look.py). clash, cues, march, battle, campaign and voices need Freesound and Hugging Face, so they run in the audio-build workflow."""
+recordings (see look.py). mapnews builds the five smaller news of the map (#406); mapnews-rows writes only their license rows
+and the manifest, from the files on disk; mapnews-hear listens for words. clash, cues, march, battle, campaign and voices need Freesound and Hugging Face, so they run in the audio-build workflow."""
 import argparse
 import json
 import shutil
@@ -27,6 +28,7 @@ import clash  # noqa: E402
 import dsp  # noqa: E402
 import look  # noqa: E402
 import mapmusic  # noqa: E402
+import mapnews  # noqa: E402
 import march  # noqa: E402
 import music  # noqa: E402
 import sources  # noqa: E402
@@ -360,6 +362,7 @@ def manifest():
     near = sorted((OUT / "cues").glob("clash-near-*.mp3"), key=lambda p: int(p.stem.split("-")[-1]))
     cues = {"clash.near": rel(near), "clash.crowd": rel(sorted((OUT / "cues").glob("clash-crowd.*"))),
             "march.feet": rel(sorted((OUT / "cues").glob("march-feet.*"))), "march.murmur": rel(sorted((OUT / "cues").glob("march-murmur.*")))}
+    cues |= mapnews.cues(OUT)
     order = lambda p: int(p.stem.split("-")[-1]) if p.stem[-1].isdigit() else 0
     cues |= {cue: rel(sorted((OUT / "cues").glob(f"{cue.replace('.', '-')}*.mp3"), key=order)) for cue in (*battle.SPEC, *campaign.SPEC)}
     dsp.dump({"version": 1, "listen": listen, "cues": {k: v for k, v in cues.items() if v}}, OUT / "manifest.json")
@@ -387,6 +390,7 @@ def check():
     bad += spiral_1(OUT, got) + spiral_4(OUT, got)
     for f in [f for cue in ("clash.crowd", "march.feet", "march.murmur") for f in man["cues"].get(cue, [])]:
         joins(OUT / f)
+    bad += mapnews.check(OUT, got)
     size = sum(p.stat().st_size for p in OUT.rglob("*") if p.is_file())
     print(f"total {size / 1e6:.2f} MB")
     if size > 8e6:
@@ -398,7 +402,7 @@ def check():
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     tools = {f"voices-{t}": (lambda s, b, c, t=t: do_voices(s, b, c, t)) for t in voices.TOOLS}
-    steps = {"music": do_music, "clash": do_clash, "cues": do_cues, "march": do_march, "battle": do_battle, "charge": do_charge, "battle-try": try_battle, "campaign": do_campaign, "campaign-try": try_campaign, "voices": do_voices, **tools}
+    steps = {"music": do_music, "clash": do_clash, "cues": do_cues, "march": do_march, "battle": do_battle, "charge": do_charge, "battle-try": try_battle, "campaign": do_campaign, "campaign-try": try_campaign, "voices": do_voices, "mapnews": mapnews.build, "mapnews-rows": mapnews.rows, "mapnews-hear": mapnews.hear, **tools}
     ap.add_argument("target", choices=[*steps, "all", "check", "look", "search"])
     ap.add_argument("--cache", default=".audio-cache")
     a = ap.parse_args()
@@ -411,10 +415,10 @@ def main():
     if a.target == "search":
         return look.search()
     src, book = sources.Sources(cache), Book()
-    for t in (["music", "clash", "cues", "march", "battle", "campaign", "voices"] if a.target == "all" else [a.target]):
+    for t in (["music", "clash", "cues", "march", "battle", "campaign", "mapnews", "voices"] if a.target == "all" else [a.target]):
         print(f"== {t}", flush=True)
         steps[t](src, book, cache)
-        if t.endswith("-try"):
+        if t.endswith(("-try", "-hear")):
             return
         if not t.startswith("voices-"):          # those only record takes
             book.save()
