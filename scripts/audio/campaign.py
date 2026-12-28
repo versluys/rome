@@ -45,6 +45,12 @@ SPEC = {
 }
 LIMIT_MB = 2.5
 
+# The soundtrack of the lands (#403, lands.py). It has an allowance of its own beside LIMIT_MB, because the game loads a
+# piece only when its land is in view. No piece is shorter than 40 s or longer than 48, as with the two above.
+LANDS = {f"music.{land}.{mood}": {"files": (1, 1), "seconds": (40, 48), "lufs": -18, "phone": 40, "kbps": 64 if mood == "calm" else 80}
+         for land in ("almadena", "tallas", "morivik") for mood in ("calm", "travel")}
+LANDS_MB = 2.5
+
 
 class Kit:
     """Single struck sounds from the instrument library, wood and hide."""
