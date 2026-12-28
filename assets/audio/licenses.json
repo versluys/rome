@@ -6226,6 +6226,141 @@
       }
     },
     {
+      "file": "listen/morivik-a.mp3",
+      "sources": [
+        {
+          "source": "https://github.com/freepats/bagpipe/tree/496f2f6e82f226d650e270c0f0ad5febbebec249",
+          "title": "Bagpipe",
+          "author": "FreePats project, recorded by Gilles Sadowski",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://github.com/sgossner/VCSL/tree/c1ea7bcc3c7309650ab0da9d15c9cd1fbc4a4c7e",
+          "title": "Versilian Community Sample Library",
+          "author": "Versilian Studios (Sam Gossner) and contributors",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://github.com/sgossner/VSCO-2-CE/tree/440300901dfe9275fd84e0b7763af1f8443ae62e",
+          "title": "VSCO 2 Community Edition",
+          "author": "Versilian Studios (Sam Gossner) and Simon Dalzell",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "scripts/audio/",
+          "title": "Made in code for this game",
+          "author": "Rome USA project",
+          "license": "CC0 1.0"
+        }
+      ],
+      "license": "CC0 1.0",
+      "changes": "Original score written in scripts/audio/options_morivik.py; the tunes are those of the first Morivik pieces. Single notes and short bow strokes from the libraries, joined into slurs, brought in tune, shaped, mixed and given an echo. The breath in the flute is made in code.",
+      "measured": {
+        "seconds": 58.12,
+        "lufs": -18.0,
+        "dbtp": -2.0,
+        "head_ms": 33,
+        "tail_ms": 792,
+        "kb": 795
+      }
+    },
+    {
+      "file": "listen/morivik-b.mp3",
+      "sources": [
+        {
+          "source": "https://github.com/freepats/bagpipe/tree/496f2f6e82f226d650e270c0f0ad5febbebec249",
+          "title": "Bagpipe",
+          "author": "FreePats project, recorded by Gilles Sadowski",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://github.com/sgossner/VCSL/tree/c1ea7bcc3c7309650ab0da9d15c9cd1fbc4a4c7e",
+          "title": "Versilian Community Sample Library",
+          "author": "Versilian Studios (Sam Gossner) and contributors",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://github.com/sgossner/VSCO-2-CE/tree/440300901dfe9275fd84e0b7763af1f8443ae62e",
+          "title": "VSCO 2 Community Edition",
+          "author": "Versilian Studios (Sam Gossner) and Simon Dalzell",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "scripts/audio/",
+          "title": "Made in code for this game",
+          "author": "Rome USA project",
+          "license": "CC0 1.0"
+        }
+      ],
+      "license": "CC0 1.0",
+      "changes": "Original score written in scripts/audio/options_morivik.py; the tunes are those of the first Morivik pieces. Single notes from the libraries, joined into slurs, brought in tune, shaped, mixed and given an echo. The breath in the flutes is made in code.",
+      "measured": {
+        "seconds": 59.09,
+        "lufs": -18.0,
+        "dbtp": -1.8,
+        "head_ms": 40,
+        "tail_ms": 1229,
+        "kb": 809
+      }
+    },
+    {
+      "file": "listen/morivik-c.mp3",
+      "sources": [
+        {
+          "source": "https://freesound.org/s/276887/",
+          "title": "violin improv.wav",
+          "author": "christopherbrooks",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/90061/",
+          "title": "mournful violin2.aif",
+          "author": "cottager",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/91983/",
+          "title": "balalaika-esque.aiff",
+          "author": "cottager",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://github.com/freepats/bagpipe/tree/496f2f6e82f226d650e270c0f0ad5febbebec249",
+          "title": "Bagpipe",
+          "author": "FreePats project, recorded by Gilles Sadowski",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://github.com/sgossner/VCSL/tree/c1ea7bcc3c7309650ab0da9d15c9cd1fbc4a4c7e",
+          "title": "Versilian Community Sample Library",
+          "author": "Versilian Studios (Sam Gossner) and contributors",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://github.com/sgossner/VSCO-2-CE/tree/440300901dfe9275fd84e0b7763af1f8443ae62e",
+          "title": "VSCO 2 Community Edition",
+          "author": "Versilian Studios (Sam Gossner) and Simon Dalzell",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "scripts/audio/",
+          "title": "Made in code for this game",
+          "author": "Rome USA project",
+          "license": "CC0 1.0"
+        }
+      ],
+      "license": "CC0 1.0",
+      "changes": "Original score written in scripts/audio/options_morivik.py, around whole phrases cut from three recordings of people playing, kept at their own speed and pitch, except that the improvised phrases are raised by a tenth of a half step. Drums, flute and drones from the libraries; mixed and given an echo.",
+      "measured": {
+        "seconds": 59.73,
+        "lufs": -18.0,
+        "dbtp": -1.9,
+        "head_ms": 29,
+        "tail_ms": 1552,
+        "kb": 818
+      }
+    },
+    {
       "file": "listen/music-a.mp3",
       "sources": [
         {
