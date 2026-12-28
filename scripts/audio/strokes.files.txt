@@ -1,0 +1,122 @@
+Strings/Solo Violin/Arco Vib/LLVln_ArcoVib_A3_f.wav
+Strings/Solo Violin/Arco Vib/LLVln_ArcoVib_A3_p.wav
+Strings/Solo Violin/Arco Vib/LLVln_ArcoVib_A4_f.wav
+Strings/Solo Violin/Arco Vib/LLVln_ArcoVib_A4_p.wav
+Strings/Solo Violin/Arco Vib/LLVln_ArcoVib_A5_f.wav
+Strings/Solo Violin/Arco Vib/LLVln_ArcoVib_A5_p.wav
+Strings/Solo Violin/Arco Vib/LLVln_ArcoVib_A6_f.wav
+Strings/Solo Violin/Arco Vib/LLVln_ArcoVib_A6_p.wav
+Strings/Solo Violin/Arco Vib/LLVln_ArcoVib_C4_f.wav
+Strings/Solo Violin/Arco Vib/LLVln_ArcoVib_C4_p.wav
+Strings/Solo Violin/Arco Vib/LLVln_ArcoVib_C5_f.wav
+Strings/Solo Violin/Arco Vib/LLVln_ArcoVib_C5_p.wav
+Strings/Solo Violin/Arco Vib/LLVln_ArcoVib_C6_f.wav
+Strings/Solo Violin/Arco Vib/LLVln_ArcoVib_C6_p.wav
+Strings/Solo Violin/Arco Vib/LLVln_ArcoVib_C7_f.wav
+Strings/Solo Violin/Arco Vib/LLVln_ArcoVib_C7_p.wav
+Strings/Solo Violin/Arco Vib/LLVln_ArcoVib_E4_f.wav
+Strings/Solo Violin/Arco Vib/LLVln_ArcoVib_E4_p.wav
+Strings/Solo Violin/Arco Vib/LLVln_ArcoVib_E5_f.wav
+Strings/Solo Violin/Arco Vib/LLVln_ArcoVib_E5_p.wav
+Strings/Solo Violin/Arco Vib/LLVln_ArcoVib_E6_f.wav
+Strings/Solo Violin/Arco Vib/LLVln_ArcoVib_E6_p.wav
+Strings/Solo Violin/Arco Vib/LLVln_ArcoVib_G3_f.wav
+Strings/Solo Violin/Arco Vib/LLVln_ArcoVib_G3_p.wav
+Strings/Solo Violin/Arco Vib/LLVln_ArcoVib_G4_f.wav
+Strings/Solo Violin/Arco Vib/LLVln_ArcoVib_G4_p.wav
+Strings/Solo Violin/Arco Vib/LLVln_ArcoVib_G5_f.wav
+Strings/Solo Violin/Arco Vib/LLVln_ArcoVib_G5_p.wav
+Strings/Solo Violin/Arco Vib/LLVln_ArcoVib_G6_f.wav
+Strings/Solo Violin/Arco Vib/LLVln_ArcoVib_G6_p.wav
+Strings/Solo Violin/spic/LLVln_spic_A2_v1_rr1.wav
+Strings/Solo Violin/spic/LLVln_spic_A2_v1_rr2.wav
+Strings/Solo Violin/spic/LLVln_spic_A2_v2_rr1.wav
+Strings/Solo Violin/spic/LLVln_spic_A2_v2_rr2.wav
+Strings/Solo Violin/spic/LLVln_spic_A3_v1_rr1.wav
+Strings/Solo Violin/spic/LLVln_spic_A3_v1_rr2.wav
+Strings/Solo Violin/spic/LLVln_spic_A3_v2_rr1.wav
+Strings/Solo Violin/spic/LLVln_spic_A3_v2_rr2.wav
+Strings/Solo Violin/spic/LLVln_spic_A4_v1_rr1.wav
+Strings/Solo Violin/spic/LLVln_spic_A4_v1_rr2.wav
+Strings/Solo Violin/spic/LLVln_spic_A4_v2_rr1.wav
+Strings/Solo Violin/spic/LLVln_spic_A4_v2_rr2.wav
+Strings/Solo Violin/spic/LLVln_spic_A5_v1_rr1.wav
+Strings/Solo Violin/spic/LLVln_spic_A5_v1_rr2.wav
+Strings/Solo Violin/spic/LLVln_spic_A5_v2_rr1.wav
+Strings/Solo Violin/spic/LLVln_spic_A5_v2_rr2.wav
+Strings/Solo Violin/spic/LLVln_spic_C3_v1_rr1.wav
+Strings/Solo Violin/spic/LLVln_spic_C3_v1_rr2.wav
+Strings/Solo Violin/spic/LLVln_spic_C3_v2_rr1.wav
+Strings/Solo Violin/spic/LLVln_spic_C3_v2_rr2.wav
+Strings/Solo Violin/spic/LLVln_spic_C4_v1_rr1.wav
+Strings/Solo Violin/spic/LLVln_spic_C4_v1_rr2.wav
+Strings/Solo Violin/spic/LLVln_spic_C4_v2_rr1.wav
+Strings/Solo Violin/spic/LLVln_spic_C4_v2_rr2.wav
+Strings/Solo Violin/spic/LLVln_spic_C5_v1_rr1.wav
+Strings/Solo Violin/spic/LLVln_spic_C5_v1_rr2.wav
+Strings/Solo Violin/spic/LLVln_spic_C5_v2_rr1.wav
+Strings/Solo Violin/spic/LLVln_spic_C5_v2_rr2.wav
+Strings/Solo Violin/spic/LLVln_spic_C6_v1_rr1.wav
+Strings/Solo Violin/spic/LLVln_spic_C6_v1_rr2.wav
+Strings/Solo Violin/spic/LLVln_spic_C6_v2_rr1.wav
+Strings/Solo Violin/spic/LLVln_spic_C6_v2_rr2.wav
+Strings/Solo Violin/spic/LLVln_spic_E3_v1_rr1.wav
+Strings/Solo Violin/spic/LLVln_spic_E3_v1_rr2.wav
+Strings/Solo Violin/spic/LLVln_spic_E3_v2_rr1.wav
+Strings/Solo Violin/spic/LLVln_spic_E3_v2_rr2.wav
+Strings/Solo Violin/spic/LLVln_spic_E4_v1_rr1.wav
+Strings/Solo Violin/spic/LLVln_spic_E4_v1_rr2.wav
+Strings/Solo Violin/spic/LLVln_spic_E4_v2_rr1.wav
+Strings/Solo Violin/spic/LLVln_spic_E4_v2_rr2.wav
+Strings/Solo Violin/spic/LLVln_spic_E5_v1_rr1.wav
+Strings/Solo Violin/spic/LLVln_spic_E5_v1_rr2.wav
+Strings/Solo Violin/spic/LLVln_spic_E5_v2_rr1.wav
+Strings/Solo Violin/spic/LLVln_spic_E5_v2_rr2.wav
+Strings/Solo Violin/spic/LLVln_spic_G2_v1_rr1.wav
+Strings/Solo Violin/spic/LLVln_spic_G2_v1_rr2.wav
+Strings/Solo Violin/spic/LLVln_spic_G2_v2_rr1.wav
+Strings/Solo Violin/spic/LLVln_spic_G2_v2_rr2.wav
+Strings/Solo Violin/spic/LLVln_spic_G3_v1_rr1.wav
+Strings/Solo Violin/spic/LLVln_spic_G3_v1_rr2.wav
+Strings/Solo Violin/spic/LLVln_spic_G3_v2_rr1.wav
+Strings/Solo Violin/spic/LLVln_spic_G3_v2_rr2.wav
+Strings/Solo Violin/spic/LLVln_spic_G4_v1_rr1.wav
+Strings/Solo Violin/spic/LLVln_spic_G4_v1_rr2.wav
+Strings/Solo Violin/spic/LLVln_spic_G4_v2_rr1.wav
+Strings/Solo Violin/spic/LLVln_spic_G4_v2_rr2.wav
+Strings/Solo Violin/spic/LLVln_spic_G5_v1_rr1.wav
+Strings/Solo Violin/spic/LLVln_spic_G5_v1_rr2.wav
+Strings/Solo Violin/spic/LLVln_spic_G5_v2_rr1.wav
+Strings/Solo Violin/spic/LLVln_spic_G5_v2_rr2.wav
+VSCO 1 Percussion/drums/other/ethnic/giant/hand/EthnicLargeHand_brush_1.wav
+VSCO 1 Percussion/drums/other/ethnic/giant/hand/EthnicLargeHand_hit_f_1.wav
+VSCO 1 Percussion/drums/other/ethnic/giant/hand/EthnicLargeHand_hit_f_2.wav
+VSCO 1 Percussion/drums/other/ethnic/giant/hand/EthnicLargeHand_hit_f_4.wav
+VSCO 1 Percussion/drums/other/ethnic/giant/hand/EthnicLargeHand_hit_ff_1.wav
+VSCO 1 Percussion/drums/other/ethnic/giant/hand/EthnicLargeHand_hit_ff_2.wav
+VSCO 1 Percussion/drums/other/ethnic/giant/hand/EthnicLargeHand_hit_mp_1.wav
+VSCO 1 Percussion/drums/other/ethnic/giant/hand/EthnicLargeHand_hit_mp_2.wav
+VSCO 1 Percussion/drums/other/ethnic/giant/hand/EthnicLargeHand_hit_mp_3.wav
+VSCO 1 Percussion/drums/other/ethnic/giant/hand/EthnicLargeHand_hit_mp_4.wav
+VSCO 1 Percussion/drums/other/ethnic/giant/hand/EthnicLargeHand_hit_p_1.wav
+VSCO 1 Percussion/drums/other/ethnic/giant/hand/EthnicLargeHand_hit_pp_1.wav
+VSCO 1 Percussion/drums/other/ethnic/giant/hand/EthnicLargeHand_hit_pp_2.wav
+VSCO 1 Percussion/drums/other/ethnic/giant/hand/EthnicLargeHand_hit_pp_3.wav
+VSCO 1 Percussion/drums/other/ethnic/giant/hand/EthnicLargeHand_hit_pp_4.wav
+VSCO 1 Percussion/drums/other/ethnic/giant/hand/EthnicLargeHand_hit_ppp_1.wav
+VSCO 1 Percussion/drums/other/ethnic/giant/hand/EthnicLargeHand_hit_ppp_2.wav
+VSCO 1 Percussion/drums/other/ethnic/giant/mallet/EthnicLargeMallet_hit_f_1.wav
+VSCO 1 Percussion/drums/other/ethnic/giant/mallet/EthnicLargeMallet_hit_ff_1.wav
+VSCO 1 Percussion/drums/other/ethnic/giant/mallet/EthnicLargeMallet_hit_ff_2.wav
+VSCO 1 Percussion/drums/other/ethnic/giant/mallet/EthnicLargeMallet_hit_mf_1.wav
+VSCO 1 Percussion/drums/other/ethnic/giant/mallet/EthnicLargeMallet_hit_pp_1.wav
+VSCO 1 Percussion/drums/other/ethnic/giant/sticks/EthnicLargeSticks_hit_f_1.wav
+VSCO 1 Percussion/drums/other/ethnic/giant/sticks/EthnicLargeSticks_hit_f_2.wav
+VSCO 1 Percussion/drums/other/ethnic/giant/sticks/EthnicLargeSticks_hit_fff_1.wav
+VSCO 1 Percussion/drums/other/ethnic/giant/sticks/EthnicLargeSticks_hit_mf_1.wav
+VSCO 1 Percussion/drums/other/ethnic/giant/sticks/EthnicLargeSticks_hit_mf_2.wav
+VSCO 1 Percussion/drums/other/ethnic/giant/sticks/EthnicLargeSticks_hit_mp_1.wav
+VSCO 1 Percussion/drums/other/ethnic/giant/sticks/EthnicLargeSticks_hit_p_1.wav
+VSCO 1 Percussion/drums/other/ethnic/giant/sticks/EthnicLargeSticks_hit_pp_1.wav
+VSCO 1 Percussion/drums/other/ethnic/giant/sticks/EthnicLargeSticks_hit_ppp_1.wav
+VSCO 1 Percussion/drums/other/ethnic/giant/sticks/EthnicLargeSticks_hit_ppp_2.wav

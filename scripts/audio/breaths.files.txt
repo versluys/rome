@@ -1,0 +1,222 @@
+Aerophones/Edge-blown Aerophones/Baroque Alto Recorder/Staccato/AltRecorder_Stac_A#3_rr1_Main.wav
+Aerophones/Edge-blown Aerophones/Baroque Alto Recorder/Staccato/AltRecorder_Stac_A#4_rr1_Main.wav
+Aerophones/Edge-blown Aerophones/Baroque Alto Recorder/Staccato/AltRecorder_Stac_C4_rr1_Main.wav
+Aerophones/Edge-blown Aerophones/Baroque Alto Recorder/Staccato/AltRecorder_Stac_C5_rr1_Main.wav
+Aerophones/Edge-blown Aerophones/Baroque Alto Recorder/Staccato/AltRecorder_Stac_D4_rr1_Main.wav
+Aerophones/Edge-blown Aerophones/Baroque Alto Recorder/Staccato/AltRecorder_Stac_D5_rr1_Main.wav
+Aerophones/Edge-blown Aerophones/Baroque Alto Recorder/Staccato/AltRecorder_Stac_E4_rr1_Main.wav
+Aerophones/Edge-blown Aerophones/Baroque Alto Recorder/Staccato/AltRecorder_Stac_E5_rr1_Main.wav
+Aerophones/Edge-blown Aerophones/Baroque Alto Recorder/Staccato/AltRecorder_Stac_F#3_rr1_Main.wav
+Aerophones/Edge-blown Aerophones/Baroque Alto Recorder/Staccato/AltRecorder_Stac_F#4_rr1_Main.wav
+Aerophones/Edge-blown Aerophones/Baroque Alto Recorder/Staccato/AltRecorder_Stac_G#3_rr1_Main.wav
+Aerophones/Edge-blown Aerophones/Baroque Alto Recorder/Staccato/AltRecorder_Stac_G#4_rr1_Main.wav
+Aerophones/Edge-blown Aerophones/Baroque Alto Recorder/SusVib/AltRecorder_SusVib_A#3_rr1_Main.wav
+Aerophones/Edge-blown Aerophones/Baroque Alto Recorder/SusVib/AltRecorder_SusVib_A#4_rr1_Main.wav
+Aerophones/Edge-blown Aerophones/Baroque Alto Recorder/SusVib/AltRecorder_SusVib_C4_rr1_Main.wav
+Aerophones/Edge-blown Aerophones/Baroque Alto Recorder/SusVib/AltRecorder_SusVib_C5_rr1_Main.wav
+Aerophones/Edge-blown Aerophones/Baroque Alto Recorder/SusVib/AltRecorder_SusVib_D4_rr1_Main.wav
+Aerophones/Edge-blown Aerophones/Baroque Alto Recorder/SusVib/AltRecorder_SusVib_D5_rr1_Main.wav
+Aerophones/Edge-blown Aerophones/Baroque Alto Recorder/SusVib/AltRecorder_SusVib_E4_rr1_Main.wav
+Aerophones/Edge-blown Aerophones/Baroque Alto Recorder/SusVib/AltRecorder_SusVib_E5_rr1_Main.wav
+Aerophones/Edge-blown Aerophones/Baroque Alto Recorder/SusVib/AltRecorder_SusVib_F#4_rr1_Main.wav
+Aerophones/Edge-blown Aerophones/Baroque Alto Recorder/SusVib/AltRecorder_SusVib_F3_rr1_Main.wav
+Aerophones/Edge-blown Aerophones/Baroque Alto Recorder/SusVib/AltRecorder_SusVib_G#3_rr1_Main.wav
+Aerophones/Edge-blown Aerophones/Baroque Alto Recorder/SusVib/AltRecorder_SusVib_G#4_rr1_Main.wav
+Aerophones/Edge-blown Aerophones/Baroque Alto Recorder/Sustain/AltRecorder_Sus_A#3_rr1_Main.wav
+Aerophones/Edge-blown Aerophones/Baroque Alto Recorder/Sustain/AltRecorder_Sus_A#4_rr1_Main.wav
+Aerophones/Edge-blown Aerophones/Baroque Alto Recorder/Sustain/AltRecorder_Sus_C4_rr1_Main.wav
+Aerophones/Edge-blown Aerophones/Baroque Alto Recorder/Sustain/AltRecorder_Sus_C5_rr1_Main.wav
+Aerophones/Edge-blown Aerophones/Baroque Alto Recorder/Sustain/AltRecorder_Sus_D4_rr1_Main.wav
+Aerophones/Edge-blown Aerophones/Baroque Alto Recorder/Sustain/AltRecorder_Sus_D5_rr1_Main.wav
+Aerophones/Edge-blown Aerophones/Baroque Alto Recorder/Sustain/AltRecorder_Sus_E4_rr1_Main.wav
+Aerophones/Edge-blown Aerophones/Baroque Alto Recorder/Sustain/AltRecorder_Sus_E5_rr1_Main.wav
+Aerophones/Edge-blown Aerophones/Baroque Alto Recorder/Sustain/AltRecorder_Sus_F#4_rr1_Main.wav
+Aerophones/Edge-blown Aerophones/Baroque Alto Recorder/Sustain/AltRecorder_Sus_F3_rr1_Main.wav
+Aerophones/Edge-blown Aerophones/Baroque Alto Recorder/Sustain/AltRecorder_Sus_G#3_rr1_Main.wav
+Aerophones/Edge-blown Aerophones/Baroque Alto Recorder/Sustain/AltRecorder_Sus_G#4_rr1_Main.wav
+Aerophones/Edge-blown Aerophones/Baroque Bass Recorder/Staccato/BassRecorder_Stac_A#2_rr1_Main.wav
+Aerophones/Edge-blown Aerophones/Baroque Bass Recorder/Staccato/BassRecorder_Stac_A2_rr1_Main.wav
+Aerophones/Edge-blown Aerophones/Baroque Bass Recorder/Staccato/BassRecorder_Stac_A3_rr1_Main.wav
+Aerophones/Edge-blown Aerophones/Baroque Bass Recorder/Staccato/BassRecorder_Stac_B3_rr1_Main.wav
+Aerophones/Edge-blown Aerophones/Baroque Bass Recorder/Staccato/BassRecorder_Stac_C3_rr1_Main.wav
+Aerophones/Edge-blown Aerophones/Baroque Bass Recorder/Staccato/BassRecorder_Stac_C4_rr1_Main.wav
+Aerophones/Edge-blown Aerophones/Baroque Bass Recorder/Staccato/BassRecorder_Stac_D3_rr1_Main.wav
+Aerophones/Edge-blown Aerophones/Baroque Bass Recorder/Staccato/BassRecorder_Stac_D4_rr1_Main.wav
+Aerophones/Edge-blown Aerophones/Baroque Bass Recorder/Staccato/BassRecorder_Stac_E3_rr1_Main.wav
+Aerophones/Edge-blown Aerophones/Baroque Bass Recorder/Staccato/BassRecorder_Stac_E4_rr1_Main.wav
+Aerophones/Edge-blown Aerophones/Baroque Bass Recorder/Staccato/BassRecorder_Stac_F2_rr1_Main.wav
+Aerophones/Edge-blown Aerophones/Baroque Bass Recorder/Staccato/BassRecorder_Stac_F3_rr1_Main.wav
+Aerophones/Edge-blown Aerophones/Baroque Bass Recorder/Staccato/BassRecorder_Stac_F4_rr1_Main.wav
+Aerophones/Edge-blown Aerophones/Baroque Bass Recorder/Staccato/BassRecorder_Stac_G2_rr1_Main.wav
+Aerophones/Edge-blown Aerophones/Baroque Bass Recorder/Staccato/BassRecorder_Stac_G3_rr1_Main.wav
+Aerophones/Edge-blown Aerophones/Baroque Bass Recorder/SusVib/BassRecorder_SusVib_A2_rr1_Main.wav
+Aerophones/Edge-blown Aerophones/Baroque Bass Recorder/SusVib/BassRecorder_SusVib_A3_rr1_Main.wav
+Aerophones/Edge-blown Aerophones/Baroque Bass Recorder/SusVib/BassRecorder_SusVib_B2_rr1_Main.wav
+Aerophones/Edge-blown Aerophones/Baroque Bass Recorder/SusVib/BassRecorder_SusVib_B3_rr1_Main.wav
+Aerophones/Edge-blown Aerophones/Baroque Bass Recorder/SusVib/BassRecorder_SusVib_C3_rr1_Main.wav
+Aerophones/Edge-blown Aerophones/Baroque Bass Recorder/SusVib/BassRecorder_SusVib_C4_rr1_Main.wav
+Aerophones/Edge-blown Aerophones/Baroque Bass Recorder/SusVib/BassRecorder_SusVib_D3_rr1_Main.wav
+Aerophones/Edge-blown Aerophones/Baroque Bass Recorder/SusVib/BassRecorder_SusVib_D4_rr1_Main.wav
+Aerophones/Edge-blown Aerophones/Baroque Bass Recorder/SusVib/BassRecorder_SusVib_E3_rr1_Main.wav
+Aerophones/Edge-blown Aerophones/Baroque Bass Recorder/SusVib/BassRecorder_SusVib_E4_rr1_Main.wav
+Aerophones/Edge-blown Aerophones/Baroque Bass Recorder/SusVib/BassRecorder_SusVib_F2_rr1_Main.wav
+Aerophones/Edge-blown Aerophones/Baroque Bass Recorder/SusVib/BassRecorder_SusVib_F3_rr1_Main.wav
+Aerophones/Edge-blown Aerophones/Baroque Bass Recorder/SusVib/BassRecorder_SusVib_G2_rr1_Main.wav
+Aerophones/Edge-blown Aerophones/Baroque Bass Recorder/SusVib/BassRecorder_SusVib_G3_rr1_Main.wav
+Aerophones/Edge-blown Aerophones/Baroque Bass Recorder/Sustain/BassRecorder_Sus_A#2_rr1_Main.wav
+Aerophones/Edge-blown Aerophones/Baroque Bass Recorder/Sustain/BassRecorder_Sus_A#3_rr1_Main.wav
+Aerophones/Edge-blown Aerophones/Baroque Bass Recorder/Sustain/BassRecorder_Sus_C3_rr1_Main.wav
+Aerophones/Edge-blown Aerophones/Baroque Bass Recorder/Sustain/BassRecorder_Sus_C4_rr1_Main.wav
+Aerophones/Edge-blown Aerophones/Baroque Bass Recorder/Sustain/BassRecorder_Sus_D3_rr1_Main.wav
+Aerophones/Edge-blown Aerophones/Baroque Bass Recorder/Sustain/BassRecorder_Sus_D4_rr1_Main.wav
+Aerophones/Edge-blown Aerophones/Baroque Bass Recorder/Sustain/BassRecorder_Sus_E3_rr1_Main.wav
+Aerophones/Edge-blown Aerophones/Baroque Bass Recorder/Sustain/BassRecorder_Sus_E4_rr1_Main.wav
+Aerophones/Edge-blown Aerophones/Baroque Bass Recorder/Sustain/BassRecorder_Sus_F#2_rr1_Main.wav
+Aerophones/Edge-blown Aerophones/Baroque Bass Recorder/Sustain/BassRecorder_Sus_F#3_rr1_Main.wav
+Aerophones/Edge-blown Aerophones/Baroque Bass Recorder/Sustain/BassRecorder_Sus_G#2_rr1_Main.wav
+Aerophones/Edge-blown Aerophones/Baroque Bass Recorder/Sustain/BassRecorder_Sus_G#3_rr1_Main.wav
+Aerophones/Edge-blown Aerophones/Baroque Tenor Recorder/Staccato/TenRecorder_Stac_A#3_rr1_Main.wav
+Aerophones/Edge-blown Aerophones/Baroque Tenor Recorder/Staccato/TenRecorder_Stac_B4_rr1_Main.wav
+Aerophones/Edge-blown Aerophones/Baroque Tenor Recorder/Staccato/TenRecorder_Stac_C3_rr1_Main.wav
+Aerophones/Edge-blown Aerophones/Baroque Tenor Recorder/Staccato/TenRecorder_Stac_C4_rr1_Main.wav
+Aerophones/Edge-blown Aerophones/Baroque Tenor Recorder/Staccato/TenRecorder_Stac_D3_rr1_Main.wav
+Aerophones/Edge-blown Aerophones/Baroque Tenor Recorder/Staccato/TenRecorder_Stac_D4_rr1_Main.wav
+Aerophones/Edge-blown Aerophones/Baroque Tenor Recorder/Staccato/TenRecorder_Stac_E3_rr1_Main.wav
+Aerophones/Edge-blown Aerophones/Baroque Tenor Recorder/Staccato/TenRecorder_Stac_E4_rr1_Main.wav
+Aerophones/Edge-blown Aerophones/Baroque Tenor Recorder/Staccato/TenRecorder_Stac_F#3_rr1_Main.wav
+Aerophones/Edge-blown Aerophones/Baroque Tenor Recorder/Staccato/TenRecorder_Stac_F#4_rr1_Main.wav
+Aerophones/Edge-blown Aerophones/Baroque Tenor Recorder/Staccato/TenRecorder_Stac_G#3_rr1_Main.wav
+Aerophones/Edge-blown Aerophones/Baroque Tenor Recorder/Staccato/TenRecorder_Stac_G#4_rr1_Main.wav
+Aerophones/Edge-blown Aerophones/Baroque Tenor Recorder/SusVib/TenRecorder_SusVib_A3_rr1_Main.wav
+Aerophones/Edge-blown Aerophones/Baroque Tenor Recorder/SusVib/TenRecorder_SusVib_A4_rr1_Main.wav
+Aerophones/Edge-blown Aerophones/Baroque Tenor Recorder/SusVib/TenRecorder_SusVib_B3_rr1_Main.wav
+Aerophones/Edge-blown Aerophones/Baroque Tenor Recorder/SusVib/TenRecorder_SusVib_B4_rr1_Main.wav
+Aerophones/Edge-blown Aerophones/Baroque Tenor Recorder/SusVib/TenRecorder_SusVib_C3_rr1_Main.wav
+Aerophones/Edge-blown Aerophones/Baroque Tenor Recorder/SusVib/TenRecorder_SusVib_C4_rr1_Main.wav
+Aerophones/Edge-blown Aerophones/Baroque Tenor Recorder/SusVib/TenRecorder_SusVib_D3_rr1_Main.wav
+Aerophones/Edge-blown Aerophones/Baroque Tenor Recorder/SusVib/TenRecorder_SusVib_D4_rr1_Main.wav
+Aerophones/Edge-blown Aerophones/Baroque Tenor Recorder/SusVib/TenRecorder_SusVib_E3_rr1_Main.wav
+Aerophones/Edge-blown Aerophones/Baroque Tenor Recorder/SusVib/TenRecorder_SusVib_E4_rr1_Main.wav
+Aerophones/Edge-blown Aerophones/Baroque Tenor Recorder/SusVib/TenRecorder_SusVib_F#3_rr1_Main.wav
+Aerophones/Edge-blown Aerophones/Baroque Tenor Recorder/SusVib/TenRecorder_SusVib_F#4_rr1_Main.wav
+Aerophones/Edge-blown Aerophones/Baroque Tenor Recorder/SusVib/TenRecorder_SusVib_G3_rr1_Main.wav
+Aerophones/Edge-blown Aerophones/Baroque Tenor Recorder/SusVib/TenRecorder_SusVib_G4_rr1_Main.wav
+Aerophones/Edge-blown Aerophones/Baroque Tenor Recorder/Sustain/TenRecorder_Sus_A#3_rr1_Main.wav
+Aerophones/Edge-blown Aerophones/Baroque Tenor Recorder/Sustain/TenRecorder_Sus_A4_rr1_Main.wav
+Aerophones/Edge-blown Aerophones/Baroque Tenor Recorder/Sustain/TenRecorder_Sus_C3_rr1_Main.wav
+Aerophones/Edge-blown Aerophones/Baroque Tenor Recorder/Sustain/TenRecorder_Sus_C4_rr1_Main.wav
+Aerophones/Edge-blown Aerophones/Baroque Tenor Recorder/Sustain/TenRecorder_Sus_C5_rr1_Main.wav
+Aerophones/Edge-blown Aerophones/Baroque Tenor Recorder/Sustain/TenRecorder_Sus_D3_rr1_Main.wav
+Aerophones/Edge-blown Aerophones/Baroque Tenor Recorder/Sustain/TenRecorder_Sus_D4_rr1_Main.wav
+Aerophones/Edge-blown Aerophones/Baroque Tenor Recorder/Sustain/TenRecorder_Sus_E3_rr1_Main.wav
+Aerophones/Edge-blown Aerophones/Baroque Tenor Recorder/Sustain/TenRecorder_Sus_E4_rr1_Main.wav
+Aerophones/Edge-blown Aerophones/Baroque Tenor Recorder/Sustain/TenRecorder_Sus_F#3_rr1_Main.wav
+Aerophones/Edge-blown Aerophones/Baroque Tenor Recorder/Sustain/TenRecorder_Sus_F#4_rr1_Main.wav
+Aerophones/Edge-blown Aerophones/Baroque Tenor Recorder/Sustain/TenRecorder_Sus_G#3_rr1_Main.wav
+Aerophones/Edge-blown Aerophones/Baroque Tenor Recorder/Sustain/TenRecorder_Sus_G#4_rr1_Main.wav
+Chordophones/Composite Chordophones/Folk Harp/EWHarp_Normal_A#1_v2_RR1.wav
+Chordophones/Composite Chordophones/Folk Harp/EWHarp_Normal_A#1_v3_RR1.wav
+Chordophones/Composite Chordophones/Folk Harp/EWHarp_Normal_A#2_v2_RR1.wav
+Chordophones/Composite Chordophones/Folk Harp/EWHarp_Normal_A#2_v3_RR1.wav
+Chordophones/Composite Chordophones/Folk Harp/EWHarp_Normal_A#3_v2_RR1.wav
+Chordophones/Composite Chordophones/Folk Harp/EWHarp_Normal_A#3_v3_RR1.wav
+Chordophones/Composite Chordophones/Folk Harp/EWHarp_Normal_A#4_v2_RR1.wav
+Chordophones/Composite Chordophones/Folk Harp/EWHarp_Normal_A#4_v3_RR1.wav
+Chordophones/Composite Chordophones/Folk Harp/EWHarp_Normal_C1_v2_RR1.wav
+Chordophones/Composite Chordophones/Folk Harp/EWHarp_Normal_C1_v3_RR1.wav
+Chordophones/Composite Chordophones/Folk Harp/EWHarp_Normal_C2_v2_RR1.wav
+Chordophones/Composite Chordophones/Folk Harp/EWHarp_Normal_C2_v3_RR1.wav
+Chordophones/Composite Chordophones/Folk Harp/EWHarp_Normal_C3_v2_RR1.wav
+Chordophones/Composite Chordophones/Folk Harp/EWHarp_Normal_C3_v3_RR1.wav
+Chordophones/Composite Chordophones/Folk Harp/EWHarp_Normal_C4_v2_RR1.wav
+Chordophones/Composite Chordophones/Folk Harp/EWHarp_Normal_C4_v3_RR1.wav
+Chordophones/Composite Chordophones/Folk Harp/EWHarp_Normal_C5_v2_RR1.wav
+Chordophones/Composite Chordophones/Folk Harp/EWHarp_Normal_C5_v3_RR1.wav
+Chordophones/Composite Chordophones/Folk Harp/EWHarp_Normal_D1_v2_RR1.wav
+Chordophones/Composite Chordophones/Folk Harp/EWHarp_Normal_D1_v3_RR1.wav
+Chordophones/Composite Chordophones/Folk Harp/EWHarp_Normal_D2_v2_RR1.wav
+Chordophones/Composite Chordophones/Folk Harp/EWHarp_Normal_D2_v3_RR1.wav
+Chordophones/Composite Chordophones/Folk Harp/EWHarp_Normal_D3_v2_RR1.wav
+Chordophones/Composite Chordophones/Folk Harp/EWHarp_Normal_D3_v3_RR1.wav
+Chordophones/Composite Chordophones/Folk Harp/EWHarp_Normal_D4_v2_RR1.wav
+Chordophones/Composite Chordophones/Folk Harp/EWHarp_Normal_D4_v3_RR1.wav
+Chordophones/Composite Chordophones/Folk Harp/EWHarp_Normal_D5_v2_RR1.wav
+Chordophones/Composite Chordophones/Folk Harp/EWHarp_Normal_D5_v3_RR1.wav
+Chordophones/Composite Chordophones/Folk Harp/EWHarp_Normal_E1_v2_RR1.wav
+Chordophones/Composite Chordophones/Folk Harp/EWHarp_Normal_E1_v3_RR1.wav
+Chordophones/Composite Chordophones/Folk Harp/EWHarp_Normal_E2_v2_RR1.wav
+Chordophones/Composite Chordophones/Folk Harp/EWHarp_Normal_E2_v3_RR1.wav
+Chordophones/Composite Chordophones/Folk Harp/EWHarp_Normal_E3_v2_RR1.wav
+Chordophones/Composite Chordophones/Folk Harp/EWHarp_Normal_E3_v3_RR1.wav
+Chordophones/Composite Chordophones/Folk Harp/EWHarp_Normal_E4_v2_RR1.wav
+Chordophones/Composite Chordophones/Folk Harp/EWHarp_Normal_E4_v3_RR1.wav
+Chordophones/Composite Chordophones/Folk Harp/EWHarp_Normal_E5_v2_RR1.wav
+Chordophones/Composite Chordophones/Folk Harp/EWHarp_Normal_E5_v3_RR1.wav
+Chordophones/Composite Chordophones/Folk Harp/EWHarp_Normal_F#1_v2_RR1.wav
+Chordophones/Composite Chordophones/Folk Harp/EWHarp_Normal_F#1_v3_RR1.wav
+Chordophones/Composite Chordophones/Folk Harp/EWHarp_Normal_F#2_v2_RR1.wav
+Chordophones/Composite Chordophones/Folk Harp/EWHarp_Normal_F#2_v3_RR1.wav
+Chordophones/Composite Chordophones/Folk Harp/EWHarp_Normal_F#3_v2_RR1.wav
+Chordophones/Composite Chordophones/Folk Harp/EWHarp_Normal_F#3_v3_RR1.wav
+Chordophones/Composite Chordophones/Folk Harp/EWHarp_Normal_F#4_v2_RR1.wav
+Chordophones/Composite Chordophones/Folk Harp/EWHarp_Normal_F#4_v3_RR1.wav
+Chordophones/Composite Chordophones/Folk Harp/EWHarp_Normal_F#5_v2_RR1.wav
+Chordophones/Composite Chordophones/Folk Harp/EWHarp_Normal_F#5_v3_RR1.wav
+Chordophones/Composite Chordophones/Folk Harp/EWHarp_Normal_G#1_v2_RR1.wav
+Chordophones/Composite Chordophones/Folk Harp/EWHarp_Normal_G#1_v3_RR1.wav
+Chordophones/Composite Chordophones/Folk Harp/EWHarp_Normal_G#2_v2_RR1.wav
+Chordophones/Composite Chordophones/Folk Harp/EWHarp_Normal_G#2_v3_RR1.wav
+Chordophones/Composite Chordophones/Folk Harp/EWHarp_Normal_G#3_v2_RR1.wav
+Chordophones/Composite Chordophones/Folk Harp/EWHarp_Normal_G#3_v3_RR1.wav
+Chordophones/Composite Chordophones/Folk Harp/EWHarp_Normal_G#4_v2_RR1.wav
+Chordophones/Composite Chordophones/Folk Harp/EWHarp_Normal_G#4_v3_RR1.wav
+Chordophones/Composite Chordophones/Folk Harp/EWHarp_Normal_G#5_v2_RR1.wav
+Chordophones/Composite Chordophones/Folk Harp/EWHarp_Normal_G#5_v3_RR1.wav
+Membranophones/Struck Membranophones/Bass Drum 2/bassdrum_cresc_med.wav
+Membranophones/Struck Membranophones/Bass Drum 2/bassdrum_cresc_short.wav
+Membranophones/Struck Membranophones/Bass Drum 2/bassdrum_hit_f.wav
+Membranophones/Struck Membranophones/Bass Drum 2/bassdrum_hit_ff.wav
+Membranophones/Struck Membranophones/Bass Drum 2/bassdrum_hit_mf1.wav
+Membranophones/Struck Membranophones/Bass Drum 2/bassdrum_hit_mf2.wav
+Membranophones/Struck Membranophones/Bass Drum 2/bassdrum_hit_mp1.wav
+Membranophones/Struck Membranophones/Bass Drum 2/bassdrum_hit_mp2.wav
+Membranophones/Struck Membranophones/Bass Drum 2/bassdrum_hit_pp1.wav
+Membranophones/Struck Membranophones/Bass Drum 2/bassdrum_hit_pp2.wav
+Membranophones/Struck Membranophones/Bass Drum 2/bassdrum_roll_fast_f.wav
+Membranophones/Struck Membranophones/Bass Drum 2/bassdrum_roll_fast_f_rel.wav
+Membranophones/Struck Membranophones/Bass Drum 2/bassdrum_roll_fast_mf.wav
+Membranophones/Struck Membranophones/Bass Drum 2/bassdrum_roll_fast_mf_rel.wav
+Membranophones/Struck Membranophones/Bass Drum 2/bassdrum_roll_fast_mp.wav
+Membranophones/Struck Membranophones/Bass Drum 2/bassdrum_roll_fast_mp_rel.wav
+Membranophones/Struck Membranophones/Bass Drum 2/bassdrum_roll_fast_pp.wav
+Membranophones/Struck Membranophones/Bass Drum 2/bassdrum_roll_fast_pp_rel.wav
+Membranophones/Struck Membranophones/Bass Drum 2/bassdrum_roll_ff.wav
+Membranophones/Struck Membranophones/Bass Drum 2/bassdrum_roll_ff_rel.wav
+Membranophones/Struck Membranophones/Bass Drum 2/bassdrum_roll_mf.wav
+Membranophones/Struck Membranophones/Bass Drum 2/bassdrum_roll_mf_rel.wav
+Membranophones/Struck Membranophones/Bass Drum 2/bassdrum_roll_mp.wav
+Membranophones/Struck Membranophones/Bass Drum 2/bassdrum_roll_mp_rel.wav
+Membranophones/Struck Membranophones/Bass Drum 2/bassdrum_roll_pp.wav
+Membranophones/Struck Membranophones/Bass Drum 2/bassdrum_roll_pp_rel.wav
+Membranophones/Struck Membranophones/Bass Drum 2/bassdrum_rub10.wav
+Membranophones/Struck Membranophones/Bass Drum 2/bassdrum_rub12.wav
+Membranophones/Struck Membranophones/Bass Drum 2/bassdrum_rub2.wav
+Membranophones/Struck Membranophones/Bass Drum 2/bassdrum_rub7.wav
+Membranophones/Struck Membranophones/Frame Drum/HDrumL_Hand_rr1_Sum.wav
+Membranophones/Struck Membranophones/Frame Drum/HDrumL_HitMuted_v2_rr1_Sum.wav
+Membranophones/Struck Membranophones/Frame Drum/HDrumL_HitMuted_v2_rr2_Sum.wav
+Membranophones/Struck Membranophones/Frame Drum/HDrumL_HitMuted_v3_rr1_Sum.wav
+Membranophones/Struck Membranophones/Frame Drum/HDrumL_HitMuted_v3_rr2_Sum.wav
+Membranophones/Struck Membranophones/Frame Drum/HDrumL_Hit_v2_rr1_Sum.wav
+Membranophones/Struck Membranophones/Frame Drum/HDrumL_Hit_v2_rr2_Sum.wav
+Membranophones/Struck Membranophones/Frame Drum/HDrumL_Hit_v3_rr1_Sum.wav
+Membranophones/Struck Membranophones/Frame Drum/HDrumL_Hit_v3_rr2_Sum.wav
+Membranophones/Struck Membranophones/Frame Drum/HDrumS_Hand_v1_rr1_Sum.wav
+Membranophones/Struck Membranophones/Frame Drum/HDrumS_HitMuted_v2_rr1_Sum.wav
+Membranophones/Struck Membranophones/Frame Drum/HDrumS_HitMuted_v2_rr2_Sum.wav
+Membranophones/Struck Membranophones/Frame Drum/HDrumS_HitMuted_v3_rr1_Sum.wav
+Membranophones/Struck Membranophones/Frame Drum/HDrumS_HitMuted_v3_rr2_Sum.wav
+Membranophones/Struck Membranophones/Frame Drum/HDrumS_Hit_v2_rr1_Sum.wav
+Membranophones/Struck Membranophones/Frame Drum/HDrumS_Hit_v2_rr2_Sum.wav
+Membranophones/Struck Membranophones/Frame Drum/HDrumS_Hit_v3_rr1_Sum.wav
+Membranophones/Struck Membranophones/Frame Drum/HDrumS_Hit_v3_rr2_Sum.wav
