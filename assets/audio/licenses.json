@@ -6583,6 +6583,51 @@
       "recognizer_heard": "Adarma! Adarma!"
     },
     {
+      "file": "cues/voice-flank-d.mp3",
+      "sources": [
+        {
+          "source": "https://github.com/resemble-ai/chatterbox",
+          "title": "Chatterbox (tool)",
+          "author": "Resemble AI",
+          "license": "MIT"
+        },
+        {
+          "source": "https://huggingface.co/ResembleAI/chatterbox",
+          "title": "Chatterbox (model)",
+          "author": "Resemble AI",
+          "license": "MIT"
+        },
+        {
+          "source": "scripts/audio/voices.py",
+          "title": "The voice: a made-up one, first spoken by Qwen3-TTS (Apache-2.0)",
+          "author": "Rome USA project",
+          "license": "CC0 1.0"
+        }
+      ],
+      "license": "CC0 1.0 and MIT",
+      "changes": "Best of 12 takes in the officer's voice; raised in pitch if low, squeezed and roughened, set about 14 m away out of doors.",
+      "measured": {
+        "seconds": 1.61,
+        "lufs": -15.9,
+        "dbtp": -5.5,
+        "head_ms": 3,
+        "tail_ms": 320,
+        "kb": 16
+      },
+      "speech": {
+        "words": "Cover our side!",
+        "seconds": 1.06,
+        "wanted": 1.2,
+        "effort_db": 10.5,
+        "pitch_hz": 315.0,
+        "pitch_moves": 6.3,
+        "tone_over_noise_db": 6.0,
+        "like_the_sample": 0.86,
+        "understood": 1.0,
+        "heard_as": "Cover our side!"
+      }
+    },
+    {
       "file": "cues/voice-flank.mp3",
       "sources": [
         {
@@ -6623,6 +6668,96 @@
         "like_new_voice": 0.91
       },
       "recognizer_heard": "Our flake is failing!"
+    },
+    {
+      "file": "cues/voice-general-b.mp3",
+      "sources": [
+        {
+          "source": "https://github.com/resemble-ai/chatterbox",
+          "title": "Chatterbox (tool)",
+          "author": "Resemble AI",
+          "license": "MIT"
+        },
+        {
+          "source": "https://huggingface.co/ResembleAI/chatterbox",
+          "title": "Chatterbox (model)",
+          "author": "Resemble AI",
+          "license": "MIT"
+        },
+        {
+          "source": "scripts/audio/voices.py",
+          "title": "The voice: a made-up one, first spoken by Qwen3-TTS (Apache-2.0)",
+          "author": "Rome USA project",
+          "license": "CC0 1.0"
+        }
+      ],
+      "license": "CC0 1.0 and MIT",
+      "changes": "Best of 12 takes in the officer's voice; raised in pitch if low, squeezed and roughened, set about 14 m away out of doors.",
+      "measured": {
+        "seconds": 2.22,
+        "lufs": -16.1,
+        "dbtp": -7.4,
+        "head_ms": 6,
+        "tail_ms": 368,
+        "kb": 22
+      },
+      "speech": {
+        "words": "The general is down!",
+        "seconds": 1.67,
+        "wanted": 1.8,
+        "effort_db": 8.1,
+        "pitch_hz": 302.0,
+        "pitch_moves": 6.8,
+        "tone_over_noise_db": 7.1,
+        "like_the_sample": 0.84,
+        "understood": 1.0,
+        "heard_as": "The general is down!"
+      }
+    },
+    {
+      "file": "cues/voice-hold-c.mp3",
+      "sources": [
+        {
+          "source": "https://github.com/resemble-ai/chatterbox",
+          "title": "Chatterbox (tool)",
+          "author": "Resemble AI",
+          "license": "MIT"
+        },
+        {
+          "source": "https://huggingface.co/ResembleAI/chatterbox",
+          "title": "Chatterbox (model)",
+          "author": "Resemble AI",
+          "license": "MIT"
+        },
+        {
+          "source": "scripts/audio/voices.py",
+          "title": "The voice: a made-up one, first spoken by Qwen3-TTS (Apache-2.0)",
+          "author": "Rome USA project",
+          "license": "CC0 1.0"
+        }
+      ],
+      "license": "CC0 1.0 and MIT",
+      "changes": "Best of 12 takes in the officer's voice; raised in pitch if low, squeezed and roughened, set about 14 m away out of doors.",
+      "measured": {
+        "seconds": 2.15,
+        "lufs": -16.0,
+        "dbtp": -6.0,
+        "head_ms": 1,
+        "tail_ms": 317,
+        "kb": 22
+      },
+      "speech": {
+        "words": "Steady! Hold your ground!",
+        "seconds": 1.59,
+        "wanted": 1.5,
+        "effort_db": 9.0,
+        "pitch_hz": 356.0,
+        "pitch_moves": 5.2,
+        "tone_over_noise_db": 8.0,
+        "like_the_sample": 0.86,
+        "understood": 1.0,
+        "heard_as": "Steady! Hold your ground!"
+      }
     },
     {
       "file": "cues/voice-hold.mp3",
@@ -6667,6 +6802,186 @@
       "recognizer_heard": "Hold the line!"
     },
     {
+      "file": "cues/voice-last-b.mp3",
+      "sources": [
+        {
+          "source": "https://github.com/resemble-ai/chatterbox",
+          "title": "Chatterbox (tool)",
+          "author": "Resemble AI",
+          "license": "MIT"
+        },
+        {
+          "source": "https://huggingface.co/ResembleAI/chatterbox",
+          "title": "Chatterbox (model)",
+          "author": "Resemble AI",
+          "license": "MIT"
+        },
+        {
+          "source": "scripts/audio/voices.py",
+          "title": "The voice: a made-up one, first spoken by Qwen3-TTS (Apache-2.0)",
+          "author": "Rome USA project",
+          "license": "CC0 1.0"
+        }
+      ],
+      "license": "CC0 1.0 and MIT",
+      "changes": "Best of 12 takes in the officer's voice; raised in pitch if low, squeezed and roughened, set about 14 m away out of doors.",
+      "measured": {
+        "seconds": 2.01,
+        "lufs": -15.9,
+        "dbtp": -5.5,
+        "head_ms": 3,
+        "tail_ms": 297,
+        "kb": 20
+      },
+      "speech": {
+        "words": "No way out! Fight!",
+        "seconds": 1.46,
+        "wanted": 1.2,
+        "effort_db": 7.9,
+        "pitch_hz": 324.0,
+        "pitch_moves": 5.6,
+        "tone_over_noise_db": 7.7,
+        "like_the_sample": 0.88,
+        "understood": 1.0,
+        "heard_as": "No way out! Fight!"
+      }
+    },
+    {
+      "file": "cues/voice-leader-b.mp3",
+      "sources": [
+        {
+          "source": "https://github.com/resemble-ai/chatterbox",
+          "title": "Chatterbox (tool)",
+          "author": "Resemble AI",
+          "license": "MIT"
+        },
+        {
+          "source": "https://huggingface.co/ResembleAI/chatterbox",
+          "title": "Chatterbox (model)",
+          "author": "Resemble AI",
+          "license": "MIT"
+        },
+        {
+          "source": "scripts/audio/voices.py",
+          "title": "The voice: a made-up one, first spoken by Qwen3-TTS (Apache-2.0)",
+          "author": "Rome USA project",
+          "license": "CC0 1.0"
+        }
+      ],
+      "license": "CC0 1.0 and MIT",
+      "changes": "Best of 12 takes in the officer's voice; raised in pitch if low, squeezed and roughened, set about 14 m away out of doors.",
+      "measured": {
+        "seconds": 2.63,
+        "lufs": -16.0,
+        "dbtp": -6.3,
+        "head_ms": 3,
+        "tail_ms": 327,
+        "kb": 26
+      },
+      "speech": {
+        "words": "Their general has fallen!",
+        "seconds": 2.09,
+        "wanted": 2.1,
+        "effort_db": 8.3,
+        "pitch_hz": 345.0,
+        "pitch_moves": 5.5,
+        "tone_over_noise_db": 8.4,
+        "like_the_sample": 0.9,
+        "understood": 1.0,
+        "heard_as": "Their general has fallen!"
+      }
+    },
+    {
+      "file": "cues/voice-lost-b.mp3",
+      "sources": [
+        {
+          "source": "https://github.com/resemble-ai/chatterbox",
+          "title": "Chatterbox (tool)",
+          "author": "Resemble AI",
+          "license": "MIT"
+        },
+        {
+          "source": "https://huggingface.co/ResembleAI/chatterbox",
+          "title": "Chatterbox (model)",
+          "author": "Resemble AI",
+          "license": "MIT"
+        },
+        {
+          "source": "scripts/audio/voices.py",
+          "title": "The voice: a made-up one, first spoken by Qwen3-TTS (Apache-2.0)",
+          "author": "Rome USA project",
+          "license": "CC0 1.0"
+        }
+      ],
+      "license": "CC0 1.0 and MIT",
+      "changes": "Best of 12 takes in the officer's voice; raised in pitch if low, squeezed and roughened, set about 14 m away out of doors.",
+      "measured": {
+        "seconds": 2.23,
+        "lufs": -16.0,
+        "dbtp": -6.1,
+        "head_ms": 2,
+        "tail_ms": 325,
+        "kb": 22
+      },
+      "speech": {
+        "words": "Fall back! Save yourselves!",
+        "seconds": 1.68,
+        "wanted": 1.5,
+        "effort_db": 10.0,
+        "pitch_hz": 334.0,
+        "pitch_moves": 7.6,
+        "tone_over_noise_db": 7.2,
+        "like_the_sample": 0.87,
+        "understood": 1.0,
+        "heard_as": "Fall back! Save yourselves!"
+      }
+    },
+    {
+      "file": "cues/voice-pursue-b.mp3",
+      "sources": [
+        {
+          "source": "https://github.com/resemble-ai/chatterbox",
+          "title": "Chatterbox (tool)",
+          "author": "Resemble AI",
+          "license": "MIT"
+        },
+        {
+          "source": "https://huggingface.co/ResembleAI/chatterbox",
+          "title": "Chatterbox (model)",
+          "author": "Resemble AI",
+          "license": "MIT"
+        },
+        {
+          "source": "scripts/audio/voices.py",
+          "title": "The voice: a made-up one, first spoken by Qwen3-TTS (Apache-2.0)",
+          "author": "Rome USA project",
+          "license": "CC0 1.0"
+        }
+      ],
+      "license": "CC0 1.0 and MIT",
+      "changes": "Best of 12 takes in the officer's voice; raised in pitch if low, squeezed and roughened, set about 14 m away out of doors.",
+      "measured": {
+        "seconds": 2.15,
+        "lufs": -15.9,
+        "dbtp": -6.0,
+        "head_ms": 2,
+        "tail_ms": 322,
+        "kb": 22
+      },
+      "speech": {
+        "words": "They run! Press them!",
+        "seconds": 1.6,
+        "wanted": 1.2,
+        "effort_db": 7.9,
+        "pitch_hz": 276.0,
+        "pitch_moves": 5.1,
+        "tone_over_noise_db": 7.4,
+        "like_the_sample": 0.88,
+        "understood": 1.0,
+        "heard_as": "They run! Press them!"
+      }
+    },
+    {
       "file": "cues/voice-pursue.mp3",
       "sources": [
         {
@@ -6707,6 +7022,96 @@
         "like_new_voice": 0.92
       },
       "recognizer_heard": "They are breaking after them!"
+    },
+    {
+      "file": "cues/voice-volley-b.mp3",
+      "sources": [
+        {
+          "source": "https://github.com/resemble-ai/chatterbox",
+          "title": "Chatterbox (tool)",
+          "author": "Resemble AI",
+          "license": "MIT"
+        },
+        {
+          "source": "https://huggingface.co/ResembleAI/chatterbox",
+          "title": "Chatterbox (model)",
+          "author": "Resemble AI",
+          "license": "MIT"
+        },
+        {
+          "source": "scripts/audio/voices.py",
+          "title": "The voice: a made-up one, first spoken by Qwen3-TTS (Apache-2.0)",
+          "author": "Rome USA project",
+          "license": "CC0 1.0"
+        }
+      ],
+      "license": "CC0 1.0 and MIT",
+      "changes": "Best of 12 takes in the officer's voice; raised in pitch if low, squeezed and roughened, set about 14 m away out of doors.",
+      "measured": {
+        "seconds": 1.67,
+        "lufs": -16.1,
+        "dbtp": -7.2,
+        "head_ms": 4,
+        "tail_ms": 381,
+        "kb": 17
+      },
+      "speech": {
+        "words": "No more arrows!",
+        "seconds": 1.12,
+        "wanted": 1.2,
+        "effort_db": 5.1,
+        "pitch_hz": 368.0,
+        "pitch_moves": 5.6,
+        "tone_over_noise_db": 10.3,
+        "like_the_sample": 0.79,
+        "understood": 1.0,
+        "heard_as": "NO MORE ARROWS!"
+      }
+    },
+    {
+      "file": "cues/voice-won-b.mp3",
+      "sources": [
+        {
+          "source": "https://github.com/resemble-ai/chatterbox",
+          "title": "Chatterbox (tool)",
+          "author": "Resemble AI",
+          "license": "MIT"
+        },
+        {
+          "source": "https://huggingface.co/ResembleAI/chatterbox",
+          "title": "Chatterbox (model)",
+          "author": "Resemble AI",
+          "license": "MIT"
+        },
+        {
+          "source": "scripts/audio/voices.py",
+          "title": "The voice: a made-up one, first spoken by Qwen3-TTS (Apache-2.0)",
+          "author": "Rome USA project",
+          "license": "CC0 1.0"
+        }
+      ],
+      "license": "CC0 1.0 and MIT",
+      "changes": "Best of 12 takes in the officer's voice; raised in pitch if low, squeezed and roughened, set about 14 m away out of doors.",
+      "measured": {
+        "seconds": 1.93,
+        "lufs": -16.0,
+        "dbtp": -6.2,
+        "head_ms": 10,
+        "tail_ms": 348,
+        "kb": 19
+      },
+      "speech": {
+        "words": "We have won the field!",
+        "seconds": 1.38,
+        "wanted": 1.5,
+        "effort_db": 5.8,
+        "pitch_hz": 334.0,
+        "pitch_moves": 6.0,
+        "tone_over_noise_db": 6.5,
+        "like_the_sample": 0.89,
+        "understood": 1.0,
+        "heard_as": "We have won the field!"
+      }
     },
     {
       "file": "cues/wind-field.mp3",
