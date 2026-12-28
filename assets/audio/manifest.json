@@ -2,37 +2,9 @@
   "version": 1,
   "listen": [
     {
-      "id": "land-almadena-1",
-      "title": "The music of Almadena",
-      "about": "A plays the tunes you know. B has fewer strings. C uses recordings of real players. Each keeps one slow, steady beat to the end.",
-      "versions": [
-        {
-          "id": "a",
-          "label": "A",
-          "how": "The tunes you know at one slow, even walk. Guitar first, then a Persian dulcimer answers. Can you tap along from start to end?",
-          "file": "listen/almadena-a.mp3",
-          "loop": false
-        },
-        {
-          "id": "b",
-          "label": "B",
-          "how": "Only one guitar and a reed flute, taking turns over a soft frame drum. The same slow beat all the way, and more air between notes.",
-          "file": "listen/almadena-b.mp3",
-          "loop": false
-        },
-        {
-          "id": "c",
-          "label": "C",
-          "how": "A real guitarist who played to a steady beat: soft chopped chords and a tune, the slowest of the three. Real dulcimer and flute answer.",
-          "file": "listen/almadena-c.mp3",
-          "loop": false
-        }
-      ]
-    },
-    {
-      "id": "land-tallas-1",
-      "title": "The music of Tallas",
-      "about": "A plays the tunes you know. B has fewer strings. C uses recordings of real players. Each keeps one slow, steady beat to the end.",
+      "id": "land-tallas-2",
+      "title": "The music of Tallas, new",
+      "about": "Trumpet and harmonica are warmer, and the guitar is far back. The three differ in how strong the warble is and in who leads.",
       "versions": [
         {
           "id": "a",
@@ -58,29 +30,43 @@
       ]
     },
     {
-      "id": "land-morivik-1",
-      "title": "The music of Morivik",
-      "about": "A plays the tunes you know. B has fewer strings. C uses recordings of real players. Each keeps one slow, steady beat to the end.",
+      "id": "land-almadena-2",
+      "title": "Almadena's second piece",
+      "about": "On the map it takes turns with the one you picked. Pick 2 if it may stay.",
       "versions": [
         {
-          "id": "a",
-          "label": "A",
-          "how": "The slow tune you know, on flute, then fiddle, over a harp that never stops. Count a slow one, two, three, the same to the end.",
-          "file": "listen/morivik-a.mp3",
+          "id": "one",
+          "label": "1",
+          "how": "The version you picked, to compare.",
+          "file": "listen/almadena-b.mp3",
           "loop": false
         },
         {
-          "id": "b",
-          "label": "B",
-          "how": "Wooden flutes over big drums, played softly, and a plucked bass. A gentle rocking beat all the way. No fiddle, no harp.",
+          "id": "two",
+          "label": "2",
+          "how": "New. The same players at the same calm pace, with another tune.",
+          "file": "listen/almadena-second.mp3",
+          "loop": false
+        }
+      ]
+    },
+    {
+      "id": "land-morivik-2",
+      "title": "Morivik's second piece",
+      "about": "On the map it takes turns with the one you picked. Pick 2 if it may stay.",
+      "versions": [
+        {
+          "id": "one",
+          "label": "1",
+          "how": "The version you picked, to compare.",
           "file": "listen/morivik-b.mp3",
           "loop": false
         },
         {
-          "id": "c",
-          "label": "C",
-          "how": "Real people: an old 14-string guitar keeps the beat, and two fiddlers and a flute take turns. Count a slow one, two, three, four.",
-          "file": "listen/morivik-c.mp3",
+          "id": "two",
+          "label": "2",
+          "how": "New. The same players at the same calm pace, with another tune.",
+          "file": "listen/morivik-second.mp3",
           "loop": false
         }
       ]

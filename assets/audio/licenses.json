@@ -5926,63 +5926,6 @@
       }
     },
     {
-      "file": "listen/almadena-a.mp3",
-      "sources": [
-        {
-          "source": "https://freesound.org/s/258079/",
-          "title": "Santur Phrase II",
-          "author": "nsmusic",
-          "license": "CC0 1.0"
-        },
-        {
-          "source": "https://freesound.org/s/258090/",
-          "title": "Santur Phrase I",
-          "author": "nsmusic",
-          "license": "CC0 1.0"
-        },
-        {
-          "source": "https://github.com/freepats/spanish-classical-guitar/tree/6f4eb1b092acc88f5448cea1a0001bd07b971af8",
-          "title": "Spanish classical guitar",
-          "author": "FreePats project, recorded by Roberto (zenvoid.org)",
-          "license": "CC0 1.0"
-        },
-        {
-          "source": "https://github.com/sgossner/VCSL/tree/c1ea7bcc3c7309650ab0da9d15c9cd1fbc4a4c7e",
-          "title": "Versilian Community Sample Library",
-          "author": "Versilian Studios (Sam Gossner) and contributors",
-          "license": "CC0 1.0"
-        },
-        {
-          "source": "https://github.com/sgossner/VSCO-2-CE/tree/440300901dfe9275fd84e0b7763af1f8443ae62e",
-          "title": "VSCO 2 Community Edition",
-          "author": "Versilian Studios (Sam Gossner) and Simon Dalzell",
-          "license": "CC0 1.0"
-        },
-        {
-          "source": "https://github.com/freepats/world-percussion/tree/e54eb2912a0d6d4444ab205d52f778e27da0fc96",
-          "title": "World percussion",
-          "author": "FreePats project, played by Xavimart, recorded by Gonzalo and Roberto (zenvoid.org)",
-          "license": "CC0 1.0"
-        },
-        {
-          "source": "scripts/audio/",
-          "title": "Made in code for this game",
-          "author": "Rome USA project",
-          "license": "CC0 1.0"
-        }
-      ],
-      "license": "CC0 1.0",
-      "changes": "Melodies from scripts/audio/lands.py, set to one steady beat and performed by scripts/audio/options_almadena.py: up to five recordings for each guitar note taken in turn, slurs, slides and rolled chords; single strokes cut out of the santur phrases and retuned; the ring of open strings, the finger noise and the echo are made in code.",
-      "measured": {
-        "seconds": 58.6,
-        "lufs": -18.0,
-        "dbtp": -1.8,
-        "head_ms": 115,
-        "tail_ms": 298,
-        "kb": 802
-      }
-    },
-    {
       "file": "listen/almadena-b.mp3",
       "sources": [
         {
@@ -6028,26 +5971,8 @@
       }
     },
     {
-      "file": "listen/almadena-c.mp3",
+      "file": "listen/almadena-second.mp3",
       "sources": [
-        {
-          "source": "https://freesound.org/s/258079/",
-          "title": "Santur Phrase II",
-          "author": "nsmusic",
-          "license": "CC0 1.0"
-        },
-        {
-          "source": "https://freesound.org/s/258090/",
-          "title": "Santur Phrase I",
-          "author": "nsmusic",
-          "license": "CC0 1.0"
-        },
-        {
-          "source": "https://freesound.org/s/404952/",
-          "title": "Spanishy Guitar Thing.wav",
-          "author": "TheScriabin",
-          "license": "CC0 1.0"
-        },
         {
           "source": "https://freesound.org/s/440815/",
           "title": "ney-1.wav",
@@ -6055,15 +5980,15 @@
           "license": "CC0 1.0"
         },
         {
-          "source": "https://github.com/sgossner/VCSL/tree/c1ea7bcc3c7309650ab0da9d15c9cd1fbc4a4c7e",
-          "title": "Versilian Community Sample Library",
-          "author": "Versilian Studios (Sam Gossner) and contributors",
+          "source": "https://github.com/freepats/spanish-classical-guitar/tree/6f4eb1b092acc88f5448cea1a0001bd07b971af8",
+          "title": "Spanish classical guitar",
+          "author": "FreePats project, recorded by Roberto (zenvoid.org)",
           "license": "CC0 1.0"
         },
         {
-          "source": "https://github.com/sgossner/VSCO-2-CE/tree/440300901dfe9275fd84e0b7763af1f8443ae62e",
-          "title": "VSCO 2 Community Edition",
-          "author": "Versilian Studios (Sam Gossner) and Simon Dalzell",
+          "source": "https://github.com/sgossner/VCSL/tree/c1ea7bcc3c7309650ab0da9d15c9cd1fbc4a4c7e",
+          "title": "Versilian Community Sample Library",
+          "author": "Versilian Studios (Sam Gossner) and contributors",
           "license": "CC0 1.0"
         },
         {
@@ -6080,14 +6005,14 @@
         }
       ],
       "license": "CC0 1.0",
-      "changes": "The guitarist's recording cut between the strokes and set from 60 to 66 beats a minute by shortening the ring before the next stroke, not retuned, bars repeated and reordered; a line for single santur strokes and a phrase of the ney moved onto the beat, its breath turned down, by scripts/audio/options_almadena.py; drums and plucked bass added; the echo is made in code.",
+      "changes": "Original score for one guitar and a frame drum in scripts/audio/land_almadena.py, a companion to the calm piece; phrases of the ney recording retuned note by note by up to two half steps, moved onto the beat, its breath turned down; the ring of open strings, the finger noise and the echo are made in code.",
       "measured": {
-        "seconds": 58.4,
+        "seconds": 60.05,
         "lufs": -18.0,
-        "dbtp": -2.9,
-        "head_ms": 109,
-        "tail_ms": 389,
-        "kb": 799
+        "dbtp": -1.9,
+        "head_ms": 35,
+        "tail_ms": 269,
+        "kb": 470
       }
     },
     {
@@ -6226,45 +6151,6 @@
       }
     },
     {
-      "file": "listen/morivik-a.mp3",
-      "sources": [
-        {
-          "source": "https://github.com/freepats/bagpipe/tree/496f2f6e82f226d650e270c0f0ad5febbebec249",
-          "title": "Bagpipe",
-          "author": "FreePats project, recorded by Gilles Sadowski",
-          "license": "CC0 1.0"
-        },
-        {
-          "source": "https://github.com/sgossner/VCSL/tree/c1ea7bcc3c7309650ab0da9d15c9cd1fbc4a4c7e",
-          "title": "Versilian Community Sample Library",
-          "author": "Versilian Studios (Sam Gossner) and contributors",
-          "license": "CC0 1.0"
-        },
-        {
-          "source": "https://github.com/sgossner/VSCO-2-CE/tree/440300901dfe9275fd84e0b7763af1f8443ae62e",
-          "title": "VSCO 2 Community Edition",
-          "author": "Versilian Studios (Sam Gossner) and Simon Dalzell",
-          "license": "CC0 1.0"
-        },
-        {
-          "source": "scripts/audio/",
-          "title": "Made in code for this game",
-          "author": "Rome USA project",
-          "license": "CC0 1.0"
-        }
-      ],
-      "license": "CC0 1.0",
-      "changes": "Original score written in scripts/audio/options_morivik.py; the tune is that of the first slow Morivik piece. Single notes and short bow strokes from the libraries, joined into slurs, brought in tune, shaped, mixed and given an echo. The breath in the flute is made in code.",
-      "measured": {
-        "seconds": 57.95,
-        "lufs": -18.0,
-        "dbtp": -2.2,
-        "head_ms": 21,
-        "tail_ms": 256,
-        "kb": 793
-      }
-    },
-    {
       "file": "listen/morivik-b.mp3",
       "sources": [
         {
@@ -6304,26 +6190,8 @@
       }
     },
     {
-      "file": "listen/morivik-c.mp3",
+      "file": "listen/morivik-second.mp3",
       "sources": [
-        {
-          "source": "https://freesound.org/s/276887/",
-          "title": "violin improv.wav",
-          "author": "christopherbrooks",
-          "license": "CC0 1.0"
-        },
-        {
-          "source": "https://freesound.org/s/90061/",
-          "title": "mournful violin2.aif",
-          "author": "cottager",
-          "license": "CC0 1.0"
-        },
-        {
-          "source": "https://freesound.org/s/91983/",
-          "title": "balalaika-esque.aiff",
-          "author": "cottager",
-          "license": "CC0 1.0"
-        },
         {
           "source": "https://github.com/freepats/bagpipe/tree/496f2f6e82f226d650e270c0f0ad5febbebec249",
           "title": "Bagpipe",
@@ -6350,14 +6218,14 @@
         }
       ],
       "license": "CC0 1.0",
-      "changes": "Original score written in scripts/audio/options_morivik.py, around phrases cut from three recordings of people playing. The start of each note is moved onto one steady beat by lengthening or shortening held sound; the guitar is lowered by 0.15 of a half step and the improvised phrases raised by 0.1. Drums, bass, flute and drones from the libraries; mixed and given an echo.",
+      "changes": "Original score written in scripts/audio/land_morivik.py. Single notes from the libraries, joined into slurs, brought in tune, shaped, mixed and given an echo. The breath in the flutes is made in code.",
       "measured": {
-        "seconds": 57.24,
+        "seconds": 58.19,
         "lufs": -18.0,
         "dbtp": -2.1,
-        "head_ms": 19,
-        "tail_ms": 1041,
-        "kb": 784
+        "head_ms": 14,
+        "tail_ms": 618,
+        "kb": 455
       }
     },
     {

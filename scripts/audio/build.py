@@ -404,11 +404,13 @@ def manifest():
     """The list the game reads: only files that exist get in."""
     rows = {r["file"]: r for r in json.loads((OUT / "licenses.json").read_text())["files"]}
     listen = []
-    for land, name in OPTION_LANDS.items():
-        made = options(land)
-        vs = [{"id": v, "label": v.upper(), "how": made.HOW[v], "file": f"listen/{land}-{v}.mp3", "loop": False} for v in "abc" if made and (OUT / f"listen/{land}-{v}.mp3").exists()]
-        if vs:
-            listen.append({"id": f"land-{land}-1", "title": f"The music of {name}", "about": "A plays the tunes you know. B has fewer strings. C uses recordings of real players. Each keeps one slow, steady beat to the end.", "versions": vs})
+    made = options("tallas")
+    listen.append({"id": "land-tallas-2", "title": "The music of Tallas, new", "about": "Trumpet and harmonica are warmer, and the guitar is far back. The three differ in how strong the warble is and in who leads.",
+                   "versions": [{"id": v, "label": v.upper(), "how": made.HOW[v], "file": f"listen/tallas-{v}.mp3", "loop": False} for v in "abc"]})
+    for land, name in (("almadena", "Almadena"), ("morivik", "Morivik")):          # picked: the second piece comes from the branch of the game (#408)
+        listen.append({"id": f"land-{land}-2", "title": f"{name}'s second piece", "about": "On the map it takes turns with the one you picked. Pick 2 if it may stay.",
+                       "versions": [{"id": "one", "label": "1", "how": "The version you picked, to compare.", "file": f"listen/{land}-b.mp3", "loop": False},
+                                    {"id": "two", "label": "2", "how": "New. The same players at the same calm pace, with another tune.", "file": f"listen/{land}-second.mp3", "loop": False}]})
     for k, n, title, about in CHOICES:
         vs = [{"id": v, "label": v.upper(), "how": how, "file": f"listen/{k}-{v}.mp3", "loop": False} for v, how in CHOICE_HOW[k] if (OUT / f"listen/{k}-{v}.mp3").exists()]
         if vs:
