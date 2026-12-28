@@ -35,6 +35,10 @@ const CSS = `
 #mapRoot .mini .mfold svg{transform:rotate(180deg)}
 #mapRoot .mrows{flex:1;min-width:0;display:flex;gap:6px;overflow-x:auto;touch-action:pan-x;scrollbar-width:none}
 #mapRoot .mrows>*{flex:none!important;margin:0!important;overflow:visible!important}
+/* The plain map page has the first look still. In a campaign the main button is lit by src/ui/fire.css. */
+#mapRoot:not(.play) .mmarch button.main{background:linear-gradient(180deg,#8c6c33,#5e4720);border-color:var(--bronze2);color:#fff}
+#mapRoot.play .mmarch h2 .hot{border-radius:3px;background:linear-gradient(var(--light),var(--gold) 45%,var(--ember));color:var(--coin);box-shadow:0 0 12px rgb(238 106 44/.55)}
+#mapRoot.play .mmarch .mfacts .bad{padding:0 8px;border-radius:3px;background:var(--hatch),var(--course);color:var(--warn)}
 /* One line or two of what matters, and the button. */
 #mapRoot .mini h2{white-space:nowrap}
 #mapRoot .mini .txt{overflow:hidden}
@@ -45,7 +49,6 @@ const CSS = `
 #mapRoot .mini h2:has(+.mfacts){display:flex;flex-wrap:wrap;column-gap:8px}
 #mapRoot .mini .btns,#mapRoot .asks .btns{flex-direction:row}
 #mapRoot .asks .mwords{align-items:flex-start}
-#mapRoot.play .asks .btns .on{background:var(--gold);color:var(--coin)}
 #mapRoot .asks .mside{align-items:center}
 #mapRoot .mini .btns button{max-width:150px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 @media (max-height:500px){
@@ -124,7 +127,7 @@ export const smallState = (s: PanelState): PanelState => ({ ...s, ...(s.title &&
 /** The mark and the buttons beside the words. On a small panel there is no Done, only Deselect, and the main order and Hold are there too. */
 export function sideHtml(s: PanelState, touch: boolean, folds = false, small = false): string {
   const main = s.asks ? s.acts : small ? s.acts?.filter(a => a.main || a.small) : undefined, button = (what: string, label: string, cls = '') => `<button data-do="${what}"${cls && ` class="${cls}"`}>${esc(label)}</button>`;
-  return markHtml(s.passing ? '' : joinTips(panelTips(s, touch), folds && !s.asks && FOLD_TIP)) + `<div class="btns">${main?.length ? actsHtml({ ...s, acts: main }) : ''}${s.march ? button('march', s.march, 'on') : ''}${s.stop ? button('stop', 'Stop') : ''}${s.asks ? '' : s.held ? button('close', 'Deselect') : !s.stop && !s.march && !small ? button('close', 'Done') : ''}</div>`;
+  return markHtml(s.passing ? '' : joinTips(panelTips(s, touch), folds && !s.asks && FOLD_TIP)) + `<div class="btns">${main?.length ? actsHtml({ ...s, acts: main }) : ''}${s.march ? button('march', s.march, 'main') : ''}${s.stop ? button('stop', 'Stop') : ''}${s.asks ? '' : s.held ? button('close', 'Deselect') : !s.stop && !s.march && !small ? button('close', 'Done') : ''}</div>`;
 }
 const FOLD_TIP = 'The arrow makes this small and opens it again. So does a swipe down or up.';
 /** On a phone the panel is small until he opens it, because sending an army is what he does most (#303). It stays as he left it, on this device. */
@@ -133,7 +136,7 @@ export const wasFolded = (): boolean => { try { return localStorage.getItem(FOLD
 const keepFold = (folded: boolean): void => { try { localStorage.setItem(FOLD_KEY, folded ? 'small' : 'open'); } catch { /* private mode: for this visit */ } };
 /** A swipe on the panel: down makes it small, up opens it. Null: no swipe. px. */
 export const swipe = (dx: number, dy: number): 'small' | 'open' | null => (Math.abs(dy) < 28 || Math.abs(dy) < Math.abs(dx) * 1.3 ? null : dy > 0 ? 'small' : 'open');
-export const actsHtml = (s: PanelState): string => (s.acts ?? []).map(a => `<button data-act="${esc(a.id)}"${a.main ? ' class="on"' : ''}${tipAttr(a.tip)}>${esc(a.label)}</button>`).join('');
+export const actsHtml = (s: PanelState): string => (s.acts ?? []).map(a => `<button data-act="${esc(a.id)}"${a.main ? ' class="main"' : ''}${tipAttr(a.tip)}>${esc(a.label)}</button>`).join('');
 
 export interface Tag { /** Not shown for now. */ off?: true; x: number; y: number; z: number; /** What is left of its march. Missing for an army whose march is not the player's to know. */ left?: number; selected: boolean; /** Over its banner, this many px above its feet, and not under them: an army that runs, so that the one behind it stays in the open. */ above?: number; /** It gets its place before all others: the enemy he is about to attack. */ first?: true; /** From its feet to the top of its banner, px. Its tag goes over the banner when others take the room under its feet. */ tall?: number }
 
@@ -194,7 +197,7 @@ export class ArmyPanel {
     this.top.append(this.tabRow); this.main.append(this.words, this.side);
     this.box.append(this.top, this.main, this.foot, this.actRow);
     this.turnBox = div('mturn panel');
-    this.turnBox.innerHTML = '<div></div><button aria-label="End turn">End turn</button>';
+    this.turnBox.innerHTML = '<div></div><button class="main" aria-label="End turn">End turn</button>';
     root.append(this.box, this.turnBox, this.spot);
     this.turnBox.querySelector('button')!.addEventListener('click', () => this.onEndTurn());
     this.nextButton = document.createElement('button'); this.nextButton.className = 'mnext'; this.nextButton.hidden = true;

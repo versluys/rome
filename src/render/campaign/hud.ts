@@ -1,7 +1,7 @@
 // The campaign's page furniture over the map (#253): the bar with Menu, the news in the engine's own
-// words, and the card when two armies meet. How things work is in tooltips (src/ui/tip.ts, #300). Colors come from the screens around it (src/screens/look.ts,
-// after docs/screens/design-guide.md) through their CSS variables. The march panel and the End turn box
-// are the map's own (../map/army/panel.ts); here they only get the campaign's sizes and colors.
+// words, and the card when two armies meet. How things work is in tooltips (src/ui/tip.ts, #300). It has the look of the
+// screens, firelight (#397): the stone, the slabs and the states of a button are in src/ui/fire.css, which both read, and
+// here a panel only says what is its own. The march panel and the End turn box are the map's (../map/army/panel.ts).
 import type { SiegeSpec } from '../../shared/battle';
 import { FACTION_NAMES, type AccountLine, type CampaignEvent, type CampaignState, type RealmView, type SettleOffer, seasonOf, yearOf } from '../../shared/campaign';
 import { h } from '../../ui/aar/dom';
@@ -39,11 +39,14 @@ const UPRIGHT_CSS = `
   #mapRoot.play .back,#mapRoot.play .back.low{top:calc(max(8px,env(safe-area-inset-top)) + 116px)}
   #mapRoot.play .minfo{left:var(--l);right:var(--r);bottom:calc(var(--b) + 66px);width:auto;max-height:34%}
   #mapRoot.army .minfo{display:none}
+  #mapRoot.play .mlegend{right:auto;left:var(--l);top:calc(max(8px,env(safe-area-inset-top)) + 236px);bottom:auto;z-index:1}
   #mapRoot.play .mturn{left:var(--l);right:var(--r);bottom:var(--b);display:flex;align-items:center;gap:8px;padding:5px 5px 5px 12px}
   #mapRoot.play .mturn div{min-width:0;font-size:16px}
   #mapRoot.play .mturn .mnext{order:0;flex:1;margin:0}
   #mapRoot.play .mturn>button:not(.mnext){order:1}
-  #mapRoot.play .mmarch,#mapRoot.play .mmarch.cards{left:var(--l);right:var(--r);bottom:calc(var(--b) + 66px);width:auto;min-width:0!important;max-width:none;max-height:56%;transform:none;overflow-y:auto;touch-action:pan-y;padding:8px 10px}
+  #mapRoot.play .mmarch,#mapRoot.play .mmarch.cards{left:var(--l);right:var(--r);bottom:calc(var(--b) + 66px);width:auto;min-width:0!important;max-width:none;max-height:56%;transform:none;display:flex;flex-direction:column;padding:8px 10px}
+  #mapRoot.play .mmarch>*{flex:none}
+  #mapRoot.play .mmarch .mfoot{flex:0 1 auto;min-height:0;overflow-y:auto;touch-action:pan-y}
   #mapRoot.play .mmarch.mini .mwords{display:grid;grid-template-columns:auto 1fr;gap:6px 10px}
   #mapRoot.play .mmarch.mini .mside{grid-column:1/3;justify-content:flex-end;gap:8px}
   #mapRoot.play .mmarch.mini .mside .btns{flex:1}
@@ -56,7 +59,7 @@ const UPRIGHT_CSS = `
   #mapRoot.play .way .does{grid-area:2/2/3/4}
   #mapRoot.play .way .when{grid-area:1/3}
   #mapRoot.play.facing .news{display:none}
-  #mapRoot.play .meet{--pad:14px;width:calc(100% - 16px);padding:14px}
+  #mapRoot.play .meet{width:calc(100% - 16px);padding:14px}
   #mapRoot.play .meet .sides{grid-template-columns:1fr;gap:8px}
   #mapRoot.play .meet .row button{flex:1;min-width:0}
 }
@@ -64,75 +67,91 @@ const UPRIGHT_CSS = `
 
 const CSS = `
 #mapRoot.play{-webkit-tap-highlight-color:transparent;--bronze2:var(--gold);--ink:var(--text);--mute:var(--quiet);font:16px/1.35 "Alegreya Sans",system-ui,sans-serif;color:var(--text)}
-#mapRoot.play .panel{background:rgba(38,29,33,.95);padding:10px 14px}
+#mapRoot.play .panel{--rise:64px;--heat:.28;border:0;box-shadow:none;padding:10px 14px}
+/* A slab over the map stands in its own shadow, so that its edge can be seen on snow and sand. The shadow never moves. Nothing scrolls but what is in a slab, so that the stone stays. */
+#mapRoot.play .panel::after{content:'';position:absolute;inset:9px;z-index:-2;border-radius:12px;box-shadow:0 0 0 7px rgb(12 11 16/.4),0 4px 20px 10px rgb(12 11 16/.5);pointer-events:none}
+/* A low slab has a low fire. */
+#mapRoot.play :is(.cbar,.mbar,.news,.mlegend,.mini,.seafight,.seastrip){--rise:26px}
+#mapRoot.play :is(button,select):focus-visible{outline:var(--ring) solid var(--focus);outline-offset:var(--off)}
 #mapRoot.play .panel>*{margin-top:0}
 #mapRoot.play button{min-height:46px}
 #mapRoot.play .cbar{position:absolute;left:max(8px,env(safe-area-inset-left));top:max(8px,env(safe-area-inset-top));display:flex;align-items:center;gap:12px;padding:6px 14px 6px 6px}
 #mapRoot.play .cbar strong{display:block;font:700 19px/1.1 Cinzel,Georgia,serif;color:var(--gold)}
 #mapRoot.play .cbar .who{border-left:5px solid var(--fc);padding-left:10px;white-space:nowrap}
-#mapRoot.play .cbar .purse{display:grid;gap:1px;padding:3px 12px;border:1px solid var(--dusk);background:transparent;color:var(--text);font:16px/1.2 "Alegreya Sans",system-ui,sans-serif;text-align:left;white-space:nowrap}
+#mapRoot.play .cbar .purse{display:grid;gap:1px;padding:3px 12px;font:16px/1.2 "Alegreya Sans",system-ui,sans-serif;text-align:left;white-space:nowrap}
 #mapRoot.play .cbar .purse b{font-size:17px}
 #mapRoot.play .cbar .purse i{font-style:normal;color:var(--quiet)}
-#mapRoot.play .cbar .purse .low,#mapRoot.play .cbar .purse .low i{color:var(--ember)}
-#mapRoot.play .cbar .on{background:var(--raised)}
+#mapRoot.play .cbar .purse .low,#mapRoot.play .cbar .purse .low i{color:var(--warn)}
 #mapRoot.play .mbar{display:none;top:calc(max(8px,env(safe-area-inset-top)) + 68px)}
 #mapRoot.play.tools .mbar{display:flex}
 #mapRoot.play .mbar h1,#mapRoot.play .mbar .mcbtn{display:none}
-#mapRoot.play .mbar .on{background:var(--gold);color:var(--coin)}
-#mapRoot.play .msurvey{min-height:46px;border-color:var(--gold);border-radius:6px;background:var(--coin);color:var(--text);font:700 17px/1.15 "Alegreya Sans",system-ui,sans-serif}
-#mapRoot.play .mlegend{top:auto;bottom:calc(max(8px,env(safe-area-inset-bottom)) + 120px);font-size:15px}
+#mapRoot.play .msurvey{min-height:46px;border:1px solid var(--b-line);border-radius:var(--b-r);background:var(--b-fill);box-shadow:var(--b-sh);color:var(--text);cursor:pointer;font:700 17px/1.15 "Alegreya Sans",system-ui,sans-serif}
+#mapRoot.play .mlegend{top:auto;bottom:calc(max(8px,env(safe-area-inset-bottom)) + 120px);font:15px/1.45 "Alegreya Sans",system-ui,sans-serif}
+#mapRoot.play .msurvey option{background:var(--course)}
+@media (hover:hover){#mapRoot.play .msurvey:hover{background:var(--bh-fill);box-shadow:var(--bh-sh)}}
 #mapRoot.play .minfo{width:290px;max-height:calc(100% - 150px)}
 #mapRoot.play .minfo h2,#mapRoot.play .mmarch h2{font:700 18px/1.2 Cinzel,Georgia,serif}
 #mapRoot.play table{font-size:15px}
-#mapRoot.play td{white-space:normal;vertical-align:top;border-color:var(--dusk)}
+#mapRoot.play td{white-space:normal;vertical-align:top;border-color:var(--rule);box-shadow:0 1px 0 rgb(255 245 224/.07)}
+#mapRoot.play tr:last-child td{border-color:transparent;box-shadow:none}
+#mapRoot.play .minfo .wall td:last-child{color:var(--warn)}
+#mapRoot.play .minfo .pass td:last-child{color:var(--light)}
 #mapRoot.play .mturn{display:grid;grid-template-columns:1fr auto;gap:6px 12px}
 #mapRoot.play .mturn div,#mapRoot.play .mturn button{white-space:nowrap}
 #mapRoot.play .mturn{padding:6px 6px 6px 14px}
 #mapRoot.play .mturn div{font:700 18px/1.15 Cinzel,Georgia,serif}
 #mapRoot.play .mturn small{font:15px/1.2 "Alegreya Sans",system-ui,sans-serif}
-#mapRoot.play .mturn button,#mapRoot.play .mmarch [data-do=march]{background:var(--gold);color:var(--coin)}
-#mapRoot.play .mturn .mnext{order:-1;grid-column:1/3;margin-left:-8px;background:transparent;border:1px solid var(--quiet);color:var(--text)}
+#mapRoot.play .mturn .mnext{order:-1;grid-column:1/3;margin-left:-8px}
 #mapRoot.play .mturn .mnext{white-space:pre;line-height:1.2}
-#mapRoot.play .mturn .mnext.waiting{border-color:var(--gold);border-left-width:6px}
+#mapRoot.play .mturn .mnext.waiting:not(:hover,:active){--sh:inset 5px 0 0 var(--gold),var(--b-sh)}
 #mapRoot.play .mmarch{max-width:calc(100% - 640px);bottom:max(8px,env(safe-area-inset-bottom))}
 #mapRoot.play .mmarch h2>span{font:15px "Alegreya Sans",system-ui,sans-serif}
 #mapRoot.play .mmarch p{font-size:16px}
-#mapRoot.play .mmarch p.no{color:var(--ember);font-weight:700}
+#mapRoot.play .mmarch p.no{margin-top:5px;padding:5px 10px;border-radius:3px;background:var(--hatch),var(--course);color:var(--warn);font-weight:700}
 #mapRoot.play .atag{font:700 15px/1 "Alegreya Sans",system-ui,sans-serif;background:rgba(26,18,12,.85)}
 #mapRoot.play .mlabels .pass,#mapRoot.play .mlabels .xing,#mapRoot.play .mlabels .town{font-size:14px}
 #mapRoot.play .mlabels .peak,#mapRoot.play .mlabels .peak small,#mapRoot.play .mlabels .river{font-size:14px}
-#mapRoot.play .news{position:absolute;right:max(8px,env(safe-area-inset-right));top:max(8px,env(safe-area-inset-top));width:min(400px,46%);max-height:46%;overflow-y:auto;touch-action:pan-y;display:flex;gap:10px;align-items:flex-start;padding:10px 8px 10px 14px}
-#mapRoot.play .news ul{flex:1;display:flex;flex-direction:column;gap:6px;margin:0;padding:0;list-style:none}
-#mapRoot.play .news li{margin:0}
-#mapRoot.play .news .was{position:sticky;bottom:-10px;z-index:1;margin-top:2px;padding:4px 0 6px;border-top:1px solid var(--dusk);background:var(--panel)}
+#mapRoot.play .news{position:absolute;right:max(8px,env(safe-area-inset-right));top:max(8px,env(safe-area-inset-top));width:min(400px,46%);max-height:46%;display:flex;gap:8px;align-items:flex-start;padding:10px}
+/* Each line is a course of stone, and one that leads to a place on the map is warm under the pointer. */
+#mapRoot.play .news ul{position:relative;flex:1;align-self:stretch;overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y;scrollbar-width:thin;scrollbar-color:#4A526A transparent;display:flex;flex-direction:column;justify-content:safe center;gap:3px;margin:0;padding:0;list-style:none}
+#mapRoot.play .news li{flex:none;margin:0;border-radius:3px;background:var(--course);box-shadow:0 1px 0 rgb(255 245 224/.07)}
+#mapRoot.play .news li>span{display:block;padding:5px 10px}
+#mapRoot.play .news .was{position:sticky;bottom:0;z-index:1;background:var(--panel);box-shadow:0 -1px 0 var(--rule),0 -8px 10px -2px rgb(12 11 16/.5)}
 #mapRoot.play .news .was .go{color:var(--gold);text-decoration:none}
-#mapRoot.play .news>button{position:sticky;top:0;z-index:2;background:var(--panel)}
-#mapRoot.play .news .no{color:var(--ember);font-weight:700}
+#mapRoot.play .news .no{border-radius:3px;background:var(--hatch);color:var(--warn);font-weight:700}
 #mapRoot.play .news button{flex:none;min-width:46px;padding:0}
-#mapRoot.play .news .go{display:block;width:100%;max-width:none;min-height:0;padding:3px 0;border:0;border-radius:0;font:16px/1.35 "Alegreya Sans",system-ui,sans-serif;text-align:left;text-decoration:underline;text-decoration-color:var(--dusk);text-underline-offset:3px}
-#mapRoot.play .meet{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:min(620px,calc(100% - 32px));max-height:calc(100% - 16px);overflow-y:auto;touch-action:pan-y;padding:18px 20px;display:flex;flex-direction:column;gap:12px;border-color:var(--gold);background:var(--panel)}
+#mapRoot.play :is(.news,.seafight)>button{font-size:22px}
+#mapRoot.play .news .go{display:block;width:100%;max-width:none;min-height:0;padding:5px 10px;--fill:none;--line:transparent;--sh:none;border-width:0;font:16px/1.35 "Alegreya Sans",system-ui,sans-serif;text-align:left;text-decoration:underline 1px var(--dusk);text-underline-offset:3px}
+@media (hover:hover){#mapRoot.play .news .go:hover{--fill:var(--rh-fill);text-decoration-color:var(--gold)}}
+#mapRoot.play .news .go:active{--fill:var(--bp-fill)}
+#mapRoot.play .meet{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:min(620px,calc(100% - 32px));max-height:calc(100% - 16px);padding:18px 20px;display:flex;flex-direction:column;gap:12px;--edge:var(--ember);--rise:150px;--heat:.36}
+#mapRoot.play .meet::after{box-shadow:0 0 0 7px rgb(12 11 16/.4),0 6px 60px 16px rgb(12 11 16/.6),0 22px 60px rgb(238 106 44/.35)}
+#mapRoot.play .meet>*{flex:none}
+#mapRoot.play .meet .mid{flex:0 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y;scrollbar-width:thin;scrollbar-color:#4A526A transparent;display:flex;flex-direction:column;gap:12px}
+#mapRoot.play .meet .mid>*{flex:none}
 #mapRoot.play .meet header{display:flex;align-items:center;justify-content:space-between;gap:12px}
-#mapRoot.play .meet .loss{color:var(--ember);font-weight:700}
+#mapRoot.play .meet .loss{padding:6px 12px;border-radius:3px;background:var(--hatch),var(--course);color:var(--warn);font-weight:700}
 #mapRoot.play .meet h2{font:700 24px/1.15 Cinzel,Georgia,serif;color:var(--gold);margin:0}
 #mapRoot.play .meet p{margin:0}
 #mapRoot.play .meet .sides{display:grid;grid-template-columns:1fr 1fr;gap:12px}
-#mapRoot.play .meet .side{display:flex;gap:12px;padding:12px;border-radius:6px;background:var(--coin)}
-#mapRoot.play .meet .side i{flex:none;width:16px;border:1px solid var(--quiet);border-radius:3px;background:linear-gradient(90deg,var(--lead) 62%,var(--trim) 62%)}
+#mapRoot.play .meet .side{display:flex;gap:12px;padding:12px;border-radius:3px;background:var(--course);box-shadow:0 1px 0 rgb(255 245 224/.07)}
+#mapRoot.play .meet .side i{flex:none;width:16px;border:1px solid var(--quiet);border-radius:1px;background:linear-gradient(90deg,var(--lead) 62%,var(--trim) 62%)}
 #mapRoot.play .meet .side strong{display:block;font:700 19px/1.15 Cinzel,Georgia,serif;color:var(--gold)}
 #mapRoot.play .meet .side b{font-size:20px}
-#mapRoot.play .meet .kt{display:inline-flex;align-items:center;gap:3px;margin-left:10px;padding:1px 7px 1px 4px;border:1px solid var(--dusk);border-radius:5px;color:var(--gold);font-weight:700;vertical-align:-4px;cursor:help}
+#mapRoot.play .meet .kt{display:inline-flex;align-items:center;gap:3px;margin-left:10px;padding:1px 7px 1px 4px;border:1px solid #4A526A;border-radius:3px;color:var(--gold);font-weight:700;vertical-align:-4px;cursor:help}
 #mapRoot.play .meet .side .kp{display:block;width:19px;height:19px;border:0;border-radius:0;background:currentColor;-webkit-mask:var(--i) center/contain no-repeat;mask:var(--i) center/contain no-repeat}
 #mapRoot.play .meet .side .kp:not(:first-child){margin-left:5px}
-#mapRoot.play .back{position:absolute;left:50%;top:max(8px,env(safe-area-inset-top));transform:translateX(-50%);z-index:3;padding:0 18px 0 14px;background:var(--gold);color:var(--coin);font:700 17px/1.15 "Alegreya Sans",system-ui,sans-serif;white-space:nowrap}
+/* The sound panel hangs under the bar: while it is open it lies over news that comes in. */
+#mapRoot.play:not(.facing) .cbar:has(#sndBox:not([hidden])){z-index:2}
+#mapRoot.play .back{position:absolute;left:50%;top:max(8px,env(safe-area-inset-top));transform:translateX(-50%);z-index:3;padding:0 18px 0 14px;font:700 17px/1.15 "Alegreya Sans",system-ui,sans-serif;white-space:nowrap}
 #mapRoot.play .back.low{top:calc(max(8px,env(safe-area-inset-top)) + 68px)}
 #mapRoot.play.facing .back{display:none}
-#mapRoot.play .meet{--pad:18px}
 #mapRoot.play .meet .settled p:first-child{font-weight:700}
-#mapRoot.play .meet .row{position:sticky;bottom:calc(-1*var(--pad));z-index:1;display:flex;gap:10px;justify-content:flex-end;margin-bottom:calc(-1*var(--pad));padding-bottom:var(--pad);background:var(--panel);box-shadow:0 -6px 6px -2px var(--panel)}
+#mapRoot.play .meet .row{display:flex;gap:10px;justify-content:flex-end}
 #mapRoot.play .meet .row button{min-width:120px}
 #mapRoot.play.facing .mturn,#mapRoot.play.facing .mmarch{display:none}
 @media (max-height:500px){
-  #mapRoot.play{font-size:15px}
+  #mapRoot.play{font-size:15px;--cut:7px}
   #mapRoot.play button{min-height:44px;min-width:44px;font-size:15px;padding:0 12px}
   #mapRoot.play .cbar{padding:4px 12px 4px 4px;gap:8px}
   #mapRoot.play .cbar strong{font-size:16px}
@@ -140,14 +159,16 @@ const CSS = `
   #mapRoot.play .cbar .purse b{font-size:15px}
   #mapRoot.play .mbar{top:calc(max(8px,env(safe-area-inset-top)) + 58px);max-width:min(560px,60%)}
   #mapRoot.play .msurvey{min-height:44px;font-size:15px}
-  #mapRoot.play .news{width:min(300px,38%);max-height:calc(100% - 136px);font-size:14px;padding:6px 6px 6px 10px}
+  #mapRoot.play .news{width:min(300px,38%);max-height:calc(100% - 136px);font-size:14px;gap:6px;padding:6px}
+  #mapRoot.play .news li>span{padding:3px 8px}
   #mapRoot.play .news.low{top:calc(max(8px,env(safe-area-inset-top)) + 58px);max-height:calc(100% - 190px)}
   #mapRoot.play.army .news{max-height:112px}
-  #mapRoot.play .news .go{font-size:14px;line-height:1.3;min-height:0;padding:3px 0}
+  #mapRoot.play .news .go{font-size:14px;line-height:1.3;min-height:0;padding:3px 8px}
   #mapRoot.play .minfo{width:240px;max-height:calc(100% - 76px)}
   #mapRoot.play table{font-size:14px}
   #mapRoot.play .mmarch{padding:6px 10px;max-width:calc(100% - max(8px,env(safe-area-inset-left)) - max(8px,env(safe-area-inset-right)) - 190px)}
   #mapRoot.play .mlegend{bottom:calc(max(8px,env(safe-area-inset-bottom)) + 112px)}
+  #mapRoot.play .mlegend h2{font-size:14px}
   #mapRoot.play .minfo h2,#mapRoot.play .mmarch h2{font-size:16px}
   #mapRoot.play .mmarch h2>span,#mapRoot.play .mmarch p{font-size:14px}
   #mapRoot.play .mturn{padding:4px 4px 4px 10px;gap:10px}
@@ -158,7 +179,8 @@ const CSS = `
   #mapRoot.play .back{font-size:15px}
   #mapRoot.play .back.low{top:calc(max(8px,env(safe-area-inset-top)) + 58px)}
   #mapRoot.play.facing .news{display:none}
-  #mapRoot.play .meet{--pad:10px;width:min(760px,calc(100% - 32px));padding:10px 16px;gap:8px}
+  #mapRoot.play .meet{width:min(760px,calc(100% - 32px));padding:10px 16px;gap:8px}
+  #mapRoot.play .meet .mid{gap:8px}
   #mapRoot.play .meet h2{font-size:20px}
   #mapRoot.play .meet .side{padding:8px 10px}
   #mapRoot.play .meet .side strong{font-size:16px}
@@ -244,7 +266,7 @@ export class CampaignHud {
   /** He was sent here from the supply chain and can go back to it, until he does something else (`stay`). */
   offerBack(back: () => void): void {
     this.stay();
-    this.way = h('button', { type: 'button', class: 'back', 'data-tip': 'Opens the supply chain again where you left it.', text: '\u2190 Back to the supply chain', onclick: () => { this.stay(); back(); } });
+    this.way = h('button', { type: 'button', class: 'back main', 'data-tip': 'Opens the supply chain again where you left it.', text: '\u2190 Back to the supply chain', onclick: () => { this.stay(); back(); } });
     this.i.root.append(this.way);
     // In the middle of the upper edge, or under the bar where that reaches so far.
     this.way.classList.toggle('low', this.way.offsetLeft - this.way.offsetWidth / 2 < this.bar.offsetLeft + this.bar.offsetWidth + 8);
@@ -259,7 +281,7 @@ export class CampaignHud {
   recall(events: readonly CampaignEvent[]): void {
     if (!events.length) return;
     // Its heading stays in sight at the lower edge while what the battle brought fills the panel, and a press goes there.
-    const head = h('li', { class: 'was' }, h('button', { type: 'button', class: 'go', text: `Before the battle, ${count(events.length, 'line')}`, onclick: () => { this.news.scrollTop = head.offsetTop - 8; } }));
+    const head = h('li', { class: 'was' }, h('button', { type: 'button', class: 'go', text: `Before the battle, ${count(events.length, 'line')}`, onclick: () => { this.list.scrollTop = head.offsetTop; } }));
     this.before = [head, ...events.map(e => h('li', {}, this.words(e)))];
     this.list.append(...this.before); this.shown();
   }
@@ -279,7 +301,7 @@ export class CampaignHud {
     for (const old of this.before) old.remove();
     this.list.append(line, ...this.before);
     this.shown();
-    if (this.before.length) line.scrollIntoView?.({ block: 'nearest' }); else this.news.scrollTop = this.news.scrollHeight;
+    if (this.before.length) line.scrollIntoView?.({ block: 'nearest' }); else this.list.scrollTop = this.list.scrollHeight;
     return line;
   }
   private shown(): void {
@@ -310,8 +332,8 @@ export class CampaignHud {
       const fight = h('button', { type: 'button', class: 'main', text: 'Fight', 'data-tip': NO_RETREAT, onclick: () => { fight.disabled = true; if (settle) settle.disabled = true; fight.textContent = 'Saving'; done('fight'); } });
       const settle = offer && h('button', { type: 'button', text: 'Settle', 'data-tip': joinTips(settleTip(offer, m.me, !!m.place), SETTLE_LOSS), onclick: () => { this.unmeet(); done('settle'); } });
       this.card = h('section', { class: 'meet panel', 'aria-labelledby': 'meetTitle' }, h('header', {}, h('h2', { id: 'meetTitle', text: battleTitle(place) }), mark(joinTips(battleHelp(m, siege), offer && `Settle\t${settleTip(offer, m.me, !!m.place)} ${SETTLE_LOSS}`), 'About this battle')),
-        ground && h('p', { class: 'where' }, 'Fought on: ', term(ground.place, ground.tip, true)),
-        h('div', { class: 'sides' }, side(0), side(1)), siege && gate(siege), loss(m) && h('p', { class: 'loss', text: loss(m) }), offer && h('div', { class: 'settled' }, ...settleWords(offer, m.me, !!m.place).map(text => h('p', { text }))),
+        h('div', { class: 'mid' }, ground && h('p', { class: 'where' }, 'Fought on: ', term(ground.place, ground.tip, true)),
+        h('div', { class: 'sides' }, side(0), side(1)), siege && gate(siege), loss(m) && h('p', { class: 'loss', text: loss(m) }), offer && h('div', { class: 'settled' }, ...settleWords(offer, m.me, !!m.place).map(text => h('p', { text })))),
         h('div', { class: 'row' }, h('button', { type: 'button', text: 'Menu', onclick: () => this.i.menu() }), settle, fight));
       this.i.root.append(this.card);
       this.i.root.classList.add('facing'); clearTimeout(this.timer);

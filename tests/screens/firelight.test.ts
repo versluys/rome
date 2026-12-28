@@ -1,13 +1,16 @@
-// The look of the screens, firelight (#327). How it looks is checked in a real browser. Here: that nothing of it
-// reaches the map, and that the words can be read.
+// The look of the screens and of the panels over the campaign map, firelight (#327, #397). How it looks is checked in a real
+// browser. Here: that what is the screens' own stays there, that what they share with the map reaches nothing else, and that the words can be read.
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { contrast } from '../../src/render/hud/faction-colors';
 import { LOOK } from '../../src/screens/look';
 
-const file = (f: string): string => readFileSync(`src/screens/${f}`, 'utf8'), css = file('firelight.css').replace(/\/\*[\s\S]*?\*\//g, '');
+const file = (f: string): string => readFileSync(`src/screens/${f}`, 'utf8'), bare = (t: string): string => t.replace(/\/\*[\s\S]*?\*\//g, ''), css = bare(file('firelight.css'));
+/** The colors, the stone and the buttons, which the map's panels have too. */
+const shared = bare(readFileSync('src/ui/fire.css', 'utf8'));
+const selectors = (t: string): string[] => t.replace(/@keyframes[^{]*\{(?:[^{}]*\{[^}]*\})*\}/g, '').replace(/@media[^{]*\{/g, '').split('}').map(r => r.split('{')[0]!.trim()).filter(Boolean).flatMap(r => r.split(/,(?![^(]*\))/)).map(s => s.trim());
 /** The variables every screen has, then the look's own. */
-const all: Readonly<Record<string, string>> = { ...LOOK, ...Object.fromEntries([...css.matchAll(/--([\w-]+):([^;}]+)/g)].map(m => [m[1]!, m[2]!])) };
+const all: Readonly<Record<string, string>> = { ...LOOK, ...Object.fromEntries([...(shared + css).matchAll(/--([\w-]+):([^;}]+)/g)].map(m => [m[1]!, m[2]!])) };
 /** Every solid color in a value, with the variables filled in. Colors that let the ground through are left to the browser check. */
 function solid(v: string): string[] {
   const full = v.replace(/var\(--([\w-]+)[^)]*\)/g, (_, k: string) => all[k] ?? '');
@@ -16,9 +19,17 @@ function solid(v: string): string[] {
 
 describe('firelight', () => {
   it('never reaches the map or the battle', () => {
-    const rules = css.replace(/@keyframes[^{]*\{(?:[^{}]*\{[^}]*\})*\}/g, '').replace(/@media[^{]*\{/g, '').split('}').map(r => r.split('{')[0]!.trim()).filter(Boolean);
+    const rules = selectors(css);
     expect(rules.length).toBeGreaterThan(60);
-    for (const sel of rules) for (const one of sel.split(/,(?![^(]*\))/)) expect(one.trim(), one).toMatch(/^\.sierra\.sierra>(:not\(\.room\)|\.sheet|\.note|\.wait|dialog|:is\(dialog,\.note\))/);
+    for (const one of rules) expect(one, one).toMatch(/^\.sierra\.sierra>(:not\(\.room\)|\.sheet|\.note|\.wait|dialog|:is\(dialog,\.note\))/);
+  });
+
+  it('shares with the panels over the map of a campaign, and with no battle and no other page', () => {
+    const rules = selectors(shared), both = ':where(.sierra>:not(.room) *,#mapRoot.play *)';
+    expect(rules.length).toBeGreaterThan(18);
+    for (const one of rules) if (!one.includes(both)) expect(['.sierra.sierra>:not(.room)', '.sierra #mapRoot.play', '#tip.fire', '.sierra.sierra>.wait', '.sierra.sierra .room>.wait']).toContain(one);
+    // One source: a color or a state that both have is written down once.
+    for (const m of shared.slice(0, shared.indexOf('}')).matchAll(/--[\w-]+:[^;}]{12,}/g)) expect(css, m[0]).not.toContain(m[0]);
   });
 
   it('brings no font, no address elsewhere and no big picture', () => {

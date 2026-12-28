@@ -220,15 +220,15 @@ export const seaTabs = (fleets: readonly SeenFleet[], harbor: HarborView | undef
   ...(harbor ? [{ id: `h:${harbor.id}`, label: 'Harbor', on: harbor.id === on.harbor }] : [])];
 
 export const SEA_CSS = `
-#mapRoot.play .yard .yc{box-sizing:border-box;flex:none;width:330px;margin:0;padding:8px 10px;display:grid;gap:3px;border:1px solid var(--dusk);border-radius:5px;background:var(--coin);color:var(--text)}
+#mapRoot.play .yard .yc{box-sizing:border-box;flex:none;width:330px;margin:0;padding:8px 10px;display:grid;gap:3px;border:1px solid #0E1016;border-radius:3px;background:var(--r-fill);box-shadow:var(--r-sh);color:var(--text)}
 #mapRoot.play .yc .hd{display:flex;align-items:center;gap:8px;font:700 17px/1.2 Cinzel,Georgia,serif;color:var(--gold)}
-#mapRoot.play .yc .ic{width:30px;height:26px;display:flex;align-items:center;justify-content:center;border-radius:4px;background:var(--lead)}
+#mapRoot.play .yc .ic{width:30px;height:26px;display:flex;align-items:center;justify-content:center;border-radius:3px;background:var(--lead)}
 #mapRoot.play .yc svg{width:22px;height:22px;stroke:var(--on);fill:none;stroke-width:2.4;stroke-linecap:round}
 #mapRoot.play .yc .pr{font-size:16px;line-height:20px}
 #mapRoot.play .yc .rts{display:grid;grid-template-columns:1fr 1fr;gap:3px 16px;margin-top:3px}
 #mapRoot.play .yc .rt{display:grid;grid-template-columns:58px 1fr 18px;align-items:center;gap:6px;font-size:15px;line-height:18px}
-#mapRoot.play .yc .rt i{display:block;height:8px;border:1px solid var(--quiet);border-radius:2px;box-sizing:border-box}
-#mapRoot.play .yc .rt b{display:block;height:100%;background:var(--gold)}
+#mapRoot.play .yc .rt i{display:block;height:8px;border:1px solid #4A526A;border-radius:2px;box-sizing:border-box;background:#101218}
+#mapRoot.play .yc .rt b{display:block;height:100%;background:linear-gradient(var(--light),var(--gold))}
 #mapRoot.play .yc .rt em{font-style:normal;font-weight:700;text-align:right}
 @media (max-height:500px){
   #mapRoot.play .yard .yc{width:auto;padding:4px 8px;grid-template-columns:auto auto;column-gap:14px;row-gap:0}

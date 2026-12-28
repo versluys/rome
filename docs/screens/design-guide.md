@@ -160,10 +160,13 @@ The pictures are `elite-*.jpg`, all from the engine. `elite-horse-archers-phone.
 
 ## The look: firelight (Eric, Dec 25, #327)
 
-Eric picked C out of three looks. The screens are slabs of dusk-blue stone with a fire burning below them. The rules are in `src/screens/firelight.css`, and the pictures in `docs/screens/looks/`.
+Eric picked C out of three looks. The screens are slabs of dusk-blue stone with a fire burning below them. The colors, the stone, the slab and the states of a button are in `src/ui/fire.css`, which the screens and the campaign map both read. What only the screens have is in `src/screens/firelight.css`. The pictures are in `docs/screens/looks/`.
 
 - **Heat is the state.** What can be pressed is warm at its foot, what is picked burns, and what is off is cold.
 - **Fire means "go"**, so whatever warns or deletes carries diagonal hatching as well.
 - **Gold is for what matters.** The stone is blue so that it stands out.
 - **Every button and field is at least 44 pixels**, and text has a contrast of at least 4.5 to 1.
-- **Not yet in this look:** the map's own panels and the battle.
+- **The campaign map has it too (#397):** the bars, the news, the panels of an army, a fleet, a city and a hex, the siege and settle cards, the sea battle's strip and report, and the tooltips over the map. What each one has of its own stands with it in `src/render/campaign/`, on `#mapRoot.play`, so the plain map page stays as it was.
+- **A mark on the map is not a panel.** Flags, names, tags of armies, borders and ways keep their own look and the faction's colors.
+- **Over the map no slab blurs and no shadow moves.** The slab is opaque, so that it reads over snow, sea and desert alike. A panel cannot scroll itself, because its shadow would be cut off: a part inside it does.
+- **Not yet in this look:** the battle.
