@@ -4,6 +4,8 @@ export const AIR_CUE = 'map.wind', COLD = 'map.winter', FOREST = 'map.forest', S
 export const WAGONS = 'map.wagons', OARS = 'map.oars';
 export const TAP = 'ui.tap', ORDER = 'ui.order', REFUSED = 'ui.refused';
 export const BATTLE = 'news.battle', GOOD = 'news.good', BAD = 'news.bad';
+/** The smaller news (#406), and the order in which it is heard (map-news.ts). */
+export const ENVOY = 'news.envoy', ELITE = 'news.elite', STANDS = 'news.town', SMITHS = 'news.smiths', BUILT = 'news.built', MINOR = [ENVOY, ELITE, STANDS, SMITHS, BUILT] as const;
 /** The two pieces of music, in the order they take their turns: calm and wide, then a slow pulse of travel. */
 export const CALM = 'music.calm', TRAVEL = 'music.travel', TUNES = [CALM, TRAVEL] as const;
 export type SeasonName = 'spring' | 'summer' | 'autumn' | 'winter';
@@ -21,6 +23,7 @@ export const MAP_SORTS: Readonly<Record<string, { readonly lufs: number; readonl
   [TURN.spring]: { lufs: -22, rank: 5 }, [TURN.summer]: { lufs: -22, rank: 5 }, [TURN.autumn]: { lufs: -22, rank: 5 }, [TURN.winter]: { lufs: -22, rank: 5 },
   [CALM]: { lufs: -18, rank: 4 }, [TRAVEL]: { lufs: -18, rank: 4 },
   [BATTLE]: { lufs: -20, rank: 6 }, [GOOD]: { lufs: -21, rank: 6 }, [BAD]: { lufs: -21, rank: 6 },
+  [ENVOY]: { lufs: -22, rank: 5 }, [ELITE]: { lufs: -21, rank: 5 }, [STANDS]: { lufs: -21, rank: 5 }, [SMITHS]: { lufs: -22, rank: 5 }, [BUILT]: { lufs: -23, rank: 5 },
 };
 /** Smaller sounds of which QA wants to know how far they stand above the rest (`window.__sound.moments`). */
 export const NOTED: ReadonlySet<string> = new Set([ORDER, REFUSED]);
