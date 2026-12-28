@@ -293,10 +293,9 @@ def do_lands(src, book, cache, only=None):
             continue
         print(cue, flush=True)
         src.credits()
-        own = importlib.import_module(f"land_{land}") if (HERE / f"land_{land}.py").exists() else None          # a land that has left lands.py
-        x = getattr(own, mood)(src) if own else getattr(lands, f"{land}_{mood}")(lands.Hall(src))
-        did = own.DID[mood] if own else lands.DID[cue]
-        book.ship(x, f"cues/{cue.replace('.', '-')}-1.mp3", want["lufs"], src.credits() + [OURS], did, kbps=want["kbps"], rate=32000)
+        piece = importlib.import_module(f"land_{land}")
+        x = getattr(piece, mood)(src)
+        book.ship(x, f"cues/{cue.replace('.', '-')}-1.mp3", want["lufs"], src.credits() + [OURS], piece.DID[mood], kbps=want["kbps"], rate=32000)
 
 
 def the_lands(out, got):
