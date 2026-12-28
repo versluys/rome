@@ -2,7 +2,7 @@
 //
 //   voice.flank    a unit at the end of his line wavers or breaks while the enemy is beside or behind it
 //   voice.hold     a unit of his that is in the fight begins to waver
-//   voice.pursue   an enemy unit breaks, and others still stand
+//   voice.pursue   an enemy unit breaks, and others still stand. Not when his own army is all but gone
 //   voice.charge   his horse sets off on a charge
 //   voice.cry, voice.crowd   once a battle, as the lines are about to meet: one man calls and the ranks answer.
 //                  Only for Aquilar, because it is Latin.
@@ -33,6 +33,8 @@ export const CRY_AT = 55; const CRY_LAST = 8, NEARING = 0.5;
 export const CHARGE_FROM = 120; const AT_CANTER = 0.3, AGAIN = 20;
 /** The enemy is beside or behind a unit when so many of his men are level with its middle or further back, and this near to its ranks, metres. */
 export const BESIDE = 6; const CLOSE_BY = 10;
+/** Nobody is sent after them when fewer of his men stand than this part of theirs. */
+const TOO_FEW = 1 / 3;
 /** Units of foot and horse that stand together make a line from this many on. */
 const A_LINE = 3;
 
@@ -87,7 +89,7 @@ export class Officer {
     for (const k of this.list) {
       const { u } = k, was = k.state, wavered = k.waver, waver = u.state === 'ready' && u.waverT > 0, broke = u.state === 'routing' && was === 'ready';
       k.state = u.state; k.waver = waver;
-      if (u.side !== me) { if (broke && primed && this.stands(S, u.side)) this.wish(PURSUE, u, () => u.state === 'routing' && this.stands(S, u.side), AFTER_BREAK); continue; }
+      if (u.side !== me) { if (broke && primed && this.stands(S, u.side) && field.men[me] >= TOO_FEW * field.men[u.side]) this.wish(PURSUE, u, () => u.state === 'routing' && this.stands(S, u.side), AFTER_BREAK); continue; }
       const began = waver && !wavered;
       if (primed && (began || broke) && atTheEnd(S, u) && beside(S, u) >= BESIDE) this.wish(FLANK, u, () => (u.state === 'ready' ? u.waverT > 0 : u.state === 'routing'), broke ? AFTER_BREAK : SEES);
       if (primed && began && u.engaged) this.wish(HOLD, u, () => u.state === 'ready' && u.waverT > 0);

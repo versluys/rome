@@ -4,8 +4,8 @@
 // LUFS is loudness as the ear judges it, 0 at the top. 6 lower is clearly quieter, and a phone speaker
 // loses anything below about -35 in a normal room. "Heard" is what leaves the speaker with the effects
 // slider where it starts.
-import { BATTLE_SORTS } from './battle-cues';
-import { MAP_SORTS } from './map-cues';
+import { BATTLE_ASIDE, BATTLE_SORTS, spoken, VOICE_ASIDE } from './battle-cues';
+import { MAP_SORTS, ofMap } from './map-cues';
 import { DEFAULT_FX, DEFAULT_MUSIC, DEFAULT_VOICE } from './settings';
 
 export const NEAR = 'clash.near', CROWD = 'clash.crowd', FEET = 'march.feet', MURMUR = 'march.murmur';
@@ -119,6 +119,8 @@ export const STEP = { lead: 0.07, down: 0.012, hold: 0.47, back: 0.4 } as const;
  * before the sound, slowly enough to be no cut, and starts to come back `early` before the sound has died away.
  */
 export const ASIDE = { by: 16, lead: 0.07, down: 0.15, early: 0.6, back: 0.9 } as const;
+/** How far the music steps back for a big sound, dB. */
+export const asideOf = (cue: string): number => (ofMap(cue) ? ASIDE.by : spoken(cue) ? VOICE_ASIDE : BATTLE_ASIDE);
 /** Music that has to go fades out over this long, seconds. */
 export const OUT = 2.5;
 

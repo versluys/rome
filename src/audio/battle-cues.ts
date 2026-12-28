@@ -23,10 +23,10 @@ export const BATTLE_SORTS: Readonly<Record<string, { readonly lufs: number; read
 export const HEARD: Readonly<Record<Mood, number>> = { wait: -33, close: -32, fight: -31, won: -25, lost: -25 };
 /** In a pause this much softer, dB. */
 export const PAUSED = 4;
-/** From high up the clash is faint, so the music is softer there too: up to this much, dB, between these two heights of the camera, metres. */
-export const HIGH = { less: 6, from: 60, to: 227 } as const;
-/** For a charge, a break and a voice the music steps back this much, dB. Less than on the map: they come often in a battle, and stand far above it already. */
-export const BATTLE_ASIDE = 9;
+/** From high up the clash is faint, so the music of a fight is softer there too: up to this much, dB, between these two heights of the camera, metres. */
+export const HIGH = { less: 8, from: 60, to: 227 } as const;
+/** For a charge or a break the music steps back this much, dB, and for a voice more. Less than on the map: they come often in a battle and stand far above it already, and music that goes up and down all the time is a nuisance. */
+export const BATTLE_ASIDE = 5, VOICE_ASIDE = 9;
 
 /** The officer, LUFS with the voices slider where it starts, from wherever the player looks. Everything smaller steps back this much for him, dB, and less for the men who answer. */
 export const VOICE = -17, VOICE_BACK = 8, ANSWER_BACK = 5;

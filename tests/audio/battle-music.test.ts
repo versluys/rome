@@ -110,7 +110,7 @@ describe('volume', () => {
   it('is heard as loud as the mix says in each mood, softer in a pause and from high up', async () => {
     const r = await rig(); for (const [f, mood] of [[FAR, 'wait'], [CLOSE, 'close'], [FIGHT, 'fight']] as [Field, Mood][]) { r.look.field = f; await r.run(16); expect(r.level()).toBeCloseTo(HEARD[mood], 1); }
     r.look.paused = true; await r.run(3); expect(r.level()).toBeCloseTo(HEARD.fight - PAUSED, 1); expect(r.engine.tune).toBe('battle.aquilar.fight'); r.look.paused = false; await r.run(1); expect(r.level()).toBeCloseTo(HEARD.fight, 1);
-    r.look.y = 227; await r.run(1); expect(r.level()).toBeCloseTo(HEARD.fight - HIGH.less, 1);
+    r.look.y = 227; await r.run(1); expect(r.level()).toBeCloseTo(HEARD.fight - HIGH.less, 1); r.look.field = FAR; await r.run(15); expect(r.level()).toBeCloseTo(HEARD.wait, 1);
   });
   it('steps back for a charge and comes back', async () => {
     const r = await rig(); r.look.field = FIGHT; await r.run(5); expect(r.engine.play(HIT, { gain: 1, pan: 0 })).toBe(true); let low = 0; await r.run(1.5, () => { low = Math.min(low, r.level()); });

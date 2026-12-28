@@ -47,6 +47,7 @@ describe('when he speaks', () => {
   it('pursue: an enemy unit breaks, but not when it is the last one', () => {
     const l = lines(), s = scene(l); l.foes[0]!.state = 'routing'; s.run(4); expect(s.cues).toEqual([PURSUE]);
     const m = lines(), t = scene(m); m.foes.forEach(f => { f.state = 'routing'; }); t.run(4); expect(t.cues).toEqual([]);
+    const few = lines(), q = scene(few); q.field = { ...FAR, men: [60, 400] }; few.foes[0]!.state = 'routing'; q.run(4); expect(q.cues).toEqual([]); // his own army is all but gone
   });
   it('charge: his horse goes for the enemy at a canter, once for each charge', () => {
     const horse = unit('Horse', 0, 0, -90, HORSE, 40), foe = unit('Foe', 1, 0, 6), s = new Scene([horse, foe]); horse.engaged = false; horse.order.kind = 'attack'; s.run(2); expect(s.cues).toEqual([]);

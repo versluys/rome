@@ -12,12 +12,11 @@
 //
 // Everything here fails quietly: a file that is missing or will not play is skipped with one console
 // warning, and a browser that refuses sound leaves the battle silent.
-import { BATTLE_ASIDE, spoken } from './battle-cues';
+import { spoken } from './battle-cues';
 import { openContext, type OpenContext } from './device';
 import { loopBuffer } from './loop';
 import { urlOf } from './manifest';
-import { ASIDE, BIG, db, LOOP, lufsOf, NOTED, OUT, rankOf as rankIn, STEP, together, volume } from './mix';
-import { ofMap } from './map-cues';
+import { asideOf, BIG, db, LOOP, lufsOf, NOTED, OUT, rankOf as rankIn, STEP, together, volume } from './mix';
 import { BUSES, type Bus, type SoundSettings } from './settings';
 import { StepBack, Tune } from './tune';
 
@@ -195,7 +194,7 @@ export class SoundEngine implements MapOut, MusicOut {
     this.voices.add(v); this.peak = Math.max(this.peak, this.playing);
     src.start(from);
     if (o.stepBack) this.stepBack(volume(-o.stepBack), Math.max(ctx.currentTime, from - STEP.lead), spoken(cue) ? v.until - from : STEP.hold);
-    if (rank >= BIG) this.music?.stepAside(from, v.until, ofMap(cue) ? ASIDE.by : BATTLE_ASIDE);
+    if (rank >= BIG) this.music?.stepAside(from, v.until, asideOf(cue));
     if (rank >= BIG || NOTED.has(cue)) this.note(v, o.pan);
     return true;
   }

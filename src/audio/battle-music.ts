@@ -40,7 +40,7 @@ const NEXT: Readonly<Record<string, Mood>> = { wait: 'close', close: 'fight', fi
 
 /** The volume of a piece in a mood, this much softer, dB. */
 export const moodGain = (cue: string, mood: Mood, less = 0): number => volume(HEARD[mood] - less - lufsOf(cue) - START_MUSIC_DB);
-/** How much softer it is for how high the camera is, dB. */
+/** How much softer the music of a fight is for how high the camera is, dB. */
 export const highLess = (y: number): number => HIGH.less * Math.max(0, Math.min(1, (y - HIGH.from) / (HIGH.to - HIGH.from)));
 
 export interface Look {
@@ -83,7 +83,7 @@ export class BattleMusic {
     if (over) { this.told = true; if (this.seen) this.change(want, true); else this.mood = null; }
     else if (!S.over && want !== this.mood && (this.mood === null || this.t - Math.max(this.since, this.began) >= HOLD_FOR)) this.change(want, false);
     if (!this.mood) return;
-    const less = highLess(look.y) + (look.paused ? PAUSED : 0), cue = cueOf(this.set, this.mood), gain = moodGain(cue, this.mood, less);
+    const less = (this.mood === 'fight' ? highLess(look.y) : 0) + (look.paused ? PAUSED : 0), cue = cueOf(this.set, this.mood), gain = moodGain(cue, this.mood, less);
     if (out.tune === cue) out.levelTune(gain);
     if (!out.hears) { out.letGo(); if (out.tune && out.tune !== cue) out.endTune(CROSS); return; }
     if (S.over) this.last(cue, gain); else this.loop(cue, gain, dt, look.field);
