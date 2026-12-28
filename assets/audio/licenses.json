@@ -3556,6 +3556,102 @@
       }
     },
     {
+      "file": "cues/music-almadena-calm-1.mp3",
+      "sources": [
+        {
+          "source": "https://github.com/freepats/spanish-classical-guitar/tree/6f4eb1b092acc88f5448cea1a0001bd07b971af8",
+          "title": "Spanish classical guitar",
+          "author": "FreePats project, recorded by Roberto (zenvoid.org)",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://github.com/sgossner/VCSL/tree/c1ea7bcc3c7309650ab0da9d15c9cd1fbc4a4c7e",
+          "title": "Versilian Community Sample Library",
+          "author": "Versilian Studios (Sam Gossner) and contributors",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://github.com/sgossner/VSCO-2-CE/tree/440300901dfe9275fd84e0b7763af1f8443ae62e",
+          "title": "VSCO 2 Community Edition",
+          "author": "Versilian Studios (Sam Gossner) and Simon Dalzell",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://github.com/sfzinstruments/hungarian_zither/tree/973d9445ba890661a4f4cd8e417d36134fb5f337",
+          "title": "Hungarian zither",
+          "author": "D. Smolken (sfzinstruments)",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "scripts/audio/",
+          "title": "Made in code for this game",
+          "author": "Rome USA project",
+          "license": "CC0 1.0"
+        }
+      ],
+      "license": "CC0 1.0",
+      "changes": "Original score written in scripts/audio/lands.py; single notes from the libraries brought in tune, shaped, mixed and given an echo. The low lute is the guitar played slower and in pairs, the dulcimer a zither struck again and again.",
+      "measured": {
+        "seconds": 46.8,
+        "lufs": -18.0,
+        "dbtp": -2.7,
+        "head_ms": 20,
+        "tail_ms": 1368,
+        "kb": 366
+      }
+    },
+    {
+      "file": "cues/music-almadena-travel-1.mp3",
+      "sources": [
+        {
+          "source": "https://github.com/freepats/spanish-classical-guitar/tree/6f4eb1b092acc88f5448cea1a0001bd07b971af8",
+          "title": "Spanish classical guitar",
+          "author": "FreePats project, recorded by Roberto (zenvoid.org)",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://github.com/sgossner/VCSL/tree/c1ea7bcc3c7309650ab0da9d15c9cd1fbc4a4c7e",
+          "title": "Versilian Community Sample Library",
+          "author": "Versilian Studios (Sam Gossner) and contributors",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://github.com/sgossner/VSCO-2-CE/tree/440300901dfe9275fd84e0b7763af1f8443ae62e",
+          "title": "VSCO 2 Community Edition",
+          "author": "Versilian Studios (Sam Gossner) and Simon Dalzell",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://github.com/freepats/world-percussion/tree/e54eb2912a0d6d4444ab205d52f778e27da0fc96",
+          "title": "World percussion",
+          "author": "FreePats project, played by Xavimart, recorded by Gonzalo and Roberto (zenvoid.org)",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://github.com/sfzinstruments/hungarian_zither/tree/973d9445ba890661a4f4cd8e417d36134fb5f337",
+          "title": "Hungarian zither",
+          "author": "D. Smolken (sfzinstruments)",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "scripts/audio/",
+          "title": "Made in code for this game",
+          "author": "Rome USA project",
+          "license": "CC0 1.0"
+        }
+      ],
+      "license": "CC0 1.0",
+      "changes": "Original score written in scripts/audio/lands.py; single notes from the libraries brought in tune, shaped, mixed and given an echo. The low lute is the guitar played slower and in pairs, the dulcimer a zither struck again and again.",
+      "measured": {
+        "seconds": 43.4,
+        "lufs": -18.0,
+        "dbtp": -1.8,
+        "head_ms": 300,
+        "tail_ms": 1267,
+        "kb": 425
+      }
+    },
+    {
       "file": "cues/music-calm-1.mp3",
       "sources": [
         {
