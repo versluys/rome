@@ -9,7 +9,7 @@
         {
           "id": "a",
           "label": "A",
-          "how": "The tunes you know, played anew: chords fan out, notes slide, no two strokes alike, a real Persian dulcimer. Do you hear a hand?",
+          "how": "The tunes you know, played anew: chords fan out, notes slide, no two strokes are alike, and the dulcimer is a real Persian one.",
           "file": "listen/almadena-a.mp3",
           "loop": false
         },
@@ -23,7 +23,7 @@
         {
           "id": "c",
           "label": "C",
-          "how": "A real guitarist's own recording: whole phrases in his own time. Real Persian dulcimer and reed flute answer; our drums follow him.",
+          "how": "A recorded guitarist: whole phrases in the player's own time. A real Persian dulcimer and reed flute answer, and our drums follow.",
           "file": "listen/almadena-c.mp3",
           "loop": false
         }

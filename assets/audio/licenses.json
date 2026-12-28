@@ -6080,7 +6080,7 @@
         }
       ],
       "license": "CC0 1.0",
-      "changes": "Whole phrases cut from the guitarist's recording, kept in his order and time, played a half step higher and 6 percent faster; whole santur phrases two half steps lower in their own time; ney phrases retuned; drums and a held low string laid on his beats by scripts/audio/options_almadena.py; the echo is made in code.",
+      "changes": "Whole phrases cut from the guitarist's recording, kept in their order and time, played a half step higher and 6 percent faster; whole santur phrases two half steps lower in their own time; ney phrases retuned; drums and a held low string laid on his beats by scripts/audio/options_almadena.py; the echo is made in code.",
       "measured": {
         "seconds": 59.54,
         "lufs": -18.0,

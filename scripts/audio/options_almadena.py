@@ -26,16 +26,16 @@ sources.FREESOUND |= {
 }
 
 HOW = {
-    "a": "The tunes you know, played anew: chords fan out, notes slide, no two strokes alike, a real Persian dulcimer. Do you hear a hand?",
+    "a": "The tunes you know, played anew: chords fan out, notes slide, no two strokes are alike, and the dulcimer is a real Persian one.",
     "b": "One lone guitar that is left to ring. A breathy reed flute answers it, over hand drums. Hear the space between the notes.",
-    "c": "A real guitarist's own recording: whole phrases in his own time. Real Persian dulcimer and reed flute answer; our drums follow him.",
+    "c": "A recorded guitarist: whole phrases in the player's own time. A real Persian dulcimer and reed flute answer, and our drums follow.",
 }
 DID = {
     "a": "Original score from scripts/audio/lands.py, performed anew by scripts/audio/options_almadena.py: up to five recordings for each guitar note taken in turn, slurs, slides, rolled "
          "chords and tremolo with uneven fingers; single strokes cut out of the santur phrases and retuned; the ring of open strings, the finger noise and the echo are made in code.",
     "b": "Original score for one guitar and drums in scripts/audio/options_almadena.py; phrases cut from the ney recording and retuned note by note by up to two half steps; the ring of open "
          "strings, the finger noise and the echo are made in code.",
-    "c": "Whole phrases cut from the guitarist's recording, kept in his order and time, played a half step higher and 6 percent faster; whole santur phrases two half steps lower in their own "
+    "c": "Whole phrases cut from the guitarist's recording, kept in their order and time, played a half step higher and 6 percent faster; whole santur phrases two half steps lower in their own "
          "time; ney phrases retuned; drums and a held low string laid on his beats by scripts/audio/options_almadena.py; the echo is made in code.",
 }
 
