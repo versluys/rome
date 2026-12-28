@@ -14,7 +14,7 @@ import dsp
 import lands
 import sources
 from dsp import SR
-from lands import NOTE, Stage, astray, breathy, finish, hide, m, pipes, smooth_noise, wind
+from lands import NOTE, Stage, astray, breathy, finish, hide, m, smooth_noise, wind
 
 # More of two libraries we already use, at the same commits. They have lists of their own, so the lists of the game's music stay as they are.
 sources.LIBS |= {"strokes": sources.LIBS["vsco"], "breaths": sources.LIBS["vcsl"]}
@@ -399,6 +399,22 @@ def groove(band, d, G, first, pattern, rng, much=1.0):
             band.thump.hit(d["deep"], t, v * (1 if who == "low" else 0.7))
 
 
+def pipes(hall, bus, t0, t1, notes, vel, swell=0.0):
+    """The drones of a bagpipe, as in lands.py, but the low one is the G3 recording played an octave slower (`lean`). The recording
+    of the low pipe itself, G2, has a row of loud overtones up to 11 kHz, which stood in the music as thin tones that never moved."""
+    for n in notes:
+        t = t0
+        while t < t1:
+            d = min(5.0, t1 - t)
+            hall.drone.play(bus, t, n, d, vel + swell * (t - t0) / (t1 - t0), attack=0.5, release=0.5, start=0.15, lean=12 if m(n) < 50 else 0)
+            t += 5.0
+
+
+def mellow(x):
+    """The drones from further away, without the reed's edge, so that no single overtone of a held note stands out."""
+    return dsp.filt(x, "lowpass", 1300, 2)
+
+
 def tip(x):
     """The hand drum and the plucked bass as a small speaker needs them: a little drive gives overtones, and the tap of the stick stands out."""
     y = np.tanh(2.0 * x / max(1e-9, np.percentile(np.abs(x), 99.8))) * 0.3
@@ -465,7 +481,7 @@ def a(src):
     room = dsp.space(2.3, 105, 160, 4600, early=0.3)
     reed = lambda x: dsp.shelf(breathy(x, 106, 0.25), 2500, 1)
     x = d.mix({"lead": (0, 0.05, 0.24, reed), "second": (-0.5, -0.25, 0.22, ring), "under": (-8.5, 0.35, 0.26, reed), "harp": (-5, -0.4, 0.14, lambda x: dsp.shelf(x, 900, 4)), "drum": (-6.5, 0, 0.14, hide), "deep": (-14, 0, 0.06, None),
-               "skin": (-9, 0.2, 0.1, tip), "pipes": (-14, 0.1, 0.08, None), "bass": (-9, 0, 0.04, tip), "wind": (-30, 0, 0, None)}, room, "lead")
+               "skin": (-9, 0.2, 0.1, tip), "pipes": (-14, 0.1, 0.08, mellow), "bass": (-9, 0, 0.04, tip), "wind": (-30, 0, 0, None)}, room, "lead")
     tidy(src, d)
     return finish(x, d.length, 0.03, 2.0, 34, 3.5)
 
@@ -517,7 +533,7 @@ def b(src):
     room = dsp.space(2.6, 205, 150, 4400, early=0.3)
     reed = lambda x: dsp.shelf(breathy(x, 206, 0.25), 2500, 1)
     x = d.mix({"lead": (0, -0.05, 0.24, reed), "low": (-1, 0.2, 0.22, lambda x: breathy(even(x), 207, 0.25, 400, 2600)), "high": (-5, 0.35, 0.24, reed), "under": (-9, 0.3, 0.26, reed), "drum": (-5, 0, 0.16, hide), "deep": (-13, 0, 0.06, None),
-               "bass": (-7.5, -0.1, 0.05, tip), "skin": (-8.5, 0.2, 0.1, tip), "pipes": (-13, 0.1, 0.08, None), "wind": (-30, 0, 0, None)}, room, "lead")
+               "bass": (-7.5, -0.1, 0.05, tip), "skin": (-8.5, 0.2, 0.1, tip), "pipes": (-13, 0.1, 0.08, mellow), "wind": (-30, 0, 0, None)}, room, "lead")
     tidy(src, d)
     return finish(x, d.length, 0.03, 2.0, 34, 5)
 

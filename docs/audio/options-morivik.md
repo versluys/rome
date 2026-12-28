@@ -80,13 +80,13 @@ One script read every file. "Stray" is how far the beats of any 12 seconds lie f
 | | Tempo | Stray, ms | Own tempo | Felt, gap | Strength | Strokes a second, in thirds | Loudness, in thirds, dB |
 |---|---|---|---|---|---|---|---|
 | A, first round | 111 at best | 31 (67) | 111 to 125 | 49%, 8 | 2.7 | 1.8, 3.7, 4.8 | -20, -19, -17 |
-| **A, now** | 66 | 1 (2) | 66.0 | 100%, 0 | 9.0 | 2.3, 2.4, 2.5 | -19, -18, -19 |
+| **A, now** | 66 | 1 (3) | 66.0 to 66.1 | 100%, 0 | 9.9 | 2.3, 2.5, 2.4 | -19, -18, -19 |
 | B, first round | 110 at best | 34 (63) | 100 to 123 | 39%, 8 | 1.8 | 1.7, 2.6, 3.8 | -20, -20, -17 |
-| **B, now** | 70 | 4 (10) | 70.0 | 100%, 0 | 4.8 | 2.4, 2.4, 2.7 | -18, -19, -18 |
+| **B, now** | 70 | 4 (9) | 70.0 | 100%, 0 | 4.7 | 2.4, 2.2, 2.6 | -18, -18, -18 |
 | C, first round | 65 at best | 59 (156) | 63 to 72 | 48%, 9 | 2.0 | 1.5, 3.6, 5.2 | -21, -19, -17 |
 | **C, now** | 68 | 3 (7) | 67.9 to 68.1 | 100%, 0 | 7.1 | 4.9, 4.4, 4.5 | -19, -18, -18 |
 
-The script finds the same tempo by itself when it is not told. With everything under 450 Hz taken away, as on a phone, the beat is still felt on every beat (strength 9.1, 5.6 and 6.8). B's strength is lower because its light strokes lie on the thirds of a beat, which the script counts as off the beat.
+The script finds the same tempo by itself when it is not told. With everything under 450 Hz taken away, as on a phone, the beat is still felt on every beat (strength 10.2, 5.5 and 6.8). B's strength is lower because its light strokes lie on the thirds of a beat, which the script counts as off the beat.
 
 ## Has it become robotic again?
 
@@ -116,11 +116,15 @@ The air between the overtones of the flute, which may have been heard as hiss, i
 
 | File | Seconds | LUFS | Peak, dBTP | Phone, % | Low, middle, high, % | Largest sample jump | KB |
 |---|---|---|---|---|---|---|---|
-| morivik-a.mp3 | 57.95 | -18.0 | -2.2 | 42 | 24, 70, 6 | 5.1 | 793 |
-| morivik-b.mp3 | 58.56 | -18.0 | -1.9 | 47 | 24, 75, 1 | 5.1 | 801 |
+| morivik-a.mp3 | 57.95 | -18.0 | -2.2 | 41 | 24, 69, 6 | 5.1 | 793 |
+| morivik-b.mp3 | 58.56 | -18.0 | -1.9 | 46 | 24, 75, 1 | 4.8 | 801 |
 | morivik-c.mp3 | 57.24 | -18.0 | -2.1 | 53 | 18, 77, 6 | 7.2 | 784 |
 
-"Phone" is the share of energy from 500 Hz to 4 kHz. No file has a silence inside. The jump is against the usual jump around it, and the alarm for a click is 14. Bars with only the groove are 2 to 5 dB softer than those with a tune. The tune stands 3 dB over everything else in at least one octave for 85, 77 and 98 parts of 100 of the time.
+"Phone" is the share of energy from 500 Hz to 4 kHz. No file has a silence inside. The jump is against the usual jump around it, and the alarm for a click is 14. Bars with only the groove are 2 to 5 dB softer than those with a tune. The tune stands 3 dB over everything else in at least one octave for 88, 83 and 98 parts of 100 of the time.
+
+## Thin tones that never moved
+
+A and B at first had thin tones at fixed pitches from start to end, for example 4215 Hz in A and 4732 Hz in B, 28 and 29 dB over their surroundings. They came from the bagpipe drone: the recording of the low pipe, `drone_G2_1.flac`, has a row of loud overtones up to 11 kHz. The low drone is now the recording of the higher pipe, `drone_G3_3.flac`, played an octave slower, and in A and B the drones are cut gently above 1300 Hz. The strongest such tone above 1800 Hz is now 10 dB over its surroundings in A. In B and C there is none over 8 dB. C never used the low pipe and did not change.
 
 ## Likely weak points
 
