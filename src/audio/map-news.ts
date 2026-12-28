@@ -5,7 +5,7 @@
 // Calm first: at most two of them in one turn, each at most once, in the order of MINOR. Each is decided from the kind of
 // the event and from the campaign's state, never from its words, and only about what is his.
 import type { CampaignEvent, CampaignState } from '../shared/campaign';
-import { TYPES } from '../data/units';
+import type { TYPES } from '../data/units';
 import { BUILT, ELITE, ENVOY, MINOR, SMITHS, STANDS } from './map-cues';
 
 /** What of the campaign's state they are decided from. */
@@ -18,7 +18,9 @@ export const MINOR_MOST = 2;
 /** Seconds before the next big sound may begin after one of these, and how long one waits for its turn: a season, a battle, good and bad news may all come first. */
 export const MINOR_ROOM = 2.2, MINOR_WAITS = 12;
 
-const types = TYPES as Readonly<Record<string, { readonly elite?: true } | undefined>>;
+type Types = typeof TYPES;
+/** The types of unit marked `elite` in src/data/units.ts. Sound takes only types from there, so they are named here, and the typecheck fails when this list and that file differ. */
+const ELITES: Readonly<Record<{ [K in keyof Types]: Types[K] extends { readonly elite: true } ? K : never }[keyof Types], true>> = { rr_bolts: true, ta_whistle: true, al_sealed: true, hc_mourned: true };
 /** The place is his now. */
 const his = (s: NewsBooks, place: string | undefined): boolean => { const id = place?.slice(place.indexOf(':') + 1) ?? ''; return !!place && (place.startsWith('capital:') ? s.regions[id] : s.towns[id]) === s.player; };
 
@@ -26,7 +28,7 @@ const his = (s: NewsBooks, place: string | undefined): boolean => { const id = p
 export function minorOf(e: CampaignEvent, was: NewsBooks, now: NewsBooks): string | null {
   switch (e.kind) {
     // The event does not say which unit it was. The state before does: who was in training there, and is due by now.
-    case 'trained': return his(now, e.place) && was.economy?.training.some(t => t.place === e.place && t.ready <= now.turn && types[t.t]?.elite && !now.economy?.training.some(x => x.id === t.id)) ? ELITE : null;
+    case 'trained': return his(now, e.place) && was.economy?.training.some(t => t.place === e.place && t.ready <= now.turn && t.t in ELITES && !now.economy?.training.some(x => x.id === t.id)) ? ELITE : null;
     case 'treaty': return e.treaty === 'offer' && now.envoys?.some(x => x.id === e.envoy && x.faction !== now.player && x.to === now.player && x.brings && x.there !== undefined && !x.home) ? ENVOY : null;
     case 'town': return e.town === 'stands' && his(now, e.place) ? STANDS : null;
     case 'works':

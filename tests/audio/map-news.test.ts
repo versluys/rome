@@ -2,6 +2,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createCampaign } from '../../src/campaign';
 import type { CampaignEvent, CampaignState } from '../../src/shared/campaign';
+import { TYPES } from '../../src/data/units';
 import type { FactionCode } from '../../src/shared/hexmap';
 import { neighbours } from '../../src/shared/march';
 import { SoundEngine } from '../../src/audio/engine';
@@ -55,6 +56,9 @@ describe('what each is decided from', () => {
     expect(of({ kind: 'trained', place: 'capital:d', text: 'The elite are ready. They wait there for a general.' })).toBeNull(); // the bowmen; the elite there needs two turns more
     expect(of({ kind: 'trained', place: 'capital:a' }, { ...NOW, regions: { ...NOW.regions, a: 'valley' } } as Books)).toBeNull(); // the city fell in the same turn
     expect(of({ kind: 'trained', place: 'capital:a' }, NOW, { ...WAS, economy: undefined } as unknown as Books)).toBeNull(); // an old save that does not know
+  });
+  it('the elites are those of the unit list, all of them and nobody else', () => {
+    for (const [t, u] of Object.entries(TYPES)) expect(of({ kind: 'trained', place: 'capital:a' }, NOW, { ...WAS, economy: { training: [train(7, 'capital:a', t, 3)] } } as unknown as Books), t).toBe('elite' in u ? ELITE : null);
   });
   it('an envoy only while one of another faction waits for his answer', () => {
     for (const id of [21, 22, 23, 24, 99]) expect(of({ kind: 'treaty', treaty: 'offer', envoy: id }), `${id}`).toBeNull();
