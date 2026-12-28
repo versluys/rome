@@ -79,7 +79,7 @@ const GIVE_WAY = 0.02;
 /** What a big moment did, for QA: how loud it was heard, and how far above the crowd, the blows and all else that is smaller, dB. */
 export interface Moment { readonly cue: string; /** Seconds since sound began. */ readonly at: number; readonly lufs: number; readonly over: number; readonly pan: number }
 
-export interface EngineDeps { open?: OpenContext; fetchBytes?: (url: string) => Promise<ArrayBuffer>; resolve?: (path: string) => string | undefined; /** Unpack a loop only when it is first asked for, and drop it when it has not been heard for a while. For the map, which has many and plays few. */ lazy?: boolean; /** Pieces of music. They take no place and are loaded only when asked for. One is unpacked at a time, and the next one for the last seconds of it. */ music?: readonly string[] }
+export interface EngineDeps { /** Cues that load only when `has(cue, true)` asks for them, and then stay. */ later?: readonly string[]; /** Hold at most so many ways to say a line, chosen by chance. A phone has little memory. */ ways?: number; open?: OpenContext; fetchBytes?: (url: string) => Promise<ArrayBuffer>; resolve?: (path: string) => string | undefined; /** Unpack a loop only when it is first asked for, and drop it when it has not been heard for a while. For the map, which has many and plays few. */ lazy?: boolean; /** Pieces of music. They take no place and are loaded only when asked for. One is unpacked at a time, and the next one for the last seconds of it. */ music?: readonly string[] }
 
 const fetchFile = async (url: string): Promise<ArrayBuffer> => { const r = await fetch(url); if (!r.ok) throw new Error(`HTTP ${r.status}`); return r.arrayBuffer(); };
 
@@ -96,6 +96,8 @@ export class SoundEngine implements MapOut, MusicOut {
   private readonly pieces = new Set<string>();
   private readonly bytes = new Map<string, Promise<ArrayBuffer | null>>();
   private readonly decoded = new Map<string, Promise<AudioBuffer | null>>();
+  /** The files of a cue that are used here (see EngineDeps.ways), and which recording of a spoken line came last. */
+  private readonly chosen = new Map<string, readonly string[]>(); private readonly lastSaid = new Map<string, AudioBuffer>();
   /** Decoded recordings per cue, filled as they load. */
   private readonly ready = new Map<string, AudioBuffer[]>();
   private readonly voices = new Set<Shot>();
@@ -161,7 +163,15 @@ export class SoundEngine implements MapOut, MusicOut {
   }
 
   /** Fetch the files ahead of the first tap, so the first blow can already be heard. */
-  preload(): void { for (const [cue, files] of Object.entries(this.cues)) if (!this.isMusic(cue)) for (const f of files) void this.fetch(f); }
+  preload(): void { for (const cue of Object.keys(this.cues)) if (!this.isMusic(cue) && !this.deps.later?.includes(cue)) for (const f of this.files(cue)) void this.fetch(f); }
+
+  /** The files of a cue. Of a spoken line with many ways to say it, those that this engine holds. */
+  private files(cue: string): readonly string[] {
+    const all = this.cues[cue] ?? [], { ways } = this.deps; if (!ways || !spoken(cue) || all.length <= ways) return all;
+    let some = this.chosen.get(cue);
+    if (!some) { const left = [...all]; some = Array.from({ length: ways }, () => left.splice(Math.floor(Math.random() * left.length), 1)[0]!); this.chosen.set(cue, some); }
+    return some;
+  }
 
   /** Call from a tap, click or key: browsers allow sound only from there. Safe to call every time. */
   wake(): void {
@@ -185,7 +195,9 @@ export class SoundEngine implements MapOut, MusicOut {
     const rank = this.rank(cue), wait = this.place(rank); if (wait < 0) return false;
     // Math.random, never the sim's own random numbers: sound must not change the battle.
     const src = ctx.createBufferSource(), gain = ctx.createGain(), pan = ctx.createStereoPanner();
-    src.buffer = bufs[Math.floor(Math.random() * bufs.length)]!; src.playbackRate.value = o.rate ?? 1;
+    const last = this.lastSaid.get(cue), pool = last && bufs.length > 1 ? bufs.filter(b => b !== last) : bufs; // he does not say it the same way twice running
+    src.buffer = pool[Math.floor(Math.random() * pool.length)]!; if (spoken(cue)) this.lastSaid.set(cue, src.buffer);
+    src.playbackRate.value = o.rate ?? 1;
     gain.gain.value = o.gain; pan.pan.value = o.pan;
     src.connect(gain).connect(pan).connect(spoken(cue) ? this.bus!.voice : rank < BIG ? this.under! : this.sum!);
     const from = ctx.currentTime + Math.max(wait, o.delay ?? 0);
@@ -213,11 +225,11 @@ export class SoundEngine implements MapOut, MusicOut {
 
   private isMusic(cue: string): boolean { return this.deps.music?.includes(cue) === true; }
   /** Unpacked only when it is asked for. */
-  private lazy(cue: string): boolean { return this.isMusic(cue) || (!!this.deps.lazy && this.loops.includes(cue)); }
+  private lazy(cue: string): boolean { return this.isMusic(cue) || this.deps.later?.includes(cue) === true || (!!this.deps.lazy && this.loops.includes(cue)); }
 
   has(cue: string, load = false): 'yes' | 'soon' | 'no' {
-    const files = this.cues[cue], ctx = this.ctx;
-    if (this.closed || this.refused || !files?.length || files.every(f => this.skipped.includes(f))) return 'no';
+    const files = this.files(cue), ctx = this.ctx;
+    if (this.closed || this.refused || !files.length || files.every(f => this.skipped.includes(f))) return 'no';
     if (this.ready.get(cue)?.length) return 'yes';
     if (load && this.isMusic(cue) && !this.pieces.has(cue)) { this.letGo(); this.pieces.add(cue); } // the one that plays, and this one
     if (load && ctx && this.lazy(cue) && !this.asked.has(cue)) { this.asked.add(cue); void this.decode(ctx, cue).finally(() => this.asked.delete(cue)); }
@@ -287,7 +299,7 @@ export class SoundEngine implements MapOut, MusicOut {
     // The volumes and the mute hold until the last of it is gone.
     const gone = (): void => { this.forget(); master?.disconnect(); this.ctx = this.music = null; };
     try { this.silence(); if (ctx) for (const b of this.beds.values()) b.src.stop(ctx.currentTime + 0.2); music?.end(OUT); left = music?.left ?? 0; } finally {
-      this.voices.clear(); this.beds.clear(); this.ready.clear(); this.decoded.clear(); this.bytes.clear(); this.wanted.clear(); this.pieces.clear();
+      this.voices.clear(); this.beds.clear(); this.ready.clear(); this.decoded.clear(); this.bytes.clear(); this.wanted.clear(); this.pieces.clear(); this.lastSaid.clear();
       if (master) setTimeout(gone, 300 + left * 1000); else gone();
     }
   }
@@ -337,7 +349,7 @@ export class SoundEngine implements MapOut, MusicOut {
 
   private async decode(ctx: AudioContext, cue: string): Promise<void> {
     const loop = this.loops.includes(cue);
-    await Promise.all(this.cues[cue]!.map(async file => {
+    await Promise.all(this.files(cue).map(async file => {
       const buf = await this.decodeFile(ctx, file); if (!buf || this.closed || (this.isMusic(cue) && !this.pieces.has(cue))) return; // let go while it was loading
       const at = this.ready.get(cue) ?? [];
       at.push(loop ? loopBuffer(ctx, buf, file) : buf); this.ready.set(cue, at);

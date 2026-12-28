@@ -20,6 +20,8 @@ export interface Guest {
   readonly cap: number;
   /** See EngineDeps.lazy. */
   readonly lazy?: boolean;
+  /** See EngineDeps.later and EngineDeps.ways. */
+  readonly later?: readonly string[]; readonly ways?: number;
   /** What the button "Test sound" plays. */
   test(e: SoundEngine): void;
   /** Its engine is there. The sounds may still be loading. */
@@ -71,7 +73,7 @@ export class Desk {
     void (this.list ??= loadManifest()).then(m => {
       if (!here()) return; // closed while it was loading
       const cues = Object.fromEntries(Object.entries(m.cues).filter(([c]) => guest.uses(c)));
-      const e = seat.engine = new SoundEngine(cues, this.settings, guest.cap, guest.loops, { open: () => this.ctx, ...(guest.lazy && { lazy: true }), ...(guest.music && { music: guest.music }) });
+      const e = seat.engine = new SoundEngine(cues, this.settings, guest.cap, guest.loops, { open: () => this.ctx, ...(guest.lazy && { lazy: true }), ...(guest.music && { music: guest.music }), ...(guest.later && { later: guest.later }), ...(guest.ways && { ways: guest.ways }) });
       guest.ready(e);
       e.preload();
       this.panel.ready(e, Object.keys(cues));

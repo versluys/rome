@@ -2,7 +2,7 @@
 // apart the lines are and how many men are locked in the fight. All of it is read from where men stand and what they do,
 // never from the messages in S.events. Like all of sound it only listens.
 import type { BattleStateView, UnitView } from '../render/sim-view';
-import type { Set } from './battle-cues';
+import type { Army, Set } from './battle-cues';
 
 export type Side = 0 | 1;
 
@@ -22,6 +22,10 @@ const SET_OF: Readonly<Record<string, Set>> = { 'River Republic': 'aquilar', Aqu
 export function ownSet(S: BattleStateView, side: Side): Set | undefined { return SET_OF[(S.armies as readonly { readonly name?: string }[] | undefined)?.[side]?.name ?? '']; }
 /** The music of a battle: his own army's, or else the enemy's, or else Aquilar's. */
 export function setOf(S: BattleStateView, me: Side): Set { return ownSet(S, me) ?? ownSet(S, me ? 0 : 1) ?? 'aquilar'; }
+
+const ARMY_OF: Readonly<Record<string, Army>> = { ...SET_OF, Tallas: 'tallas', Almadena: 'almadena' };
+/** Whose war cries the army of a side has. */
+export function armyOf(S: BattleStateView, side: Side): Army | undefined { return ARMY_OF[(S.armies as readonly { readonly name?: string }[] | undefined)?.[side]?.name ?? '']; }
 
 export interface Field {
   /** Metres between the nearest two men of the two lines, Infinity when they are further apart than FAR_OFF. */ readonly gap: number;

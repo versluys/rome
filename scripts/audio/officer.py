@@ -190,6 +190,8 @@ def cues(out):
     """voice.hold and so on hold all the ways he says it. A war cry is a cue by itself, because the crowd's answer must match it."""
     here = lambda *names: [f"cues/voice-{n}.mp3" for n in names if (out / f"cues/voice-{n}.mp3").exists()]
     got = {f"voice.{c}": here(*([c] if c in KEPT else []), *(f"{k}-{a}" for k, a, *_ in ENGLISH if k == c)) for c in dict.fromkeys(e[0] for e in ENGLISH)}
+    # What fits only bows, or only javelins, is a cue by itself.
+    got |= {"voice.volley": here("volley-a"), "voice.volley.bow": here("volley-a", "volley-b", "volley-c"), "voice.volley.throw": here("volley-a", "volley-d")}
     return got | {f"voice.{t['name'].replace('-', '.', 1)}": here(t["name"]) for t in things() if t["language"] != "en"}
 
 

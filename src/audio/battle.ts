@@ -2,7 +2,7 @@
 // frame, before armies.frame(S); the exact lines are in CONNECT.md. Nothing here can stop the battle:
 // the first unexpected error turns sound off for the visit and the battle goes on.
 import type { BattleStateView } from '../render/sim-view';
-import { BATTLE_LOOPS, BATTLE_MUSIC } from './battle-cues';
+import { BATTLE_LOOPS, BATTLE_MUSIC, CRY_CUES } from './battle-cues';
 import { BattleListener, LOOPS, NEAR, type Ear } from './battle-listener';
 import { BattleMusic } from './battle-music';
 import { readField, sideOf, type Field, type Side } from './battle-state';
@@ -13,8 +13,8 @@ import { OUT } from './mix';
 import { ofMap } from './map-cues';
 import { LOOK, Officer } from './voices';
 
-/** Sounds at once, and single blows a second. */
-export const LIMITS = { desktop: { cap: 26, blows: 14 }, phone: { cap: 14, blows: 8 } } as const;
+/** Sounds at once, single blows a second, and in how many ways the officer can say one thing: all four, or two of them on a phone, others the next battle. */
+export const LIMITS = { desktop: { cap: 26, blows: 14, ways: 4 }, phone: { cap: 14, blows: 8, ways: 2 } } as const;
 
 /** The parts of the battle view's Session that sound reads. */
 export interface SessionLike { readonly S: BattleStateView; readonly speed: number; readonly replaying: boolean; readonly atLiveEnd: boolean; /** The side the player commands. Without it sound works it out (battle-state.ts). */ readonly me?: Side }
@@ -45,11 +45,12 @@ export class Score {
     const { S } = s, live = isLive(s);
     if (S !== this.S) { this.S = S; this.wait = 0; this.south = ear.z <= 0; }
     this.wait -= dt;
-    if (!live) this.officer.still();
+    const over = S.over && S.started && (s.atLiveEnd || s.replaying); // he has a last word
+    if (!live && !over) this.officer.still();
     if (this.wait <= 0) {
       const step = LOOK - this.wait; this.wait = LOOK;
       this.me = s.me ?? sideOf(S, this.south); this.field = readField(S);
-      if (live) this.officer.look(S, this.me, this.field, step);
+      if (live || over) this.officer.look(S, this.me, this.field, step);
     }
     this.music.frame(S, { me: this.me, field: this.field, y: ear.y, paused: s.speed === 0, away: !s.atLiveEnd && !s.replaying }, dt);
   }
@@ -71,7 +72,7 @@ export function startBattleSound(session: SessionLike, camera: CameraLike): Batt
     const limits = isPhone() ? LIMITS.phone : LIMITS.desktop;
     engine = listener = score = null;
     seat = theDesk().sit({
-      name: 'battle', uses: c => !ofMap(c), loops: [...LOOPS, ...BATTLE_LOOPS], music: BATTLE_MUSIC, cap: limits.cap,
+      name: 'battle', uses: c => !ofMap(c), loops: [...LOOPS, ...BATTLE_LOOPS], music: BATTLE_MUSIC, later: CRY_CUES, ways: limits.ways, cap: limits.cap,
       test: e => { e.play(NEAR, { gain: 0.9, pan: 0 }); }, // one blow, the way the battle plays it
       ready: e => { engine = e; listener = new BattleListener(e, limits.blows); score = new Score(e); },
       now: () => ({ music: score?.music.now ?? null, me: score?.me ?? null, voices: [...score?.officer.said ?? []] }),

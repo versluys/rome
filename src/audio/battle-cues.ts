@@ -10,7 +10,26 @@ export const BATTLE_LOOPS: readonly string[] = SETS.flatMap(s => LOOPED.map(m =>
 export const BATTLE_MUSIC: readonly string[] = [...BATTLE_LOOPS, ...SETS.flatMap(s => ENDS.map(m => cueOf(s, m)))];
 
 export const HOLD = 'voice.hold', FLANK = 'voice.flank', CHARGE = 'voice.charge', PURSUE = 'voice.pursue', WAR_CRY = 'voice.cry', ANSWER = 'voice.crowd';
-export const VOICES: readonly string[] = [HOLD, FLANK, CHARGE, PURSUE, WAR_CRY, ANSWER];
+/** His general falls, theirs falls, a unit has shot or thrown its last, one unit is all he has left, and the end. */
+export const GENERAL = 'voice.general', LEADER = 'voice.leader', VOLLEY = 'voice.volley', LAST = 'voice.last', WON = 'voice.won', LOST = 'voice.lost';
+/** "No more arrows!" is only for bows, and "We have nothing to throw!" only for javelins. By `MissileStats.kind`; the rest fits all, also machines. */
+export const VOLLEYS = [`${VOLLEY}.bow`, `${VOLLEY}.throw`, VOLLEY] as const;
+
+/** The armies that have war cries of their own. */
+export type Army = 'aquilar' | 'tallas' | 'almadena' | 'morivik';
+/** One man's call, and what the ranks answer. */
+export interface Cry { readonly call: string; readonly answer: string }
+const cry = (army: Army, letter: string, answer = letter): Cry => ({ call: `${WAR_CRY}.${army}-${letter}`, answer: answer === '' ? ANSWER : `${ANSWER}.${army}-${answer}` });
+/** All that Eric chose on Dec 27, 2026 (lore/pitches/2026-12-27-battle-voices.md). A crowd cannot say a long line together, so after those it answers with a short one. */
+export const CRIES: Readonly<Record<Army, readonly Cry[]>> = {
+  aquilar: [{ call: WAR_CRY, answer: ANSWER }, cry('aquilar', 'b', ''), cry('aquilar', 'c', '')],
+  tallas: [cry('tallas', 'a'), cry('tallas', 'b'), cry('tallas', 'c'), cry('tallas', 'd', 'a')],
+  almadena: [cry('almadena', 'a'), cry('almadena', 'b'), cry('almadena', 'c', 'b'), cry('almadena', 'd')],
+  morivik: [cry('morivik', 'a'), cry('morivik', 'b'), cry('morivik', 'c'), cry('morivik', 'd')],
+};
+/** Loaded only for the battle that uses them. */
+export const CRY_CUES: readonly string[] = [...new Set(Object.values(CRIES).flat().flatMap(c => [c.call, c.answer]))];
+export const VOICES: readonly string[] = [HOLD, FLANK, CHARGE, PURSUE, GENERAL, LEADER, ...VOLLEYS, LAST, WON, LOST, ...CRY_CUES];
 /** It goes by the voices slider, past the limiter of the effects. */
 export const spoken = (cue: string): boolean => cue.startsWith('voice.');
 

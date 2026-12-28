@@ -1,34 +1,41 @@
-// The officer speaks (#405). He warns and orders the player's own army, in the few lines Eric has picked:
+// The officer speaks (#405). He warns and orders the player's own army, in the lines Eric has picked:
 //
+//   voice.general  his general falls              voice.leader   their general falls
 //   voice.flank    a unit at the end of his line wavers or breaks while the enemy is beside or behind it
+//   voice.last     one unit is all he has left, and it is in the fight
 //   voice.hold     a unit of his that is in the fight begins to waver
 //   voice.pursue   an enemy unit breaks, and others still stand. Not when his own army is all but gone
+//   voice.volley   a unit of his has shot or thrown the last it had. In words that fit bows, javelins or both
 //   voice.charge   his horse sets off on a charge
-//   voice.cry, voice.crowd   once a battle, as the lines are about to meet: one man calls and the ranks answer.
-//                  Only for Aquilar, because it is Latin.
+//   voice.won, voice.lost   the battle is over
+//   voice.cry, voice.crowd  once a battle, as the lines are about to meet: one man calls and the ranks answer, in the
+//                  tongue of his own army. One of its three or four cries, not the one of the battle before.
 //
-// He speaks rarely: one line at a time, with 8 seconds of silence between two, and the same line at most once in 45.
-// Of several the more urgent one wins. A line that has to wait is said only if it is still true by then.
-// All of it is read from what the units do, and everything it tells can be seen on the field.
+// Each has up to four ways to say it, and the engine never takes the same one twice running (engine.ts).
+// He speaks rarely: one line at a time, with 8 seconds of silence between two, and the same thing at most once in 45.
+// Only the end of the battle waits for no silence. Of several the more urgent one wins. A line that has to wait is said
+// only if it is still true by then. All of it is read from what the units do, and everything it tells can be seen on the field.
 import type { BattleStateView, UnitView } from '../render/sim-view';
-import { ANSWER, ANSWER_BACK, CHARGE, FLANK, HOLD, PURSUE, VOICE, VOICE_BACK, WAR_CRY } from './battle-cues';
-import { ownSet, type Field, type Side } from './battle-state';
-import type { SoundOut } from './engine';
+import { ANSWER, ANSWER_BACK, CHARGE, CRIES, FLANK, GENERAL, HOLD, LAST, LEADER, LOST, PURSUE, VOICE, VOICE_BACK, VOLLEY, VOLLEYS, WAR_CRY, WON, type Army, type Cry } from './battle-cues';
+import { armyOf, type Field, type Side } from './battle-state';
+import type { MapOut } from './engine';
 import { lufsOf, START_VOICE_DB, STEP, volume } from './mix';
 import { CANTER } from './units';
 
 /** Silence between two lines, and between two of the same, real seconds. */
 export const BETWEEN = 8, SAME_LINE = 45;
 /** The most urgent first. The war cry comes before all: there is one moment for it. */
-export const URGENT: readonly string[] = [WAR_CRY, FLANK, HOLD, PURSUE, CHARGE];
+export const URGENT: readonly string[] = [WAR_CRY, WON, LOST, GENERAL, FLANK, LEADER, LAST, HOLD, PURSUE, VOLLEY, CHARGE];
 /** How long each line lasts at most, real seconds. The ranks answer when the one man has done. */
-export const LASTS: Readonly<Record<string, number>> = { [WAR_CRY]: 2.4, [ANSWER]: 5.6, [FLANK]: 2, [HOLD]: 1.7, [PURSUE]: 3.3, [CHARGE]: 2.6 };
+export const LASTS: Readonly<Record<string, number>> = { [WAR_CRY]: 2.4, [ANSWER]: 5.6, [FLANK]: 2, [HOLD]: 1.7, [PURSUE]: 3.3, [CHARGE]: 2.6, [GENERAL]: 3.3, [LEADER]: 3.3, [VOLLEY]: 3.3, [LAST]: 3.3, [WON]: 3.3, [LOST]: 3.3 };
 /** Seconds between two looks at the battle (battle.ts). */
 export const LOOK = 0.25;
 /** He takes this long to see it, real seconds, so that of two things at once the more urgent is said. After a break he waits for the worst of its noise to pass. */
 const SEES = 0.4, AFTER_BREAK = 1.2;
+/** At the end of the battle he lets the men be heard first, real seconds. */
+const AT_THE_END = 1.5;
 /** A line that could not be said within this long is not said any more, real seconds. */
-const STALE: Readonly<Record<string, number>> = { [WAR_CRY]: 9, [FLANK]: 12, [HOLD]: 12, [PURSUE]: 5, [CHARGE]: 3 };
+const STALE: Readonly<Record<string, number>> = { [WAR_CRY]: 9, [FLANK]: 12, [HOLD]: 12, [PURSUE]: 5, [CHARGE]: 3, [GENERAL]: 12, [LEADER]: 12, [VOLLEY]: 8, [LAST]: 12, [WON]: 8, [LOST]: 8 };
 /** The war cry: the lines are this near, metres, and nearing. They meet some 8 to 13 seconds later. */
 export const CRY_AT = 55; const CRY_LAST = 8, NEARING = 0.5;
 /** Riders set off on a charge when this part of them is at a canter, toward an enemy unit this near, metres. It is a new charge after so many seconds of battle without one. */
@@ -40,8 +47,8 @@ const TOO_FEW = 1 / 3;
 /** Units of foot and horse that stand together make a line from this many on. */
 const A_LINE = 3;
 
-interface Track { readonly u: UnitView; state: string; waver: boolean; charge: number }
-interface Wish { readonly cue: string; readonly u: UnitView | null; readonly from: number; readonly until: number; readonly still: () => boolean }
+interface Track { readonly u: UnitView; state: string; waver: boolean; charge: number; /** It had something left to shoot or throw. */ armed: boolean }
+interface Wish { readonly cue: string; /** The words, where they differ: the same matter in other words. */ readonly as?: string; readonly u: UnitView | null; readonly from: number; readonly until: number; readonly still: () => boolean }
 export interface Said { readonly cue: string; /** Battle time, seconds. */ readonly at: number; readonly unit: string }
 
 /** The volume at which a line is heard as loud as the mix says. */
@@ -65,6 +72,14 @@ export function atTheEnd(S: BattleStateView, u: UnitView): boolean {
   return at === Math.min(...out) || at === Math.max(...out);
 }
 
+/** What the unit still has to shoot or throw, which its card on the screen shows too. Undefined when the sim does not say. */
+function shots(u: UnitView): number | undefined {
+  let n: number | undefined; for (const s of u.soldiers as readonly { readonly alive: boolean; readonly ammo?: number }[]) if (s.alive && s.ammo !== undefined) n = (n ?? 0) + s.ammo;
+  return n;
+}
+/** The cry each army had last, so that the next battle has another. */
+const before = new Map<Army, Cry>();
+
 export class Officer {
   private S: BattleStateView | null = null;
   private list: Track[] = []; private wishes: Wish[] = [];
@@ -72,13 +87,15 @@ export class Officer {
   private readonly spoke = new Map<string, number>();
   /** When the ranks answer the war cry. It is played only then: two step backs planned ahead would undo each other. */
   private answer = Infinity;
+  /** This battle's cry. */ private words: Cry | null = null;
+  private led: readonly boolean[] = [false, false]; private many = false; private alone = false; private ended = false;
   private cried = false; private gap = Infinity; private gapAt = 0; private nearing = 0;
   /** False until every unit has been seen once, so nothing that happened out of his sight is told. */
   private primed = false;
   /** The last lines, newest last, for QA. */
   readonly said: Said[] = [];
 
-  constructor(private readonly out: Pick<SoundOut, 'play'>) {}
+  constructor(private readonly out: Pick<MapOut, 'play'> & Partial<Pick<MapOut, 'has'>>, private readonly chance: () => number = Math.random) {}
 
   /** The battle stands still, or runs on unseen. */
   still(): void { this.primed = false; this.wishes = []; this.answer = Infinity; }
@@ -86,21 +103,51 @@ export class Officer {
   /** A few times a second, while the battle moves. dt in real seconds since the last look. */
   look(S: BattleStateView, me: Side, field: Field, dt: number): void {
     this.t += dt;
-    if (S !== this.S) { this.S = S; this.list = S.units.map(u => ({ u, state: u.state, waver: false, charge: -1e9 })); this.wishes = []; this.spoke.clear(); this.busy = -1e9; this.said.length = 0; this.cried = this.primed = false; this.answer = this.gap = Infinity; this.gapAt = S.t; this.nearing = 0; }
-    const { primed } = this;
-    this.primed = true;
-    if (S.over) { this.wishes = []; this.answer = Infinity; return; }
+    if (S !== this.S) { this.S = S; this.list = S.units.map(u => ({ u, state: u.state, waver: false, charge: -1e9, armed: false })); this.wishes = []; this.spoke.clear(); this.busy = -1e9; this.said.length = 0; this.cried = this.primed = false; this.answer = this.gap = Infinity; this.gapAt = S.t; this.nearing = 0; this.words = this.pick(S, me); this.many = this.alone = this.ended = false; }
+    const { primed, words } = this, led = this.led;
+    this.primed = true; this.led = [this.leads(S, 0), this.leads(S, 1)];
+    if (words && !this.cried) { this.out.has?.(words.call, true); this.out.has?.(words.answer, true); }
+    if (S.over) { this.answer = Infinity; this.end(S, me, primed); return; }
+    if (primed && led[me] && !this.led[me]) this.wish(GENERAL, null, () => true);
+    if (primed && led[me ? 0 : 1] && !this.led[me ? 0 : 1]) this.wish(LEADER, null, () => true);
+    const up = S.units.filter(u => u.side === me && u.state === 'ready' && u.n > 0), alone = up.length === 1 && this.many && up[0]!.engaged;
+    if (up.length > 1) this.many = true;
+    if (primed && alone && !this.alone) this.wish(LAST, up[0]!, () => up[0]!.state === 'ready' && up[0]!.engaged);
+    this.alone ||= alone;
     for (const k of this.list) {
       const { u } = k, was = k.state, wavered = k.waver, waver = u.state === 'ready' && u.waverT > 0, broke = u.state === 'routing' && was === 'ready';
       k.state = u.state; k.waver = waver;
       if (u.side !== me) { if (broke && primed && this.stands(S, u.side) && field.men[me] >= TOO_FEW * field.men[u.side]) this.wish(PURSUE, u, () => u.state === 'routing' && this.stands(S, u.side), AFTER_BREAK); continue; }
+      const left = u.T.mis && u.state === 'ready' && u.n > 0 ? shots(u) : undefined, spent = left === 0 && k.armed;
+      if (left !== undefined) k.armed = left > 0;
+      if (primed && spent) this.wish(VOLLEY, u, () => u.state === 'ready', SEES, VOLLEYS[u.T.mis!.kind]);
       const began = waver && !wavered;
       if (primed && (began || broke) && atTheEnd(S, u) && beside(S, u) >= BESIDE) this.wish(FLANK, u, () => (u.state === 'ready' ? u.waverT > 0 : u.state === 'routing'), broke ? AFTER_BREAK : SEES);
       if (primed && began && u.engaged) this.wish(HOLD, u, () => u.state === 'ready' && u.waverT > 0);
       if (this.charges(S, u)) { const fresh = S.t - k.charge > AGAIN; k.charge = S.t; if (fresh && primed) this.wish(CHARGE, u, () => u.state === 'ready' && !u.engaged); }
     }
-    this.cry(S, me, field);
+    this.cry(S, field);
     this.speak(S);
+  }
+
+  /** The general himself leads this side. False from the start for an army that a captain leads. */
+  private leads(S: BattleStateView, side: Side): boolean { return !!S.captain?.[side] && S.capDead?.[side] === false; }
+
+  /** One of his army's cries, and not the one it had last. */
+  private pick(S: BattleStateView, me: Side): Cry | null {
+    const army = armyOf(S, me); if (!army) return null;
+    const all = CRIES[army], left = all.filter(c => c !== before.get(army)), c = left[Math.min(left.length - 1, Math.floor(this.chance() * left.length))]!;
+    before.set(army, c);
+    return c;
+  }
+
+  /** The last word. It waits for whoever speaks, not for the silence after him. */
+  private end(S: BattleStateView, me: Side, primed: boolean): void {
+    const { t } = this;
+    if (!this.ended) { this.ended = true; this.wishes = []; if (primed && S.winner !== undefined && S.winner >= 0) this.wish(S.winner === me ? WON : LOST, null, () => true, AT_THE_END); }
+    const w = this.wishes[0]; if (!w || t < w.from || t < this.busy) return;
+    this.wishes = [];
+    if (t <= w.until && this.say(S, w.cue, 0, VOICE_BACK, null)) this.busy = t + LASTS[w.cue]!;
   }
 
   private stands(S: BattleStateView, side: Side): boolean { return S.units.some(u => u.side === side && u.state === 'ready' && u.n > 0); }
@@ -113,24 +160,24 @@ export class Officer {
   }
 
   /** Once a battle, when the two lines close in on each other and have not met. */
-  private cry(S: BattleStateView, me: Side, { gap, share }: Field): void {
+  private cry(S: BattleStateView, { gap, share }: Field): void {
     if (S.t - this.gapAt >= 1) { this.nearing = (this.gap - gap) / (S.t - this.gapAt); this.gap = gap; this.gapAt = S.t; }
-    if (this.cried || ownSet(S, me) !== 'aquilar') return;
+    if (this.cried || !this.words) return;
     if (gap < CRY_LAST || share > 0.08) { this.cried = true; return; } // they have met: it is too late for it
     if (gap > CRY_AT || !(this.nearing > NEARING) || this.nearing === Infinity || this.wishes.some(w => w.cue === WAR_CRY)) return;
     this.wish(WAR_CRY, null, () => !this.cried);
   }
 
-  private wish(cue: string, u: UnitView | null, still: () => boolean, wait = SEES): void { this.wishes.push({ cue, u, from: this.t + wait, until: this.t + wait + STALE[cue]!, still }); }
+  private wish(cue: string, u: UnitView | null, still: () => boolean, wait = SEES, as?: string): void { this.wishes.push({ cue, ...(as && { as }), u, from: this.t + wait, until: this.t + wait + STALE[cue]!, still }); }
 
   private speak(S: BattleStateView): void {
     const { t } = this;
     this.wishes = this.wishes.filter(w => t <= w.until && w.still());
-    if (t >= this.answer - LOOK) { const after = Math.max(0, this.answer - t); this.answer = Infinity; if (this.say(S, ANSWER, after, ANSWER_BACK, null)) this.busy = t + after + LASTS[ANSWER]!; }
+    if (t >= this.answer - LOOK) { const after = Math.max(0, this.answer - t); this.answer = Infinity; if (this.say(S, this.words!.answer, after, ANSWER_BACK, null)) this.busy = t + after + LASTS[ANSWER]!; }
     if (t < this.busy + BETWEEN || this.answer < Infinity) return;
     const w = this.wishes.filter(o => t >= o.from && t - (this.spoke.get(o.cue) ?? -1e9) >= SAME_LINE).sort((a, b) => URGENT.indexOf(a.cue) - URGENT.indexOf(b.cue))[0];
     if (!w) return;
-    const cry = w.cue === WAR_CRY, first = this.say(S, w.cue, 0, VOICE_BACK, w.u), answer = cry && !first && this.say(S, ANSWER, 0, ANSWER_BACK, null);
+    const cry = w.cue === WAR_CRY, first = this.say(S, cry ? this.words!.call : w.as ?? w.cue, 0, VOICE_BACK, w.u), answer = cry && !first && this.say(S, this.words!.answer, 0, ANSWER_BACK, null);
     if (cry) { this.cried = true; if (first) this.answer = t + LASTS[WAR_CRY]!; }
     this.wishes = this.wishes.filter(o => o !== w);
     if (!first && !answer) return; // no such file, or he cannot be heard now: nothing was said
