@@ -3,7 +3,8 @@
 // screens, firelight (#397): the stone, the slabs and the states of a button are in src/ui/fire.css, which both read, and
 // here a panel only says what is its own. The march panel and the End turn box are the map's (../map/army/panel.ts).
 import type { SiegeSpec } from '../../shared/battle';
-import { FACTION_NAMES, type AccountLine, type CampaignEvent, type CampaignState, type RealmView, type SettleOffer, seasonOf, yearOf } from '../../shared/campaign';
+import type { FactionCode } from '../../shared/hexmap';
+import { FACTION_NAMES, type AccountLine, type CampaignEvent, type CampaignState, type RealmView, type SeaSettleOffer, type SettleOffer, seasonOf, yearOf } from '../../shared/campaign';
 import { h } from '../../ui/aar/dom';
 import { joinTips, mark, term } from '../../ui/tip';
 import type { GroundWords } from '../land/words';
@@ -19,6 +20,7 @@ import { CARAVAN_CSS } from './caravan-marks';
 import { ENVOY_CSS } from './envoy-marks';
 import { SEA_CSS } from './sea';
 import { CAPTION_CSS } from './sea-caption';
+import { atRisk, MEET_CSS, seaHelp, seaSettleTip, seaSettleWords, seaTitle, SEA_LOSS, sideOnCard, type SeaMeeting } from './sea-meet';
 import { REPORT_CSS } from './sea-report';
 import { SHOW_CSS } from './sea-show';
 import { gatePic, gateWords, SIEGE_CSS } from './siege';
@@ -59,6 +61,7 @@ const UPRIGHT_CSS = `
   #mapRoot.play .way .does{grid-area:2/2/3/4}
   #mapRoot.play .way .when{grid-area:1/3}
   #mapRoot.play.facing .news{display:none}
+  #mapRoot.play .meet .again{display:block}
   #mapRoot.play .meet{width:calc(100% - 16px);padding:14px}
   #mapRoot.play .meet .sides{grid-template-columns:1fr;gap:8px}
   #mapRoot.play .meet .row button{flex:1;min-width:0}
@@ -131,6 +134,8 @@ const CSS = `
 #mapRoot.play .meet .mid>*{flex:none}
 #mapRoot.play .meet header{display:flex;align-items:center;justify-content:space-between;gap:12px}
 #mapRoot.play .meet .loss{padding:6px 12px;border-radius:3px;background:var(--hatch),var(--course);color:var(--warn);font-weight:700}
+/* Why the last try came to nothing. The news says it too, but the card hides that where the window is small. */
+#mapRoot.play .meet .again{display:none}
 #mapRoot.play .meet h2{font:700 24px/1.15 Cinzel,Georgia,serif;color:var(--gold);margin:0}
 #mapRoot.play .meet p{margin:0}
 #mapRoot.play .meet .sides{display:grid;grid-template-columns:1fr 1fr;gap:12px}
@@ -185,6 +190,7 @@ const CSS = `
   #mapRoot.play .back{font-size:15px}
   #mapRoot.play .back.low{top:calc(max(8px,env(safe-area-inset-top)) + 58px)}
   #mapRoot.play.facing .news{display:none}
+  #mapRoot.play .meet .again{display:block}
   #mapRoot.play .meet{width:min(760px,calc(100% - 32px));padding:10px 16px;gap:8px}
   #mapRoot.play .meet .mid{gap:8px}
   #mapRoot.play .meet h2{font-size:20px}
@@ -192,7 +198,7 @@ const CSS = `
   #mapRoot.play .meet .side strong{font-size:16px}
   #mapRoot.play .meet .side b{font-size:17px}
 }
-${ROSTER_CSS}${SIEGE_CSS}${SEA_CSS}${REPORT_CSS}${SQUALL_CSS}${CAPTION_CSS}${SHOW_CSS}${CARAVAN_CSS}${ENVOY_CSS}${UPRIGHT_CSS}`;
+${ROSTER_CSS}${SIEGE_CSS}${SEA_CSS}${MEET_CSS}${REPORT_CSS}${SQUALL_CSS}${CAPTION_CSS}${SHOW_CSS}${CARAVAN_CSS}${ENVOY_CSS}${UPRIGHT_CSS}`;
 
 const SHOW_TIP = 'Picks what the map shows: regions, rivers, roads and names, or a survey of the land.';
 const TREATIES_TIP = 'War, peace and treaties with the other factions, your envoys to them, and what theirs bring you.';
@@ -282,7 +288,7 @@ export class CampaignHud {
   // ---- news ----
 
   /** A new order: what happened before it is old. */
-  clear(): void { this.list.replaceChildren(); this.walked.clear(); this.before = []; this.news.hidden = true; }
+  clear(): void { this.no = ''; this.list.replaceChildren(); this.walked.clear(); this.before = []; this.news.hidden = true; }
   /** What was told before a battle and may not have been read, for its card lay over it. It stands under what the battle brought. */
   recall(events: readonly CampaignEvent[]): void {
     if (!events.length) return;
@@ -301,7 +307,9 @@ export class CampaignHud {
     if (walks) this.walked.set(walks, line);
   }
   /** The engine will not do that, and says why. */
-  refuse(reason: string): void { this.clear(); this.add(h('span', { class: 'no', role: 'alert', text: reason })); }
+  refuse(reason: string): void { this.clear(); this.no = reason; this.add(h('span', { class: 'no', role: 'alert', text: reason })); }
+  /** The refusal that is in the news now. */
+  private no = '';
   private add(n: Node): HTMLElement {
     const line = h('li', {}, n);
     for (const old of this.before) old.remove();
@@ -323,27 +331,42 @@ export class CampaignHud {
   }
   private quiet(): void { this.news.hidden = true; }
 
-  // ---- two armies meet ----
+  // ---- two armies meet, or two fleets ----
 
   /** Who meets whom, and Fight. With an offer, Settle beside it. Comes back with the one the player presses. */
   meet(m: Meeting, place: string, offer: SettleOffer | null = null, ground: GroundWords | null = null, siege?: SiegeSpec): Promise<Choice> {
-    this.unmeet();
-    const side = (k: 0 | 1) => {
-      const x = m.armies[k], el = h('div', { class: 'side' }, h('i', { 'aria-hidden': 'true' }), h('div', {}, ...partsOf(x).flatMap(f => [h('strong', { text: upper(f.name) }), ...(f.detail === 'full' ? [h('b', { text: menOf(f).toLocaleString('en-US') }), ` men in ${count(f.units.length, 'unit')}`, ...arms(f)] : [upper(f.size)]), h('br')]), standsAt(m, k)));
-      el.style.setProperty('--lead', FACTION_COLORS[x.faction].lead); el.style.setProperty('--trim', FACTION_COLORS[x.faction].trim);
-      return el;
+    const side = (k: 0 | 1): HTMLElement => {
+      const x = m.armies[k];
+      return this.side(x.faction, ...partsOf(x).flatMap(f => [h('strong', { text: upper(f.name) }), ...(f.detail === 'full' ? [h('b', { text: menOf(f).toLocaleString('en-US') }), ` men in ${count(f.units.length, 'unit')}`, ...arms(f)] : [upper(f.size)]), h('br')]), standsAt(m, k));
     };
     const gate = (g: SiegeSpec) => { const w = gateWords(g, m.me === 0), p = h('p', { class: 'gate' }), pic = h('i', { 'aria-hidden': 'true' }); pic.innerHTML = gatePic(g); p.append(pic, term(w.text, w.tip, true)); return p; };
+    const tip = offer ? settleTip(offer, m.me, !!m.place) : '';
+    return this.face({ title: battleTitle(place), help: joinTips(battleHelp(m, siege), offer && `Settle\t${tip} ${SETTLE_LOSS}`), ...(offer && { settle: joinTips(tip, SETTLE_LOSS), words: settleWords(offer, m.me, !!m.place) }) },
+      ground && h('p', { class: 'where' }, 'Fought on: ', term(ground.place, ground.tip, true)), h('div', { class: 'sides' }, side(0), side(1)), siege && gate(siege), loss(m) && h('p', { class: 'loss', text: loss(m) }));
+  }
+  /** The same for two fleets (#379). One that is too large to fight has its reason beside a Fight that is off. */
+  meetAtSea(m: SeaMeeting, offer: SeaSettleOffer | null): Promise<Choice> {
+    const side = (k: 0 | 1): HTMLElement => this.side(m.sides[k].faction, ...sideOnCard(m, k)), risk = atRisk(m);
+    return this.face({ title: seaTitle(m.where), help: seaHelp(m, offer), sea: true, ...(m.no && { no: m.no }), ...(offer && { settle: joinTips(seaSettleTip(offer), SEA_LOSS), words: seaSettleWords(offer, m.me) }) },
+      h('div', { class: 'sides' }, side(0), side(1)), risk && h('p', { class: 'loss', text: risk }));
+  }
+  private side(f: FactionCode, ...inside: (Node | string)[]): HTMLElement {
+    const el = h('div', { class: 'side' }, h('i', { 'aria-hidden': 'true' }), h('div', {}, ...inside));
+    el.style.setProperty('--lead', FACTION_COLORS[f].lead); el.style.setProperty('--trim', FACTION_COLORS[f].trim);
+    return el;
+  }
+  /** The card itself. `settle`: the tooltip of its button, which is there only with an offer. `words`: what that brings. `no`: why it cannot be fought. */
+  private face(c: { title: string; help: string; sea?: true; no?: string; settle?: string; words?: readonly string[] }, ...body: (Node | string | null | undefined | false)[]): Promise<Choice> {
+    this.unmeet();
     return new Promise(done => {
-      const fight = h('button', { type: 'button', class: 'main', text: 'Fight', 'data-tip': NO_RETREAT, onclick: () => { fight.disabled = true; if (settle) settle.disabled = true; fight.textContent = 'Saving'; done('fight'); } });
-      const settle = offer && h('button', { type: 'button', text: 'Settle', 'data-tip': joinTips(settleTip(offer, m.me, !!m.place), SETTLE_LOSS), onclick: () => { this.unmeet(); done('settle'); } });
-      this.card = h('section', { class: 'meet panel', 'aria-labelledby': 'meetTitle' }, h('header', {}, h('h2', { id: 'meetTitle', text: battleTitle(place) }), mark(joinTips(battleHelp(m, siege), offer && `Settle\t${settleTip(offer, m.me, !!m.place)} ${SETTLE_LOSS}`), 'About this battle')),
-        h('div', { class: 'mid' }, ground && h('p', { class: 'where' }, 'Fought on: ', term(ground.place, ground.tip, true)),
-        h('div', { class: 'sides' }, side(0), side(1)), siege && gate(siege), loss(m) && h('p', { class: 'loss', text: loss(m) }), offer && h('div', { class: 'settled' }, ...settleWords(offer, m.me, !!m.place).map(text => h('p', { text })))),
-        h('div', { class: 'row' }, h('button', { type: 'button', text: 'Menu', onclick: () => this.i.menu() }), settle, fight));
+      const fight = h('button', { type: 'button', class: 'main', text: 'Fight', ...(c.no ? { disabled: true, 'aria-describedby': 'meetNo' } : { 'data-tip': NO_RETREAT }), onclick: () => { fight.disabled = true; if (settle) settle.disabled = true; fight.textContent = 'Saving'; done('fight'); } });
+      const settle = c.settle !== undefined && h('button', { type: 'button', ...(c.no && { class: 'main' }), text: 'Settle', 'data-tip': c.settle, onclick: () => { this.unmeet(); done('settle'); } });
+      this.card = h('section', { class: `meet panel${c.sea ? ' sea' : ''}`, 'aria-labelledby': 'meetTitle' }, h('header', {}, h('h2', { id: 'meetTitle', text: c.title }), mark(c.help, 'About this battle')),
+        h('div', { class: 'mid' }, this.no && h('p', { class: 'loss again', role: 'alert', text: this.no }), ...body, c.words && h('div', { class: 'settled' }, ...c.words.map(text => h('p', { text })))),
+        h('div', { class: 'row' }, c.no && h('p', { class: 'cannot', id: 'meetNo', text: c.no }), h('button', { type: 'button', text: 'Menu', onclick: () => this.i.menu() }), settle, fight));
       this.i.root.append(this.card);
       this.i.root.classList.add('facing'); clearTimeout(this.timer);
-      fight.focus({ preventScroll: true });
+      (c.no && settle ? settle : fight).focus({ preventScroll: true });
     });
   }
   unmeet(): void { this.card?.remove(); this.card = null; this.i.root.classList.remove('facing'); if (!this.news.hidden) this.rest(); }

@@ -178,7 +178,7 @@ export class Hud {
       say(q('.ct'), u.n + '/' + u.start);
       say(q('.ml'), stateWord(u));
       fill(q('.mo i'), u.state === 'ready' ? Math.max(4, Math.min(100, u.morale / T.mor * 100)) : u.state === 'routing' ? 100 : 0);
-      if (T.mis) fill(q('.am i'), u.n ? SIM.unitAmmo(u) / (u.n * T.mis.ammo) * 100 : 0);
+      if (T.mis) fill(q('.am i'), u.n ? SIM.unitAmmo(u) / (u.n * T.mis.ammo * ((u as { supply?: number }).supply ?? 1)) * 100 : 0);
       say(q('.gb'), u.group ? 'G' + u.group : ''); el.classList.toggle('insp', !!u.inspired && u.state === 'ready');
       el.classList.toggle('wav', u.mlabel === 'Wavering'); el.classList.toggle('rout', u.state === 'routing'); el.classList.toggle('dead', !SIM.active(u));
     }

@@ -15,7 +15,7 @@ export const NO_RETREAT = 'You cannot break off a battle yet. If you leave it fr
 /** What a last stand is, for a tooltip (#301). */
 export const STAND = 'They hold until half of their men are dead, whatever the odds. After that they may break.';
 
-const SETTLED = 'Whatever follows is the same as after a battle you fight. The game saves just before, so you can load that save and fight it after all.';
+export const SETTLED = 'Whatever follows is the same as after a battle you fight. The game saves just before, so you can load that save and fight it after all.';
 /** Both sides could win it. */
 const open = (o: SettleOffer): boolean => o.odds !== undefined && o.odds > 0 && o.odds < 100;
 /** At a gate the odds hold on average, but for two given armies they can be far off ("Settling: the measured battles"). So a close one has its number in the tooltip only. */

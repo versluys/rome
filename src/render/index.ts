@@ -21,6 +21,7 @@ import { createMeshKit } from './scene/mesh-kit';
 import { buildCity, type City } from './scene/walls';
 import { siegeOf, type Siege } from './siege';
 import { offerSiege } from './siege/setup';
+import { offerPass } from './land/pass';
 import { OrderMarker } from './scene/marker';
 import { ZoneMark } from './scene/zone';
 import { BattleCamera } from './camera/camera';
@@ -81,7 +82,7 @@ export async function startBattleView(setup: BattleSetup = sandboxSetup()): Prom
   if (setup.elites) dressForElites(setup);
   offerKeepWatching(!campaign);
   // The baked figures (#201) of the units that fight, and no others (#319). Without them the battle runs with the box figures.
-  const [baked, asked] = await Promise.all([loadTroops(figuresOf(setup.config().armies ?? SIM.ARMIES, setup.factions, SIM.TYPES)), campaign || setup.grand ? setup.site ?? null : siteAsked()]);
+  const [baked, asked] = await Promise.all([loadTroops(figuresOf(setup.config().armies ?? SIM.ARMIES, setup.factions, SIM.TYPES)), setup.site || campaign || setup.grand ? setup.site ?? null : siteAsked()]);
   // The real ground of this battle (#229). If it does not come, the battle is fought on the open field, and the card says so.
   let ground: LandGround | null = asked && await openGround(asked);
   if (page.gone.aborted) return { pause: () => undefined, close: () => undefined }; // closed while they loaded
@@ -234,7 +235,7 @@ export async function startBattleView(setup: BattleSetup = sandboxSetup()): Prom
 
   armies.rebuild(session.S, banners); hud.buildCards(); hud.refreshSel(); hud.update();
   if (campaign) sayGround(setup.site ? ground ? groundWords(ground.site) : LOST_GROUND : null);
-  else if (!setup.grand) { offerSiege(actions.restart); if (!siege) offerGrounds(asked && !ground ? null : asked, async (site: BattleSite | null) => {
+  else if (!setup.grand) { offerSiege(actions.restart); if (setup.pass) offerPass(actions.restart); else if (!siege) offerGrounds(asked && !ground ? null : asked, async (site: BattleSite | null) => {
     const next = site && await openGround(site);
     if (page.gone.aborted || (site && !next)) return !site;
     ground = next; session.ground = next?.ground;

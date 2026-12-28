@@ -38,16 +38,17 @@ export function layDown(l: Land, start: CampaignState, f: FactionCode): Campaign
   return s;
 }
 
-/** Every fleet once, by id, when a turn begins: the player's sail on toward their goals, the others do what their steward says. */
-export function sendOut(l: Land, start: CampaignState, news: News): CampaignState {
+/** Every fleet once, by id, when a turn begins: the player's sail on toward their goals, the others do what their steward says. At a sea battle of the player's it stops, and `waiting` names those that have not sailed. Called with them after it, it goes on. */
+export function sendOut(l: Land, start: CampaignState, news: News, ids: readonly number[] = (start.fleets ?? []).map(f => f.id)): CampaignState {
   let s = start;
-  for (const { id } of start.fleets ?? []) {
+  for (const [i, id] of ids.entries()) {
+    if (s.seaBattle) return { ...s, seaBattle: { ...s.seaBattle, waiting: ids.slice(i) } };
     const f = fleetById(s, id);
     if (!f) continue;
     if (f.faction !== s.player) s = command(l, s, f, news);
     else if (f.goal) s = sailOn(l, s, f, news);
   }
-  return s;
+  return s.seaBattle ? { ...s, seaBattle: { ...s.seaBattle, waiting: [] } } : s;
 }
 function command(l: Land, s: CampaignState, f: CampaignFleet, news: News): CampaignState {
   const own = portsOf(l, s, f.faction), beats = (x: CampaignFleet): boolean => worthOf(f) * 100 >= worthOf(asOne(beside(s, x))) * STEWARD_ODDS_PERCENT, post = seaPost(l, s, f.faction);

@@ -442,7 +442,7 @@ describe('a sea battle', () => {
     const caught = float(game({}, 'valley'), fleet(900, 'valley', '12,-1', 'span', 6), fleet(950, 'cascadia', '10,0', 'fin', 3));
     expect(caught.api.sea!.fleets(caught.s).has(950)).toBe(true);
     const r = caught.api.apply(caught.s, { kind: 'sail', fleet: 900, to: '10,0' });
-    expect(r.ok && r.events.some(e => e.kind === 'seaBattle')).toBe(true);
+    expect(r.ok && r.state.seaBattle?.defenders).toEqual([950]); // it waits for him (#379)
   });
 
   const war = (mine: number, his: number): Game => {

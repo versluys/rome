@@ -77,6 +77,7 @@ export function play(plan: Plan, player: FactionCode, seed: number, turns = 40, 
       row.met.push([s.turn, asOne(f[1 - k]!).faction, k === 0, part(k, 2), part(k, 1), part(1 - k, 2), part(1 - k, 1), order.winner === k]);
       go(order);
     }
+    if (s.seaBattle) go({ kind: 'seaBattle' });
     return true;
   };
   const front = (p: Place): number => Math.min(...land.places.filter(x => x.kind === 'capital' && holderOf(s, x) !== player).map(x => apart(x.hex, p.hex)));

@@ -89,6 +89,8 @@ export interface SeaSetup {
   readonly fleets: readonly [readonly Navy[], readonly Navy[]];
   /** Ships in each of these squadrons, from 1 to 3. Left out: all are full. */
   readonly sizes?: readonly [readonly number[], readonly number[]];
+  /** The hull that every ship of each of these squadrons starts with, up to 100. Left out: all are whole. */
+  readonly hulls?: readonly [readonly number[], readonly number[]];
   readonly wind?: Wind;
   /** Which sides the computer leads. */
   readonly computer?: readonly [boolean, boolean];

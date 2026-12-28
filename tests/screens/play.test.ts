@@ -243,14 +243,14 @@ describe('his orders', () => {
     expect(saved, 'its start was kept with the save before the battle').toEqual(['auto t1']);
   });
 
-  it('a battle that the end of the turn brought belongs to the start of the next', async () => {
+  it.each(['battle', 'seaBattle'] as const)('a battle that the end of the turn brought belongs to the start of the next (%s)', async kind => {
     const { p, order, wait, only, map } = table();
     await p.begin({ seed: 7, faction: 'basin' });
     const r = api.apply(map.s, { kind: 'endTurn' });
     if (!r.ok) throw new Error(r.reason);
-    map.s = { ...r.state, battle: { hex: '0,0' } as never }; map.host.changed(map.s, []); await map.host.save(map.s, 'auto');
+    map.s = { ...r.state, [kind]: { hex: '0,0' } } as never; map.host.changed(map.s, []); await map.host.save(map.s, 'auto');
     await map.host.save(map.s, 'battle');
-    const { battle: _, ...after } = map.s;
+    const { [kind]: _, ...after } = map.s;
     map.s = { ...after, won: 1 } as CampaignState; map.host.changed(map.s, []); await map.host.save(map.s, 'auto');
     const start = api.hash(map.s);
     order(); await wait(KEEP_MS);
