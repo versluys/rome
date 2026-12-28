@@ -7,7 +7,7 @@ import { captain } from './captain';
 import { flames } from './fire';
 import { missiles } from './missiles';
 import { along, away, chase, clamp, favor, follow, onMap, pace as able, passed, round, row, rows, sails, topSpeed, toward } from './sailing';
-import { ARROWS, ASTERN, BACK_PACE, BACKS, BITE, BOLT, BOW_ON, BROKEN, BUMP, CRAFT, FAST, FIGHT, FLEES, GAP, HABIT, HAUL, OARS_LEAST, PER_SQUAD, ROOM, SCRAPE, SEA, SINKS, SMASH, STUCK, TOGETHER, WARY } from './ships';
+import { ARROWS, ASTERN, BACK_PACE, BACKS, BITE, BOLT, BOW_ON, BROKEN, BUMP, CRAFT, DUSK, FAST, FIGHT, FLEES, GAP, HABIT, HAUL, OARS_LEAST, PER_SQUAD, QUIET, ROOM, SCRAPE, SEA, SINKS, SMASH, STUCK, TOGETHER, WARY } from './ships';
 import type { Crossing, Foretold, How, Mark, Navy, Point, SeaEvent, SeaOrder, SeaSetup, Side, Squad, Strike, Vessel, Wind } from './types';
 
 export const DT = 1 / 30;
@@ -34,10 +34,12 @@ export class SeaBattle {
   readonly wind: Wind;
   readonly log: { readonly tick: number; readonly order: SeaOrder }[] = [];
   tick = 0;
-  /** Null while it is being fought. -1: nobody is left. */
+  /** Null while it is being fought. -1: nobody is left, or the fleets part because nothing happens any more (`QUIET`, `DUSK`). */
   winner: Side | -1 | null = null;
   /** For two hulls that scraped, the tick from which it counts again. */
   private readonly scraped = new Map<number, number>();
+  /** What both fleets have left, and the tick at which that last changed. */
+  private left = -1; private since = 0;
   private news: SeaEvent[] = [];
   private readonly rng: Rng;
 
@@ -107,8 +109,11 @@ export class SeaBattle {
     // A ship without oars, or one that flees, no longer counts: it cannot win this for anybody.
     const [a, b] = [0, 1].map(side => this.ships.filter(s => s.side === side && fit(s) && rows(s) && !this.squads[s.squad]!.flees).length) as [number, number];
     const beaten = (mine: number, theirs: number, side: Side): boolean => !mine || (mine <= FLEES * this.ships.filter(s => s.side === side).length && theirs >= 2 * mine), lost = [beaten(a, b, 0), beaten(b, a, 1)];
-    if (!lost[0] && !lost[1]) return;
-    this.winner = lost[0] && lost[1] ? -1 : lost[0] ? 1 : 0;
+    const left = this.ships.reduce((n, s) => n + Math.ceil(s.hull) + s.men + (s.taken === null ? 1000 : 0) + (s.gone ? 0 : 1000), 0);
+    if (left !== this.left) { this.left = left; this.since = this.tick; }
+    const part = (this.tick - this.since) * DT >= QUIET || this.tick * DT >= DUSK;
+    if (!lost[0] && !lost[1] && !part) return;
+    this.winner = lost[0] === lost[1] ? -1 : lost[0] ? 1 : 0;
     this.news.push({ kind: 'over', tick: this.tick, winner: this.winner });
   }
   /** What has happened since this was last asked. */

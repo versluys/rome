@@ -3240,6 +3240,40 @@
           ]
         }
       ]
+    },
+    "412": {
+      "changed": [
+        "The sea battle's panels, buttons and cards now have the firelight look of the campaign map.",
+        "A sea battle in which nobody loses anything for four minutes ends in a draw. Nobody keeps captured ships then."
+      ],
+      "watch": [
+        "Pick a squadron, change its order and open the info marks. Is everything easy to read over the water?"
+      ],
+      "questions": [
+        {
+          "id": "look",
+          "type": "choice",
+          "ref": "changed.0",
+          "text": "Do the panels look right in a sea battle?",
+          "options": [
+            "Yes",
+            "Too dark",
+            "Too much glow",
+            "No"
+          ]
+        },
+        {
+          "id": "draw",
+          "type": "choice",
+          "ref": "changed.1",
+          "text": "Is a draw the right end for a battle in which nothing happens?",
+          "options": [
+            "Yes",
+            "Whoever has more ships left should win",
+            "The attacker should lose"
+          ]
+        }
+      ]
     }
   }
 }

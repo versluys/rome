@@ -22,7 +22,7 @@ import css from './naval.css?raw';
 import type { Owners } from './models';
 import { sign } from './signs';
 import { FULL, lead, MOST, NONE, owners, read, squadrons, step, total, type Count } from './choice';
-import { endCount, endReason } from './ending';
+import { endCount, endReason, endTitle } from './ending';
 import { createSea } from './sea';
 import { Fleet, type Seen } from './ships';
 import { thin, untilNear, windWords } from './trace';
@@ -33,7 +33,7 @@ const TIPS: Readonly<Record<Navy, string>> = {
   sunbeak: 'Heavy, with a bronze ram. Into the side it sinks almost anything, but they turn wide. 10 marines, and a machine on deck that shoots far.',
   fin: 'Light and fast. They turn in a tight circle and sink from one good ram. Only 6 marines, but half the time they cut the ropes of a boarder. Keep off a bridge.',
 };
-export const HOW = 'Draw a course\tPress one of your squadrons and draw the way it shall row. Draw again at any time.\nRam\tEnd the line on an enemy. A ram into the side sinks. Into the bow it does little, but a light ship can break even there.\nBoard\tA Span Galley drops the bridge at its bow, and nobody can cut that. Fin Boats and Sunbeaks throw hooks and haul the two ships side by side, which takes 5 to 10 seconds. Until then the crew can cut the ropes: one time in four, and a Fin Boat one time in two. Then the marines fight on the enemy\u2019s deck, for half a minute to a minute. The numbers over the deck are yours and theirs. Neither ship can row, so a third can ram them. Press Call them back, or give a new order, and your marines come back.\nBoarded\tIf a ship is boarded while its own marines are away, they run home and fight on their own deck. A crew with five enemies on deck for each man left gives up at once. The winner\u2019s flag goes up on a captured ship.\nFire\tBolts and fights on deck can set a ship on fire. The crew puts it out, but not while they fight, and past a point nobody can. It eats the hull and can go over to a ship that is held fast to it, so leave a prize that burns.\nArrows\tEvery ship throws by itself at an enemy who is near. That costs marines before a boarding.\nBreath\tThe blue bar under the flag. A full pull tires the rowers, most of all against the wind. At rest they recover.\nFlight\tThe last ship of a beaten squadron flees to its own edge of the map.\nOars\tA scrape along an enemy and a ram into the side break oars. With too few left a ship only sails before the wind. In a calm, or with its mast gone, it drifts.\nWind\tGreen stretches run with the wind, red ones against it. The ripples and the arrow show where it blows to.\nQuick order\tWith a squadron picked, tap the water or an enemy.\nColors\tShips, sails and marines wear the colors of the faction that leads them, whoever built the ships. The sign on a flag shows the kind: a raised bridge, a slanted sail over a ram, or two curled ends.\nLook around\tDrag the water to move, turn the wheel or pinch to come closer. The right mouse button turns the view.\nKeys\tSpace pauses, 1 to 8 pick a squadron, H halts it, R rams, B boards, C calls the marines back, Escape lets go.';
+export const HOW = 'Draw a course\tPress one of your squadrons and draw the way it shall row. Draw again at any time.\nRam\tEnd the line on an enemy. A ram into the side sinks. Into the bow it does little, but a light ship can break even there.\nBoard\tA Span Galley drops the bridge at its bow, and nobody can cut that. Fin Boats and Sunbeaks throw hooks and haul the two ships side by side, which takes 5 to 10 seconds. Until then the crew can cut the ropes: one time in four, and a Fin Boat one time in two. Then the marines fight on the enemy\u2019s deck, for half a minute to a minute. The numbers over the deck are yours and theirs. Neither ship can row, so a third can ram them. Press Call them back, or give a new order, and your marines come back.\nBoarded\tIf a ship is boarded while its own marines are away, they run home and fight on their own deck. A crew with five enemies on deck for each man left gives up at once. The winner\u2019s flag goes up on a captured ship.\nFire\tBolts and fights on deck can set a ship on fire. The crew puts it out, but not while they fight, and past a point nobody can. It eats the hull and can go over to a ship that is held fast to it, so leave a prize that burns.\nArrows\tEvery ship throws by itself at an enemy who is near. That costs marines before a boarding.\nBreath\tThe blue bar under the flag. A full pull tires the rowers, most of all against the wind. At rest they recover.\nFlight\tThe last ship of a beaten squadron flees to its own edge of the map.\nDraw\tWhen nobody has lost anything for four minutes, the fleets part and nobody has won.\nOars\tA scrape along an enemy and a ram into the side break oars. With too few left a ship only sails before the wind. In a calm, or with its mast gone, it drifts.\nWind\tGreen stretches run with the wind, red ones against it. The ripples and the arrow show where it blows to.\nQuick order\tWith a squadron picked, tap the water or an enemy.\nColors\tShips, sails and marines wear the colors of the faction that leads them, whoever built the ships. The sign on a flag shows the kind: a raised bridge, a slanted sail over a ram, or two curled ends.\nLook around\tDrag the water to move, turn the wheel or pinch to come closer. The right mouse button turns the view.\nKeys\tSpace pauses, 1 to 8 pick a squadron, H halts it, R rams, B boards, C calls the marines back, Escape lets go.';
 
 const FIRST = 'Press a squadron and draw its course.';
 
@@ -206,7 +206,7 @@ export class Game {
   }
   private hear(): void {
     for (const e of this.battle.events()) {
-      if (e.kind === 'over') { this.end(e.winner); continue; }
+      if (e.kind === 'over') { this.end(); continue; }
       this.crew.hear(e); this.fleet.hear(e, this.battle.ships); if (e.kind === 'arrows' || e.kind === 'bolt') continue;
       const s = this.battle.ships[e.ship]!, mine = s.side === 0;
       if (e.kind === 'ram') this.calls.push({ x: s.x, z: s.z, text: e.harm >= 1 ? `−${Math.round(Math.min(100, e.harm))}` : 'Glances off', color: mine ? THEIRS : MINE, ago: 0 });
@@ -225,10 +225,10 @@ export class Game {
       else this.calls.push({ x: s.x, z: s.z, text: 'Oars break', color: '#fff', ago: 0.6 });
     }
   }
-  private end(w: 0 | 1 | -1): void {
+  private end(): void {
     this.told = true; this.plan.decided?.(this.battle);
     const t = Math.round(this.battle.tick * DT), why = endReason(this.battle);
-    this.ui.append(h('div', { class: 'nset panel', role: 'dialog', 'aria-label': 'The battle is over' }, h('h1', { text: w === 0 ? 'Victory' : w === 1 ? 'Defeat' : 'Nobody is left' }), h('p', { text: `${why ? `${why} ` : ''}Your ships: ${endCount(this.battle, 0)}. The enemy\u2019s: ${endCount(this.battle, 1)}. The battle took ${Math.floor(t / 60)} min ${t % 60} s.` }), h('div', { class: 'foot' }, ...this.plan.last())));
+    this.ui.append(h('div', { class: 'nset panel', role: 'dialog', 'aria-label': 'The battle is over' }, h('h1', { text: endTitle(this.battle) }), h('p', { text: `${why ? `${why} ` : ''}Your ships: ${endCount(this.battle, 0)}. The enemy\u2019s: ${endCount(this.battle, 1)}. The battle took ${Math.floor(t / 60)} min ${t % 60} s.` }), h('div', { class: 'foot' }, ...this.plan.last())));
   }
   private tell(text: string, seconds = 4): void { this.say.textContent = text; this.sayUntil = performance.now() + seconds * 1000; }
   private pause(): void { this.paused = !this.paused; this.hold.textContent = this.paused ? 'Go on' : 'Pause'; this.hold.classList.toggle('on', this.paused); }
