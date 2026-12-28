@@ -65,7 +65,7 @@ The guitar alone. "Real player" is the recording of C before any change.
 | Loudness, spread over the piece, dB | 2.4 and 1.9 | 2.8 | 3.8 | 4.2 | 4.8 |
 | Loudness from stroke to stroke, usual step, dB | 1.0 and 0.9 | 2.3 | 2.4 | 2.9 | 5.3 |
 
-None of these fell back from the first round, except the step of C (3.8 before), because its hardest notes were turned down. A and B differ in colour more than a real player does.
+Some fell back from the first round: the loudness of B spreads 3.8 dB (4.3 before), and C, which is another player now, has a spread of 4.2 (5.4), a step of 2.9 (3.8) and a colour difference of 5.0 (6.4). The step of C fell because its hardest notes were turned down. A and B differ in colour more than a real player does.
 
 ## The files
 
