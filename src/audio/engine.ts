@@ -43,7 +43,7 @@ export interface MapOut extends SoundOut {
   rest(cue: string): void;
 }
 
-/** What music needs of the engine: one piece at a time. */
+/** What music needs of the engine: one piece at a time, but for the last notes of the one before. */
 export interface MusicOut {
   has(cue: string, load?: boolean): 'yes' | 'soon' | 'no';
   /** Sound is on, not muted, and the music slider is not at the bottom. */
@@ -52,10 +52,13 @@ export interface MusicOut {
   readonly calling: boolean;
   /** The piece that is on. */
   readonly tune: string | null;
-  beginTune(cue: string, gain: number): boolean;
+  /** Seconds until the last of it is gone. */
+  readonly tuneLeft: number;
+  /** over: it may begin so many seconds before the one that is on ends. */
+  beginTune(cue: string, gain: number, over?: number): boolean;
   levelTune(gain: number): void;
   endTune(seconds: number): void;
-  /** The piece that was loaded is not wanted after all. */
+  /** A piece that was loaded and does not play is not wanted after all. */
   letGo(): void;
 }
 
@@ -73,7 +76,7 @@ const GIVE_WAY = 0.02;
 /** What a big moment did, for QA: how loud it was heard, and how far above the crowd, the blows and all else that is smaller, dB. */
 export interface Moment { readonly cue: string; /** Seconds since sound began. */ readonly at: number; readonly lufs: number; readonly over: number; readonly pan: number }
 
-export interface EngineDeps { open?: OpenContext; fetchBytes?: (url: string) => Promise<ArrayBuffer>; resolve?: (path: string) => string | undefined; /** Unpack a loop only when it is first asked for, and drop it when it has not been heard for a while. For the map, which has many and plays few. */ lazy?: boolean; /** Pieces of music. They take no place, are loaded only when asked for, and at most one is unpacked. */ music?: readonly string[] }
+export interface EngineDeps { open?: OpenContext; fetchBytes?: (url: string) => Promise<ArrayBuffer>; resolve?: (path: string) => string | undefined; /** Unpack a loop only when it is first asked for, and drop it when it has not been heard for a while. For the map, which has many and plays few. */ lazy?: boolean; /** Pieces of music. They take no place and are loaded only when asked for. One is unpacked at a time, and the next one for the last seconds of it. */ music?: readonly string[] }
 
 const fetchFile = async (url: string): Promise<ArrayBuffer> => { const r = await fetch(url); if (!r.ok) throw new Error(`HTTP ${r.status}`); return r.arrayBuffer(); };
 
@@ -86,8 +89,8 @@ export class SoundEngine implements MapOut, MusicOut {
   private under: GainNode | null = null;
   private step: StepBack | null = null;
   private music: Tune | null = null;
-  /** The piece of music that is wanted: loading, unpacked or playing. */
-  private piece: string | null = null;
+  /** The pieces of music that are wanted: playing, and the next one, loading or unpacked. */
+  private readonly pieces = new Set<string>();
   private readonly bytes = new Map<string, Promise<ArrayBuffer | null>>();
   private readonly decoded = new Map<string, Promise<AudioBuffer | null>>();
   /** Decoded recordings per cue, filled as they load. */
@@ -210,7 +213,7 @@ export class SoundEngine implements MapOut, MusicOut {
     const files = this.cues[cue], ctx = this.ctx;
     if (this.closed || this.refused || !files?.length || files.every(f => this.skipped.includes(f))) return 'no';
     if (this.ready.get(cue)?.length) return 'yes';
-    if (load && this.isMusic(cue) && this.piece !== cue) { this.letGo(); if (this.piece) return 'soon'; this.piece = cue; } // one at a time
+    if (load && this.isMusic(cue) && !this.pieces.has(cue)) { this.letGo(); this.pieces.add(cue); } // the one that plays, and this one
     if (load && ctx && this.lazy(cue) && !this.asked.has(cue)) { this.asked.add(cue); void this.decode(ctx, cue).finally(() => this.asked.delete(cue)); }
     return 'soon';
   }
@@ -250,17 +253,18 @@ export class SoundEngine implements MapOut, MusicOut {
   get hears(): boolean { return !this.closed && this.state === 'on' && !this.settings.mute && this.settings.gain('music') > 0; }
   get calling(): boolean { for (const v of this.voices) if (this.rank(v.cue) >= BIG) return true; return false; }
   get tune(): string | null { return this.music?.cue ?? null; }
-  beginTune(cue: string, gain: number): boolean {
+  get tuneLeft(): number { return this.music?.left ?? 0; }
+  beginTune(cue: string, gain: number, over = 0): boolean {
     const buf = this.ready.get(cue)?.[0];
-    if (!buf || !this.music || this.music.left > 0 || !this.hears) return false;
-    this.music.begin(cue, buf, gain, () => this.drop());
+    if (!buf || !this.music || this.music.left > over || !this.hears) return false;
+    this.music.begin(cue, buf, gain, () => this.drop(cue));
     return true;
   }
   levelTune(gain: number): void { this.music?.level(gain); }
   endTune(seconds: number): void { this.music?.end(seconds); }
-  letGo(): void { if (!this.music?.left) this.drop(); }
-  /** Nothing holds the unpacked piece any longer. Its packed file stays, half a megabyte. */
-  private drop(): void { const cue = this.piece; if (!cue) return; this.piece = null; this.ready.delete(cue); for (const f of this.cues[cue] ?? []) this.decoded.delete(f); }
+  letGo(): void { for (const cue of [...this.pieces]) this.drop(cue); }
+  /** Nothing holds the unpacked piece any longer, unless it plays. Its packed file stays, half a megabyte. */
+  private drop(cue: string): void { if (this.music?.sounds(cue) || !this.pieces.delete(cue)) return; this.ready.delete(cue); for (const f of this.cues[cue] ?? []) this.decoded.delete(f); }
 
   /** Everything but the music, which goes its own way (map-music.ts). */
   silence(): void {
@@ -277,7 +281,7 @@ export class SoundEngine implements MapOut, MusicOut {
     // The volumes and the mute hold until the last of it is gone.
     const gone = (): void => { this.forget(); master?.disconnect(); this.ctx = this.music = null; };
     try { this.silence(); if (ctx) for (const b of this.beds.values()) b.src.stop(ctx.currentTime + 0.2); music?.end(OUT); left = music?.left ?? 0; } finally {
-      this.voices.clear(); this.beds.clear(); this.ready.clear(); this.decoded.clear(); this.bytes.clear(); this.wanted.clear(); this.piece = null;
+      this.voices.clear(); this.beds.clear(); this.ready.clear(); this.decoded.clear(); this.bytes.clear(); this.wanted.clear(); this.pieces.clear();
       if (master) setTimeout(gone, 300 + left * 1000); else gone();
     }
   }
@@ -328,7 +332,7 @@ export class SoundEngine implements MapOut, MusicOut {
   private async decode(ctx: AudioContext, cue: string): Promise<void> {
     const loop = this.loops.includes(cue);
     await Promise.all(this.cues[cue]!.map(async file => {
-      const buf = await this.decodeFile(ctx, file); if (!buf || this.closed || (this.isMusic(cue) && this.piece !== cue)) return; // let go while it was loading
+      const buf = await this.decodeFile(ctx, file); if (!buf || this.closed || (this.isMusic(cue) && !this.pieces.has(cue))) return; // let go while it was loading
       const at = this.ready.get(cue) ?? [];
       at.push(loop ? loopBuffer(ctx, buf, file) : buf); this.ready.set(cue, at);
     }));

@@ -57,7 +57,7 @@ Every recording is CC0, from Freesound, VSCO 2 CE or VCSL. The build reads each 
 - **`music.calm`** is calm and wide, 44.5 seconds: a low held D, a harp chord every four seconds, a flute, a far horn.
 - **`music.travel`** is a slow pulse of travel, 43.2 seconds: plucked strings, a hand drum and a few claps, with horn and then flute above.
 
-They were the pair `map-music-1` on the listening page. On Dec 25 Eric asked for background music without choosing one, so he hears both on the map. The files were moved, not encoded again.
+They were the pair `map-music-1` on the listening page. On Dec 25 Eric asked for background music without choosing one, so he hears both on the map. The files were moved, not encoded again. Until Dec 27 there were 40 to 75 seconds of silence after each. Eric: "the music should be playing on the campaign map at all times". So the next piece now begins 1.8 seconds before the one before it ends, when its last notes have died away.
 
 ## The one choice
 
