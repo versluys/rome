@@ -1415,7 +1415,8 @@
     },
     "408": {
       "changed": [
-        "Almadena, Tallas and Morivik each have two pieces of music of their own. The valley keeps its strings and flute.",
+        "Almadena and Morivik play the versions you picked, each with a second piece in the same style. Both keep one slow beat.",
+        "Tallas still has its first music here. New versions follow on the listening page.",
         "The music follows the land you look at, whoever holds it now."
       ],
       "watch": [
@@ -1423,22 +1424,10 @@
       ],
       "questions": [
         {
-          "id": "tallas",
-          "type": "choice",
-          "ref": "changed.0",
-          "text": "Does Tallas's music fit its land?",
-          "options": [
-            "Yes",
-            "Right idea, needs work",
-            "Sounds made by a machine",
-            "Wrong direction"
-          ]
-        },
-        {
           "id": "almadena",
           "type": "choice",
           "ref": "changed.0",
-          "text": "Does Almadena's music fit its land?",
+          "text": "Almadena's second piece: does it belong with the one you picked?",
           "options": [
             "Yes",
             "Right idea, needs work",
@@ -1450,7 +1439,7 @@
           "id": "morivik",
           "type": "choice",
           "ref": "changed.0",
-          "text": "Does Morivik's music fit its land?",
+          "text": "Morivik's second piece: does it belong with the one you picked?",
           "options": [
             "Yes",
             "Right idea, needs work",
@@ -1461,7 +1450,7 @@
         {
           "id": "follow",
           "type": "choice",
-          "ref": "changed.1",
+          "ref": "changed.2",
           "text": "How does the music change when you move to another land?",
           "options": [
             "Good",
