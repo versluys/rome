@@ -51,7 +51,7 @@ LANDS = {f"music.{land}.{mood}": {"files": (1, 1), "seconds": (40, 48), "lufs": 
          for land in ("almadena", "tallas", "morivik") for mood in ("calm", "travel")}
 for mood in ("calm", "travel"):          # the pieces of land_morivik.py
     LANDS[f"music.morivik.{mood}"] |= {"seconds": (55, 62), "kbps": 64}
-LANDS_MB = 2.5
+LANDS_MB = 3.1       # 2.5 until Dec 28, 2026: a piece Eric picked is a minute long and plays whole
 
 
 class Kit:
