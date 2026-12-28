@@ -156,9 +156,10 @@ def choose(book, cache, todo, files):
             rows.append((score, f, c, ratio))
             print(f"    {f.stem[-8:]} score {score:5.1f}  {said + hush:.2f} s (silence {hush:.2f})  {m}  same man {same:.2f}  match {c:.2f}  heard: {heard[str(f)][:60]}")
         rows.sort(key=lambda q: -q[0])
-        # Understood and at the pace of version B; then a little less clear but at that pace; then clear at any pace. A crowd needs two takes at least.
+        # Understood and at the pace of version B; then a little less clear but at that pace; then clear at any pace.
+        # A crowd needs two takes at least, and among sixty men a blurred word does less harm than a slow one.
         some = lambda clear, paced: [q[1] for q in rows if q[2] >= clear and (not paced or 0.75 <= q[3] <= 1.4)]
-        ranked[t["name"]] = next((r for r in (some(0.8, True), some(0.7, True), some(0.8, False)) if len(r) > t["crowd"]), [q[1] for q in rows])
+        ranked[t["name"]] = next((r for r in (some(0.8, True), some(0.7, True), *([some(0.6, True)] if t["crowd"] else []), some(0.8, False)) if len(r) > t["crowd"]), [q[1] for q in rows])
         if not t["crowd"]:
             for f in ranked[t["name"]][:5]:
                 tries[t["name"], f] = out = cache / "tries" / f"{f.stem}.mp3"
@@ -184,9 +185,10 @@ def choose(book, cache, todo, files):
 
 
 def gather(src, book, cache):
-    """After the six branches are merged: their rows, from the copies of licenses.json laid in `cache`/rows, and the manifest."""
+    """After the six branches are merged: their rows, from the copies of licenses.json laid in `cache`/rows as 1.json to 6.json, and the manifest.
+    Of each only the rows of its own part: a branch that ran again also holds the old rows of the others."""
     for f in sorted((cache / "rows").glob("*.json")):
-        book.rows |= {r["file"]: r for r in json.loads(f.read_text())["files"] if r["file"] in {f"cues/voice-{t['name']}.mp3" for t in things()} and r.get("speech")}
+        book.rows |= {r["file"]: r for r in json.loads(f.read_text())["files"] if r["file"] in {f"cues/voice-{t['name']}.mp3" for t in part(int(f.stem))} and r.get("speech")}
 
 
 STEPS = {"officer-voice": make_sample, **{f"officer-{n}": speak(n) for n in range(1, PARTS + 1)}, "officer-rows": gather}
@@ -197,6 +199,8 @@ def cues(out):
     here = lambda *names: [f"cues/voice-{n}.mp3" for n in names if (out / f"cues/voice-{n}.mp3").exists()]
     got = {f"voice.{c}": here(*([c] if c in KEPT else []), *(f"{k}-{a}" for k, a, *_ in ENGLISH if k == c)) for c in dict.fromkeys(e[0] for e in ENGLISH)}
     # What fits only bows, or only javelins, is a cue by itself.
+    # The first cry of Aquilar is alone in its cue too: found by the start of its name, it would hold every army's.
+    got |= {"voice.cry": here("cry"), "voice.crowd": here("crowd")}
     got |= {"voice.volley": here("volley-a"), "voice.volley.bow": here("volley-a", "volley-b", "volley-c"), "voice.volley.throw": here("volley-a", "volley-d")}
     return got | {f"voice.{t['name'].replace('-', '.', 1)}": here(t["name"]) for t in things() if t["language"] != "en"}
 

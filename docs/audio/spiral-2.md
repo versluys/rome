@@ -49,7 +49,7 @@ The players are the ones of the two pieces Eric kept, from the same free librari
 
 There are no voices in any of the music, and no chant.
 
-**The six voices** are `voice.hold`, `voice.flank`, `voice.charge`, `voice.pursue`, `voice.cry` and `voice.crowd`. They are byte for byte the files `listen/voice-*-tough.mp3`, version B of round three, which Eric picked for all six (#269). Until Dec 27, 2026 this branch had the `-picked` files here by mistake: those are his picks of round two, and `check` compares them. The listening page is as it was. There are no new lines.
+**The six voices** are `voice.hold`, `voice.flank`, `voice.charge`, `voice.pursue`, `voice.cry` and `voice.crowd`. They are byte for byte the files `listen/voice-*-tough.mp3`, version B of round three, which Eric picked for all six (#269). Until Dec 27, 2026 this branch had the `-picked` files here by mistake: those are his picks of round two, and `check` compares them. The listening page is as it was. The other lines are below.
 
 ## Measurements
 
@@ -123,3 +123,22 @@ Worked out from the finished files: every way to fade over one second from a bar
 - **The shields that die away in `battle.morivik.won`** could be taken for clapping.
 - **80 kbit/s is half of what the listening page has.** Cymbal-like sounds, here the rope drum and the claps, suffer first.
 - **A new render may differ slightly** on another version of ffmpeg. `fight-rows` keeps the files as they are.
+
+## The officer's other lines and the war cries
+
+Eric chose all of them on Dec 28, 2026: "All the voices and lines. Base sound and timing on what we did before." They are the lines of `lore/pitches/2026-12-27-battle-voices.md`: 36 in English and 14 war cries for the four armies, 10 of them with the ranks who answer in the same words. The other four cries are too long for a crowd to say together, and the ranks answer those with a shorter cry of the same army. `scripts/audio/officer.py` lists them all.
+
+**The same man.** They are spoken by Chatterbox from a sample of the version B voice, `scripts/audio/voice/officer.flac`. The sample was made again with the recipe of round three, and its two takes measure the same as in that round's log. The treatment is the same too: his voice raised where it is low, roughened, and set 14 m away out of doors.
+
+**The same pace.** Version B takes about 0.30 seconds a syllable. Twelve takes were made of each line. One is chosen that a speech recognizer understands and that keeps that pace, between 0.75 and 1.4 of it. For each file `licenses.json` holds how long it is, how long it should be, what the recognizer heard, and how much the voice is like the sample.
+
+**What cannot be measured.** No tool speaks Latin, Greek, Parthian or Gaulish. The cries are spelled so that an Italian or French voice comes near them, and nobody has checked how they sound. "Boudi!" is a rebuilt word: no text has it.
+
+| Target | What it does |
+|---|---|
+| `officer-voice` | makes the sample again, and refuses when it is not the one of round three |
+| `officer-1` to `officer-4` | nine English lines each |
+| `officer-5`, `officer-6` | the war cries and the ranks |
+| `officer-rows` | renders nothing. Writes the rows and cues from the files on disk, as `fight-rows` does |
+
+Each of the six has to run on a branch of its own, about an hour each. Afterwards merge the sounds, lay each branch's `licenses.json` in `<cache>/rows/` as `1.json` to `6.json`, and run `officer-rows`.

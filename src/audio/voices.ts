@@ -26,8 +26,11 @@ import { CANTER } from './units';
 export const BETWEEN = 8, SAME_LINE = 45;
 /** The most urgent first. The war cry comes before all: there is one moment for it. */
 export const URGENT: readonly string[] = [WAR_CRY, WON, LOST, GENERAL, FLANK, LEADER, LAST, HOLD, PURSUE, VOLLEY, CHARGE];
-/** How long each line lasts at most, real seconds. The ranks answer when the one man has done. */
-export const LASTS: Readonly<Record<string, number>> = { [WAR_CRY]: 2.4, [ANSWER]: 5.6, [FLANK]: 2, [HOLD]: 1.7, [PURSUE]: 3.3, [CHARGE]: 2.6, [GENERAL]: 3.3, [LEADER]: 3.3, [VOLLEY]: 3.3, [LAST]: 3.3, [WON]: 3.3, [LOST]: 3.3 };
+/** How long each line lasts at most, real seconds. */
+export const LASTS: Readonly<Record<string, number>> = { [WAR_CRY]: 2.4, [ANSWER]: 5.7, [FLANK]: 2.6, [HOLD]: 2.2, [PURSUE]: 2.8, [CHARGE]: 2.5, [GENERAL]: 2.7, [LEADER]: 2.7, [VOLLEY]: 2.6, [LAST]: 2.1, [WON]: 2.5, [LOST]: 2.3 };
+/** Each war cry and each answer is as long as it is, and the ranks answer when the one man has done. */
+const CRY_LASTS: Readonly<Record<string, number>> = {};
+export const lasts = (cue: string): number => CRY_LASTS[cue] ?? LASTS[cue.startsWith(VOLLEY) ? VOLLEY : cue] ?? Math.max(...Object.values(LASTS));
 /** Seconds between two looks at the battle (battle.ts). */
 export const LOOK = 0.25;
 /** He takes this long to see it, real seconds, so that of two things at once the more urgent is said. After a break he waits for the worst of its noise to pass. */
@@ -147,7 +150,7 @@ export class Officer {
     if (!this.ended) { this.ended = true; this.wishes = []; if (primed && S.winner !== undefined && S.winner >= 0) this.wish(S.winner === me ? WON : LOST, null, () => true, AT_THE_END); }
     const w = this.wishes[0]; if (!w || t < w.from || t < this.busy) return;
     this.wishes = [];
-    if (t <= w.until && this.say(S, w.cue, 0, VOICE_BACK, null)) this.busy = t + LASTS[w.cue]!;
+    if (t <= w.until && this.say(S, w.cue, 0, VOICE_BACK, null)) this.busy = t + lasts(w.cue);
   }
 
   private stands(S: BattleStateView, side: Side): boolean { return S.units.some(u => u.side === side && u.state === 'ready' && u.n > 0); }
@@ -173,16 +176,16 @@ export class Officer {
   private speak(S: BattleStateView): void {
     const { t } = this;
     this.wishes = this.wishes.filter(w => t <= w.until && w.still());
-    if (t >= this.answer - LOOK) { const after = Math.max(0, this.answer - t); this.answer = Infinity; if (this.say(S, this.words!.answer, after, ANSWER_BACK, null)) this.busy = t + after + LASTS[ANSWER]!; }
+    if (t >= this.answer - LOOK) { const after = Math.max(0, this.answer - t); this.answer = Infinity; if (this.say(S, this.words!.answer, after, ANSWER_BACK, null)) this.busy = t + after + lasts(this.words!.answer); }
     if (t < this.busy + BETWEEN || this.answer < Infinity) return;
     const w = this.wishes.filter(o => t >= o.from && t - (this.spoke.get(o.cue) ?? -1e9) >= SAME_LINE).sort((a, b) => URGENT.indexOf(a.cue) - URGENT.indexOf(b.cue))[0];
     if (!w) return;
     const cry = w.cue === WAR_CRY, first = this.say(S, cry ? this.words!.call : w.as ?? w.cue, 0, VOICE_BACK, w.u), answer = cry && !first && this.say(S, this.words!.answer, 0, ANSWER_BACK, null);
-    if (cry) { this.cried = true; if (first) this.answer = t + LASTS[WAR_CRY]!; }
+    if (cry) { this.cried = true; if (first) this.answer = t + lasts(this.words!.call); }
     this.wishes = this.wishes.filter(o => o !== w);
     if (!first && !answer) return; // no such file, or he cannot be heard now: nothing was said
     if (w.u) this.wishes = this.wishes.filter(o => o.u !== w.u); // one thing is told once
-    this.spoke.set(w.cue, t); this.busy = t + (first ? LASTS[w.cue]! : 0) + (answer ? LASTS[ANSWER]! : 0);
+    this.spoke.set(w.cue, t); this.busy = t + (first ? lasts(cry ? this.words!.call : w.cue) : 0) + (answer ? lasts(this.words!.answer) : 0);
   }
   private say(S: BattleStateView, cue: string, after: number, stepBack: number, u: UnitView | null): boolean {
     if (!this.out.play(cue, { gain: voiceGain(cue), pan: 0, delay: after + STEP.lead, stepBack })) return false;
