@@ -408,7 +408,7 @@ def manifest():
         made = options(land)
         vs = [{"id": v, "label": v.upper(), "how": made.HOW[v], "file": f"listen/{land}-{v}.mp3", "loop": False} for v in "abc" if made and (OUT / f"listen/{land}-{v}.mp3").exists()]
         if vs:
-            listen.append({"id": f"land-{land}-1", "title": f"The music of {name}", "about": "Three ways to make the strings sound played by a person.", "versions": vs})
+            listen.append({"id": f"land-{land}-1", "title": f"The music of {name}", "about": "A plays the tunes you know. B has fewer strings. C uses recordings of real players. Each starts calm and picks up pace.", "versions": vs})
     for k, n, title, about in CHOICES:
         vs = [{"id": v, "label": v.upper(), "how": how, "file": f"listen/{k}-{v}.mp3", "loop": False} for v, how in CHOICE_HOW[k] if (OUT / f"listen/{k}-{v}.mp3").exists()]
         if vs:
