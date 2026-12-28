@@ -6536,7 +6536,7 @@
         "lufs": -18.0,
         "dbtp": -2.0,
         "head_ms": 43,
-        "tail_ms": 546,
+        "tail_ms": 514,
         "kb": 798
       }
     },
@@ -6591,9 +6591,9 @@
       "measured": {
         "seconds": 58.33,
         "lufs": -18.0,
-        "dbtp": -2.5,
+        "dbtp": -2.0,
         "head_ms": 30,
-        "tail_ms": 537,
+        "tail_ms": 532,
         "kb": 798
       }
     },

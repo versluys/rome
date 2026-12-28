@@ -210,14 +210,17 @@ class Bows:
 # --- breath ------------------------------------------------------------------------------------------------
 
 HARP, TPT = "Aerophones/Free Aerophones/Harmonica-Hohner-Super64/Sustains/", "Brass/Trumpet/"
-# Each player: library, recordings by layer, how far one swing of the warble goes (half steps either way, dB either way,
-# octaves of the filter either way), and where the filter stands. The trumpet uses only its softest recordings. The
-# harmonica is a large chromatic one in its lowest octaves, played into closed hands.
+# Each player: library, and recordings by layer. The trumpet uses only its softest recordings. The harmonica is a large
+# chromatic one in its lowest octaves, played into cupped hands.
 WINDS = {
-    "trumpet": ("vsco", {"plain": (TPT + "sus/Sum_SHTrumpet_sus_{}_v1_rr1.wav", "F2 A2 C3 D#3 G3 A#3 D4 F4"), "warm": (TPT + "susvib/Sum_SHTrumpet_susvib_{}_v1_rr1.wav", "F2 A2 C3 D#3 G3 A#3 D4 F4")},
-                (0.27, 1.7, 0.45), 2300),
-    "harmonica": ("vcsl", {"plain": (HARP + "Normal/Hohner-Super64_Normal _{}.wav", "C2 E2 G2 C3 E3 G3"), "warm": (HARP + "Vib/Hohner-Super64_Vib_{}.wav", "C2 E2 G2 C3 E3 G3")},
-                  (0.06, 2.1, 0.36), 1350)}
+    "trumpet": ("vsco", {"plain": (TPT + "sus/Sum_SHTrumpet_sus_{}_v1_rr1.wav", "F2 A2 C3 D#3 G3 A#3 D4 F4"), "warm": (TPT + "susvib/Sum_SHTrumpet_susvib_{}_v1_rr1.wav", "F2 A2 C3 D#3 G3 A#3 D4 F4")}),
+    "harmonica": ("vcsl", {"plain": (HARP + "Normal/Hohner-Super64_Normal _{}.wav", "C2 E2 G2 C3 E3 G3"), "warm": (HARP + "Vib/Hohner-Super64_Vib_{}.wav", "C2 E2 G2 C3 E3 G3")})}
+# How far one swing of the warble goes. Trumpet and harmonica: half steps, dB and octaves of the filter, each
+# either way, and how unlike each other the swings are (1 is a calm player).
+# Whistle: how many times the whistler's own quick movement is taken, half steps added to it, dB.
+GENTLE = {"trumpet": (0.35, 2.9, 0.58, 1.0), "harmonica": (0.08, 3.1, 0.47, 1.0), "whistle": (3.0, 0.34, 2.9)}
+STRONG = {"trumpet": (1.0, 5.6, 0.9, 1.7), "harmonica": (0.26, 5.6, 0.86, 1.0), "whistle": (5.2, 0.54, 3.8)}
+VOICED = {"trumpet": (0.38, 2.4, 0.63, 1.0), "harmonica": (0.084, 2.9, 0.50, 1.0), "whistle": (5.0, 0.30, 3.4)}
 
 
 def warble(rng, n, late=0.24, loose=1.0):
@@ -254,10 +257,11 @@ class Wind:
     """One player with one breath. Notes that touch are slurred: the pitch bends over and there is no new attack. A long
     note opens and closes, and warbles once it is held: pitch, loudness and color swing together, a little apart in time."""
 
-    def __init__(self, src, who, seed, deep=1.0):
-        lib, t, self.swing, self.corner = WINDS[who]
+    def __init__(self, src, who, seed, swing, corner):
+        """`corner`: where the filter stands for a note of middle loudness, in Hz."""
+        lib, t = WINDS[who]
         self.takes = Takes(src, lib, {(m(n) + 12, l): [p.format(n)] for l, (p, ns) in t.items() for n in ns.split()}, seed)
-        self.rng, self.deep = np.random.default_rng(seed + 1), deep
+        self.rng, self.swing, self.corner = np.random.default_rng(seed + 1), swing, corner
 
     def line(self, bus, notes, scoop=0.4, over=0.06):
         """notes: (seconds, length, note, loudness, slurred?)."""
@@ -275,9 +279,9 @@ class Wind:
             tail = over if joined else 0.2
             n = int((d + tail) * SR)
             s = np.arange(n) / SR
-            w = np.concatenate([np.zeros(int(early * SR)), warble(r, int(d * SR) - int(early * SR)), np.zeros(n)])[:n]
+            pit, db, octs, loose = self.swing
+            w = np.concatenate([np.zeros(int(early * SR)), warble(r, int(d * SR) - int(early * SR), loose=loose), np.zeros(n)])[:n]
             late = np.pad(w, (int(0.025 * SR), 0))[:n]      # lips first, breath a moment after
-            pit, db, octs = (q * self.deep for q in self.swing)
             curve = semis + r.normal(0, 0.03) + 0.04 * smooth_noise(r, n, 4) + pit * w
             curve = curve + (slide(n, np.clip(last - p, -4, 4), r.uniform(0.045, 0.08), frets=False) if slur else -scoop * r.uniform(0.3, 1.2) * np.exp(-s / r.uniform(0.03, 0.06)))
             y = read(x, curve, r.uniform(0.10, 0.16) if slur else 0.0)
@@ -302,8 +306,8 @@ class Whistler:
     whistled: how the loudness and the pitch of each moved, thousandth by thousandth, with the breath in them. Our tune
     decides which note comes when. None of their tunes is kept."""
 
-    def __init__(self, src, seed, deep=1.0):
-        self.rng, self.pool, self.used, self.deep = np.random.default_rng(seed), [], [], deep
+    def __init__(self, src, seed, swing):
+        self.rng, self.pool, self.used, self.swing = np.random.default_rng(seed), [], [], swing
         for key, cells in CELLS.items():
             x = dsp.load(src.freesound(key))
             for a, b in cells:
@@ -344,11 +348,15 @@ class Whistler:
             if not slur:
                 g = g * np.clip(np.arange(k) / (0.028 * SR), 0, 1)
             pitch[a:] = p
-            w = warble(r, k, 0.2, 1.7)                   # wider than the three people did it: the ear on a phone has to find it
-            pitch[a:b] += wave * (1 + 0.5 * self.deep) + 0.17 * self.deep * w
+            w = warble(r, k, 0.2, 2.6)                   # wider than the three people did it: the ear on a phone has to find it
+            own, more, db = self.swing
+            # Only the quick part of the whistler's own movement is taken wider. The slow drift stays, or the note would go out of tune.
+            quick = signal.sosfiltfilt(signal.butter(1, 3.2, "highpass", fs=SR, output="sos"), wave, padlen=0) if k > SR // 4 else 0 * wave
+            far_out = quick * (own - 1) * np.clip(np.arange(k) / (0.45 * SR), 0.2, 1) + more * w
+            pitch[a:b] += wave + 1.1 * np.tanh(far_out / 1.1)
             q = min(int(r.uniform(0.05, 0.085) * SR), n - a)
             pitch[a:a + q] += slide(q, (last - p) if slur else -r.uniform(0.3, 1.1), q / SR, frets=False)
-            body = np.clip(shape, 0.3, 1.4) * g * v ** 1.3 * 10 ** (1.5 * self.deep * np.pad(w, (int(0.025 * SR), 0))[:k] / 20)
+            body = np.clip(shape, 0.3, 1.4) * g * v ** 1.3 * 10 ** (db * np.pad(w, (int(0.025 * SR), 0))[:k] / 20)
             j = min(k, int(0.03 * SR))
             if slur:
                 body[:j] = np.interp(np.arange(j), [0, j], [loud[a - 1], body[j - 1]])
@@ -458,10 +466,10 @@ def ground(src, f, d, hall, roots, bass=.56):
             g.shake(x + c, v)
 
 
-def warm(src, deep):
-    """E minor, 70 beats a minute, four to a bar, 17 bars. Trumpet, harmonica, whistle, trumpet. `deep` is how far the
-    warble goes; from 1.5 up the guitar trembles and the echo grows wide, too."""
-    roots, wide = "E" "EGDE" "GA" "E" "ECAE" "GDEA" "E", deep > 1.5
+def warm(src, swing, wide, horn_hz=6400, harp_hz=3200):
+    """E minor, 70 beats a minute, four to a bar, 17 bars. Trumpet, harmonica, whistle, trumpet. `swing` is how far
+    the warble goes. If `wide`, the guitar trembles and the hills send more back, later."""
+    roots = "E" "EGDE" "GA" "E" "ECAE" "GDEA" "E"
     n = len(roots)
     f = Beat(70, [0, 4, 12, 20, 28, 36, 44, 47, 56, 64, 68], 1001)
     q, d, hall = f.q, Stage(n * 4 * f.q + 6), Hall(src)
@@ -479,28 +487,28 @@ def warm(src, deep):
     horn += lined(f, TALLAS_RIDE_A, 10, SLURS_A, "tpt", per=1 / 3, shift=DOWN, hold=.96, arc=.26, spread=.10)
     t, k, p, v, slur = horn[-1]
     horn[-1] = (t, f.at(66.5) - t, p, v, slur)       # the last note is held into the last bar
-    Wind(src, "trumpet", 1004, deep).line(d["trumpet"], horn)
-    Wind(src, "harmonica", 1005, deep).line(d["harmonica"], lined(f, TALLAS_ANSWER, 0, SLURS_ANSWER, "harp", shift=-12), scoop=.6, over=.09)
-    Whistler(src, 1006, max(deep, 1.9)).line(d["whistle"], lined(f, TALLAS_CALM[:10], 7, SLURS_CALM, "lead"))
+    Wind(src, "trumpet", 1004, swing["trumpet"], horn_hz).line(d["trumpet"], horn)
+    Wind(src, "harmonica", 1005, swing["harmonica"], harp_hz).line(d["harmonica"], lined(f, TALLAS_ANSWER, 0, SLURS_ANSWER, "harp", shift=-12), scoop=.6, over=.09)
+    Whistler(src, 1006, swing["whistle"]).line(d["whistle"], lined(f, TALLAS_CALM[:10], 7, SLURS_CALM, "lead"))
     for x, v in ((0, .36), (28, .4), (64, .4)):
         hall.bell.play(d["bell"], f.at(x), "E3", 5.5, v, release=2)
     wind(d["wind"], d.seconds, 1007)
     room = dsp.space(3.6 if wide else 2.8, 1008, 220, 4200, early=.3)
-    hills = far(1.5 * q, .27, .15, .08) if wide else far(q, .22, .08)
+    hills = far(1.5 * q, .25, .15, .08) if wide else far(q, .22, .08)
     w = .36 if wide else .3
-    x = d.mix({"trumpet": (0, -.05, w, hills), "harmonica": (-1, .25, w, hills), "whistle": (-1.5, .08, w, hills),
+    x = d.mix({"trumpet": (0, -.05, .29 if wide else w, hills), "harmonica": (-1, .25, w, hills), "whistle": (-1.5, .08, w, hills),
                "guitar": (-15, -.35, w, lambda x: amp(dsp.filt(x, "lowpass", 1500, 1), 1.2, 4.7, .6 if wide else 0, .3, 1009)), "low": (-15, .3, .4, None),
-               "bass": (-7.5, 0, .05, None), "drum": (-7, 0, .2, None), "hoof": (-9.5, 0, .18, None), "shaker": (-18, .35, .14, None), "bell": (-14, -.2, .45, None), "wind": (-25, 0, 0, None)}, room, "trumpet")
+               "bass": (-7.5, 0, .05, None), "drum": (-7, 0, .2, None), "hoof": (-9.5, 0, .18, None), "shaker": (-16 if wide else -18, .35, .14, None), "bell": (-14, -.2, .45, None), "wind": (-25, 0, 0, None)}, room, "trumpet")
     warm.stems, warm.dry = d.stems, d
     return walk_off(finish(x, f.at(n * 4 - .3), .1, 0, 36, 1.0))
 
 
 def a(src):
-    return warm(src, 1.3)
+    return warm(src, GENTLE, False)
 
 
 def b(src):
-    return warm(src, 2.4)
+    return warm(src, STRONG, True)
 
 
 # --- C: whistle and voices ---------------------------------------------------------------------------------
@@ -515,7 +523,7 @@ def c(src):
     f = Beat(70, [0, 4, 12, 20, 28, 34, 44, 48, 56, 64, 68], 1101)
     q, d, hall = f.q, Stage(n * 4 * f.q + 6), Hall(src)
     ground(src, f, d, hall, roots)
-    who = Whistler(src, 1102, 2.2)
+    who = Whistler(src, 1102, VOICED["whistle"])
     who.line(d["whistle"], lined(f, TALLAS_CALM[:10], 0, SLURS_CALM, "lead"))
     who.line(d["whistle"], lined(f, TALLAS_CALM[10:], 0, {i - 10 for i in SLURS_CALM if i > 10}, "lead"))
     who.line(d["whistle"], lined(f, TALLAS_CALM[:10], 11, SLURS_CALM, "lead"))
@@ -526,8 +534,8 @@ def c(src):
         bars = 2 if i % 2 and i + 1 < n and roots[i + 1] == r else 1
         choir(d["choir"], f.at(i * 4) - .12, voices[r], bars * 4 * q, .8, 1110 + i, "oo", "ah" if i % 4 == 2 else "oo", rise=.7, fall=1.0, each=6)
     low = [(5, 0, 2.5, "D4", .72), (5, 2.5, 1.5, "B3", .7), (6, 0, 1, "C4", .72), (6, 1, 2.9, "A3", .74), (11, 0, 1.5, "G3", .7), (11, 1.5, 2.4, "B3", .74)]
-    Wind(src, "trumpet", 1103, 1.4).line(d["trumpet"], lined(f, low, 0, {1, 3, 5}, "tpt"))
-    Wind(src, "harmonica", 1104, 1.4).line(d["harmonica"], lined(f, [(15, 3, 3.3, "E4", .74)], 0, set(), "harp"), scoop=.6)
+    Wind(src, "trumpet", 1103, VOICED["trumpet"], 2300).line(d["trumpet"], lined(f, low, 0, {1, 3, 5}, "tpt"))
+    Wind(src, "harmonica", 1104, VOICED["harmonica"], 1350).line(d["harmonica"], lined(f, [(15, 3, 3.3, "E4", .74)], 0, set(), "harp"), scoop=.6)
     gtr = Guitar(src, "black", 1105)
     for bar in range(0, n, 2):
         gtr.strum(d["guitar"], f.at(bar * 4, "gtr", "ground") - .02, CHORD[roots[bar]], 6 * q, f.force(bar * 4, .42, "gtr"), let=1.4)
