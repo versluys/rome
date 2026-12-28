@@ -1413,6 +1413,65 @@
         }
       ]
     },
+    "408": {
+      "changed": [
+        "Almadena, Tallas and Morivik each have two pieces of music of their own. The valley keeps its strings and flute.",
+        "The music follows the land you look at, whoever holds it now."
+      ],
+      "watch": [
+        "Move the map over each land, then hold still for about five seconds until its music takes over."
+      ],
+      "questions": [
+        {
+          "id": "tallas",
+          "type": "choice",
+          "ref": "changed.0",
+          "text": "Does Tallas's music fit its land?",
+          "options": [
+            "Yes",
+            "Right idea, needs work",
+            "Sounds made by a machine",
+            "Wrong direction"
+          ]
+        },
+        {
+          "id": "almadena",
+          "type": "choice",
+          "ref": "changed.0",
+          "text": "Does Almadena's music fit its land?",
+          "options": [
+            "Yes",
+            "Right idea, needs work",
+            "Sounds made by a machine",
+            "Wrong direction"
+          ]
+        },
+        {
+          "id": "morivik",
+          "type": "choice",
+          "ref": "changed.0",
+          "text": "Does Morivik's music fit its land?",
+          "options": [
+            "Yes",
+            "Right idea, needs work",
+            "Sounds made by a machine",
+            "Wrong direction"
+          ]
+        },
+        {
+          "id": "follow",
+          "type": "choice",
+          "ref": "changed.1",
+          "text": "How does the music change when you move to another land?",
+          "options": [
+            "Good",
+            "Too soon",
+            "Too late",
+            "The two clash"
+          ]
+        }
+      ]
+    },
     "212": {
       "changed": [
         "Soldiers and horses move their arms and legs: marching, charging, striking, throwing, shooting, falling.",
@@ -3080,7 +3139,7 @@
         "Boarding: Fin Boats and Sunbeaks throw hooks and haul the enemy alongside before anybody goes over. Until then the crew can cut the ropes: one time in four, a Fin Boat one time in two. Span Galleys board over the bridge at the bow, and nobody can cut that."
       ],
       "watch": [
-        "Add /naval to the address of the preview. Choose the ships with + and \u2212, or hold the button down. Then fight the same enemy twice with different ships. Give both sides Fin Boats once, to see the colors.",
+        "Add /naval to the address of the preview. Choose the ships with + and −, or hold the button down. Then fight the same enemy twice with different ships. Give both sides Fin Boats once, to see the colors.",
         "Take Sunbeaks, press Board, end the line on an enemy, then press Watch the boarding."
       ],
       "questions": [
