@@ -15,7 +15,7 @@ import type { Selection } from '../selection';
 import type { Session } from '../session';
 import type { UnitView } from '../sim-view';
 import type { SiegeScene } from './scene';
-import { engineRow, gateRow, GENERAL, helpFor, NO_FIRE, offer, raised, said, SHIELDS, SOON, STILL, summed, whyNot, type Plan } from './words';
+import { engineRow, gateRow, GENERAL, helpFor, leaves, NO_FIRE, offer, raised, said, SHIELDS, SOON, STILL, summed, whyNot, type Plan } from './words';
 import { siegeStyles } from './css';
 
 /** Half of the 44 px a finger needs. */
@@ -55,13 +55,14 @@ export class SiegeOrders {
   constructor(private readonly d: SiegeOrdersDeps) {
     const { gone } = battlePage();
     this.rows = h('div', { class: 'srows' });
-    this.el = h('div', { id: 'siege', class: 'panel', hidden: true }, h('div', { class: 'shead' }, h('b', { text: 'Siege' }), mark(helpFor(this.me), 'About the siege')), this.rows);
-    this.drop = h('button', { id: 'siegeDrop', type: 'button', hidden: true, 'data-tip': 'For testing: the piece of wall you tap next falls at once' }, 'Drop a wall');
-    this.drop.addEventListener('click', () => { this.dropping = !this.dropping; this.wait = 0; if (this.dropping) this.d.hud.toast('Tap the piece of wall that should fall'); });
+    this.el = h('div', { id: 'siege', class: 'panel', hidden: true }, h('div', { class: 'shead' }, h('b', { text: 'Siege' }), mark(helpFor(this.me, this.tapWord.toLowerCase()), 'About the siege')), this.rows);
+    this.drop = h('button', { id: 'siegeDrop', type: 'button', hidden: true, 'data-tip': 'For testing: the piece of wall you choose next falls at once' }, 'Drop a wall');
+    this.drop.addEventListener('click', () => { this.dropping = !this.dropping; this.wait = 0; if (this.dropping) this.d.hud.toast(`${this.tapWord} the piece of wall that should fall`); });
     // Under the cards and the first card, which come later on the page.
     siegeStyles(); $('bottom').before(this.el, this.drop);
     window.addEventListener('keydown', e => { if (e.key === 'Escape' && this.dropping) { this.dropping = false; this.wait = 0; e.stopImmediatePropagation(); } }, { signal: gone, capture: true });
   }
+  /** What he does with a finger, or with a mouse. */ private get tapWord(): 'Tap' | 'Click' { return this.d.coarse() ? 'Tap' : 'Click'; }
   private get me(): Side { return this.d.session.me; }
   private get Z(): SiegeState | undefined { return this.d.session.S.siege; }
   private get live(): boolean { const s = this.d.session; return s.S.started && !s.S.over && !s.replaying && s.atLiveEnd; }
@@ -129,7 +130,7 @@ export class SiegeOrders {
   /** A tap on the field. True when it was meant for the siege. */
   tap(x: number, y: number): boolean {
     if (!this.live) return false;
-    if (this.dropping) { const w = this.hitAt(x, y); if (!w) { this.d.hud.toast('Tap a piece of the wall, away from its corners and the gate'); return true; } this.dropping = false; this.wait = 0; SIM.orderBreach!(w.x, w.z); return true; }
+    if (this.dropping) { const w = this.hitAt(x, y); if (!w) { this.d.hud.toast(`${this.tapWord} a piece of the wall, away from its corners and the gate`); return true; } this.dropping = false; this.wait = 0; SIM.orderBreach!(w.x, w.z); return true; }
     const us = this.d.sel.ready(); if (!us.length) return false;
     const hit = this.hitAt(x, y); if (!hit) return false;
     const u = this.unitAt(x, y); if (this.first(u, hit)) return false;
@@ -166,7 +167,7 @@ export class SiegeOrders {
   private look(x: number, z: number, u?: UnitView): void { if (u && u.side === this.me && SIM.active(u)) this.d.select(u); this.d.camera.flyTo(x, z); }
   private draw(): void {
     const Z = this.Z, S = this.d.session.S; hide(this.el, !Z || !S.started); hide(this.drop, !this.live || !this.d.session.config.siege?.trial);
-    this.drop.classList.toggle('on', this.dropping); put(this.drop, this.dropping ? 'Tap the wall' : 'Drop a wall'); if (!Z) return;
+    this.drop.classList.toggle('on', this.dropping); put(this.drop, this.dropping ? `${this.tapWord} the wall` : 'Drop a wall'); if (!Z) return;
     /** Work that is over leaves the panel after a while. */
     const old = (key: string, over: boolean, stays = 15): boolean => { if (!over) { this.ended.delete(key); return false; } const t = this.ended.get(key) ?? S.t; this.ended.set(key, t); return S.t - t > stays; };
     const fill = (l: Line, r: { note: string; bar: number | null; mood: string }, hit: Hit | null, look: () => void): void => {
@@ -188,7 +189,7 @@ export class SiegeOrders {
       hide(l.el, old(`e${e.id}`, e.state === 'burned' || e.state === 'done'));
       const light = this.me === 0 && e.state === 'ready' && own && e.crew > 0 && this.live, drop = !light && own && this.live && this.d.sel.has(u!); hide(l.extra, !light && !drop); l.extra.classList.toggle('hot', light);
       if (light) { put(l.extra, 'Light the props'); l.extra.dataset.tip = 'The timber that holds up the wall burns for a minute, and then the wall falls. Nothing stops it any more.'; l.more = () => { SIM.orderLight!(e.id); this.d.hud.toast('The props burn. The wall falls in a minute'); this.wait = 0; }; }
-      else if (drop) { put(l.extra, 'Leave it'); l.extra.dataset.tip = e.kind === 'ram' ? 'The unit lets go of the ram. Another one can take it up.' : 'The unit comes out. The tunnel stays, and another unit can take it over.'; l.more = () => { SIM.orderDrop!([u!]); this.d.hud.toast(`${u!.name} leaves the ${e.kind === 'ram' ? 'ram' : 'digging'}`); this.wait = 0; }; }
+      else if (drop) { put(l.extra, 'Leave it'); l.extra.dataset.tip = e.kind === 'ram' ? 'The unit lets go of the ram. Another one can take it up.' : 'The unit comes out. The tunnel stays, and another unit can take it over.'; l.more = () => { SIM.orderDrop!([u!]); this.d.hud.toast(leaves(u!.name, e.kind)); this.wait = 0; }; }
     }
     this.advice(g.state === 'down' ? !old('advice', true, STILL) : !old('advice', false) && g.eta !== null && g.eta < SOON);
     if ([...this.lines.values()].every(l => l.el.hidden)) hide(this.el, true);

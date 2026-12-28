@@ -1,7 +1,7 @@
 // Skirmishers throw one volley, withdraw, and come forward again (issue #106).
 import { describe, expect, it } from 'vitest';
 import { SIM } from '../../src/sim';
-import type { ArmySlot, BattleConfig } from '../../src/shared/battle';
+import type { ArmySlot, BattleConfig, Unit } from '../../src/shared/battle';
 
 const army = (name: string, units: ArmySlot[]) => ({ name, captain: name, units });
 const setup = (a: ArmySlot[], b: ArmySlot[]): BattleConfig => ({ seed: 3, armies: [army('A', a), army('B', b)], matchup: true });
@@ -68,5 +68,34 @@ describe('skirmisher volleys (#106)', () => {
     run(30);
     expect(a0 - SIM.unitAmmo(a)).toBeGreaterThan(a.start * 2);
     expect(Math.abs(a.mz + 50)).toBeLessThan(5);
+  });
+});
+
+describe('archers in skirmish mode (#199)', () => {
+  const archers = (x: number, z: number, them: ArmySlot[], more: ArmySlot[] = []) => { SIM.init(setup([{ t: 'archer', n: 'A', x, z }, ...more], them)); SIM.setAI(0, false); SIM.setAI(1, false); SIM.start(); const a = SIM.S.units[0]! as Unit & { order: { kind: string } }; SIM.setSkirm([a], true); return a; };
+
+  it('get away when foot runs at them, as fast as he comes', () => {
+    const a = archers(0, -50, [{ t: 'heavy', n: 'L', x: 0, z: 40 }]), foe = SIM.S.units[1]!; SIM.orderAttack([foe], a);
+    let from = 0, back = 0, at = 0, near = 1e9;
+    run(60, () => {
+      if (!at && a.order.kind === 'move') { at = SIM.S.t; from = a.mz; }
+      if (at && !back && SIM.S.t > at + 6) back = from - a.mz;
+      near = Math.min(near, foe.mz - a.mz);
+    });
+    expect(at).toBeGreaterThan(0); expect(back).toBeGreaterThan(20); // 5 m before
+    expect(near).toBeGreaterThan(30); expect(a.killed).toBe(0); // 6 m before, after half a minute
+  });
+
+  it('stand and shoot when they have the edge of the field at their back', () => {
+    const a = archers(0, -286, [{ t: 'heavy', n: 'L', x: 0, z: -255 }]), full = SIM.unitAmmo(a);
+    SIM.setGuard([SIM.S.units[1]!], true); let moved = 0; run(20, () => { if (a.order.kind === 'move') moved++; });
+    expect(moved).toBe(0); expect(full - SIM.unitAmmo(a)).toBeGreaterThan(60);
+  });
+
+  it('are not chased across the field by the computer\'s foot while there is a line to fight', () => {
+    const a = archers(60, -30, [{ t: 'warband', n: 'W', x: 0, z: 70 }], [{ t: 'heavy', n: 'L', x: 0, z: -70 }]); SIM.setAI(1, true);
+    const w = SIM.S.units[2]! as unknown as { engaged: boolean; order: { kind: string; target?: unknown } }; let chasing = 0, met = 0;
+    run(120, () => { if (!w.engaged && w.order.kind === 'attack' && w.order.target === a) chasing += SIM.DT; if (w.engaged) met += SIM.DT; });
+    expect(chasing).toBeLessThan(5); expect(met).toBeGreaterThan(10);
   });
 });

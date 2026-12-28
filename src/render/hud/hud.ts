@@ -45,6 +45,8 @@ export class Hud {
 
   /** Under generals (#369) he sees a card for each army, and the units only of the one he leads: src/render/command/. */
   cards = true;
+  /** For the layout of a large screen (desk/): the cards were made anew, and the selection has changed. */
+  dealt: (() => void) | null = null; picked: (() => void) | null = null;
 
   /** `me`: the side the player commands. */
   constructor(private readonly state: () => BattleStateView, private readonly sel: Selection, private readonly me: Side) { this.log = new BattleLog(me); }
@@ -63,14 +65,18 @@ export class Hud {
     for (const el of cards.children) {
       const u = units[Number((el as HTMLElement).dataset.id)];
       if (!u) continue;
-      (el.querySelector('.nm') as HTMLElement).textContent = u.name; this.cardUnits.set(el, u);
+      // The number at its end tells it from others of the same name, so a long name is cut before it.
+      const last = /( [IVXL]+| \d+)?( \(\d+\))?$/.exec(u.name)![0], head = document.createElement('span'), no = document.createElement('span');
+      head.textContent = u.name.slice(0, u.name.length - last.length); no.textContent = last; el.querySelector('.nm')!.replaceChildren(head, no); this.cardUnits.set(el, u);
     }
+    this.dealt?.();
   }
 
   /** Move the strip of cards so that the card of this unit is in it. On a phone the order buttons leave room for half of them. */
   private toCard(u: UnitView | null): void {
     const strip = $('cards'), el = u && [...strip.children].find(c => this.cardUnits.get(c) === u); if (!el) return;
     const c = el.getBoundingClientRect(), s = strip.getBoundingClientRect();
+    if (c.top < s.top || c.bottom > s.bottom) strip.scrollBy({ top: c.top + c.height / 2 - s.top - s.height / 2 }); // a column on a large screen
     if (c.left < s.left || c.right > s.right) strip.scrollBy({ left: c.left + c.width / 2 - s.left - s.width / 2 });
   }
 
@@ -99,7 +105,7 @@ export class Hud {
     $('oAuto').classList.toggle('on', S.aiSides[this.me]);
     if (us.length < 2) this.closeFormationMenu();
     if (this.shown !== was) this.toCard(this.shown);
-    this.refreshRally();
+    this.refreshRally(); this.picked?.();
   }
 
   /**

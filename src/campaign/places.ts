@@ -1,7 +1,7 @@
 // Capitals and towns: who holds them, who is inside, and what happens when one is taken.
 import { FACTION_NAMES, type CampaignArmy, type CampaignState, type CampaignUnit, type PlaceId, type PlaceView } from '../shared/campaign';
 import type { FactionCode } from '../shared/hexmap';
-import { tellSack } from './built';
+import { tellSack, walled } from './built';
 import { spoils } from './metal';
 import { fallen } from './economy';
 import { ground } from './ground';
@@ -87,7 +87,7 @@ export function places(l: Land, s: CampaignState): Map<PlaceId, PlaceView> {
     if (p.kind === 'town' && !known.has(p.hex)) continue;
     const faction = holderOf(s, p), units = garrisonOf(s, p.id), detail = faction === s.player || s.battle?.place === p.id ? 'full' : see(p.hex);
     out.set(p.id, {
-      id: p.id, kind: p.kind, name: p.name, hex: p.hex, region: p.region, faction, ...(p.size && { size: p.size }), ...(p.founded && { founded: true as const }),
+      id: p.id, kind: p.kind, name: p.name, hex: p.hex, region: p.region, faction, ...(p.size && { size: p.size }), ...(walled(s, p) && { walled: true as const }), ...(p.founded && { founded: true as const }),
       ...(detail && { garrison: { detail, size: units.length ? sizeOf({ units }) : 'nobody', ...(detail === 'full' && { units }) } }),
     });
   }

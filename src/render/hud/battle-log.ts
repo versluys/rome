@@ -12,6 +12,7 @@
 // is the same at 1x, 4x or paused) and fades over the last LINE_FADE of them; a full log drops its
 // oldest line. The log never takes a tap or a click: the battlefield under it stays live.
 import type { BattleEvent, Side } from '../../shared/battle';
+import { oneMan, plural } from '../../sim';
 import { battlePage } from '../page';
 import type { BattleStateView, UnitView } from '../sim-view';
 import { EAGLE_D, STAR_D } from './icons';
@@ -69,13 +70,13 @@ export function classify(e: BattleEvent, generalDown: [boolean, boolean]): LogLi
 
 /**
  * One line for every unit of a side that started wavering at the same look, so a shock that shakes
- * half the army (the general's death) is one line, not five. Side 0 is the player's: "Legion I is
- * wavering"; the clans read "Bear Warband are wavering", as in the sim's own messages.
+ * half the army (the general's death) is one line, not five. On side 0 the name decides: "Legion I is
+ * wavering", "Marines are wavering"; the clans read "Bear Warband are wavering", as in the sim's own messages. One man "is" on either side.
  */
 export function waverLine(side: Side, names: readonly string[]): LogLine {
   const n = names.length;
   const who = n === 1 ? names[0]! : n === 2 ? `${names[0]} and ${names[1]}` : n === 3 ? `${names[0]}, ${names[1]} and ${names[2]}` : `${names[0]}, ${names[1]} and ${n - 2} more`;
-  return { text: `${who} ${n === 1 && side === 0 ? 'is' : 'are'} wavering`, side, tone: 'routine', icon: null };
+  return { text: `${who} ${n === 1 && (oneMan(names[0]!) || (side === 0 && !plural(names[0]!))) ? 'is' : 'are'} wavering`, side, tone: 'routine', icon: null };
 }
 
 /** One line on screen. born is the performance.now() time it arrived, in milliseconds. */

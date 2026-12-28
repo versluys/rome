@@ -12,6 +12,9 @@ const ear = (turn: number, soft = ''): string => `<g transform="rotate(${turn} 2
 const SHIELD = 'M24 7c4.5 2.7 8 3.5 12 3.5V24c0 9.5-5.5 15-12 18.5C17.5 39 12 33.5 12 24V10.5c4 0 7.5-.8 12-3.5z';
 
 export const BUILDING_ICON: Readonly<Record<Building, string>> = {
+  // A stretch of wall between two towers, its gate shut.
+  wall: svg(`<path d="M12 17h24v29H12z" opacity=".5"/><path d="M12 17v-5h4.5v3h4v-3h7v3h4v-3H36v5z"/><path d="M1 46V15H0V5h4v3.5h3V5h3v3.5h3V5h4v10h-1v31zM32 46V15h-1V5h4v3.5h3V5h3v3.5h3V5h4v10h-1v31z" opacity=".62"/><path d="M1 46V15H0V5h4v3.5h3V5h2v41zM32 46V15h-1V5h4v3.5h3V5h2v41z"/>
+    <path fill-rule="evenodd" d="M16.5 46V33a7.5 7.5 0 0 1 15 0v13zM19 46h4.2V28.4A5 5 0 0 0 19 33zM24.8 46H29V33a5 5 0 0 0-4.2-4.6z"/><path d="M19 34h10v2H19zM19 40h10v2H19z"/>`),
   // A shield before two crossed spears.
   barracks: svg(`<mask id="m"><path d="M0 0h48v48H0z" fill="#fff"/><path d="${SHIELD}" stroke="#000" stroke-width="4"/></mask><g mask="url(#m)">${line('M6 44 41 7M42 44 7 7', 3)}<path d="M46 2l-1.5 9-7-6.5zM2 2l1.5 9 7-6.5z"/></g>
     <path d="${SHIELD}" opacity=".5"/><path d="M24 7v35.5C17.5 39 12 33.5 12 24V10.5c4 0 7.5-.8 12-3.5z"/><path d="${SHIELD}" fill="none" stroke="#000" stroke-width="2"/>`),
@@ -59,3 +62,5 @@ export const MINE = svg(`<path fill-rule="evenodd" d="M1 45 15 17l5 6L30 5l17 40
 export const CARAVAN = svg(`<path d="M3 17h26l-3 13H6z" opacity=".62"/><path d="M3 17h26l-1 4H4z"/><path d="M8 17c1-6 4-8 8-8s7 2 8 8z"/><path fill-rule="evenodd" d="M10 28a6 6 0 1 0 .01 0zM10 32a2 2 0 1 1-.01 0zM23 28a6 6 0 1 0 .01 0zM23 32a2 2 0 1 1-.01 0z"/><path d="M29 24h8v3h-8z"/><path d="M35 22c1-4 3-5 5-5l1-4 3 3c2 1 3 3 3 5l-4 1v17h-3v-8h-3v8h-3z"/>`);
 /** A hammer: something can be built, or is going up. */
 export const HAMMER = svg(`<path d="M9 7h23c5 0 8 3 9 8H32v6H9z"/><path d="M17 21h8v21a4 4 0 0 1-8 0z" opacity=".7"/>`);
+/** A road of fitted stone that runs to the horizon between its curbs. */
+export const ROAD = svg(`<path d="M18.5 5h11L46 45H2z" opacity=".42"/><path d="M18.5 5h2.6L8 45H2zM26.9 5h2.6L46 45h-6z"/><path d="M21.6 7h2.6v4.5h-3.4zM25.6 7h1.6l1.6 6.5h-3.2zM20.4 13h4v6h-5.6zM25.8 15h3.4l1.7 7h-5.1zM18.2 20.5h6.2V28h-8.2zM25.8 23.6h5.5l2.3 9h-7.8zM15.8 29.6h8.6v7H13.8zM25.8 34.2H34l2.6 10.3H25.8zM13.2 38.3h11.2v6.2h-13z"/>`);

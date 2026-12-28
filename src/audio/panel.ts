@@ -108,7 +108,7 @@ export class SoundPanel {
       : e.state === 'none' ? 'This browser will not play sound.'
       : e.skipped.length ? `${e.skipped.length} of ${e.total} sounds did not load on this device.`
       : this.settings.mute ? 'Sound is muted.'
-      : e.state === 'waiting' ? `Sound is paused. Tap the ${this.field}.`
+      : e.state === 'waiting' ? `Sound is paused. ${typeof matchMedia === 'function' && matchMedia('(pointer:coarse)').matches ? 'Tap' : 'Click'} the ${this.field}.`
       : 'Sound is on.';
     if (this.note.textContent !== t) this.note.textContent = t;
   }

@@ -2,8 +2,9 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { createCampaign } from '../../src/campaign';
 import { layDown, navy, seaPost } from '../../src/campaign/admirals';
+import { buildable, canBuild } from '../../src/campaign/fleets';
 import { readLand } from '../../src/campaign/land';
-import { REFIT, SEA_STROKE, STEWARD_FLEET, STORM, SUMMER_WIND } from '../../src/campaign/rules';
+import { PRIZE_HULL, REFIT, SEA_STROKE, STEWARD_FLEET, STORM, SUMMER_WIND } from '../../src/campaign/rules';
 import { clash } from '../../src/campaign/seabattle';
 import { paceOf, roomOf, SHIP_LIST, SHIPS, worthOf } from '../../src/campaign/ships';
 import { chart, holds, mayEnter, price } from '../../src/campaign/water';
@@ -459,8 +460,8 @@ describe('a sea battle', () => {
       expect(g.api.hash(twin.do({ kind: 'sail', fleet: 900, to: '9,-1' }).s)).toBe(g.api.hash(g.s));
       const { sea } = g.events.find(e => e.kind === 'seaBattle')!, [a, d] = sea!.sides, now = g.s.fleets?.find(f => f.id === 900), foe = g.s.fleets?.find(f => f.id === 950);
       expect([a.fleet, d.fleet, a.ships, d.ships, a.aboard, d.aboard]).toEqual([900, 950, 7, 5, 480, 0]);
-      expect(now?.ships.length ?? 0).toBe(a.ships - a.sunk);
-      expect(foe?.ships.length ?? 0).toBe(d.ships - d.sunk);
+      expect(now?.ships.length ?? 0).toBe(a.ships - a.sunk + (a.prizes ?? 0));
+      expect(foe?.ships.length ?? 0).toBe(d.ships - d.sunk + (d.prizes ?? 0));
       expect(now?.army ? count(now.army) : 0).toBe(a.aboard - a.drowned);
       if (a.sunk) expect(a.drowned).toBe(Math.ceil((480 * a.sunk) / 7));
       drowned += a.drowned;
@@ -769,6 +770,75 @@ describe('the real map', () => {
     };
     expect(loads(0)).toBeLessThanOrEqual(2);
     expect(loads(1)).toBeGreaterThanOrEqual(6);
+  });
+
+  /** A campaign in which `f` has taken a region with all its towns, and no foe stands about. */
+  const taken = (f: FactionCode, region: string, bronze: Record<string, number> = {}): CampaignState => {
+    const s = start(f), given = Object.fromEntries(l.places.filter(x => x.region === region && x.key).map(x => [x.key, f])), e = { ...s.economy!, treasury: { ...s.economy!.treasury, [f]: { coin: 9000, grain: 9000 } }, stores: Object.fromEntries(Object.entries(bronze).map(([id, n]) => [id, { bronze: n }])) };
+    return { ...s, regions: { ...s.regions, [region]: f }, towns: { ...s.towns, ...given }, armies: s.armies.filter(a => a.faction === f), economy: e };
+  };
+  it('a harbor builds the ships of its people, whoever holds it (Eric, Dec 27)', () => {
+    for (const p of l.water.ports) expect(buildable(p), p.name).toEqual(SHIP_LIST[p.home]);
+    expect(buildable(port('avalon'))).toEqual(['sunbeak']);
+    expect(canBuild(l, taken('basin', 'willapa'), port('columbia-mouth'), 'fin')).toBe(true);
+    expect(canBuild(l, taken('southland', 'moraga'), port('san-francisco-bay'), 'sunbeak')).toBe('Nobody there knows how to build those ships.');
+  });
+
+  it('Morivik builds Sunbeaks in Avalon, with crew and bronze from its other harbors (Eric, Dec 27)', () => {
+    const seattle = 'capital:adriatica', p = port('avalon'), poor = taken('cascadia', 'avalon'), s = taken('cascadia', 'avalon', { [seattle]: 20 }), men = s.economy!.men;
+    expect(men.avalon).toBeLessThan(SHIPS.sunbeak!.men); // on its own it never could
+    expect(canBuild(l, poor, p, 'sunbeak')).toBe('It takes 12 bronze, and Avalon and your other harbors can draw on 0.');
+    expect(canBuild(l, { ...s, economy: { ...s.economy!, men: Object.fromEntries(Object.keys(men).map(r => [r, 1])) } }, p, 'sunbeak')).toContain('this region and those of your other harbors have');
+    const g = new Game(api, s);
+    g.do({ kind: 'build', harbor: 'avalon', t: 'sunbeak' });
+    const after = g.s.economy!, sum = (m: Readonly<Record<string, number>>): number => Object.values(m).reduce((a, b) => a + b, 0);
+    expect(sum(men) - sum(after.men)).toBe(SHIPS.sunbeak!.men);
+    expect(after.men.avalon).toBe(0); // its own come first
+    expect(Object.values(after.men).every(n => n >= 0)).toBe(true);
+    expect(after.stores![seattle]!.bronze).toBe(8);
+    expect(g.s.shipyards!.find(b => b.harbor === 'avalon')).toMatchObject({ faction: 'cascadia', t: 'sunbeak' });
+    expect(api.sea!.harbors(g.s).find(h => h.id === 'avalon')).toMatchObject({ from: 'southland' });
+  });
+
+  it('a harbor that was his from the start gets no help from the others', () => {
+    const s = start('valley'), p = port('san-luis-bay');
+    expect(canBuild(l, { ...s, economy: { ...s.economy!, treasury: { ...s.economy!.treasury, valley: { coin: 9000, grain: 9000 } } } }, p, 'span')).toBe(`It takes 140 men, and the region has ${s.economy!.men[p.region]}.`);
+    expect(api.sea!.harbors(s).filter(h => h.from)).toEqual([]);
+  });
+
+  it('the winner keeps the squadrons he took, as wrecks, and nobody keeps any after a draw (Eric, Dec 27)', () => {
+    let kept = 0, draws = 0;
+    for (let seed = 0; seed < 400; seed++) for (const [mine, his] of [['span', 'fin'], ['span', 'sunbeak'], ['sunbeak', 'fin']] as const) {
+      const a = { ships: ships(1, mine, 5) }, b = { ships: ships(50, his, 5) }, { film, fleets, winner, prizes } = clash(a, b, seed * 7919);
+      if (winner === -1) { draws++; expect(prizes).toEqual([]); continue; }
+      const his_ = [a, b][winner ? 0 : 1]!.ships, took = film.taken.filter(([side]) => side !== winner).map(([, k]) => his_[k]!.id);
+      expect(prizes.map(x => x.id).sort((x, y) => x - y)).toEqual(took.sort((x, y) => x - y));
+      for (const p of prizes) { kept++; expect(p.hull).toBeGreaterThan(0); expect(p.hull).toBeLessThanOrEqual(PRIZE_HULL); expect(his_.find(x => x.id === p.id)).toMatchObject({ t: p.t, name: p.name }); expect(fleets.flat().some(x => x.id === p.id)).toBe(false); }
+    }
+    expect(kept).toBeGreaterThan(200);
+    void draws;
+  });
+
+  it('what he takes sails with his own fleet from then on, and no squadron is in two places', () => {
+    let kept = 0;
+    for (let seed = 1; seed <= 60; seed++) {
+      const g = float(game({}, 'valley'), { ...fleet(900, 'valley', '20,-1', 'span', 4) }, fleet(950, 'cascadia', '22,-1', 'fin', 5));
+      g.s = { ...g.s, rng: seed * 7919 };
+      g.do({ kind: 'sail', fleet: 900, to: '22,-1' });
+      const b = g.events.find(e => e.kind === 'seaBattle')?.sea; if (!b) continue;
+      const all = g.s.fleets!.flatMap(f => f.ships.map(x => x.id)), won = b.winner === -1 ? undefined : b.sides[b.winner], lost = b.winner === -1 ? undefined : b.sides[b.winner ? 0 : 1];
+      expect(new Set(all).size).toBe(all.length);
+      if (!won?.prizes) { expect(g.s.fleets!.flatMap(f => f.ships.map(x => [f.faction, x.t].join())).filter(x => x === 'valley,fin' || x === 'cascadia,span')).toEqual([]); continue; }
+      kept++;
+      const mine = g.s.fleets!.find(f => f.id === won.fleet)!, other = mine.ships.filter(x => x.t !== (won.faction === 'valley' ? 'span' : 'fin'));
+      expect(won.prizes).toBeLessThanOrEqual(lost!.sunk);
+      expect(lost!.prizes).toBeUndefined();
+      expect(other).toHaveLength(won.prizes);
+      expect(mine.ships).toHaveLength(won.ships - won.sunk + won.prizes);
+      for (const x of other) expect(x.hull).toBeLessThanOrEqual(PRIZE_HULL);
+      expect(g.events.find(e => e.kind === 'seaBattle')!.text).toMatch(/ keeps (one squadron|\d+ squadrons|1 squadron) it has taken\.$/);
+    }
+    expect(kept).toBeGreaterThan(10);
   });
 
   it('Tallas builds nothing at Lewiston, and what the people there build in a harbor it has taken', () => {

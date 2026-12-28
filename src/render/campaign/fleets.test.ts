@@ -1,6 +1,6 @@
 // Fleets and harbors on the page (#316). The real map and the real engine, and a page that only writes down what it is
 // told: an enemy fleet out of sight leaves no trace, one seen roughly gets no number, and every order is one press.
-import { hurt, wearOn } from './sea';
+import { fleetCards, hurt, reportWords, wearOn } from './sea';
 import { describe, expect, it, vi } from 'vitest';
 import { createCampaign } from '../../campaign';
 import type { CampaignEvent, CampaignFleet, CampaignState, SeaApi } from '../../shared/campaign';
@@ -13,7 +13,7 @@ import { CampaignArmies } from './armies';
 import { film } from './film';
 import { look } from './seen';
 
-const page = vi.hoisted(() => ({ said: [] as string[], tags: new Map<string, string>(), panel: null as unknown, flags: [] as { goal: boolean; storm?: string }[], lit: [] as string[], next: null as { label: string; waiting: boolean } | null, cards: [] as string[], marks: [] as { id: string; gate?: string }[], squalls: 0, fights: 0, strips: 0, times: [] as number[], drawn: new Map<string, boolean>() }));
+const page = vi.hoisted(() => ({ badge: null as { id: string; x: number; y: number } | null, said: [] as string[], tags: new Map<string, string>(), panel: null as unknown, flags: [] as { goal: boolean; storm?: string }[], lit: [] as string[], next: null as { label: string; waiting: boolean } | null, cards: [] as string[], marks: [] as { id: string; gate?: string }[], squalls: 0, fights: 0, strips: 0, times: [] as number[], drawn: new Map<string, boolean>() }));
 vi.mock('../map/army/panel', async real => ({ ...await real<object>(), ArmyPanel: class {
   boxes = [];
   addTag(id: string): void { page.tags.set(id, ''); }
@@ -28,7 +28,7 @@ vi.mock('../map/army/panel', async real => ({ ...await real<object>(), ArmyPanel
 vi.mock('../map/layers/march', () => ({ MarchLayer: class { setReach(h: Iterable<string> | null): void { page.lit = h ? [...h] : []; } setWay(): void {} setZoom(): void {} } }));
 vi.mock('../map/layers/held', () => ({ HeldLayer: class { show(): void {} setZoom(): void {} } }));
 vi.mock('../map/layers/fog', () => ({ FogLayer: class { show(): void {} update(): boolean { return false; } setVisible(): void {} } }));
-vi.mock('../map/layers/harbor-marks', () => ({ HarborMarks: class { boxes = []; set(m: { id: string }[]): void { page.marks = m; } setVisible(): void {} update(): void {} hit(): null { return null; } } }));
+vi.mock('../map/layers/harbor-marks', () => ({ HarborMarks: class { boxes = []; set(m: { id: string }[]): void { page.marks = m; } setVisible(): void {} update(): void {} hit(x: number, y: number, touch: boolean) { const b = page.badge; return b && Math.hypot(b.x - x, b.y - y) < (touch ? 24 : 15) ? { id: b.id } : null; } } }));
 vi.mock('./sea-report', () => ({ SeaReports: class { add(b: { hex: string }): void { page.cards.push(b.hex); } clear(): void { page.cards = []; } update(): void {} } }));
 vi.mock('./squall', () => ({ Squall: class { constructor() { page.squalls++; } put(): void {} gone(): void { page.squalls--; } } }));
 
@@ -111,6 +111,15 @@ describe('the fog over the water', () => {
 });
 
 describe('a harbor', () => {
+  it('is picked by a finger on its sign, though the man beside it is within reach, who is picked on himself; with him picked a tap is an order to him', () => {
+    const s = scene(1), port = [...api.sea!.harbors(s).values()].find(h => h.id === 'san-francisco-bay')!, me = s.armies.find(a => a.faction === 'valley')!, m = open({ ...s, fleets: [], armies: [{ ...me, hex: port.hex }] }, { touch: true });
+    const [x, z] = m.armies.ground.stand(port.hex), foot = [x * 40, -z * 40] as const, tap = (dx: number) => m.armies.tap(foot[0] + dx, foot[1] - 4, { id: port.hex } as never, true);
+    page.badge = { id: port.id, x: foot[0] - 36, y: foot[1] - 4 };
+    tap(-36); expect(m.armies.qa.state().selected).toBeNull(); expect(m.panel()!.name).toBe('San Francisco Bay harbor');
+    tap(0); expect(m.armies.qa.state().selected).toBe(me.id);
+    tap(-36); expect(m.armies.qa.state().selected).toBe(me.id);
+    page.badge = null;
+  });
   it('builds with one press, and says why not when it cannot', () => {
     const s = scene(1), m = open(s);
     m.armies.qa.harbor('san-francisco-bay');
@@ -193,6 +202,20 @@ describe('aboard and ashore', () => {
     expect([...page.lit].sort()).toEqual([...can].sort());
     m.point('-28,30'); m.press('-28,30');
     expect(m.orders).toEqual([{ kind: 'land', fleet: 900, to: '-28,30' }]);
+  });
+  it('calls a landing that is an attack by its name, with the odds, on a screen with a mouse and on a phone (#316)', () => {
+    const HARBOR = '-16,49', TOWN = 'town:cuyler-harbor', on = done(s, { kind: 'embark', army: me.id, fleet: 900 }).state, men = me.units.reduce((n, u) => n + u.men, 0);
+    const held: CampaignState = { ...on, fleets: on.fleets!.map(f => ({ ...f, hex: '-17,49', left: 2400, army: { ...f.army!, hex: '-17,49', left: 2400 } })), relations: { ...on.relations, 'southland|valley': { stance: 'war', since: 1 } }, towns: { ...on.towns, 'cuyler-harbor': 'southland' }, founded: { 'cuyler-harbor': { by: 'southland', ready: 1 } }, garrisons: { ...on.garrisons, [TOWN]: [{ id: 8999, t: 'heavy', name: 'Guard', men: 80 }] } };
+    const m = open(held); m.armies.qa.fleet(900); m.point(HARBOR);
+    expect(m.panel()).toMatchObject({ title: 'Storm Cuyler', help: 'Click to attack.' });
+    expect(m.facts()).toEqual([`${men.toLocaleString('en-US')} men against 80`, 'Straight from the ships']);
+    m.press(HARBOR);
+    expect(m.orders).toEqual([{ kind: 'land', fleet: 900, to: HARBOR }]);
+    const spent = open({ ...held, fleets: held.fleets!.map(f => ({ ...f, army: { ...f.army!, left: 0 } })) }); spent.armies.qa.fleet(900);
+    expect(spent.panel()!.lines).toEqual(['Too little of the season is left to go ashore. They can do it next turn.']); // and not that the sea is no ground
+    const phone = open(held, { touch: true }); phone.armies.qa.fleet(900); phone.armies.panel.onAct('ashore'); phone.press(HARBOR);
+    expect(phone.panel()).toMatchObject({ title: 'Storm Cuyler', march: 'Attack' });
+    expect(phone.orders).toEqual([]);
   });
   it('does not tell him that his own army comes into sight when it lands', async () => {
     const on = done(s, { kind: 'embark', army: me.id, fleet: 900 }).state, r = done(on, { kind: 'land', fleet: 900, to: '-28,30' }), m = open(on);
@@ -485,5 +508,20 @@ describe('run for harbor (#319)', () => {
     m.armies.next();
     expect(m.armies.qa.ships().selected).toBeNull();
     expect(m.armies.qa.state().selected).not.toBeNull();
+  });
+});
+
+describe('fleets of several kinds (Eric, Dec 27)', () => {
+  const types = new Map(createCampaign(realWorld()).sea!.ships().map(t => [t.t, t])), cards = (...kinds: string[]): string =>
+    fleetCards({ id: 1, name: 'Morivik fleet', faction: 'cascadia', hex: '0,0', mine: true, detail: 'full', ships: kinds.map((t, i) => ({ id: i, t, name: `Avalon ${types.get(t)!.label} 2`, hull: 100 })) } as never, types)!;
+  it('name the kind on the card, and in a fleet of one kind the harbor', () => {
+    const names = (html: string): string[] => [...html.matchAll(/class="nm">([^<]*)</g)].map(m => m[1]!);
+    expect(names(cards('fin', 'fin'))).toEqual(['Avalon 2', 'Avalon 2']);
+    expect(names(cards('sunbeak', 'fin'))).toEqual(['Sunbeaks', 'Fin Boats']);
+  });
+  it('say in the report how many squadrons were captured', () => {
+    const side = (faction: FactionCode, more: object) => ({ fleet: 1, faction, name: `${faction} fleet`, ships: 4, sunk: 2, aboard: 0, drowned: 0, ...more });
+    const w = reportWords({ winner: 0, sides: [side('valley', { sunk: 0, prizes: 2 }), side('cascadia', {})] } as never);
+    expect(w.sides.map(x => x.prizes)).toEqual(['2 squadrons captured', '']);
   });
 });

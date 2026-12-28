@@ -2,7 +2,7 @@
 // Nothing else on the map knows how a ship is made. Its bow is toward +z, its water line at y 0, and it is as long as
 // `LONG` says (ship-size.ts), in metres of the figures: a ship stands beside a man of 1.8 and is read from the same distance.
 //
-// Every fleet of a navy shares one set of shapes on the graphics card, so another fleet costs a few draw calls and no
+// Every fleet of a faction with the same kind of ship shares one set of shapes on the graphics card, so another fleet costs a few draw calls and no
 // memory. The finer shapes are made the first time he comes near enough to see them.
 import type { Scene } from '@babylonjs/core/scene';
 import { Matrix } from '@babylonjs/core/Maths/math.vector';
@@ -21,13 +21,13 @@ type Level = 0 | 1 | 2;
 const levelAt = (px: number): Level => (px > NEAREST ? 0 : px > NEARER ? 1 : 2);
 type Parts = Partial<Record<ShipPart, Mesh>>;
 const made = new WeakMap<Scene, Map<string, Parts>>();
-/** The shapes all ships of a navy share. They are never drawn themselves. */
-function shapes(scene: Scene, id: ShipId, level: Level, wear: Wear): Parts {
+/** The shapes all ships of a kind and an owner share. They are never drawn themselves. */
+function shapes(scene: Scene, id: ShipId, faction: FactionCode, level: Level, wear: Wear): Parts {
   let all = made.get(scene);
   if (!all) made.set(scene, all = new Map());
-  const key = `${id}-${level}-${wear}`;
+  const key = `${id}-${faction}-${level}-${wear}`;
   let parts = all.get(key);
-  if (!parts) { all.set(key, parts = shipMeshes(scene, id, level, { wear })); for (const m of Object.values(parts)) m.setEnabled(false); }
+  if (!parts) { all.set(key, parts = shipMeshes(scene, id, level, { wear, faction })); for (const m of Object.values(parts)) m.setEnabled(false); }
   return parts;
 }
 
@@ -47,7 +47,7 @@ export class ShipModel {
   clock = Math.random() * 60;
   private shown = '';
 
-  constructor(private readonly scene: Scene, private readonly id: ShipId, private readonly lit: (m: Mesh) => void) {
+  constructor(private readonly scene: Scene, private readonly id: ShipId, private readonly faction: FactionCode, private readonly lit: (m: Mesh) => void) {
     this.node = new TransformNode(`ship-${id}`, scene);
     this.mast = id === 'span_galley' ? (SAIL_Z * LONG[id]) / SHIPS[id].length : 0;
   }
@@ -59,7 +59,7 @@ export class ShipModel {
   private parts(level: Level, wear: Wear): Parts {
     const key = `${level}${wear}`;
     let parts = this.made.get(key);
-    if (!parts) this.made.set(key, parts = Object.fromEntries(Object.entries(shapes(this.scene, this.id, level, wear)).map(([p, m]) => {
+    if (!parts) this.made.set(key, parts = Object.fromEntries(Object.entries(shapes(this.scene, this.id, this.faction, level, wear)).map(([p, m]) => {
       const c = m.clone(`${m.name}-of-fleet`, this.node)!;
       this.lit(c);
       return [p, c];
@@ -79,6 +79,6 @@ export class ShipModel {
   }
 }
 
-/** The ship of a fleet: the kind of its squadrons, or of the faction when they cannot be made out. Tallas builds none, so it is shown in the plainest. `lit` puts the figures' light on a mesh. */
+/** The ship of a fleet: the kind of its squadrons, or of the faction when they cannot be made out. Tallas builds none, so it is shown in the plainest. She wears the colors of the faction that leads the fleet, whoever built her (Eric, Dec 27). `lit` puts the figures' light on a mesh. */
 export const shipModel = (scene: Scene, faction: FactionCode, type: string | undefined, lit: (m: Mesh) => void): ShipModel =>
-  new ShipModel(scene, (type && LOOKS[type]) || shipFor(faction) || 'span_galley', lit);
+  new ShipModel(scene, (type && LOOKS[type]) || shipFor(faction) || 'span_galley', faction, lit);

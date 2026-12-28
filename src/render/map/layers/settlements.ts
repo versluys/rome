@@ -15,11 +15,13 @@ import { Vector3 } from '@babylonjs/core/Maths/math.vector';
 import type { FactionCode } from '../../../shared/hexmap';
 import { craftShape, isCraft } from '../settlements/crafts';
 import { altered, cityLayout, citySteps, clearing, keyOf } from '../settlements/grown';
-import { KIT, type AnyPart, type MinePart, type Part, type WorkPart } from '../settlements/kit';
+import { KIT, type AnyPart, type CampPart, type MinePart, type Part, type WorkPart } from '../settlements/kit';
 import { findMine, MINE_KIT, mineLayout, mineRadius, type MineLayout, type MinePlace } from '../settlements/mines';
 import { floorOf, layout, matrix, RADIUS, stream, VIEWS, type Item, type Layout, type Place, type Site } from '../settlements/layout';
 import { findLanding, harborLayout, slipLayout, type HarborLayout, type HarborPlace, type HarborSite, type Landing } from '../settlements/harbor';
 import type { Rgb } from '../settlements/solid';
+import { isStone, stoneShape } from '../settlements/stone';
+import { CAMP_KIT, campLayout } from '../settlements/camp';
 import { WORK_KIT, worksLayout } from '../settlements/works';
 import { ALL, type Known } from '../holdings';
 import { momentOf, type Moment } from './moment';
@@ -41,7 +43,7 @@ const EARTH: Record<FactionCode, readonly [Rgb, Rgb]> = { valley: [[0.76, 0.69, 
 const MINE_EARTH: Rgb = [0.55, 0.49, 0.4];
 const CROPS: readonly Rgb[] = [[0.8, 0.67, 0.3], [0.45, 0.52, 0.24], [0.5, 0.38, 0.25]];
 /** Drawn height of each part's shadow caster, km. */
-const TALL: Partial<Record<AnyPart, number>> = { cut: 0.7, seam: 0, adit: 0.8, vein: 0, frame: 1.7, windlass: 0.6, heap: 0.35, sluice: 0.4, kiln: 0.9, bloom: 0.75, landmark: 1.9, second: 0.9, market: 0.45, hall: 0.8, tower: 1.2, gate: 1.1, plant: 0.6, beacon: 1.7, wall: 0.7, ship: 0.7, skiff: 0.1, hut: 0.45, plot: 0.12, bones: 0.5, shell: 0.6, cover: 0, tent: 0.45, band: 0, lumber: 0.35, hoist: 0.9, pole: 1.3, flag: 0, char: 0.25, smoke: 0, scaffold: 0.9, course: 0.35, limekiln: 0.55, dust: 0, barracks: 0.6, barracks2: 0.5, range: 0.4, stables: 0.5, stables2: 0.45, stalls: 0.45, stalls2: 0.6, granary: 0.95, granary2: 0.95, slip: 0.6, foundry: 1.4, foundry2: 1.7, forge: 1.1, forge2: 1.3 };
+const TALL: Partial<Record<AnyPart, number>> = { cut: 0.7, seam: 0, adit: 0.8, vein: 0, frame: 1.7, windlass: 0.6, heap: 0.35, sluice: 0.4, kiln: 0.9, bloom: 0.75, landmark: 1.9, second: 0.9, market: 0.45, hall: 0.8, tower: 1.2, gate: 1.1, rampart: 1.1, bastion: 1.7, ram: 1.3, roof: 1.3, engine0: 1.2, stakes: 0.5, fire: 0.5, portal: 1.9, plant: 0.6, beacon: 1.7, wall: 0.7, ship: 0.7, skiff: 0.1, hut: 0.45, plot: 0.12, bones: 0.5, shell: 0.6, cover: 0, tent: 0.45, band: 0, lumber: 0.35, hoist: 0.9, pole: 1.3, flag: 0, char: 0.25, smoke: 0, scaffold: 0.9, course: 0.35, limekiln: 0.55, dust: 0, barracks: 0.6, barracks2: 0.5, range: 0.4, stables: 0.5, stables2: 0.45, stalls: 0.45, stalls2: 0.6, granary: 0.95, granary2: 0.95, slip: 0.6, foundry: 1.4, foundry2: 1.7, forge: 1.1, forge2: 1.3 };
 
 /** Where an army stands beside a place, degrees from east toward north, the best first. Beside a small new town he stands to one side, for he is taller than all of it. */
 const FRONT = [-48, -70, -25, -95, -120, -140, 0, -165, 25, 180, 60, 120], SIDES = [-14, -166, 4, 176, -30, -150, 20, 160, -60, -120, -90];
@@ -110,7 +112,7 @@ export class SettlementLayer implements MapLayer {
       } else {
         const file = this.byId(p.id), made: Own = { p: file ? { ...file } : p, tile: tile() }; // a copy, because `restyle` changes the file's own
         this.owns.set(p.id, made);
-        if (!file && !p.slip) this.majors.push(p);
+        if (!file && !p.slip && !p.camp) this.majors.push(p);
         if (live) { // what the files have is in the tile of its neighbors, and stays there for now
           made.tile.places = []; made.next = { p, tile: { ...tile(), ahead: [] } };
           if (!file) made.bare = true;
@@ -176,9 +178,9 @@ export class SettlementLayer implements MapLayer {
   private change(o: Own, view: number): void {
     const { p, tile } = o.next!, prior = o.bare ? undefined : o.p, other = o.p.style !== p.style, before = view < 0 ? undefined : this.layouts.get(`${view}|${p.id}`), after = tile.ahead?.[view], had = o.tile, first = !this.tiles.includes(had);
     this.finish(o);
-    const from = view < 0 || !before ? 0 : before.radius, foot = view < 0 || !before || p.slip ? null : this.foot(o.p);
+    const from = view < 0 || !before ? 0 : before.radius, foot = view < 0 || !before || p.slip || p.camp ? null : this.foot(o.p);
     let old: Mesh | null = null;
-    if (after && before && !p.slip && !other) { const g = new GroundPaint(this.ctx.groundY); this.paint(g, o.p, before, view); g.take(); old = g.mesh(this.ctx, this.flat); }
+    if (after && before && !p.slip && !p.camp && !other) { const g = new GroundPaint(this.ctx.groundY); this.paint(g, o.p, before, view); g.take(); old = g.mesh(this.ctx, this.flat); }
     for (const b of had.built) b?.ground?.dispose();
     if (!first) this.drop1(had);
     if (this.byId(p.id)) this.gone.add(p.id);
@@ -196,7 +198,7 @@ export class SettlementLayer implements MapLayer {
     } else old?.dispose();
     this.shown = ''; this.stoke = true;
     this.onChange();
-    const what = view < 0 || !known ? null : prior ? momentOf(prior, p) : p.works?.burnt ? 'lost' : p.works || p.city?.work ? null : p.slip ? 'shipyard' : p.founded ? 'founded' : null;
+    const what = view < 0 || !known ? null : prior ? momentOf(prior, p) : p.works?.burnt ? 'lost' : p.works || p.city?.work || p.camp ? null : p.slip ? 'shipyard' : p.founded ? 'founded' : null;
     if (what) this.onMoment(p, what, this.radius(p) || RADIUS[p.size]);
   }
   /** Someone who wants no movement on the screen gets the new picture at once. */
@@ -304,7 +306,7 @@ export class SettlementLayer implements MapLayer {
   /** The land as a town sees it: a harbor's quay and sheds and a mine were there first, and so was a shipyard when the town grew. */
   private around(p: Place, view: number, slips = true): Site {
     const near = this.ports.filter(q => Math.hypot(q.at.x - p.x, q.at.z - p.z) < 30).flatMap(q => this.dock(q, view).takes);
-    if (p.founded || altered(p)) for (const o of this.all) if (o.id !== p.id && Math.hypot(o.x - p.x, o.z - p.z) < 30) near.push([o.x, o.z, RADIUS[o.size] * (o.village ? 0.7 : 1.1)]); // they were there before it
+    if (p.founded || p.camp || altered(p)) for (const o of this.all) if (o.id !== p.id && Math.hypot(o.x - p.x, o.z - p.z) < 30) near.push([o.x, o.z, RADIUS[o.size] * (o.village ? 0.7 : 1.1)]); // they were there before it
     if (slips) for (const o of this.owns.values()) if (o.p.slip && Math.hypot(o.p.x - p.x, o.p.z - p.z) < 30) for (const i of this.slipAt(o.next?.p ?? o.p, view)) if (i.part !== 'smoke') near.push([i.x, i.z, i.scale]);
     const pits = view === 2 && p.village ? [] : this.mines.filter(q => this.shows(q, view) && Math.hypot(q.x - p.x, q.z - p.z) < 30).flatMap(q => this.dig(q, view).takes);
     const hit = (l: readonly (readonly [number, number, number])[]) => (x: number, z: number) => l.some(([a, b, r]) => Math.hypot(a - x, b - z) < r);
@@ -374,13 +376,13 @@ export class SettlementLayer implements MapLayer {
   }
 
   private mine(t: Tile): boolean { for (const o of this.owns.values()) if (o.tile === t) return true; return false; }
-  private keyFor(part: AnyPart, style: FactionCode, minor: boolean): string { return part in WORK_KIT ? `works/${part}` : `${style}/${part}${minor ? '/v' : ''}`; }
+  private keyFor(part: AnyPart, style: FactionCode, minor: boolean): string { return part in WORK_KIT || part in CAMP_KIT ? `works/${part}` : `${style}/${part}${minor ? '/v' : ''}`; }
   /** One mesh for each kind of building. A `~` before its key: another of the same kind, for the ones that are on their way up. */
   private proto(key: string): Mesh {
     const [style, part, minor] = key.replace('~', '').split('/') as [FactionCode | 'mine' | 'works', string, string?];
     let m = this.protos.get(key);
     if (!m) {
-      const s = style === 'mine' ? MINE_KIT[part as MinePart]() : style === 'works' ? WORK_KIT[part as WorkPart]() : isCraft(part) ? craftShape(style, part) : KIT[style][part as Part](), vd = new VertexData();
+      const s = style === 'mine' ? MINE_KIT[part as MinePart]() : style === 'works' ? (WORK_KIT[part as WorkPart] ?? CAMP_KIT[part as CampPart])() : isCraft(part) ? craftShape(style, part) : isStone(part) ? stoneShape(style, part) : KIT[style][part as Part](), vd = new VertexData();
       vd.positions = s.positions; vd.normals = s.normals; vd.colors = s.colors; vd.indices = s.indices;
       m = new Mesh(`mapTown:${key}`, this.ctx.scene);
       vd.applyToMesh(m);
@@ -392,7 +394,7 @@ export class SettlementLayer implements MapLayer {
   }
 
   /** Where a settlement's buildings stand in one view. */
-  plan(p: Place, view: number): Layout { return p.slip ? { items: this.slipAt(p, view), fields: [], radius: 0, wall: [] } : (p.works ? worksLayout : altered(p) ? cityLayout : layout)(p, this.around(p, view), VIEWS[view]); }
+  plan(p: Place, view: number): Layout { return p.slip ? { items: this.slipAt(p, view), fields: [], radius: 0, wall: [] } : (p.camp ? campLayout : p.works ? worksLayout : altered(p) ? cityLayout : layout)(p, this.around(p, view), VIEWS[view]); }
   /** A shipyard's slip at its harbor, clear of the quay and of the town as it was when the campaign began. */
   private slipAt(p: Place, view: number): Item[] {
     let have = this.slips.get(p); if (!have) this.slips.set(p, have = []);
@@ -441,7 +443,7 @@ export class SettlementLayer implements MapLayer {
 
   /** The trodden ground of a place, its fields, and the shadows of its buildings. */
   private paint(g: GroundPaint, p: Place, l: Layout, view: number): void {
-    if (!p.slip) g.earth(p, l, this.site); else for (const i of l.items) if (i.part !== 'smoke') g.yard(i.x, i.z, i.scale * 1.1, EARTH[p.style][0], this.site);
+    if (!p.slip && !p.camp) g.earth(p, l, this.site); else if (p.slip) for (const i of l.items) if (i.part !== 'smoke') g.yard(i.x, i.z, i.scale * 1.1, EARTH[p.style][0], this.site);
     for (const [x, z, r] of l.yards ?? []) g.yard(x, z, r, EARTH[p.style][0], this.site);
     for (const f of l.fields) g.field(f);
     for (const i of l.items) { const tall = TALL[i.part] ?? 0.62; if (tall) g.shadow(i, tall, SHADE[view]!); }
@@ -521,14 +523,14 @@ export class SettlementLayer implements MapLayer {
    * than its houses and covers whatever lies behind him. On dry ground, on the other side where this one is water.
    */
   private aside(p: Place, m: Berth): [number, number] {
-    const r = this.radius(p), at = (side: number, rank: number, deep: number, clear: number): [number, number] => [p.x + side * (r * (p.founded ? 1.3 : 1.02) + m.half * clear + rank * m.room), p.z - deep * r];
-    const key = `${this.view}|${m.side}|${m.rank}|${Math.round(m.half)}`;
+    const r = this.radius(p), first = p.camp ? (p.camp.face[0] > 0 ? -1 : 1) : m.side, at = (side: number, rank: number, deep: number, clear: number): [number, number] => [p.x + side * (r * (p.founded ? 1.3 : p.camp ? 0.86 : 1.02) + m.half * clear + rank * m.room), p.z - deep * r];
+    const key = `${this.view}|${first}|${m.rank}|${Math.round(m.half)}`;
     let had = this.asides.get(p.id); if (!had) this.asides.set(p.id, had = new Map());
     let c = had.get(key);
     if (c === undefined) {
       const dry = (q: Post): boolean => { const [x, z] = at(...q); return [-0.8, 0, 0.8].every(d => this.site.dry(x + d, z)); }, far = m.rank ? m.rank + 1 : 0;
       const clear = [0.5, 0.2, 0.8, -0.1, 1.2, 1.6], tight = [0.5, 0.9, 1.4]; // on a narrow shore he may stand closer and hide a little of it
-      c = [...clear.map((d): Post => [m.side, m.rank, d, 1]), ...clear.map((d): Post => [-m.side, far, d, 1]), ...tight.flatMap((d): Post[] => [[m.side, 0, d, 0.3], [-m.side, 0, d, 0.3]])].find(dry) ?? null;
+      c = [...clear.map((d): Post => [first, m.rank, d, 1]), ...clear.map((d): Post => [-first, far, d, 1]), ...tight.flatMap((d): Post[] => [[first, 0, d, 0.3], [-first, 0, d, 0.3]])].find(dry) ?? null;
       had.set(key, c);
     }
     return c ? at(...c) : this.foot(p);
@@ -540,7 +542,7 @@ export class SettlementLayer implements MapLayer {
     // A small new town lies at its harbor, often far from the middle of the hex, and he would stand right before it.
     for (const { p } of this.owns.values()) {
       if (p.slip) continue;
-      const w = p.founded && p.post && this.seen(p) ? 1 - ramp((Math.hypot(p.post[0] - x, p.post[1] - z) - POST_KM[0]) / (POST_KM[1] - POST_KM[0])) : 0;
+      const w = (p.founded || p.camp) && p.post && this.seen(p) ? 1 - ramp((Math.hypot(p.post[0] - x, p.post[1] - z) - POST_KM[0]) / (POST_KM[1] - POST_KM[0])) : 0;
       if (w > 0) { const [fx, fz] = man ? this.aside(p, man) : this.foot(p); return [x + w * (fx - x), z + w * (fz - z)]; }
     }
     let near: Place | null = null, d = Infinity;

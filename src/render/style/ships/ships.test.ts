@@ -64,6 +64,20 @@ describe('damage to warships (#319)', () => {
     for (const id of SHIP_IDS) for (const l of LEVELS) { let sum = 0, n = 0; const p = buildShip(id, l); for (const k of Object.values(p)) for (const a of [k.pos, k.nrm, k.col, k.uv, k.idx]) for (const x of a) sum += x * (1 + (n++ % 97)); expect(sum, `${id} level ${l}`).toBeCloseTo(was[id][l]!, 0); }
     const a = shipPose('sunbeak', { ...still, time: 3, speed: 0.6 }, new Float32Array(80)); expect([...shipPose('sunbeak', { ...still, time: 3, speed: 0.6, hull: 95, sink: 0, strike: 0 }, new Float32Array(80))]).toEqual([...a]);
   });
+  it('wears the colors of whoever owns her, and keeps her shape (Eric, Dec 27)', () => {
+    const colors = (p: ReturnType<typeof buildShip>): string => Object.values(p).map(g => [...g.col].map(c => c.toFixed(2)).join()).join('|');
+    for (const id of SHIP_IDS) for (const l of LEVELS) {
+      const own = buildShip(id, l), seen = new Set([colors(own)]);
+      expect(colors(buildShip(id, l, { faction: SHIPS[id].faction }))).toBe(colors(own));
+      for (const f of ['valley', 'southland', 'cascadia', 'basin'] as const) if (f !== SHIPS[id].faction) {
+        const p = buildShip(id, l, { faction: f });
+        for (const k of SHIP_PARTS) { expect([...p[k].pos], `${id} ${f} ${k}`).toEqual([...own[k].pos]); expect(p[k].idx.length).toBe(own[k].idx.length); }
+        expect(seen.has(colors(p)), `${id} of ${f} at level ${l}`).toBe(false); seen.add(colors(p));
+      }
+    }
+    const sails = (['valley', 'southland', 'cascadia', 'basin'] as const).map(f => [...sailPicture('fin_boat', 64, f).data].join()); expect(new Set(sails).size).toBe(4);
+    expect([...sailPicture('span_galley', 64, 'cascadia').data]).toEqual([...sailPicture('fin_boat', 64).data]);
+  });
   it('calls a hull damaged under 90 and wrecked at 50 or less, as the panels do', () => { expect([100, 90, 89, 51, 50, 0].map(wearOf)).toEqual(['whole', 'whole', 'damaged', 'damaged', 'wrecked', 'wrecked']); });
   it('keeps hurt ships inside the same budgets, with sound numbers, and takes cloth away', () => {
     for (const id of SHIP_IDS) for (const l of LEVELS) {

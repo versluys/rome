@@ -12,6 +12,7 @@ import type { Land, Place } from './land';
 import { canArm, equipAll, equipment, fitting, kitFor, kitOf, kitsFor, kitWith, knowsKit, menFor, lacksOf, piecesOf } from './kit';
 import { GOODS, lies, metalFor, PIECES, stock, storeOf, takeOut, workAll, type Metalwork, type Piece, type Shop } from './metal';
 import type { News } from './news';
+import { roadsFrom } from './paving';
 import { atPeace } from './peace';
 import { garrisonOf, holderOf, ownPlace, withGarrison } from './places';
 import { START_LIST, TRAIN_TURNS } from './rules';
@@ -188,7 +189,7 @@ export function city(l: Land, s: CampaignState, id: PlaceId): CityView | null {
   const offer = (t: string): RecruitOffer => { const cost = costOf(t), full = typeOf(t).men, lacks = lacking(s, p, f, t); return { ...(lacks && { lacks }), t, coin: cost.coin, men: cost.manpower, grain: eats({ t, men: full }), turns: turnsFor(f, t), ...(cost.bronze && { bronze: cost.bronze }), ok: canTrain(l, s, p, t), ...(knows && !isElite({ t }) && { kits: kitsFor(l, s, p, t) }) }; }, knows = knowsKit(l, s, f);
   return {
     place: id, coin: placeCoin(l, s, p), grain: placeGrain(l, s, p), men: s.regions[p.region] === f ? { now, most: mostMen(l, p.region, tax), grows: growth(l, p.region, now, tax) } : { now: 0, most: 0, grows: 0 },
-    offers: trained(f).map(offer), training: inTraining(s, p).map(t => ({ ...t, turnsLeft: t.ready - s.turn })), slots: slotsOf(s, p), ...site(l, s, p),
+    offers: trained(f).map(offer), training: inTraining(s, p).map(t => ({ ...t, turnsLeft: t.ready - s.turn })), slots: slotsOf(s, p), ...site(l, s, p), roads: roadsFrom(l, s, p),
     // What will really join, and what that costs. Only when nobody can: what all of it would take.
     refill: worn.length ? { coin: done?.coin ?? coin, men: done?.men ?? need, ...Object.fromEntries(Object.entries(done?.goods ?? all).filter(([, n]) => n)), units: able.map(u => u.id), ok: typeof ok === 'string' ? ok : done ? true : shortOf(l, s, p, able) } : null,
     ...(kits && { equip: kits }), ...(everybody && { equipAll: everybody }), ...(smiths.length > 0 && { smiths }), ...(stores.length > 0 && { stores }),

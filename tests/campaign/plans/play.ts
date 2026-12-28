@@ -16,12 +16,13 @@ import { land } from '../tin';
 import { realWorld } from '../world';
 
 /** `none` never builds. `repair` only gives large capitals and those at the front their barracks and range back. The others do that too, and besides build only markets, only barracks, ranges and stables at the front, only granaries, or in `mixed` the quickest markets, then the front, then other markets.
+ * `roads` (#306) paves his own roads that lead to those capitals at the front, the shortest first.
  * `low` is `repair` with low taxes all along. `grow` puts his coin into growing cities, what pays soonest first, and in the regions he wants to grow next he raises only men they can spare.
  * `growlow` does the same with low taxes all along, and `both` with his own taxes and after the quickest markets.
  * `arms` (#359) builds one forge and gives arms to his men, `smithy` also a foundry and the forge's second level, for armor, and `smithmix` does that after the quickest markets.
  */
-export type Plan = 'none' | 'repair' | 'markets' | 'troops' | 'mixed' | 'granary' | 'low' | 'grow' | 'growlow' | 'both' | 'arms' | 'smithy' | 'smithmix';
-export const PLANS: readonly Plan[] = ['none', 'repair', 'markets', 'troops', 'mixed', 'granary', 'low', 'grow', 'growlow', 'both', 'arms', 'smithy', 'smithmix'];
+export type Plan = 'none' | 'repair' | 'roads' | 'markets' | 'troops' | 'mixed' | 'granary' | 'low' | 'grow' | 'growlow' | 'both' | 'arms' | 'smithy' | 'smithmix';
+export const PLANS: readonly Plan[] = ['none', 'repair', 'roads', 'markets', 'troops', 'mixed', 'granary', 'low', 'grow', 'growlow', 'both', 'arms', 'smithy', 'smithmix'];
 export interface Row {
   plan: Plan; player: FactionCode; seed: number;
   /** At the start of every turn: his regions, what his places bring in at normal taxes, what all his men are worth in battle, and his coin. */
@@ -133,6 +134,15 @@ export function play(plan: Plan, player: FactionCode, seed: number, turns = 40, 
     }
   };
 
+  /** Like the others he puts at most half of his coin into it in a turn, and he paves one road at a time from each city at the front. */
+  const lay = (): void => {
+    let left = Math.floor(purse() * HOLD);
+    for (const p of capitals().filter(x => front(x) <= FRONT).sort((a, b) => front(a) - front(b) || (a.id < b.id ? -1 : 1)).slice(0, FRONTS)) {
+      const all = engine.city(s, p.id)!.roads!, r = all.some(x => x.turnsLeft) ? undefined : all.find(x => x.next?.ok === true);
+      if (r && r.next!.coin <= left && purse() - r.next!.coin >= KEEP && go({ kind: 'pave', road: r.id })) { left -= r.next!.coin; row.spent += r.next!.coin; row.built.road = (row.built.road ?? 0) + 1; }
+    }
+  };
+
   /** He trains the kind he is shortest of, where the region still has the men, as long as he can go on feeding all of them. */
   const recruit = (): void => {
     for (let n = 0; n < 12; n++) {
@@ -152,6 +162,7 @@ export function play(plan: Plan, player: FactionCode, seed: number, turns = 40, 
     go({ kind: 'tax', level: plan === 'low' || plan === 'growlow' ? 'low' : purse() < 600 ? 'high' : purse() > 2500 ? 'low' : 'normal' });
     if (r.missing) go({ kind: 'buyGrain', grain: Math.max(1, Math.min(2 * r.missing, r.room, Math.floor(purse() / 3))) });
     build();
+    if (plan === 'roads') lay();
     if (grows) growCities();
     for (const p of capitals()) {
       const c = engine.city(s, p.id)!;

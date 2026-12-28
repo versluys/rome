@@ -13,13 +13,14 @@ export type Level = 0 | 1 | 2;
 const NONE: Built = {}, begun = new WeakMap<Place, Built>();
 /**
  * What a place begins every campaign with, by the size it began with: growing hands out no buildings. A founded town begins with nothing.
+ * The seat of a faction has a wall of stone (#373).
  * Where copper or tin is mined for a people whose men need bronze a foundry stands (#359), because bronze was made there before there were any.
  */
 export function startOf(p: Place): Built {
   let b = begun.get(p);
   if (!b) {
     const was = p.born ?? p.size, smelts = p.kind === 'capital' && !!p.ores?.some(o => o === 'copper' || o === 'tin') && fieldsBronze(p.home);
-    begun.set(p, b = p.founded ? NONE : { ...(was && STARTS[p.kind].find(([size]) => was >= size)?.[1]), ...(smelts && { foundry: 1 as const }), ...(p.seat && SEAT_STARTS[p.home]) });
+    begun.set(p, b = p.founded ? NONE : { ...(was && STARTS[p.kind].find(([size]) => was >= size)?.[1]), ...(smelts && { foundry: 1 as const }), ...(p.seat && was && { wall: 1 as const }), ...(p.seat && SEAT_STARTS[p.home]) });
   }
   return b;
 }
@@ -39,7 +40,7 @@ export const growingAt = (s: CampaignState, p: Place): Growing | undefined => s.
 export const withGrowing = (s: CampaignState, p: Place, g: Growing | undefined): CampaignState => set(s, 'growing', p.id, g);
 export const withSize = (s: CampaignState, p: Place, size: SettlementSize): CampaignState => set(s, 'sizes', p.id, size);
 export const withGood = (s: CampaignState, region: string, turns: number): CampaignState => ((s.economy!.good?.[region] ?? 0) === turns ? s : set(s, 'good', region, turns || undefined));
-function withBuilt(s: CampaignState, p: Place, to: Partial<Record<Building, Level>>): CampaignState {
+export function withBuilt(s: CampaignState, p: Place, to: Partial<Record<Building, Level>>): CampaignState {
   const start = startOf(p), same = BUILDINGS.every(b => (to[b] ?? 0) === (start[b] ?? 0));
   return set(s, 'built', p.id, same ? undefined : Object.fromEntries(BUILDINGS.flatMap(b => (to[b] ? [[b, to[b]]] : []))) as Built);
 }
@@ -49,6 +50,15 @@ export const knowSmiths = (l: Land, s: CampaignState): CampaignState => l.places
   const had = s.economy!.built?.[p.id], { foundry, forge } = startOf(p);
   return !had || had.foundry || had.forge || !(foundry || forge) ? x : withBuilt(x, p, { ...had, ...(foundry && { foundry }), ...(forge && { forge }) });
 }, s);
+
+/** It has a wall of stone, and so a gate that can be shut (#373). */
+export const walled = (s: CampaignState, p: Place): boolean => levelOf(s, p, 'wall') > 0;
+/** A save from before there were walls has no list of new names. The seats that lost nothing have the wall of the start there, also those that built something since. */
+export function knowWalls(l: Land, s: CampaignState): CampaignState {
+  if (s.renamed) return s;
+  const next = !s.economy?.built ? s : l.places.reduce((x, p) => { const had = x.economy!.built![p.id]; return had && !had.wall && startOf(p).wall && holderOf(x, p) === p.home ? withBuilt(x, p, { ...had, wall: 1 }) : x; }, s);
+  return { ...next, renamed: [] };
+}
 
 /** Of what a place holder gets a turn. In a hundred of the coin the place gives, more grain than its size stores, and squadrons more at a time in its harbors. */
 export const marketPercent = (s: CampaignState, p: Place): number => { const n = levelOf(s, p, 'market'); return n ? MARKET_PERCENT[n - 1]! : 0; };

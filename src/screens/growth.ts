@@ -17,8 +17,8 @@ export interface Garden {
   readonly taxes?: () => void;
 }
 
-/** What a want says while it goes well. While it does not, the engine says what is wrong. */
-const WELL: Readonly<Record<Want['want'], string>> = { men: 'Enough men', bread: 'All are fed', peace: 'At peace' };
+/** What a want says while it goes well. While it does not, the engine says what is wrong. Of peace only that no enemy is near: there may still be war. */
+const WELL: Readonly<Record<Want['want'], string>> = { men: 'Enough men', bread: 'All are fed', peace: 'No enemy near' };
 
 const tipOf = (g: GrowthView, kind: Garden['kind']): string => [
   g.good.of > 0 ? `Good turns\tA turn is good when it ends with men enough in the region, everybody fed and no enemy there. After ${g.good.of} of them in a row every place of the region can grow. One bad turn starts the count again.`

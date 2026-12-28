@@ -86,6 +86,7 @@ export class Command implements FieldTaps {
     fit(); addEventListener('resize', () => { fit(); this.seatSound(); }, whileOpen());
     d.canvas.addEventListener('pointermove', e => { this.mouse = e.pointerType === 'mouse' && !e.buttons ? { x: e.clientX, y: e.clientY } : null; });
     d.canvas.addEventListener('pointerleave', () => { this.mouse = null; });
+    const ctl = this.panel.q('.ctl'), seen = new ResizeObserver(() => this.panel.root.style.setProperty('--ctl', `${Math.ceil(ctl.offsetWidth)}px`)); seen.observe(ctl); whileOpen().signal!.addEventListener('abort', () => seen.disconnect());
     this.reset();
   }
 
@@ -395,16 +396,18 @@ this.outline();
     if (this.info && this.now > this.infoT) this.info = null;
     if (this.given && this.now - this.given.t > GLOW) { this.given = null; this.drawT = 0; }
     const row = (s: Sign, head: string, text: string, end = '', tip = ''): string => `<div class="in"${tip ? ` data-tip="${esc(tip)}"` : ''}>${sign(s)}<div class="tx"><b>${esc(head)}</b><span>${esc(text)}</span></div>${end}</div>`, g = this.given, k = this.picked;
+    // On a phone his card is lit while he is picked, so the line has the room for the order alone.
+    const says = (n: string, o: ArmyOrder): string => (phone ? orderHead(o, names).replace(/^./, c => c.toUpperCase()) : `${n}: ${orderHead(o, names)}`);
     const down = k === null || this.before ? '' : button('lead:' + k, phone ? 'Lead' : 'Lead him', { label: 'Lead him', tip: 'Go down to his men and order any unit yourself. He leads the others.' });
     if (this.leading !== null || this.d.session.replaying || this.S.over) html = '';
     else if (this.info) { html = row(this.info.sign, this.info.head, this.info.text); bad = this.info.sign === 'bad'; }
     else if (k !== null && this.aimed) {
       const o = this.asks(this.aimed, k), look = this.look(k, o, 1); bad = !!look.refused;
-      html = row(bad ? 'bad' : signFor(o), `${names.own[k]}: ${orderHead(o, names)}`, look.refused ? REFUSED[look.refused] : promise(o, look.eta, names, phone, 'foe' in o ? this.foe[o.foe] : undefined, this.own[k]), down, ORDER_TIPS[o.kind]);
+      html = row(bad ? 'bad' : signFor(o), says(names.own[k]!, o), look.refused ? REFUSED[look.refused] : promise(o, look.eta, names, phone, 'foe' in o ? this.foe[o.foe] : undefined, this.own[k]), down, ORDER_TIPS[o.kind]);
     } else if (k !== null) {
-      const c = this.own[k]!; html = row(this.signOf(c), `${c.general}: ${orderHead(c.order, names)}`, this.before ? willBe(c.order, this.look(k, c.order).eta) : stateWords(c, names, phone), (phone ? markHtml([...firmTips(c), ORDER_TIPS[c.order.kind]].join('\n')) : '') + down);
+      const c = this.own[k]!; html = row(this.signOf(c), says(c.general, c.order), this.before ? willBe(c.order, this.look(k, c.order).eta) : stateWords(c, names, phone), (phone ? markHtml([...firmTips(c), ORDER_TIPS[c.order.kind]].join('\n')) : '') + down);
     } else if (g) html = row(signFor(g.order), `${names.own[g.k]}: ${orderHead(g.order, names)}`, promise(g.order, g.look.eta, names, phone, 'foe' in g.order ? this.foe[g.order.foe] : undefined), g.before ? button('undo', phone ? '' : 'Take back', { sign: 'undo', label: 'Take back', tip: 'He goes on with the order he had.' }) : '', ORDER_TIPS[g.order.kind]);
-    if (!html && !this.taught && this.leading === null && !this.d.session.replaying && !this.S.over && this.own.every(c => c.state !== 'broken')) html = row('attack', phone ? 'Tap an army, then its target' : 'Click an army, then its target', phone ? 'An enemy, a friend or the ground' : 'An enemy to attack, a friend to support, or the ground');
+    if (!html && !this.taught && this.leading === null && !this.d.session.replaying && !this.S.over && this.own.every(c => c.state !== 'broken')) html = row('attack', phone ? 'Tap an army' : 'Click an army, then its target', phone ? 'Then its target, or the ground' : 'An enemy to attack, a friend to support, or the ground');
     e.hidden = !html; if (html) write(e, html); flip(e, 'no', bad);
   }
 
@@ -486,7 +489,7 @@ this.outline();
   private hand(): void {
     const k = this.leading, lead = this.panel.q('.lead'), bar = this.panel.q('.unitbar'); lead.hidden = k === null; if (k === null) { write(bar, ''); return; }
     const us = this.unitsOf(k), mine = this.inHand(k).length, rest = us.filter(u => SIM.active(u)).length - mine, { sel } = this.d, name = this.names.own[k]!;
-    write(lead, `<div class="in">${face(k)}<div class="tx"><b>You lead ${esc(name)}'s army</b><span>${mine === 0 ? 'No units in your hand' : mine === 1 ? '1 unit in your hand' : `${mine} units in your hand`}${this.phone ? '' : `. He leads ${mine ? 'the other' : 'all'} ${rest}`}</span></div>${button('give', 'Give back', { cls: 'main', tip: `${name} takes your units from where they stand and goes on with his order.` })}</div>`);
+    write(lead, `<div class="in">${face(k)}<div class="tx"><b>You lead ${esc(this.phone ? name : `${name}'s army`)}</b><span>${mine === 0 ? 'No units in your hand' : mine === 1 ? '1 unit in your hand' : `${mine} units in your hand`}${this.phone ? '' : `. He leads ${mine ? 'the other' : 'all'} ${rest}`}</span></div>${button('give', 'Give back', { cls: 'main', tip: `${name} takes your units from where they stand and goes on with his order.` })}</div>`);
     const look = (list: readonly UnitView[]): string => (list.some(u => sel.has(u)) ? ' mine' : list.some(u => u.inHand) ? ' held' : '') + (list.length && list.every(u => u.state === 'routing') ? ' run' : ''), share = (list: readonly UnitView[]): number => Math.round(list.reduce((s, u) => s + (u.state === 'ready' ? u.n : 0), 0) / Math.max(1, list.reduce((s, u) => s + u.start, 0)) * 100);
     const small = this.phone || innerWidth < us.length * 47 + 64;
     write(bar, PILES.map(([cls, title]) => {

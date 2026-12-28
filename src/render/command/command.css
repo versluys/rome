@@ -131,12 +131,14 @@ body.replaying #gb :is(.pow,.ctl,.menu,.gens,.left,.cries,.slip,.stands),body.fp
 #gb.ph .menu #snd,#gb.ph .menu #sndBtn{width:46px;height:46px}
 
 /* ------- phone ------- */
-#gb.ph{--l:max(8px,env(safe-area-inset-left));--r:max(8px,env(safe-area-inset-right));--t:max(6px,env(safe-area-inset-top));--b:max(7px,env(safe-area-inset-bottom))}
+#gb.ph{--l:max(8px,env(safe-area-inset-left));--r:max(8px,env(safe-area-inset-right));--t:max(6px,env(safe-area-inset-top));--b:max(7px,env(safe-area-inset-bottom));--pow:226px;--ctl:246px;--corner:142px}
+/* Everything in one row keeps clear of its neighbors, also beside a notch: `--ctl` is how wide the bar at the right is now (index.ts), `--corner` the room for the button at the bottom right. */
+#gb.ph :is(.slip,.lead){left:calc(var(--l) + var(--pow) + 6px);max-width:calc(100% - var(--l) - var(--r) - var(--pow) - var(--ctl) - 12px)}
 #gb.ph :is(h2,.nm){font-size:17px}
-#gb.ph .pow{width:226px}#gb.ph .pow .in{padding:6px 11px 7px;gap:4px 8px;grid-template-columns:minmax(44px,auto) 1fr minmax(44px,auto)}#gb.ph .pow b{font-size:15px}#gb.ph .track{height:9px}
+#gb.ph .pow{width:var(--pow)}#gb.ph .pow .in{padding:6px 11px 7px;gap:4px 8px;grid-template-columns:minmax(44px,auto) 1fr minmax(44px,auto)}#gb.ph .pow b{font-size:15px}#gb.ph .track{height:9px}
 #gb.ph .ctl .in{padding:3px;gap:3px}#gb.ph .ctl .cz{min-width:46px;font-size:15px}#gb.ph .btn{padding:0 11px;font-size:15px}#gb.ph .ctl .btn span:not(:only-child),#gb.ph .speeds{display:none}#gb.ph .cycle{display:inline-flex}#gb.ph.before .cycle{display:none}
 #gb.ph .menu{top:calc(var(--t) + 54px)}
-#gb.ph .gens{left:var(--l);right:auto;gap:6px;justify-content:flex-start}#gb.ph .gen{width:min(203px,calc((100vw - 28px)/3))}#gb.ph .gen .in{height:66px;grid-template-columns:50px 1fr;gap:0 9px;padding-right:9px;--n:7px}#gb.ph .gen .tx{padding:6px 0 7px}#gb.ph .gen .do{display:none}#gb.ph .gen .st{font-size:14.5px;margin-top:3px}#gb.ph .firm{position:absolute;right:9px;top:7px;gap:5px;margin:0}#gb.ph .gen:has(.mine:not([hidden])) .firm{right:32px}#gb.ph .firm span{display:none}#gb.ph .firm .pip{width:16px;height:16px}#gb.ph kbd{display:none}#gb.ph .gen .nm{margin:0}#gb.ph .men{height:6px}#gb.ph .gen .mine{top:6px;right:8px}
+#gb.ph .gens{left:var(--l);right:auto;gap:6px;justify-content:flex-start}#gb.ph .gen{width:min(203px,calc((100vw - var(--l) - var(--r) - var(--corner) - 18px)/3))}#gb.ph .gen .in{height:66px;grid-template-columns:50px 1fr;gap:0 9px;padding-right:9px;--n:7px}#gb.ph .gen .tx{padding:6px 0 7px}#gb.ph .gen .do{display:none}#gb.ph .gen .st{font-size:14.5px;margin-top:3px}#gb.ph .firm{position:absolute;right:9px;top:7px;gap:5px;margin:0}#gb.ph .gen:has(.mine:not([hidden])) .firm{right:32px}#gb.ph .firm span{display:none}#gb.ph .firm .pip{width:16px;height:16px}#gb.ph kbd{display:none}#gb.ph .gen .nm{margin:0}#gb.ph .men{height:6px}#gb.ph .gen .mine{top:6px;right:8px}
 #gb.ph .std svg.fl{width:32px;height:43px}#gb.ph .std .tag{font-size:14px;padding:3px 8px 4px}#gb.ph .std.foe svg.fl{position:absolute;left:0;top:-7px;width:25px;height:34px;z-index:1}#gb.ph .std.foe .tag{margin:0 0 0 12px;padding:3px 8px 4px 16px}#gb.ph .std.foe .tag svg.i{display:none}
 /* once they fight, his own flags stand beside the names too: three armies in one fight would hide it under their cloth */
 #gb.ph .std.own.met svg.fl{position:absolute;left:0;top:-8px;width:27px;height:37px;z-index:1}#gb.ph .std.own.met .tag{margin:0 0 0 13px;padding-left:18px}#gb.ph .std.own.met:not(.bad):not(.hit) .tag svg.i{display:none}
@@ -144,13 +146,13 @@ body.replaying #gb :is(.pow,.ctl,.menu,.gens,.left,.cries,.slip,.stands),body.fp
 #gb.ph .bal{min-width:88px;height:7px}
 #gb.ph .left{top:calc(var(--t) + 50px);gap:5px}#gb.ph .say{width:262px}#gb.ph .say .in{grid-template-columns:36px 1fr;gap:0 9px;min-height:44px}#gb.ph .say .tx{font-size:14.5px;padding:5px 0 6px;line-height:1.16}#gb.ph .say time{display:none}
 #gb.ph .cry{width:318px}#gb.ph .cry .in{grid-template-columns:62px 1fr;min-height:112px;gap:0 11px;padding-right:9px}#gb.ph .cry .tx{padding:8px 0}#gb.ph .cry p{font-size:15.5px;margin:3px 0 7px}
-#gb.ph .slip{left:calc(var(--l) + 232px);transform:none;bottom:auto;top:var(--t)}#gb.ph .slip .in{min-height:52px;padding:4px 5px 5px 12px;gap:11px;--n:7px}#gb.ph .slip b{font-size:15.5px}#gb.ph .slip .tx span{font-size:14.5px}#gb.ph .slip .in>svg{width:26px;height:26px}#gb.ph .slip .in:has(.tipm){gap:7px}#gb.ph .slip .in:has(.tipm)>svg{display:none}
+#gb.ph .slip{transform:none;bottom:auto;top:var(--t)}#gb.ph .slip .in{min-height:52px;padding:4px 5px 5px 12px;gap:11px;--n:7px}#gb.ph .slip b{font-size:15.5px}#gb.ph .slip .tx span{font-size:14.5px}#gb.ph :is(.slip,.lead) .tx{min-width:0;padding-right:0}#gb.ph :is(.slip,.lead) .tx>*{white-space:normal;line-height:1.12}#gb.ph :is(.slip,.lead) .in>:not(.tx){flex:none}#gb.ph .slip .btn{position:relative;z-index:1}#gb.ph .slip .in>svg{width:26px;height:26px}#gb.ph .slip .in:has(.tipm){gap:6px;padding-left:10px}#gb.ph .slip .in:has(.tipm)>svg{display:none}
 #gb.ph .tgt{height:44px;min-width:44px;padding:0 10px 0 8px;font-size:14.5px;gap:6px}#gb.ph .tgt svg.i{width:20px;height:20px}#gb.ph .hand{margin:-22px 0 0 -22px;width:44px;padding:0}#gb.ph .hand span{display:none}
-#gb.ph .lead{left:calc(var(--l) + 232px)}#gb.ph.leads .more{display:none}#gb.ph .lead .in{grid-template-columns:44px auto auto;min-height:52px;gap:0 10px;padding-right:4px}#gb.ph .lead b{font-size:15.5px}#gb.ph .lead .tx span{font-size:14px}
+#gb.ph.leads .more{display:none}#gb.ph .lead .in{grid-template-columns:44px minmax(0,auto) auto;min-height:52px;gap:0 10px;padding-right:4px}#gb.ph .lead b{font-size:15.5px}#gb.ph .lead .tx span{font-size:14px}
 #gb.ph .unitbar{left:var(--l);right:auto;gap:5px}
 #gb.ph.leads .gens{top:calc(var(--t) + 56px);gap:5px}#gb.ph.leads .gen{width:158px}#gb.ph.leads .gen .in{height:46px;grid-template-columns:36px 1fr;gap:0 8px}#gb.ph.leads .gen .nm{font-size:14.5px}#gb.ph.leads .gen .tx{padding:5px 0}#gb.ph.leads .gen .st{font-size:14px;margin-top:1px}#gb.ph.leads .men{display:none}
 #gb.leads .firm{position:absolute;right:9px;top:8px;margin:0}#gb.leads .firm span{display:none}#gb.ph .blow>div{padding:6px 30px 7px;gap:1px}#gb.ph .blow b{font-size:18px}#gb.ph .verdict b{font-size:21px}#gb.ph .blow span{font-size:15px}
-#gb .rear{display:none}#gb.ph .rear{display:inline-flex;position:absolute;right:var(--r);bottom:var(--b);height:52px;min-width:140px}#gb.ph.leads .left{left:calc(var(--l) + 166px);top:calc(var(--t) + 58px)}
+#gb .rear{display:none}#gb.ph .rear{display:inline-flex;position:absolute;right:var(--r);bottom:var(--b);height:52px;min-width:116px;max-width:var(--corner)}#gb.ph.leads .left{left:calc(var(--l) + 166px);top:calc(var(--t) + 58px)}
 #gb.ph .stands{top:calc(var(--t) + 56px)}#gb.ph .stands .in{padding:6px;gap:5px}#gb.ph .stands h2{display:none}#gb.ph .begin{height:58px;padding:0 20px}
 body.grand.ph #bottom{left:auto;right:max(8px,env(safe-area-inset-right));bottom:max(7px,env(safe-area-inset-bottom));width:calc(100vw - 438px);justify-content:flex-end}
 body.grand.ph #orders{flex:0 1 auto;justify-content:flex-end;gap:4px;max-width:100%}body.grand.ph #orders button{min-width:44px;padding:0 11px;font-size:15px}
@@ -164,3 +166,6 @@ body.grand.ph:not(.more) #orders .extra{display:none}
 /* In the ranks of an army he leads: under the line that says so. */
 body.grand.fpv #fpBar{top:calc(max(8px,env(safe-area-inset-top)) + 92px)}
 body.grand.ph.fpv #fpBar{top:calc(max(6px,env(safe-area-inset-top)) + 62px)}
+/* A small phone: narrower strength bar, smaller faces. */
+@media(max-width:800px){#gb.ph{--pow:180px}#gb.ph:not(.leads) .gen .in{grid-template-columns:40px 1fr;gap:0 8px}}
+@media(max-width:700px){#gb.ph{--pow:160px}#gb.ph .slip b{font-size:14px}#gb.ph .slip .in{gap:6px;padding-left:9px}#gb.ph .slip .in>svg{display:none}#gb.ph .lead .face{display:none}#gb.ph .lead .in{grid-template-columns:minmax(0,auto) auto;padding-left:12px}}

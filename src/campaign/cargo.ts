@@ -6,10 +6,10 @@
 //   - No ship leaves harbor when winter would find it out at sea.
 import { MARCH_UNIT, type CampaignFleet, type CampaignState, type Caravan } from '../shared/campaign';
 import type { FactionCode, Season } from '../shared/hexmap';
-import { findPath, reach, SEASONS, stepCost, type March, type MarchMap } from '../shared/march';
+import { findPath, neighbours, reach, SEASONS, stepCost, type March, type MarchMap } from '../shared/march';
 import { guarded } from './fleets';
 import type { Land } from './land';
-import { fights } from './places';
+import { fights, holderOf } from './places';
 import { SUMMER_WIND, TRADE_SHIP } from './rules';
 import { eyes } from './sight';
 import { chart, holds, mayEnter, price, type Port, type Sailor } from './water';
@@ -78,7 +78,8 @@ export function shipping(l: Land, s: CampaignState, c: Pair, who: March, roads: 
   if (!l.waterFreight || !outs.length || !ins.length) return undefined;
   const shut = pirates(l, s, c, true), on = new Map<string, ReadonlyMap<string, number>>();
   let land: MarchMap | undefined;
-  const map = (): MarchMap => (land ??= roads([...outs, ...ins].map(p => p.hex)));
+  // A city beside a harbor can be reached from it without a road, as Rosa from Bechers Bay.
+  const map = (): MarchMap => (land ??= roads([...outs, ...ins].flatMap(p => [p.hex, ...neighbours(p.hex).filter(h => { const x = l.placeAt.get(h); return !!x && theirs(c, holderOf(s, x)); })])));
   const from = (hex: string): ReadonlyMap<string, number> => { let r = on.get(hex); if (!r) on.set(hex, r = reach(map(), hex, Infinity, who)); return r; };
   const road = (a: string, b: string): readonly string[] => findPath(map(), a, b, who)!.hexes.slice(1);
   const weigh = (p: { cost: number; water: number }): number => p.cost * l.freight + p.water;

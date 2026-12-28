@@ -48,12 +48,12 @@ export function lacking(s: CampaignState, p: Place, f: FactionCode, t: string): 
 
 const priceOf = (b: Building, level: 1 | 2): { coin: number; turns: number } => { const [coin, turns] = BUILD[b][level - 1]!; return { coin, turns }; };
 export const roomOf = (p: Place): number => (p.size ? ROOM[p.kind][p.size] : 0);
-/** Every level that stands or is going up. A work is always one level. */
-const used = (s: CampaignState, p: Place): number => levels(standing(s, p)) + (workAt(s, p) ? 1 : 0);
+/** Every level that stands or is going up. A work is always one level. A wall goes round the city and takes none of its room. */
+const used = (s: CampaignState, p: Place): number => { const w = workAt(s, p); return levels(standing(s, p)) - levelOf(s, p, 'wall') + (w && w.building !== 'wall' ? 1 : 0); };
 
 /** The highest level that would do something for this holder in a place like this. */
 function mostAt(l: Land, p: Place, f: FactionCode, b: Building): Level {
-  if (!p.size || (b === 'shipyard' && !portsAt(l, p).length)) return 0;
+  if (!p.size || (b === 'shipyard' && !portsAt(l, p).length) || (b === 'wall' && p.kind === 'town')) return 0;
   const most = Math.min(BUILD[b].length, p.kind === 'town' ? TOWN_LEVEL : 2) as 1 | 2;
   if (b !== 'barracks' && b !== 'range' && b !== 'stables') return most;
   const does = trainsAt(f, b, most);
@@ -65,7 +65,7 @@ function canErect(s: CampaignState, p: Place, b: Building, level: 1 | 2): true |
   const w = workAt(s, p), { coin } = priceOf(b, level), has = s.economy!.treasury[holderOf(s, p)].coin;
   if (growingAt(s, p)) return `${p.name} is growing, and nothing else goes up there meanwhile.`;
   if (w) return w.building === b ? 'It is going up now.' : `${p.name} builds one thing at a time, and is at work on its ${w.building}.`;
-  if (used(s, p) >= roomOf(p)) return `${p.name} has no room for more.`;
+  if (b !== 'wall' && used(s, p) >= roomOf(p)) return `${p.name} has no room for more.`;
   if (besieged(s, p)) return NEAR;
   return has >= coin || `It costs ${coin} coin, and you have ${has}.`;
 }
@@ -79,6 +79,7 @@ function noMore(l: Land, s: CampaignState, p: Place, b: Building): string {
   const now = levelOf(s, p, b), f = holderOf(s, p);
   if (b === 'shipyard' && !portsAt(l, p).length) return `${p.name} has no harbor.`;
   if (!p.size) return `${p.name} has no room for more.`;
+  if (b === 'wall' && p.kind === 'town') return `${p.name} is a town, and only a capital has a wall of stone.`;
   if (now >= (p.kind === 'town' ? TOWN_LEVEL : BUILD[b].length)) return p.kind === 'town' && now < BUILD[b].length ? `${p.name} is a town, and only a capital builds higher.` : 'It goes no higher.';
   const all = trainsAt(f, b, 2);
   return all.length && !now ? `Only a capital can train ${list(all.map(t => typeOf(t).label))}.` : 'It would train nobody more for you.';
@@ -107,6 +108,7 @@ export function construct(l: Land, s: CampaignState, o: Erect, news: News): Camp
 /** What a building does at a level, in plain words. With `from`, only what it does more than at that one. */
 function does(l: Land, s: CampaignState, p: Place, b: Building, level: 1 | 2, from: Level = 0): string {
   const f = holderOf(s, p), more = <T>(of: (n: Level) => number, words: (n: number) => T): T => words(of(level) - of(from));
+  if (b === 'wall') return 'Shuts its gate to an enemy, who has to break in.';
   if (b === 'market') return more(n => (n ? marketCoin(l, s, p, n) : 0), n => `Brings ${n} more coin a turn.`);
   if (b === 'granary') return more(n => (n ? GRANARY_MORE[n - 1]! : 0), n => `Stores ${n} more grain.`);
   if (b === 'foundry') return `Makes up to ${FOUNDRY_BATCHES[level - 1]! * BATCH.bronze} bronze a turn out of copper and tin.`;
@@ -122,15 +124,15 @@ export function nextLevel(l: Land, s: CampaignState, p: Place, b: Building): { r
 export function site(l: Land, s: CampaignState, p: Place): Pick<CityView, 'buildings' | 'room' | 'work' | 'growth'> {
   const work = workAt(s, p), growth = growthOf(l, s, p);
   return {
-    buildings: BUILDINGS.map((building): BuildingView => {
+    buildings: BUILDINGS.filter(b => b !== 'wall' || p.kind === 'capital').map((building): BuildingView => {
       const level = levelOf(s, p, building), next = nextOf(l, s, p, building);
       return { building, level, does: level ? does(l, s, p, building, level) : '', next: next && { level: next, ...priceOf(building, next), does: does(l, s, p, building, next, level), ok: canErect(s, p, building, next) }, ...(!next && { end: noMore(l, s, p, building) }) };
     }),
     room: { used: used(s, p), most: roomOf(p) }, work: work ? { ...work, turnsLeft: work.ready - s.turn } : null, ...(growth && { growth }),
   };
 }
-/** The player's places where nothing is going up and something could begin now, a building or the next size, the largest first. */
-export const idlePlaces = (l: Land, s: CampaignState): PlaceId[] => l.places.filter(p => holderOf(s, p) === s.player && !workAt(s, p) && (BUILDINGS.some(b => { const n = nextOf(l, s, p, b); return n && canErect(s, p, b, n) === true; }) || mayGrow(l, s, p) === true))
+/** The player's places where nothing is going up and something could begin now, a building or the next size, the largest first. A wall does not count, or every full city would ask for one. */
+export const idlePlaces = (l: Land, s: CampaignState): PlaceId[] => l.places.filter(p => holderOf(s, p) === s.player && !workAt(s, p) && (BUILDINGS.some(b => { if (b === 'wall') return false; const n = nextOf(l, s, p, b); return n && canErect(s, p, b, n) === true; }) || mayGrow(l, s, p) === true))
   .sort((a, b) => (b.size ?? 0) - (a.size ?? 0) || (a.kind === b.kind ? 0 : a.kind === 'capital' ? -1 : 1) || (a.id < b.id ? -1 : 1)).map(p => p.id);
 
 // ---- The other factions ----

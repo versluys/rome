@@ -4,7 +4,7 @@
 // It grows one spiral at a time (ROADMAP, "Phase 3"). A field a later spiral needs is added here first,
 // as an optional field. SAVE_FORMAT goes up only when an existing field changes meaning or goes away,
 // and then src/saves/ gets a step that upgrades the older format.
-import type { ArmySpec, Kit, Side, Wall } from './battle';
+import type { ArmySpec, Kit, Side, SiegeSpec, Wall } from './battle';
 import type { BattlefieldsFile, BattleMap, BattleSquare, BattleTagsFile, FactionCode, HexGridFile, HexTerrainFile, MovementFile, RegionsFile, ResourcesFile, RiverHexesFile, RoadsFile, Season, SettlementsFile, SettlementSize } from './hexmap';
 import { SEASONS } from './march';
 
@@ -65,7 +65,20 @@ export interface CampaignArmy {
   readonly captain?: string;
   /** Ordered to make a stand: it does not run from an army far bigger, but fights where it is. A march ends it. */
   readonly stand?: boolean;
+  /** It is camped before a city with a stone wall (#373). A march, a battle, or the city changing hands ends it, and what it built is left behind. */
+  readonly camp?: Camp;
 }
+
+/** An army camped before a walled city, building what it will break in with (#373; Eric, Dec 26: "a season before the city to build"). */
+export interface Camp {
+  readonly place: PlaceId;
+  /** `ram`: against the gate. `roof`: sappers dig under it and bring a piece of the wall down. */
+  readonly builds: SiegeEngine;
+  /** The turn at whose start it stands. From then on `PendingBattle.siege` has it when this army attacks that city. */
+  readonly ready: number;
+}
+export type SiegeEngine = 'ram' | 'roof';
+export const SIEGE_ENGINES: readonly SiegeEngine[] = ['ram', 'roof'];
 
 /** A capital or a town: `capital:<region id>` or `town:<town id>`. */
 export type PlaceId = string;
@@ -116,8 +129,9 @@ export interface Training {
 // ---- Buildings (#352; Eric, Dec 25: "All three parts, buildings first, and knock them down one if captured"). ----
 
 /** What a capital or town can build. A foundry makes bronze of copper and tin. A forge makes arms of iron, and at level 2 armor of iron and bronze (#359). */
-export type Building = 'barracks' | 'range' | 'stables' | 'market' | 'granary' | 'shipyard' | 'foundry' | 'forge';
-export const BUILDINGS: readonly Building[] = ['barracks', 'range', 'stables', 'foundry', 'forge', 'market', 'granary', 'shipyard'];
+/** A `wall` is of stone, for capitals only (#373): its city has a gate that can be shut, so whoever comes for it has to break in. Every other place is stormed through an open gate, as ever. */
+export type Building = 'barracks' | 'range' | 'stables' | 'market' | 'granary' | 'shipyard' | 'foundry' | 'forge' | 'wall';
+export const BUILDINGS: readonly Building[] = ['barracks', 'range', 'stables', 'foundry', 'forge', 'market', 'granary', 'shipyard', 'wall'];
 /** The level of each building that stands. One that is not in it does not. */
 export type Built = Readonly<Partial<Record<Building, 1 | 2>>>;
 
@@ -190,6 +204,8 @@ export interface Caravan {
   readonly hex: string;
   /** The hexes still ahead, in order. The last is the goal's. */
   readonly way: readonly string[];
+  /** The two were at war when it set out, so smugglers drive it. */
+  readonly smugglers?: true;
   /** What it carries was paid with, given back when it never arrives, if the rules say so. */
   readonly paid?: number;
   /** Part of its way is by water (#316): the hexes of the harbors where it goes aboard a ship and ashore again. Once it is aboard only the second is left, and once it is ashore neither. Missing for one that keeps to the roads. */
@@ -248,11 +264,11 @@ export type Term =
   | { readonly t: 'coin'; readonly by: FactionCode; readonly coin: number; readonly turns?: number }
   /** The other's ships, trade ships among them, may enter this mouth (`Harbor.id`) for so many turns. */
   | { readonly t: 'passage'; readonly by: FactionCode; readonly harbor: string; readonly turns: number }
-  /** Sells metal to the other, or no longer. */
-  | { readonly t: 'metal'; readonly by: FactionCode; readonly open: boolean };
+  /** Sells the other metal for so many turns, whatever stood between them. With `not`: sells that third faction none. */
+  | { readonly t: 'metal'; readonly by: FactionCode; readonly turns: number; readonly not?: FactionCode };
 
-/** What runs between two factions after an offer was taken: coin every turn, and passage. The truce is in `Relation`. */
-export interface Pact { readonly by: FactionCode; readonly to: FactionCode; readonly coin?: number; readonly harbor?: string; /** The last turn it holds. */ readonly until: number }
+/** What runs between two factions after an offer was taken: coin every turn, passage, and metal, which `by` sells `to`, or does not sell a third (`not`). The truce is in `Relation`. */
+export interface Pact { readonly by: FactionCode; readonly to: FactionCode; readonly coin?: number; readonly harbor?: string; readonly metal?: true; readonly not?: FactionCode; /** The last turn it holds. */ readonly until: number }
 
 /** Somebody who walks to another faction's city to speak for his own. No army: he holds no ground, fights nobody, and eats nothing. */
 export interface Envoy {
@@ -329,6 +345,8 @@ export interface SeaSide {
   /** Squadrons that fought, and how many of them were sunk or taken. */
   readonly ships: number;
   readonly sunk: number;
+  /** Squadrons it took from the other side and keeps (Eric, Dec 27). Only the winner keeps any. Missing when there are none. */
+  readonly prizes?: number;
   /** Men of the army aboard, and how many of them drowned. Crews are not counted. */
   readonly aboard: number;
   readonly drowned: number;
@@ -392,7 +410,36 @@ export interface PendingBattle {
   readonly hex: string;
   /** Seed for the 3D battle. */
   readonly seed: number;
+  /** The gate of `place` is shut (#373): what `BattleConfig.siege` needs, with the engines the attacker has built. Missing in the open, and at a place without a stone wall. */
+  readonly siege?: SiegeSpec;
+  /** The attacker storms `hex` from this fleet, which lies there or right beside it (#316). Until the battle is settled it stands in the fleet's hex, or in one beside it when the fleet lies in `hex`. Unless it wins the ground, it goes back aboard. */
+  readonly fleet?: number;
 }
+
+/** A road of the file (`RoadRecord.id`) that somebody paves, or has paved (Eric, Dec 21: "dirt to paved"). Whoever holds the land later has the road as it is. */
+export interface Paving {
+  readonly by: FactionCode;
+  /** The turn at whose start it is paved. */
+  readonly ready: number;
+}
+
+/** A road between two capitals, for the panel of a city at either end. The roads themselves are common knowledge. */
+export interface RoadView {
+  readonly id: string;
+  /** The capitals at its ends, the one asked about first. */
+  readonly ends: readonly [PlaceId, PlaceId];
+  /** What the other end is called. */
+  readonly to: string;
+  readonly miles: number;
+  readonly paved: boolean;
+  /** While it is being paved. */
+  readonly turnsLeft?: number;
+  /** To pave it: null when it is paved, or being paved. `saves`: what a march along it gains, in plain words with numbers he can check. */
+  readonly next: { readonly coin: number; readonly turns: number; readonly saves: string; readonly ok: true | string } | null;
+}
+
+/** What it takes to break into a walled city, for whoever stands before it (#373). */
+export interface CampOffer { readonly builds: SiegeEngine; readonly turns: number; /** What it does, in plain words. */ readonly does: string; readonly ok: true | string }
 
 /**
  * What a faction nobody plays is at war for (Phase 5, #342): one place, kept over several turns. The player is never told, on the
@@ -433,6 +480,10 @@ export interface CampaignState {
   /** The men inside capitals and towns (spiral 1). A place that is not in it stands empty. Missing in older saves: then every place does. Ask `places`, never read it. */
   readonly garrisons?: Readonly<Record<PlaceId, readonly CampaignUnit[]>>;
   readonly nextId: number;
+  /** Roads that are paved or being paved, by `RoadRecord.id`. Every other is as the file says. Missing while nobody has paved one, and in older saves. Ask `CampaignApi.roads`, never read it. */
+  readonly paving?: Readonly<Record<string, Paving>>;
+  /** Capitals that have taken their new name for good (`CapitalRecord.renames`; Eric, Dec 21: "Name doesn't change back"), by region id. Never told beforehand. Ask `places`, never read it. */
+  readonly renamed?: readonly string[];
   /**
    * All the ground the player has ever seen (Eric, Dec 23), as runs along a row of hexes: "r,q1,q2" is every
    * hex of row r from q1 to q2. Sorted, never overlapping. Missing in older saves: then it starts from what he
@@ -514,6 +565,10 @@ export type CampaignOrder =
   | { readonly kind: 'abandon'; readonly place: PlaceId }
   /** Let a place grow by one size (#352). `abandon` stops it. */
   | { readonly kind: 'grow'; readonly place: PlaceId }
+  /** Pave a road between two capitals, both of them his. Coin is paid at once. With `stop`: give it up. Begun this turn, the coin comes back. */
+  | { readonly kind: 'pave'; readonly road: string; readonly stop?: true }
+  /** The army stands before a walled city of an enemy and builds this there (#373). It takes the army's march of this turn. Another engine, or `march`, begins anew. */
+  | { readonly kind: 'camp'; readonly army: number; readonly place: PlaceId; readonly builds: SiegeEngine }
   /** Buy this much grain with coin, at a poor price. For land that cannot feed its army before there is trade (Eric, Dec 23). */
   | { readonly kind: 'buyGrain'; readonly grain: number }
   /**
@@ -553,7 +608,7 @@ export type SeaOrder =
   | { readonly kind: 'detach'; readonly fleet: number; readonly ships: readonly number[] };
 
 /** Orders that keep house: nobody walks far and no battle comes of them. `muster` sends men out of a place under a captain, or a general who is among them. The panels over the map give these. */
-export type HouseOrder = Extract<CampaignOrder, { kind: 'muster' | 'tax' | 'recruit' | 'cancel' | 'refill' | 'disband' | 'buyGrain' | 'trade' | 'erect' | 'abandon' | 'grow' | 'equip' | 'declare' | 'envoy' | 'recall' | 'offer' | 'answer' }>;
+export type HouseOrder = Extract<CampaignOrder, { kind: 'muster' | 'tax' | 'recruit' | 'cancel' | 'refill' | 'disband' | 'buyGrain' | 'trade' | 'erect' | 'abandon' | 'grow' | 'pave' | 'equip' | 'declare' | 'envoy' | 'recall' | 'offer' | 'answer' }>;
 
 /**
  * How much the player knows of another faction's army (Eric, Dec 23: the fog of war is real). An army he
@@ -588,6 +643,8 @@ export interface PlaceView {
   readonly region: string;
   /** Who holds it. Common knowledge, like the borders. */
   readonly faction: FactionCode;
+  /** It has a wall of stone, and a gate that can be shut (#373). Anybody can see that. */
+  readonly walled?: true;
   /** How big it is now, from 1 to 5. */
   readonly size?: SettlementSize;
   /** Founded in this campaign (#316): it is not in the settlement file, so the map draws it from here. */
@@ -738,6 +795,8 @@ export interface CityView {
   readonly room?: { readonly used: number; readonly most: number };
   readonly work?: (Work & { readonly turnsLeft: number }) | null;
   readonly growth?: GrowthView;
+  /** The roads from this capital (#306), the nearest other end first. Empty for a town. */
+  readonly roads?: readonly RoadView[];
   /** What units standing here can still be given (#359), by unit id. */
   readonly equip?: Readonly<Record<number, readonly KitOffer[]>>;
   /** All units standing here that lack a piece and could have it, together (#359): who they are, and what it takes. When it does not reach, those it would reach, in the order they should get it. */
@@ -764,11 +823,12 @@ export interface CampaignEvent {
    * into a place or called out of one. `trained`: a new unit is ready. `hungry`: men left or died for want of
    * grain, or will at the end of this turn. `sailed`: a fleet of the player's moved, or took an army aboard or put it
    * ashore. `ships`: a ship is ready, lost with its harbor, or another faction's fleet came into sight. `seaBattle`: see `sea`.
+   * `road`: one of his roads is paved. `camp`: what his army builds before a city is ready, or was left behind, or a camp stands before one of his cities. `renamed`: a capital has a new name.
    * `caravan`: one of his set out, came in, was stopped or was taken, or he took another's. `end`: see `end` (#344).
    */
-  readonly kind: 'marched' | 'met' | 'battle' | 'snow' | 'turn' | 'spotted' | 'slipped' | 'sheltered' | 'taken' | 'ranks' | 'trained' | 'hungry' | 'general' | 'sailed' | 'ships' | 'seaBattle' | 'caravan' | 'town' | 'works' | 'end' | 'treaty';
+  readonly kind: 'marched' | 'met' | 'battle' | 'snow' | 'turn' | 'spotted' | 'slipped' | 'sheltered' | 'taken' | 'ranks' | 'trained' | 'hungry' | 'general' | 'sailed' | 'ships' | 'seaBattle' | 'caravan' | 'town' | 'works' | 'end' | 'treaty' | 'road' | 'camp' | 'renamed';
   readonly text: string;
-  /** For `treaty` (#378): what happened between `faction` and `on`. `declared`: war begins next turn. `broken`: the same, and a truce was broken by it. `over`: a truce ran out. `offer`: an envoy of theirs is in his city and waits for an answer. `unpaid`: coin that was promised did not come, and the treaty is over. `yes`, `no`: the answer to an offer. `envoy`: one arrived, turned back, was stopped or came home. */
+  /** For `treaty` (#378): what happened between `faction` and `on`. `declared`: war begins next turn. `broken`: the same, and a truce was broken by it. `over`: a truce ran out. `offer`: an envoy of theirs is in his city and waits for an answer. `unpaid`: coin that was promised did not come, or somebody went back on his word about metal, and the treaty is over. `yes`, `no`: the answer to an offer. `envoy`: one arrived, turned back, was stopped or came home. */
   readonly treaty?: 'declared' | 'begun' | 'broken' | 'yes' | 'no' | 'over' | 'envoy' | 'offer' | 'unpaid';
   readonly on?: FactionCode;
   readonly envoy?: number;
@@ -883,6 +943,8 @@ export interface HarborView {
   /** Only for his own: what it can build, true or why not now, and what is on the stocks. */
   readonly offers?: readonly (ShipView & { readonly ok: true | string })[];
   readonly building?: readonly ShipBuild[];
+  /** Only for his own that he took from others: whose people build there. Crew and bronze they lack come over the water from his other harbors. */
+  readonly from?: FactionCode;
   /** How many it can build at a time. */
   readonly slots: number;
 }
@@ -922,9 +984,11 @@ export interface SeaApi {
 /** Why a faction leans to yes or no, in plain words. `leans`: above 0 to yes, below to no. The screens show the words, and never the number. */
 export interface Reason { readonly text: string; readonly leans: number }
 /** Something that runs between the player and another faction for some turns. `words`: as he reads it. `turns`: how many are left, this one included. */
-export interface PactView { readonly mine: boolean; readonly words: string; readonly turns: number }
+export interface PactView { readonly mine: boolean; readonly words: string; readonly turns: number; /** For metal they promised him: why no load of theirs sets out for him at the end of this turn. */ readonly note?: string }
 /** A mouth that can be part of an offer now. `mine`: he opens it to them; else they open it to him. */
 export interface MouthView { readonly harbor: string; readonly name: string; readonly mine: boolean }
+/** A promise on metal that can be part of an offer now. `mine`: he gives it. `not`: the third faction that gets none. `note`: what he should know before he pays them to sell to him: that they do so already, and why no load would come now. */
+export interface MetalView { readonly mine: boolean; readonly not?: FactionCode; readonly note?: string }
 /** How the player stands with one other faction. */
 export interface RelationView {
   readonly faction: FactionCode;
@@ -945,6 +1009,7 @@ export interface RelationView {
   readonly pacts?: readonly PactView[];
   /** The mouths of rivers and bays that can be part of an offer. */
   readonly mouths?: readonly MouthView[];
+  readonly metal?: readonly MetalView[];
   /** An envoy of theirs in one of his cities waits for his answer. `words`: each thing in the offer. `turns`: how long he waits, this one included. */
   readonly brings?: { readonly envoy: number; readonly at: PlaceId; readonly hex: string; readonly words: readonly string[]; readonly turns: number; /** Why he cannot say yes now. */ readonly may: true | string };
 }
@@ -993,6 +1058,13 @@ export interface CampaignApi {
   canAttack(s: CampaignState, army: number, foe: number): true | string;
   /** The same for a capital or town of another faction. An empty one is simply taken. */
   canTake(s: CampaignState, army: number, place: PlaceId): true | string;
+  /**
+   * What this army of the player's could build before a walled city of an enemy (#373). Null when the place has no stone wall or
+   * is not an enemy's: then there is nothing to build. An army that attacks without an engine has only axes. Optional only for the stub, as `sea` is.
+   */
+  camps?(s: CampaignState, army: number, place: PlaceId): readonly CampOffer[] | null;
+  /** Every road that is paved now, by `RoadRecord.id`, for the map to draw. Optional only for the stub, as `sea` is. */
+  paved?(s: CampaignState): ReadonlySet<string>;
   /** Every capital, and every town he has found, by id. */
   places(s: CampaignState): ReadonlyMap<PlaceId, PlaceView>;
   /**
@@ -1059,7 +1131,7 @@ export interface TradeApi {
   /** The whole chain from mine to men, as he knows it (#359). Tells nothing the fog of war hides. May be missing, as `settling` may. */
   chain?(s: CampaignState): SupplyView;
   /** For each other faction: whether he sells to it and it to him, and what a load of tin or copper costs now, metal and freight together. */
-  partners(s: CampaignState): readonly { readonly faction: FactionCode; readonly sells: boolean; readonly buys: boolean; readonly prices: Goods; readonly why?: string }[];
+  partners(s: CampaignState): readonly { readonly faction: FactionCode; readonly sells: boolean; readonly buys: boolean; readonly prices: Goods; readonly why?: string; /** They are at war: only smugglers go, and next in so many turns, 0 at the end of this one. The prices are theirs. */ readonly smugglers?: number; /** What he promised by treaty about selling to it. Changing it now breaks his word. */ readonly word?: string }[];
 }
 
 export type CreateCampaign = (world: CampaignWorld) => CampaignApi;

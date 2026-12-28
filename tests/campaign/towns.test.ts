@@ -214,9 +214,10 @@ describe('a town that stands', () => {
   });
   it('builds ships when its region is his too, those of the people whose harbor it was', () => {
     const g = town(), e = g.s.economy!; g.s = { ...g.s, economy: { ...e, men: { ...e.men, 'r-Far': 500 }, treasury: { ...e.treasury, valley: { coin: 3000, grain: 9000 } } } };
-    expect(g.no({ kind: 'build', harbor: KEY, t: 'span' })).toBe('The men of the region serve whoever holds its capital.');
+    expect(g.no({ kind: 'build', harbor: KEY, t: 'fin' })).toBe('The men of the region serve whoever holds its capital.');
     g.s = { ...g.s, regions: { ...g.s.regions, 'r-Far': 'valley' } };
-    g.do({ kind: 'build', harbor: KEY, t: 'span' }).do(end).do(end); expect(g.s.fleets).toMatchObject([{ faction: 'valley', hex: SITE }]);
+    expect(g.no({ kind: 'build', harbor: KEY, t: 'span' })).toBe('Nobody there knows how to build those ships.'); // the harbor decides, also in a town he founded (Eric, Dec 27)
+    g.do({ kind: 'build', harbor: KEY, t: 'fin' }).do(end).do(end); expect(g.s.fleets).toMatchObject([{ faction: 'valley', hex: SITE }]);
     const l = bare.of(g.s); expect(l.water.portAt.get(SITE)!.home).toBe('cascadia');
   });
 });

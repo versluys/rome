@@ -39,6 +39,7 @@ const CSS = `
 #mapRoot .mini h2{white-space:nowrap}
 #mapRoot .mini .txt{overflow:hidden}
 #mapRoot .mini h2>span{display:block;max-width:100%;margin:0!important;overflow:hidden;text-overflow:ellipsis}
+#mapRoot .mmarch h2 .hot{padding:1px 7px;border-radius:4px;background:#e07a24;color:#1b1418;font-weight:700;box-shadow:0 0 10px rgba(255,150,50,.6)}
 #mapRoot .mmarch .mfacts .bad{color:#ff9a5c;font-weight:700}
 #mapRoot .tflag b{position:absolute;left:30px;top:1px;padding:2px 5px;border-radius:3px;background:#b3261e;color:#fff;font:700 13px/1 "Alegreya Sans",system-ui,sans-serif;white-space:nowrap;box-shadow:0 1px 3px rgba(0,0,0,.6)}
 #mapRoot .mini h2:has(+.mfacts){display:flex;flex-wrap:wrap;column-gap:8px}
@@ -102,7 +103,7 @@ export interface PanelState {
 }
 export interface PanelTab { readonly id: string; readonly label: string; readonly on: boolean; readonly place?: boolean }
 export interface PanelAct { readonly id: string; readonly label: string; /** The most likely choice. */ readonly main?: boolean; /** Also on a small panel. */ readonly small?: true; /** What it does beyond its name. */ readonly tip?: string }
-export interface PanelFact { readonly text: string; readonly tip?: string; /** Not on a small panel: its heading or the map says as much. */ readonly more?: true; /** A danger. */ readonly bad?: true; /** Only on a small panel: the open one has it on a card. */ readonly mini?: true }
+export interface PanelFact { readonly text: string; readonly tip?: string; /** Not on a small panel: its heading or the map says as much. */ readonly more?: true; /** A danger. */ readonly bad?: true; /** It is ready and waits for him. */ readonly hot?: true; /** Only on a small panel: the open one has it on a card. */ readonly mini?: true }
 
 /** Behind the movement in the heading. */
 export const MOVEMENT = 'What is left of his march this turn. A hex of flat open ground takes 1, rough or dry ground, forest, rivers and winter more, a road less. Next turn it is full again.';
@@ -114,7 +115,7 @@ export const restTips = (s: PanelState): string => joinTips(...(s.facts ?? []).m
 const esc = (t: string): string => t.replace(/[&<>"]/g, c => `&#${c.charCodeAt(0)};`);
 /** The words of the panel. Apart from the page, so that a test can read what stands on it. */
 export function wordsHtml(s: PanelState, mini = false): string {
-  const small = [s.state ? termHtml(s.state.text, s.passing ? undefined : s.state.tip) : '', s.title ? esc(s.name) : '', esc(s.note ?? ''), s.left === undefined ? '' : termHtml(`${s.left.toFixed(1)}${s.tight ? '' : ` of ${s.allowance}`} movement`, s.passing ? undefined : s.moves ?? MOVEMENT)].filter(Boolean).join(', ');
+  const says = s.state && termHtml(s.state.text, s.passing ? undefined : s.state.tip), small = [says ? (s.state!.hot ? `<b class="hot">${says}</b>` : says) : '', s.title ? esc(s.name) : '', esc(s.note ?? ''), s.left === undefined ? '' : termHtml(`${s.left.toFixed(1)}${s.tight ? '' : ` of ${s.allowance}`} movement`, s.passing ? undefined : s.moves ?? MOVEMENT)].filter(Boolean).join(', ');
   const facts = (s.facts ?? []).filter(f => mini || !f.mini).map(f => `<span${f.bad ? ' class="bad"' : ''}>${termHtml(f.text, s.passing ? undefined : f.tip)}</span>`).join('');
   return `<h2>${esc(s.title ?? s.name)}<span>${small}</span></h2>${facts && `<p class="mfacts">${facts}</p>`}${s.lines.map(l => `<p${s.blocked ? ' class="no"' : ''}>${esc(l)}</p>`).join('')}`;
 }

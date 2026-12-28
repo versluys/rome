@@ -75,7 +75,7 @@ export interface AimWords { readonly title: string; readonly facts: readonly Pan
 /** "260 men against 80". */
 /** What the place is worth: "Antelope and its region are yours". */
 const won = (p: SeenPlace): string => (p.kind === 'capital' ? `${p.name} and its region are yours` : `${p.name} is yours`);
-const odds = (army: OwnArmy, foe: Force): PanelFact => ({
+const odds = (army: Parameters<typeof menOf>[0], foe: Force): PanelFact => ({
   text: `${menOf(army).toLocaleString('en-US')} men against ${foe.detail === 'full' ? menOf(foe).toLocaleString('en-US') : strengthOf(foe)}`,
   ...(foe.detail === 'rough' && { tip: 'As far as you can tell from here. Bring an army closer to count them.' }),
 });
@@ -90,6 +90,11 @@ export function placeWords(army: OwnArmy, p: SeenPlace, aim: Exclude<PlaceAim, {
 export function cityWords(army: OwnArmy, foe: SeenArmy, p: SeenPlace, seen: readonly SeenArmy[]): AimWords {
   const all = inCity(foe, seen, p), many = !!all.parts;
   return { title: `Attack ${p.name}`, go: 'Attack', facts: [odds(army, all), { text: 'Will fight', tip: `The ${all.name} ${many ? 'fight together' : 'fights'} behind the gate. In ${many ? 'their' : 'its'} own city nobody runs. Beat ${many ? 'them all' : 'it'} and ${won(p)}.` }] };
+}
+
+/** The same for an army that attacks straight from its ships, because nobody can walk to that hex (#316). `foe`: everybody who fights there. */
+export function stormWords(army: Parameters<typeof menOf>[0], foe: Force, p?: SeenPlace): AimWords {
+  return { title: `Storm ${p ? p.name : called(foe.name)}`, go: 'Attack', facts: [odds(army, foe), { text: 'Straight from the ships', tip: `Nobody can walk there, so your men attack from the ships.${p ? ` Win and ${won(p)}.` : ''} If they lose, those who are left go back aboard.` }] };
 }
 
 /** The same for a march at another army. A battle is promised only when there will be one. */

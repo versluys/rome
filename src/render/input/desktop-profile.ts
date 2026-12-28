@@ -27,6 +27,9 @@ import { lineInside, seatLine, within } from './placing';
 import type { FieldTaps } from '../command';
 import type { InputPrefs } from './prefs';
 
+/** How a unit stands, in the words of the order buttons. Of the enemy he sees it too. */
+const FORMS = { testudo: 'Testudo', wall: 'Shield wall', phalanx: 'Phalanx' } as const;
+
 /** The mouse controls, for the controls overlay. Keep in step with mouse-map.ts. */
 export const MOUSE_CONTROLS: readonly (readonly [string, string])[] = [
   ['Left click', 'Your unit: select it (Shift or Ctrl adds or removes it). Ground: move there. Enemy: attack it. Missile units shoot from range.'],
@@ -225,7 +228,7 @@ export function installDesktopProfile(act: BattleActions, d: DesktopDeps): Deskt
     if (u) {
       const mine = u.side === session.me, side = mine ? 'Yours' : 'Enemy', st = u.state === 'routing' ? 'Routing' : stateWords(u);
       name.className = mine ? 's0' : 's1'; name.textContent = u.name;
-      line.textContent = `${side}. ${u.n} of ${u.start} men. ${st}.${sel.has(u) ? ' Selected.' : ''}`;
+      line.textContent = `${side}. ${u.n} of ${u.start} men. ${st}.${u.form === 'normal' ? '' : ` ${FORMS[u.form]}.`}${sel.has(u) ? ' Selected.' : ''}`;
     } else [name.textContent, line.textContent] = shut!;
     tip.replaceChildren(name, line);
     const w = tip.offsetWidth || 180, h = tip.offsetHeight || 44;

@@ -62,7 +62,7 @@ describe('a save from before the names', () => {
     const s = api.open!(old);
     expect(s.armies.map(a => a.name)).toEqual(['army of General Aurelio', 'Tallas army of General Theron', 'Almadena army of General Bahram', 'Morivik army of General Torvald', 'Morivik scouting party']);
     const bare = (x: CampaignState) => ({ ...x, namedGenerals: null, armies: x.armies.map(a => ({ ...a, name: null, captain: null, units: a.units.map(u => ({ ...u, name: isGeneral(u) ? null : u.name })) })) });
-    expect(bare(s)).toEqual(bare(old));
+    expect(bare(s)).toEqual({ ...bare(old), renamed: [] });
     expect(api.open!(s)).toBe(s);
   });
   it('plays on the same whether it was opened first or not', () => {

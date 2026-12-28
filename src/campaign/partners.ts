@@ -16,7 +16,7 @@ function read(l: Land): ReadonlySet<string> {
   for (const f of FACTIONS) if (fieldsBronze(f)) for (const m of METALS) {
     const smiths = at(f, m === 'tin' ? 'copper' : 'tin');
     if (at(f, m).length || !smiths.length) continue;
-    const map = roadMap(l, () => true);
+    const map = roadMap({ ...l, map: l.unpaved }, () => true); // or a road somebody paves would choose the partner anew
     let best: FactionCode | undefined, least = Infinity;
     for (const s of smiths) {
       const cost = reach(map, s.hex, Infinity, { season: 'summer' });

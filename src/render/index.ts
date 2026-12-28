@@ -34,6 +34,7 @@ import { Banners } from './soldiers/banners';
 import { Hud } from './hud/hud';
 import { applySideCss, dressSides } from './hud/faction-colors';
 import { ELITE_FIGHTS } from './hud/elite-mark';
+import { Desk } from './hud/desk';
 import { Minimap } from './hud/minimap';
 import { offerKeepWatching, showEnd, showStart, type BattleEnd } from './hud/overlays';
 import { canSetUp, createActions } from './input/actions';
@@ -177,6 +178,9 @@ export async function startBattleView(setup: BattleSetup = sandboxSetup()): Prom
   prefs.onChange(applyProfile); applyProfile();
 
   const sound = joinSound(session, camera, campaign && page.root); // Phase 6: listens only, never changes the battle
+  const large = new Desk({ hud, sel, setup, state, coarse: () => !prefs.desktop, moved: left => { minimap.place(); camera.aside = left; } });
+  if (camera.aside) camera.reset();
+  prefs.onChange(() => large.fit());
 
   // ---------- frame loop ----------
   let acc = 0, hudT = 0, seen = { S: session.S, tick: 0 }, paused = false;
@@ -220,7 +224,7 @@ export async function startBattleView(setup: BattleSetup = sandboxSetup()): Prom
     // What no formation can enter is marked while the player sends units somewhere (#229).
     if (land) { warn -= dt; land.mark(session.placing || (S.started && !S.over && !session.replaying && sel.ready().length > 0 && (warn > 0 || desk.warns()))); land.frame(dt); }
     hud.frame(dt);
-    hudT -= dt; if (hudT <= 0) { hudT = 0.2; hud.update(); replay.update(); }
+    hudT -= dt; if (hudT <= 0) { hudT = 0.2; hud.update(); replay.update(); large.draw(); }
     minimap.frame(dt);
     if (S.over && !session.endShown && !session.replaying) {
       if (session.overAt < 0) session.overAt = S.t;

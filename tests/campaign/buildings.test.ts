@@ -373,7 +373,7 @@ describe('saves', () => {
   });
   it('one from before buildings, or from before the economy, counts as the start', () => {
     const { economy: _, ...old } = start('valley');
-    expect(api.city(old, FRESNO.id)!.buildings!.map(b => b.level)).toEqual([1, 1, 0, 0, 0, 0, 0, 0]);
+    expect(api.city(old, FRESNO.id)!.buildings!.map(b => b.level)).toEqual([1, 1, 0, 0, 0, 0, 0, 0, 0]);
     expect(api.realm(old).idle).toBeDefined();
     expect(api.apply(old, erect(FRESNO, 'market')).ok).toBe(true);
   });

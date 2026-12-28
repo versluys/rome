@@ -2,6 +2,7 @@
 // ships are built in code the first time they are asked for.
 //   const id = shipFor(faction);                         // null for Tallas
 //   const parts = shipMeshes(scene, id, 2);              // one mesh per piece, ready for thin instances
+//   shipMeshes(scene, id, 2, { faction });               // in the colors of whoever owns her, and not of those who build her (Eric, Dec 27)
 //   shipPose(id, { x, y, z, heading, scale, time, speed }, matrices);  // sixteen numbers per piece, in the order of SHIP_PARTS
 // Damage:
 //   shipMeshes(scene, id, 2, { wear: wearOf(hull) });    // torn sails, holes, broken oars: other shapes, the same materials
@@ -24,11 +25,9 @@ import { Texture } from '@babylonjs/core/Materials/Textures/texture';
 import { buildMarine, buildShip, HEM_U } from './build';
 import type { Parts } from './build';
 import type { Make } from './build';
-import { FLAG, SHIP_PARTS, shipFor } from './fleet';
+import { FLAG, SHIP_PARTS, SHIPS } from './fleet';
 import type { ShipId, ShipPart } from './fleet';
 import { Geo, surface, tube } from '../hero/geom';
-import { hexc } from '../hero/textures';
-import { FACTION_COLORS } from '../palettes';
 import type { FactionId } from '../types';
 import { sailPicture } from './sail';
 
@@ -43,10 +42,10 @@ export function hullMaterial(scene: Scene): StandardMaterial {
   const had = scene.getMaterialByName('ship-hull') as StandardMaterial | null; if (had) return had;
   const m = new StandardMaterial('ship-hull', scene); m.specularColor = new Color3(0.10, 0.10, 0.09); m.specularPower = 24; return m;
 }
-/** One navy's sail: seen from both sides, with its device. */
-export function sailMaterial(scene: Scene, id: ShipId): StandardMaterial {
-  const name = `ship-sail-${id}`, had = scene.getMaterialByName(name) as StandardMaterial | null; if (had) return had;
-  const m = new StandardMaterial(name, scene), t = sailPicture(id), tex = RawTexture.CreateRGBATexture(t.data, t.size, t.size, scene, true, true, Texture.TRILINEAR_SAMPLINGMODE);
+/** One faction's sail: seen from both sides, with its device. `faction`: whose ship it is. Left out, that of the people who build her. */
+export function sailMaterial(scene: Scene, id: ShipId, faction: FactionId = SHIPS[id].faction): StandardMaterial {
+  const name = `ship-sail-${faction}`, had = scene.getMaterialByName(name) as StandardMaterial | null; if (had) return had;
+  const m = new StandardMaterial(name, scene), t = sailPicture(id, 256, faction), tex = RawTexture.CreateRGBATexture(t.data, t.size, t.size, scene, true, true, Texture.TRILINEAR_SAMPLINGMODE);
   tex.wrapU = tex.wrapV = Texture.CLAMP_ADDRESSMODE; tex.anisotropicFilteringLevel = 4;
   m.diffuseTexture = tex; m.specularColor = Color3.Black(); m.emissiveColor = new Color3(0.10, 0.10, 0.10); m.backFaceCulling = false; m.twoSidedLighting = true; // cloth lets some light through
   return m;
@@ -63,24 +62,23 @@ function meshOf(scene: Scene, name: string, g: Geo, cloth: boolean): Mesh {
  * `make.wear` gives the hurt ship, see wearOf(). It uses the materials of the whole one, so nothing is compiled when a ship is hit.
  */
 export function shipMeshes(scene: Scene, id: ShipId, lod: 0 | 1 | 2, make: Make = {}): Partial<Record<ShipPart, Mesh>> {
-  const wear = make.wear ?? 'whole', key = `${id}-${lod}${wear === 'whole' ? '' : `-${wear}`}${make.marines === false ? '-away' : ''}${make.struck ? '-struck' : ''}`; let parts = built.get(key); if (!parts) { parts = buildShip(id, lod, make); built.set(key, parts); }
+  const wear = make.wear ?? 'whole', key = `${id}-${lod}${wear === 'whole' ? '' : `-${wear}`}${make.marines === false ? '-away' : ''}${make.struck ? '-struck' : ''}${make.faction && make.faction !== SHIPS[id].faction ? `-${make.faction}` : ''}`; let parts = built.get(key); if (!parts) { parts = buildShip(id, lod, make); built.set(key, parts); }
   const out: Partial<Record<ShipPart, Mesh>> = {};
   for (const p of SHIP_PARTS) {
     const g = parts[p]; if (!g.verts) continue;
-    const m = meshOf(scene, `ship-${key}-${p}`, g, p === 'sail'); m.material = p === 'sail' ? sailMaterial(scene, id) : hullMaterial(scene); out[p] = m;
+    const m = meshOf(scene, `ship-${key}-${p}`, g, p === 'sail'); m.material = p === 'sail' ? sailMaterial(scene, id, make.faction) : hullMaterial(scene); out[p] = m;
   }
   return out;
 }
 /** One River Marine, to be drawn marinesOf() times with the matrices of marinesOver(). Use it with a galley made with { marines: false }. */
-export function marineMesh(scene: Scene, lod: 0 | 1 | 2): Mesh { const m = meshOf(scene, `ship-marine-${lod}`, buildMarine(lod), false); m.material = hullMaterial(scene); return m; }
+export function marineMesh(scene: Scene, lod: 0 | 1 | 2, faction: FactionId = 'valley'): Mesh { const m = meshOf(scene, `ship-marine-${lod}-${faction}`, buildMarine(lod, faction), false); m.material = hullMaterial(scene); return m; }
 /** The flag a winner hoists on a ship he has taken: his own sail's device on a great flag. One mesh; put it where flagPose() says. */
 export function prizeFlag(scene: Scene, winner: FactionId): Mesh {
-  const g = new Geo(), id = shipFor(winner), [w, h] = FLAG, c = FACTION_COLORS[winner], field = hexc(c.field), trim = hexc(c.trim);
+  const g = new Geo(), [w, h] = FLAG;
   const f = (u: number, v: number): [number, number, number] => [w * u, -h * v - 0.30 * u * u, 0.42 * Math.sin(u * 5.2) * u];
-  if (id) surface(g, 8, 3, f, { inside: false, uvFn: (u, v) => [0.985 * u, 1 - v], col: u => 0.90 + 0.12 * Math.sin(u * 5.2 + 1.2) });
-  else for (const q of [1, -1]) surface(g, 9, 5, f, { inside: [0, 0, q * 60], warpU: u => (u < 0.7 ? u * 1.25 : u < 0.8 ? 0.93 : u < 0.95 ? 0.94 : 1), warpV: v => [0, 0.10, 0.11, 0.89, 0.90, 1][Math.round(v * 5)]!, col: (u, v) => (v < 0.105 || v > 0.895 || u > 0.935 ? trim : field) }); // Tallas has no sails: plain cloth with its border
-  tube(g, t => [0, 0.35 - (h + 0.7) * t, 0], () => 0.09, 4, 1, [0, 0, 1], id ? { uvFn: () => [HEM_U, 0.5] } : { col: () => trim }); // its staff
-  const m = meshOf(scene, `prize-flag-${winner}`, g, !!id); m.material = id ? sailMaterial(scene, id) : hullMaterial(scene); return m;
+  surface(g, 8, 3, f, { inside: false, uvFn: (u, v) => [0.985 * u, 1 - v], col: u => 0.90 + 0.12 * Math.sin(u * 5.2 + 1.2) });
+  tube(g, t => [0, 0.35 - (h + 0.7) * t, 0], () => 0.09, 4, 1, [0, 0, 1], { uvFn: () => [HEM_U, 0.5] }); // its staff
+  const m = meshOf(scene, `prize-flag-${winner}`, g, true); m.material = sailMaterial(scene, 'span_galley', winner); return m;
 }
 /**
  * The campaign map draws its figures over the map, so the sea cannot hide the part of a hull that is under it. This disc does: it is

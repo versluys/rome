@@ -9,7 +9,7 @@ import type { News } from './news';
 import { STEWARD_COIN, STEWARD_FLEET, STEWARD_ODDS_PERCENT, STEWARD_SEA_WATCH } from './rules';
 import { sail, sailOn } from './sailing';
 import { asOne, beside } from './seabattle';
-import { crewEats, SHIP_LIST, shipType, worthOf } from './ships';
+import { crewEats, shipType, worthOf } from './ships';
 import { holds, type Port } from './water';
 
 /** What a faction has afloat and on the stocks, in coin times 100. */
@@ -23,13 +23,14 @@ const portsOf = (l: Land, s: CampaignState, f: FactionCode): Port[] => {
 /** Where a steward's ships lie: in the mouth he holds, or else in his best harbor, the nearest to his seat of equals. */
 export const seaPost = (l: Land, s: CampaignState, f: FactionCode): Port | undefined => l.water.passages.find(p => holds(s, p.port) === f && p.port.home === f)?.port ?? portsOf(l, s, f)[0];
 
-/** At the end of a turn, before the books are closed. A faction with no ships of its own builds none, whatever it has taken. */
+/** At the end of a turn, before the books are closed. Each harbor builds the ships of its people, so a steward who has taken some has several kinds, and Tallas has ships too. */
 export function layDown(l: Land, start: CampaignState, f: FactionCode): CampaignState {
   let s = start;
   const want = Math.min(navy(s, s.player), STEWARD_FLEET * 100);
-  if (!want || !SHIP_LIST[f].length) return s;
+  if (!want) return s;
   for (const p of portsOf(l, s, f)) for (;;) {
-    const t = buildable(p, f)[0]!, b = books(l, s, f), feed = 2 * priceOf(Math.max(0, b.armies + b.ships + b.inside - b.farms + crewEats(t)));
+    const t = buildable(p)[0]; if (!t) break;
+    const b = books(l, s, f), feed = 2 * priceOf(Math.max(0, b.armies + b.ships + b.inside - b.farms + crewEats(t)));
     if (navy(s, f) >= want) return s;
     if (canBuild(l, s, p, t) !== true || s.economy!.treasury[f].coin - shipType(t).coin < STEWARD_COIN.short + feed) break;
     s = layKeel(l, s, p, t);

@@ -33,6 +33,18 @@ describe('the window with the other factions', () => {
     t.press(/^Declare war$/);
     expect([t.asked, t.given]).toEqual([['valley'], []]); // it asks first
   });
+  it('says before he pays for their metal that they sell already, and why none comes while the promise lasts', () => {
+    const t = table(api.newGame({ seed: 7, faction: 'southland', peace: true }));
+    t.press(/^Send an envoy/);
+    const e = t.state().envoys![0]!;
+    t.set({ ...t.state(), envoys: [{ ...e, hex: api.places(t.state()).get(e.goal)!.hex, way: [] }] });
+    expect(t.text()).not.toContain('sells to you already');
+    t.press(/^Metal to you$/);
+    expect(t.text()).toMatch(/Aquilar sells to you already\. A promise only keeps it from stopping\. No load would come now\./);
+    t.set({ ...t.state(), pacts: [{ by: 'valley', to: 'southland', metal: true, until: t.state().turn + 7 }] });
+    expect(t.text()).toContain('They sell you metal, 8 turns left');
+    expect(t.text()).toContain('No load is on the way. Your cities buy where it costs least');
+  });
   it('leads from the envoy to the offer and the answer', () => {
     const t = table(fresh());
     t.press(/^Send an envoy/);
@@ -42,6 +54,16 @@ describe('the window with the other factions', () => {
     t.press(/^Make this offer$/); // a truce of 8 turns is what he finds there
     expect(t.text()).toContain('Aquilar agrees to a truce of 8 turns.');
     expect(t.text()).toContain('Truce, 8 turns left');
+  });
+  it('puts metal into an offer: what they sell him, and what they sell a third no longer', () => {
+    const t = table(fresh()), d0 = t.state(), at = [...api.places(d0).values()].find(p => p.kind === 'capital' && p.faction === 'southland')!;
+    t.set({ ...d0, nextId: d0.nextId + 1, envoys: [{ id: d0.nextId, faction: 'basin', name: 'envoy', hex: at.hex, goal: at.id, to: 'southland', way: [] }] });
+    expect(t.labels().filter(x => /^(Metal|None) to /.test(x))).toEqual(['Metal to you', 'None to Aquilar', 'None to Morivik', 'Metal to them', 'None to Aquilar', 'None to Morivik']);
+    t.press(/^Metal to you$/);
+    expect(t.text()).toContain('What is promised about metal holds for 8 turns.');
+    t.press(/^Make this offer$/);
+    expect(t.given.at(-1)).toMatchObject({ kind: 'offer', terms: [{ t: 'truce', turns: 8 }, { t: 'metal', by: 'southland', turns: 8 }] });
+    expect(t.text()).toContain('They sell you metal, 8 turns left');
   });
   it('puts an offer together, names the price they ask, and takes it with one press', () => {
     const t = table(fresh()), d0 = t.state(), at = [...api.places(d0).values()].find(p => p.kind === 'capital' && p.faction === 'cascadia')!;
@@ -66,7 +88,7 @@ describe('the window with the other factions', () => {
   });
   it('makes the terms of a draft: who pays, how often, and whose mouth', () => {
     const r = { faction: 'cascadia' as const, mouths: [{ harbor: 'a', name: 'a', mine: false }, { harbor: 'b', name: 'b', mine: true }] } as unknown as RelationView;
-    expect(termsOf({ truce: 0, coin: -250, every: true, open: ['a', 'b', 'gone'] }, 'basin', r)).toEqual([{ t: 'passage', by: 'cascadia', harbor: 'a', turns: 8 }, { t: 'passage', by: 'basin', harbor: 'b', turns: 8 }, { t: 'coin', by: 'cascadia', coin: 250, turns: 8 }]);
+    expect(termsOf({ truce: 0, coin: -250, every: true, open: ['a', 'b', 'gone'], metal: [] }, 'basin', r)).toEqual([{ t: 'passage', by: 'cascadia', harbor: 'a', turns: 8 }, { t: 'passage', by: 'basin', harbor: 'b', turns: 8 }, { t: 'coin', by: 'cascadia', coin: 250, turns: 8 }]);
   });
   it('says of a declared war that it begins, and offers no second one', () => {
     const t = table(fresh()), r = api.apply(t.state(), { kind: 'declare', on: 'valley' });

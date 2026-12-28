@@ -12,7 +12,7 @@
 import { spawn, spawnSync } from 'node:child_process';
 import { appendFileSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { chances, covered, strength, type Circumstance } from '../../../src/campaign/settle';
+import { chances, covered, holds, strength, type Fair as Circumstance } from '../../../src/campaign/settle';
 import * as rules from '../../../src/campaign/rules';
 import type { UnitClass } from '../../../src/shared/battle';
 import { api, cases, clsOf, count, fight, groupOf, met, SETS, typeIn, type Fought } from './battles';
@@ -60,18 +60,19 @@ function numbers(bs: readonly Fought[], odd: readonly Fought[]): void {
     const sum = (of: (u: Fought['a'][0]) => number): number[] => types.map(t => us.filter(u => u.t === t).reduce((n, u) => n + of(u) * typeIn(t).val * (shoots(t) ? keep : 1), 0));
     return { men: sum(u => u.men), lacks: sum(u => typeIn(u.t).men - u.men), general: us.some(u => clsOf(u) === 'cap') };
   };
-  const sides = (bs: readonly Fought[], rest?: number) => bs.map(b => ({ a: parts(b.a, rest), d: parts(b.d, rest), how: b.how, won: b.winner === 0 })).filter(x => x.a.men.some(Boolean) && x.d.men.some(Boolean));
+  const sides = (bs: readonly Fought[], rest?: number) => bs.map(b => ({ a: parts(b.a, rest), d: parts(b.d, rest), how: b.how, all: count(b.a) + count(b.d), won: b.winner === 0 })).filter(x => x.a.men.some(Boolean) && x.d.men.some(Boolean));
   const bare = sides(bs);
+  /** What a gate is worth with many men on the field is not read off: too few of these battles are so large. */
+  const gate = (p: readonly number[]): typeof rules.SETTLE_GATE => [[rules.SETTLE_GATE[0][0], p[4]!], rules.SETTLE_GATE[1]];
   const off = (p: readonly number[], xs = bare): number => {
     const force = (x: ReturnType<typeof parts>, how: Circumstance): number => { let n = 0; for (let i = 0; i < types.length; i++) n += (x.men[i]! + (x.lacks[i]! * (how === 'gate' ? p[6]! : p[5]!)) / 100) * p[i + 8]! * (how === 'gate' && typeIn(types[i]!).cls === 'cav' ? p[7]! / 100 : 1); return n * (x.general ? p[1]! : 100); };
-    const wrong = xs.reduce((n, x) => { const z = p[0]! * Math.log((force(x.a, x.how) * 100) / (force(x.d, x.how) * p[2 + HOWS.indexOf(x.how)]!)); return n + Math.log(1 + Math.exp(x.won ? -z : z)); }, 0) / xs.length;
+    const wrong = xs.reduce((n, x) => { const z = p[0]! * Math.log((force(x.a, x.how) * 100) / (force(x.d, x.how) * (x.how === 'gate' ? holds('gate', x.all, gate(p)) : p[2 + HOWS.indexOf(x.how)]!))); return n + Math.log(1 + Math.exp(x.won ? -z : z)); }, 0) / xs.length;
     return wrong + KEEP * types.reduce((n, _, i) => { const x = Math.log(p[i + 8]! / 100); return n + x * x; }, 0);
   };
-  let p: number[] = [rules.SETTLE_POWER, rules.SETTLE_GENERAL, ...HOWS.map(h => rules.SETTLE_HOLDS[h]), rules.SETTLE_WORN.field, rules.SETTLE_WORN.gate, rules.SETTLE_GATE_HORSE, ...types.map(t => rules.SETTLE_WORTH[t] ?? 100)], best = off(p);
+  let p: number[] = [rules.SETTLE_POWER, rules.SETTLE_GENERAL, rules.SETTLE_HOLDS.open, rules.SETTLE_HOLDS.stand, rules.SETTLE_GATE[0][1], rules.SETTLE_WORN.field, rules.SETTLE_WORN.gate, rules.SETTLE_GATE_HORSE, ...types.map(t => rules.SETTLE_WORTH[t] ?? 100)], best = off(p);
   for (let moved = true; moved;) { moved = false; for (let i = 0; i < p.length; i++) for (const by of [-1, 1]) for (;;) { const q = p.map((x, k) => (k === i ? x + by : x)), x = q[i]! > 0 ? off(q) : Infinity; if (x >= best - 1e-9) break; p = q; best = x; moved = true; } }
-  console.log(`\nSETTLE_POWER ${p[0]}, SETTLE_GENERAL ${p[1]}, SETTLE_HOLDS { open: ${p[2]}, stand: ${p[3]}, gate: ${p[4]} }, SETTLE_WORN { field: ${p[5]}, gate: ${p[6]} }, SETTLE_GATE_HORSE ${p[7]}, SETTLE_WORTH { ${types.map((t, i) => `${t}: ${p[i + 8]}`).join(', ')} }.\nThe lines below go by the numbers in rules.ts now: put these in first, then read them.`);
-  const by = (n: number): string => HOWS.map((h, i) => `${h}: ${p[n + i]}`).join(', ');
-  Object.assign(found, { SETTLE_POWER: `${p[0]}`, SETTLE_GENERAL: `${p[1]}`, SETTLE_HOLDS: `{ ${by(2)} }`, SETTLE_WORN: `{ field: ${p[5]}, gate: ${p[6]} } as const`, SETTLE_GATE_HORSE: `${p[7]}`, SETTLE_WORTH: `{\n  ${types.map((t, i) => `${t}: ${p[i + 8]}`).join(', ').replace(/(.{120,}?), /g, '$1,\n  ')},\n}` });
+  console.log(`\nSETTLE_POWER ${p[0]}, SETTLE_GENERAL ${p[1]}, SETTLE_HOLDS { open: ${p[2]}, stand: ${p[3]} }, SETTLE_GATE ${JSON.stringify(gate(p))}, SETTLE_WORN { field: ${p[5]}, gate: ${p[6]} }, SETTLE_GATE_HORSE ${p[7]}, SETTLE_WORTH { ${types.map((t, i) => `${t}: ${p[i + 8]}`).join(', ')} }.\nThe lines below go by the numbers in rules.ts now: put these in first, then read them.`);
+  Object.assign(found, { SETTLE_POWER: `${p[0]}`, SETTLE_GENERAL: `${p[1]}`, SETTLE_HOLDS: `{ open: ${p[2]}, stand: ${p[3]} }`, SETTLE_WORN: `{ field: ${p[5]}, gate: ${p[6]} } as const`, SETTLE_GATE_HORSE: `${p[7]}`, SETTLE_GATE: JSON.stringify(gate(p)).replaceAll(',', ', '), SETTLE_WORTH: `{\n  ${types.map((t, i) => `${t}: ${p[i + 8]}`).join(', ').replace(/(.{120,}?), /g, '$1,\n  ')},\n}` });
   // The random armies have hardly any with nothing but shooters. How little those count comes from the lopsided ones.
   const rests = Array.from({ length: 61 }, (_, i) => 40 + i).map(rest => ({ rest, off: off(p, sides(odd, rest)) }));
   const { rest } = rests.reduce((a, b) => (b.off < a.off ? b : a));
