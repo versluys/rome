@@ -30,7 +30,8 @@ KINDS = {"wait": {"bars": 16}, "close": {"bars": 12}, "fight": {"bars": 16}, "wo
 SPEC = {f"battle.{a}.{k}": want for a in ARMIES for k, want in KINDS.items()}
 LUFS, PHONE, KBPS, RATE, LIMIT_MB = -18.0, 40, 80, 32000, 2.8
 ONCE = 5        # our own limit: dB by which the loudest moment of one phrase may beat that of the usual phrase, in any band
-VOICES = ("hold", "flank", "charge", "pursue", "cry", "crowd")
+# Which version of each line Eric picked last, on Dec 28, 2026: B, whose files end in -tough, or A, whose files end in -picked.
+VOICES = {"hold": "tough", "flank": "tough", "charge": "tough", "pursue": "picked", "cry": "picked", "crowd": "picked"}
 CUES = (*SPEC, *(f"voice.{k}" for k in VOICES))
 USES = ("vcsl", "vsco")
 
@@ -676,16 +677,15 @@ def render(src, out, only=None):
 
 def rows(out, book, ours):
     """The license rows of all sixteen cues, from the files on disk. Needs no network and renders nothing, so it can be run
-    again after another branch has changed licenses.json. The voices are byte for byte the files Eric
-    picked in round three (#269): version B of every line, whose files end in -tough. The ones that end in -picked are his picks of round two."""
+    again after another branch has changed licenses.json. The voices are byte for byte the files Eric picked (VOICES)."""
     libs = [{"source": f"https://github.com/{LIBS[k]['repo']}/tree/{LIBS[k]['commit']}", "title": LIBS[k]["name"], "author": LIBS[k]["author"], "license": CC0} for k in USES]
     for cue in SPEC:
         f = path(cue)
         if (out / f).exists():
             credit = libs + [ours]
             book.rows[f] = {"file": f, "sources": credit, "license": book.sum(credit), "changes": DID[cue.split(".")[1]], "measured": dsp.measure(out / f)}
-    for k in VOICES:
-        f, old = f"cues/voice-{k}.mp3", f"listen/voice-{k}-tough.mp3"
+    for k, version in VOICES.items():
+        f, old = f"cues/voice-{k}.mp3", f"listen/voice-{k}-{version}.mp3"
         shutil.copyfile(out / old, out / f)
         book.rows[f] = {**book.rows[old], "file": f, "changes": f"{book.rows[old]['changes']} Copied from {old}, not encoded again."}
 
@@ -758,8 +758,8 @@ def check(out, got):
     print(f"music of the battle: {size / 1e6:.2f} MB")
     if size > LIMIT_MB * 1e6:
         bad.append(f"the music of the battle is {size / 1e6:.2f} MB, over {LIMIT_MB} MB")
-    for k in VOICES:
-        a, b = out / f"cues/voice-{k}.mp3", out / f"listen/voice-{k}-tough.mp3"
+    for k, version in VOICES.items():
+        a, b = out / f"cues/voice-{k}.mp3", out / f"listen/voice-{k}-{version}.mp3"
         if not a.exists() or (b.exists() and a.read_bytes() != b.read_bytes()):
             bad.append(f"voice.{k}: not the file Eric picked")
     named = json.loads((out / "manifest.json").read_text())["cues"] if (out / "manifest.json").exists() else {}

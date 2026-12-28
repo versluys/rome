@@ -45,10 +45,7 @@ SR_TOP = dsp.SR / 2
 LISTEN_LUFS = {"clash": -18.0, "music": -18.0, "voice": -16.0}
 
 # Questions for Eric's ears, newest first. How each version was made, by its letter.
-CHOICES = [("map-seasons", 1, "New: a season begins", "The same four notes, first in spring, then in winter. The game now uses A.")]
-CHOICE_HOW = {
-    "map-seasons": [("a", "Carried by horns."), ("b", "Carried by plucked strings and a flute.")],
-}
+CHOICES, CHOICE_HOW = [], {}
 PICKED = "Kept from round one, unchanged."
 NEW = [
     {"id": "new-marching", "title": "New: marching", "about": "Plays while troops are on the move.", "loop": True,
@@ -214,12 +211,11 @@ def spiral_1(out, got):
 
 
 def do_campaign(src, book, cache):
-    """Spiral 4: the campaign map with its music, and the listening pair that goes with it. No file of the battle is touched."""
+    """Spiral 4: the campaign map with its music. No file of the battle is touched."""
     band = mapmusic.Band(src)
-    played = {f"turn.{k}": [mapmusic.turn(band, k)] for k in ("spring", "summer", "autumn", "winter")}
+    played = {f"turn.{k}": [mapmusic.turn(band, k, kind)] for k, kind in mapmusic.TURNS.items()}
     played |= {f"news.{k}": [mapmusic.news(band, k, i) for i in range(2)] for k in ("battle", "good", "bad")}
     played |= {"music.calm": [mapmusic.wide(src)], "music.travel": [mapmusic.travel(src)]}
-    seasons = {kind: mapmusic.scene_seasons([mapmusic.turn(band, k, kind) for k in ("spring", "winter")]) for kind in "ab"}
     band_credit = src.credits() + [OURS]
     kit = campaign.Kit(src)
     kit_credit = src.credits()
@@ -234,8 +230,6 @@ def do_campaign(src, book, cache):
             book.ship(x, name, want["lufs"], credit, campaign.DID.get(cue) or campaign.DID[cue.split(".")[0]], kbps=want["kbps"], rate=32000 if want.get("loop") else None)
         for r in [r for r in book.rows if r.startswith(f"cues/{stem}") and r not in names]:
             (book.out / r).unlink(missing_ok=True)
-    for k in "ab":
-        book.ship(seasons[k], f"listen/map-seasons-{k}.mp3", LISTEN_LUFS["music"], band_credit, campaign.DID["music"], kbps=64)
     town = book.out / "cues/map-town.mp3"
     for lang in ("en", "nl", "it", "es", "de"):
         print(f"  the recognizer, told to expect {lang}, hears in the town: {voices.hear(cache, [(town, lang)])[str(town)]!r}")

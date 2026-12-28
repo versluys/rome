@@ -45,7 +45,7 @@ Every recording is CC0, from Freesound, VSCO 2 CE or VCSL. The build reads each 
 
 **The seasons** share four notes: A, D, F, E. The F is sharp in spring and summer, which makes them bright, and plain in autumn and winter.
 
-- **Spring:** a horn, answered by harp and flute. **Summer:** all the brass, with hand claps. **Autumn:** bassoon and horn over a plucked string. **Winter:** one muted horn far off, a bowed lyre and a low cello.
+- **Spring:** a horn, answered by harp and flute. **Summer:** all the brass, with hand claps. **Autumn:** bassoon and horn over a plucked string. **Winter:** plucked strings and a flute over a hand drum. It is version B of the pair `map-seasons-1`, and the other three are version A. Eric, Dec 28, 2026: "Use the first from A and the winter from B." The clip played spring first and then winter. He has not said anything of summer and autumn.
 
 **The news** has no tune of its own.
 
@@ -59,11 +59,9 @@ Every recording is CC0, from Freesound, VSCO 2 CE or VCSL. The build reads each 
 
 They were the pair `map-music-1` on the listening page. On Dec 25 Eric asked for background music without choosing one, so he hears both on the map. The files were moved, not encoded again. Until Dec 27 there were 40 to 75 seconds of silence after each. Eric: "the music should be playing on the campaign map at all times". So the next piece now begins 1.8 seconds before the one before it ends, when its last notes have died away.
 
-## The one choice
+## No choice is open
 
-`map-seasons-1` is first on the listening page. `charge-1` and `break-1` are off it, because Eric answered them on Dec 25, and `map-music-1` because both pieces are in the game.
-
-- **`map-seasons-1`.** The figure in spring, then in winter. A is carried by horns, and is what the cues hold. B is carried by plucked strings and a flute.
+`charge-1` and `break-1` are off the listening page, because Eric answered them on Dec 25, and `map-music-1` because both pieces are in the game. `map-seasons-1` is off it since Dec 28, when he chose spring from A and winter from B.
 
 ## Measurements
 
@@ -92,7 +90,7 @@ Taken from the finished files with ffmpeg's ebur128 meter. "Phone" is the share 
 | turn-spring-1.mp3 | 3.00 | -22.0 | -10.4 | 72 | 594 | 30 |
 | turn-summer-1.mp3 | 2.70 | -22.1 | -7.9 | 72 | 960 | 27 |
 | turn-autumn-1.mp3 | 3.20 | -22.0 | -9.6 | 68 | 641 | 32 |
-| turn-winter-1.mp3 | 3.90 | -22.0 | -12.0 | 51 | 937 | 39 |
+| turn-winter-1.mp3 | 3.90 | -22.0 | -7.7 | 81 | 1347 | 39 |
 | news-battle-1.mp3 | 2.70 | -20.0 | -9.6 | 68 | 535 | 27 |
 | news-battle-2.mp3 | 2.90 | -20.0 | -11.2 | 78 | 835 | 29 |
 | news-good-1.mp3 | 2.00 | -21.0 | -6.0 | 64 | 1195 | 20 |
@@ -101,8 +99,6 @@ Taken from the finished files with ffmpeg's ebur128 meter. "Phone" is the share 
 | news-bad-2.mp3 | 2.40 | -21.1 | -7.4 | 69 | 544 | 24 |
 | music-calm-1.mp3 | 44.50 | -18.0 | -2.1 | 44 | 471 | 435 |
 | music-travel-1.mp3 | 43.20 | -18.0 | -1.5 | 43 | 760 | 422 |
-
-On the listening page: `map-seasons-a` -18.0, -6.6 dBTP peak. `map-seasons-b` -18.2, -3.4.
 
 ### The music against the rest
 
@@ -157,7 +153,7 @@ The join is checked by repeating in Python what `src/audio/loop.ts` does, with a
 - **`map.wagons` has horse hooves,** lowered, because no clean recording of an ox walking was found. The wheel creaks are floor boards.
 - **`map.oars` is built from small splashes,** a paddle, a ferry's mooring rope and floor boards. No recording of a galley exists. It could pass for waves on a jetty.
 - **`turn.winter` is lifted by 8 dB near 1.2 kHz** so that a phone can play it. That may cost it some of its darkness.
-- **Size.** Only about 25 KB of the 2.5 MB is left. The loops are at 48 and 56 kbit/s and the music at 80, where the battle's music has 160. When Eric has chosen a season, that pair leaves the page and frees 0.13 MB. If he drops one of the two pieces of music, that frees 0.43 MB.
+- **Size.** Only about 25 KB of the 2.5 MB is left. The loops are at 48 and 56 kbit/s and the music at 80, where the battle's music has 160. If he drops one of the two pieces of music, that frees 0.43 MB.
 - **One wind does not say how it was made.** The page of "winter wind 01c" (Freesound 117513), used in `map.winter` and `map.storm`, says CC0 and nothing about the method. The page of "river rushing rapids" (454154) in `map.river` has no description either.
 - **License rows list every recording a cue may draw from,** so a few rows name a take that did not end up in that file.
 

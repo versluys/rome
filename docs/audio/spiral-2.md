@@ -49,7 +49,7 @@ The players are the ones of the two pieces Eric kept, from the same free librari
 
 There are no voices in any of the music, and no chant.
 
-**The six voices** are `voice.hold`, `voice.flank`, `voice.charge`, `voice.pursue`, `voice.cry` and `voice.crowd`. They are byte for byte the files `listen/voice-*-tough.mp3`, version B of round three, which Eric picked for all six (#269). Until Dec 27, 2026 this branch had the `-picked` files here by mistake: those are his picks of round two, and `check` compares them. The listening page is as it was. The other lines are below.
+**The six voices** are `voice.hold`, `voice.flank`, `voice.charge`, `voice.pursue`, `voice.cry` and `voice.crowd`. They are byte for byte the files Eric picked last, on Dec 28, 2026 on his iPhone (the comment is on PR 414). For `voice.hold`, `voice.charge` and `voice.flank` that is version B, `listen/voice-*-tough.mp3`. For `voice.pursue`, `voice.cry` and `voice.crowd` it is version A, `listen/voice-*-picked.mp3`. Before, he had picked B for all six (#269). The list is `VOICES` in `battlemusic.py`, and `check` compares the files. The three A files are spoken by other voices than B, while the other lines below all have the voice of B. So "They are breaking! After them!" and the war cry of Aquilar can now change voice from one time to the next.
 
 ## Measurements
 

@@ -2,27 +2,6 @@
   "version": 1,
   "listen": [
     {
-      "id": "map-seasons-1",
-      "title": "New: a season begins",
-      "about": "The same four notes, first in spring, then in winter. The game now uses A.",
-      "versions": [
-        {
-          "id": "a",
-          "label": "A",
-          "how": "Carried by horns.",
-          "file": "listen/map-seasons-a.mp3",
-          "loop": false
-        },
-        {
-          "id": "b",
-          "label": "B",
-          "how": "Carried by plucked strings and a flute.",
-          "file": "listen/map-seasons-b.mp3",
-          "loop": false
-        }
-      ]
-    },
-    {
       "id": "voice-hold-3",
       "title": "\"Hold the line!\"",
       "about": "An officer shouts across the field.",

@@ -6261,9 +6261,9 @@
       "measured": {
         "seconds": 3.9,
         "lufs": -22.0,
-        "dbtp": -12.0,
-        "head_ms": 20,
-        "tail_ms": 378,
+        "dbtp": -7.7,
+        "head_ms": 19,
+        "tail_ms": 290,
         "kb": 39
       }
     },
@@ -7106,22 +7106,22 @@
         }
       ],
       "license": "CC0 1.0 and MIT",
-      "changes": "The best 6 of 15 takes in the new voice, copied to 60 men, each moved in pitch, speed, place and time. Copied from listen/voice-crowd-tough.mp3, not encoded again.",
+      "changes": "The 5 takes picked in round two, copied to 60 men, each moved in pitch, speed, place and time. Copied from listen/voice-crowd-picked.mp3, not encoded again.",
       "measured": {
-        "seconds": 4.86,
-        "lufs": -16.1,
-        "dbtp": -7.6,
-        "head_ms": 54,
-        "tail_ms": 1411,
-        "kb": 77
+        "seconds": 4.77,
+        "lufs": -16.0,
+        "dbtp": -6.9,
+        "head_ms": 57,
+        "tail_ms": 863,
+        "kb": 76
       },
       "speech": {
-        "seconds": 0.72,
-        "effort_db": 14.1,
-        "pitch_hz": 283.0,
-        "pitch_moves": 5.4,
-        "tone_over_noise_db": 3.5,
-        "like_new_voice": 0.86
+        "seconds": 0.67,
+        "effort_db": 7.6,
+        "pitch_hz": 256.0,
+        "pitch_moves": 4.2,
+        "tone_over_noise_db": 8.5,
+        "like_new_voice": 0.82
       },
       "recognizer_heard": "Adarma! Adarma! Adarma!"
     },
@@ -7759,41 +7759,41 @@
       "file": "cues/voice-cry.mp3",
       "sources": [
         {
-          "source": "https://github.com/resemble-ai/chatterbox",
-          "title": "Chatterbox (tool)",
-          "author": "Resemble AI",
-          "license": "MIT"
+          "source": "https://github.com/QwenLM/Qwen3-TTS",
+          "title": "Qwen3-TTS (tool)",
+          "author": "Alibaba Qwen team",
+          "license": "Apache-2.0"
         },
         {
-          "source": "https://huggingface.co/ResembleAI/chatterbox",
-          "title": "Chatterbox (model)",
-          "author": "Resemble AI",
-          "license": "MIT"
+          "source": "https://huggingface.co/Qwen/Qwen3-TTS-12Hz-1.7B-VoiceDesign",
+          "title": "Qwen3-TTS 1.7B VoiceDesign (model)",
+          "author": "Alibaba Qwen team",
+          "license": "Apache-2.0"
         },
         {
           "source": "scripts/audio/voices.py",
-          "title": "The voice: a made-up one, first spoken by Qwen3-TTS (Apache-2.0)",
+          "title": "The voice: described in our own words, no recording of a person given to the tool",
           "author": "Rome USA project",
           "license": "CC0 1.0"
         }
       ],
-      "license": "CC0 1.0 and MIT",
-      "changes": "Best of 15 takes in the new voice; raised in pitch if low, squeezed and roughened, set about 14 m away out of doors. Copied from listen/voice-cry-tough.mp3, not encoded again.",
+      "license": "Apache-2.0 and CC0 1.0",
+      "changes": "The take picked in round two; raised in pitch if low, squeezed and roughened, set about 14 m away out of doors. Copied from listen/voice-cry-picked.mp3, not encoded again.",
       "measured": {
-        "seconds": 2.33,
-        "lufs": -16.0,
-        "dbtp": -5.8,
-        "head_ms": 11,
-        "tail_ms": 325,
-        "kb": 33
+        "seconds": 2.39,
+        "lufs": -15.9,
+        "dbtp": -8.3,
+        "head_ms": 9,
+        "tail_ms": 353,
+        "kb": 34
       },
       "speech": {
-        "seconds": 1.76,
-        "effort_db": 14.4,
-        "pitch_hz": 306.0,
-        "pitch_moves": 6.5,
-        "tone_over_noise_db": 4.3,
-        "like_new_voice": 0.82
+        "seconds": 1.82,
+        "effort_db": 10.8,
+        "pitch_hz": 362.0,
+        "pitch_moves": 5.6,
+        "tone_over_noise_db": 8.6,
+        "like_new_voice": 0.8
       },
       "recognizer_heard": "Adarma! Adarma!"
     },
@@ -9029,24 +9029,24 @@
         }
       ],
       "license": "CC0 1.0 and MIT",
-      "changes": "Best of 15 takes in the new voice; raised in pitch if low, squeezed and roughened, set about 14 m away out of doors. Copied from listen/voice-pursue-tough.mp3, not encoded again.",
+      "changes": "The take picked in round two; raised in pitch if low, squeezed and roughened, set about 14 m away out of doors. Copied from listen/voice-pursue-picked.mp3, not encoded again.",
       "measured": {
-        "seconds": 2.64,
+        "seconds": 2.48,
         "lufs": -16.0,
-        "dbtp": -6.5,
-        "head_ms": 9,
-        "tail_ms": 360,
-        "kb": 37
+        "dbtp": -6.6,
+        "head_ms": 2,
+        "tail_ms": 363,
+        "kb": 35
       },
       "speech": {
-        "seconds": 2.09,
-        "effort_db": 10.7,
-        "pitch_hz": 324.0,
-        "pitch_moves": 5.2,
-        "tone_over_noise_db": 7.1,
-        "like_new_voice": 0.92
+        "seconds": 1.95,
+        "effort_db": 6.1,
+        "pitch_hz": 298.0,
+        "pitch_moves": 4.9,
+        "tone_over_noise_db": 8.6,
+        "like_new_voice": 0.84
       },
-      "recognizer_heard": "They are breaking after them!"
+      "recognizer_heard": "They are breaking! After them!"
     },
     {
       "file": "cues/voice-volley-a.mp3",
@@ -9508,72 +9508,6 @@
         "head_ms": 30,
         "tail_ms": 145,
         "kb": 167
-      }
-    },
-    {
-      "file": "listen/map-seasons-a.mp3",
-      "sources": [
-        {
-          "source": "https://github.com/sgossner/VCSL/tree/c1ea7bcc3c7309650ab0da9d15c9cd1fbc4a4c7e",
-          "title": "Versilian Community Sample Library",
-          "author": "Versilian Studios (Sam Gossner) and contributors",
-          "license": "CC0 1.0"
-        },
-        {
-          "source": "https://github.com/sgossner/VSCO-2-CE/tree/440300901dfe9275fd84e0b7763af1f8443ae62e",
-          "title": "VSCO 2 Community Edition",
-          "author": "Versilian Studios (Sam Gossner) and Simon Dalzell",
-          "license": "CC0 1.0"
-        },
-        {
-          "source": "scripts/audio/",
-          "title": "Made in code for this game",
-          "author": "Rome USA project",
-          "license": "CC0 1.0"
-        }
-      ],
-      "license": "CC0 1.0",
-      "changes": "Original score written in scripts/audio/mapmusic.py; single notes from the libraries retuned, shaped, mixed and given an echo.",
-      "measured": {
-        "seconds": 7.95,
-        "lufs": -18.0,
-        "dbtp": -6.6,
-        "head_ms": 20,
-        "tail_ms": 1014,
-        "kb": 63
-      }
-    },
-    {
-      "file": "listen/map-seasons-b.mp3",
-      "sources": [
-        {
-          "source": "https://github.com/sgossner/VCSL/tree/c1ea7bcc3c7309650ab0da9d15c9cd1fbc4a4c7e",
-          "title": "Versilian Community Sample Library",
-          "author": "Versilian Studios (Sam Gossner) and contributors",
-          "license": "CC0 1.0"
-        },
-        {
-          "source": "https://github.com/sgossner/VSCO-2-CE/tree/440300901dfe9275fd84e0b7763af1f8443ae62e",
-          "title": "VSCO 2 Community Edition",
-          "author": "Versilian Studios (Sam Gossner) and Simon Dalzell",
-          "license": "CC0 1.0"
-        },
-        {
-          "source": "scripts/audio/",
-          "title": "Made in code for this game",
-          "author": "Rome USA project",
-          "license": "CC0 1.0"
-        }
-      ],
-      "license": "CC0 1.0",
-      "changes": "Original score written in scripts/audio/mapmusic.py; single notes from the libraries retuned, shaped, mixed and given an echo.",
-      "measured": {
-        "seconds": 7.95,
-        "lufs": -18.2,
-        "dbtp": -3.4,
-        "head_ms": 16,
-        "tail_ms": 936,
-        "kb": 63
       }
     },
     {
