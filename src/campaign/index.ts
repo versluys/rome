@@ -123,6 +123,7 @@ export const createCampaign: CreateCampaign = world => {
       return typeof done === 'string' ? no(done) : yes(walkOn(land(s), done, news, false));
     }
     if (s.battle) return no(!s.battle.defender ? 'A garrison is under attack. Settle that battle first.' : 'Two armies have met. Settle that battle first.');
+    if (o.kind === 'seaBattle') return no('No sea battle is waiting.'); // #379, step 3: until the rules for it are here, every one is settled at once
     if (o.kind === 'endTurn') return yes(nextTurn(land(s), s, news));
     if (o.kind === 'split' || o.kind === 'join' || o.kind === 'garrison' || o.kind === 'muster') {
       const done = ranks(land(s), s, o, id => own(s, id), news);

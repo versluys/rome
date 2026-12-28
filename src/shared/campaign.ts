@@ -7,6 +7,7 @@
 import type { ArmySpec, Kit, Side, SiegeSpec, Wall } from './battle';
 import type { BattlefieldsFile, BattleMap, BattleSquare, BattleTagsFile, FactionCode, HexGridFile, HexTerrainFile, MovementFile, RegionsFile, ResourcesFile, RiverHexesFile, RoadsFile, Season, SettlementsFile, SettlementSize } from './hexmap';
 import { SEASONS } from './march';
+import type { SeaBattleResult, SeaBattleSetup } from './naval';
 
 // ---- Names ----
 
@@ -351,11 +352,14 @@ export interface SeaSide {
   readonly aboard: number;
   readonly drowned: number;
 }
-/** A sea battle, settled at once and with no 3D view (Eric, Dec 11). */
+/** A sea battle, settled or played. */
 export interface SeaBattleReport {
   readonly hex: string;
   readonly seed: number;
+  /** 0 when it was played. */
   readonly rounds: number;
+  /** The player fought it himself (#379), so there is no film of it. */
+  readonly played?: true;
   /** Whoever sailed at the other is first. */
   readonly sides: readonly [SeaSide, SeaSide];
   /** -1 is a draw. */
@@ -414,6 +418,22 @@ export interface PendingBattle {
   readonly siege?: SiegeSpec;
   /** The attacker storms `hex` from this fleet, which lies there or right beside it (#316). Until the battle is settled it stands in the fleet's hex, or in one beside it when the fleet lies in `hex`. Unless it wins the ground, it goes back aboard. */
   readonly fleet?: number;
+}
+
+/**
+ * Two fleets have met, and one of them is the player's (#379, step 3). Nothing else can be ordered until a `seaBattle` order
+ * ends it. Never together with `CampaignState.battle`. Battles between others are settled at once, and a fleet that slips away never fights.
+ */
+export interface PendingSeaBattle {
+  /** Side 0, the fleet that sailed at the other. */
+  readonly attacker: number;
+  /** Side 1: the fleets of one faction in that hex, the one that leads and gives its name first. */
+  readonly defenders: readonly number[];
+  /** Where the defenders lie. */
+  readonly hex: string;
+  readonly seed: number;
+  /** Met while a turn began: the fleets that have not sailed yet, in their order. They go on after the battle, and then the armies march. Can be empty. Missing when the player's own order brought it about. */
+  readonly waiting?: readonly number[];
 }
 
 /** A road of the file (`RoadRecord.id`) that somebody paves, or has paved (Eric, Dec 21: "dirt to paved"). Whoever holds the land later has the road as it is. */
@@ -491,6 +511,8 @@ export interface CampaignState {
    */
   readonly explored?: readonly string[];
   readonly battle?: PendingBattle;
+  /** Missing while no two fleets face each other, and in every older save. */
+  readonly seaBattle?: PendingSeaBattle;
   /** Missing in saves from before spiral 2: then it starts as in a new campaign, for the regions each faction holds now. */
   readonly economy?: Economy;
   /** The turn in which the next general of each faction comes of age (Eric, Dec 24). Missing in older saves. */
@@ -588,6 +610,8 @@ export type CampaignOrder =
   | { readonly kind: 'answer'; readonly envoy: number; readonly yes: boolean }
   /** How the pending battle ended. winner -1 is a draw. */
   | { readonly kind: 'battle'; readonly winner: Side | -1; readonly units: readonly [readonly UnitOutcome[], readonly UnitOutcome[]] }
+  /** Ends the pending sea battle. `played`: how the player fought it. Without it the engine settles it, always the same way for the same battle. */
+  | { readonly kind: 'seaBattle'; readonly played?: SeaBattleResult }
   | { readonly kind: 'endTurn' };
 
 /** Orders to ships (#316). `apply` takes them like any other. */
@@ -951,6 +975,16 @@ export interface HarborView {
 /** The mouth of a river or a bay. Whoever holds the harbor in it decides who passes (Eric, Dec 22). */
 export interface PassageView { readonly id: string; readonly name: string; readonly hex: string; readonly holder: FactionCode }
 
+/** What settling the pending sea battle brings. The player sees it before he chooses, as on land. */
+export interface SeaSettleOffer {
+  /** Out of a hundred battles like this one, how many each side wins, in whole tens. What is missing to a hundred are draws. */
+  readonly odds: readonly [number, number];
+  /** Squadrons each side loses, sunk or taken, at least and at most, side 0 first: if side 0 wins, and if side 1 does. Null for a side that cannot win. */
+  readonly byWinner: readonly [SettleLosses | null, SettleLosses | null];
+  /** The order that settles it. */
+  readonly order: Extract<CampaignOrder, { kind: 'seaBattle' }>;
+}
+
 /** The questions about ships. Like the rest of the engine they are pure, and never give away what the player cannot see. */
 export interface VoyagePlan {
   readonly hexes: readonly string[];
@@ -972,6 +1006,10 @@ export interface SeaApi {
   refuge?(s: CampaignState, fleet: number): { readonly to: string; readonly name: string; readonly plan: VoyagePlan } | null;
   /** The ways metal can go by sea (#316): the cheapest between him and each other faction, as `TradeApi.roads` lists roads, when there is one. `ship` is always there, and none is ever `cut`: while a mouth on the way is shut there is none. */
   lanes?(s: CampaignState): readonly TradeRoad[];
+  /** The pending sea battle as the naval battle needs it, or null when none is pending. How many squadrons it can take is for the battle to say (src/naval): above that the map offers only settling. */
+  battle?(s: CampaignState): SeaBattleSetup | null;
+  /** What settling the pending sea battle brings, or null when none is pending. */
+  settling?(s: CampaignState): SeaSettleOffer | null;
   /** Every type of warship there is. */
   ships(): readonly ShipView[];
   /** Every harbor he has found, by id. */
