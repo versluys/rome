@@ -310,8 +310,7 @@ def aquilar_fight(p):
     for b, r in enumerate(roots):
         k, last = b // 4, b % 4 == 3
         root, fifth, third = CHORD[r]
-        low = 1 if r in "EFG" else 1
-        s.hold("bass", b, 1, f"{root}{low}", 0.7, 0.75)
+        s.hold("bass", b, 1, f"{root}{2 if r in 'DC' else 1}", 0.7, 0.75)
         for c in (0, 6):
             d, v = 5.7, 0.62 if k != 2 else 0.55
             s.play("bone", b, c, f"{root}3" if r != "E" else "E3", d, v, end=v + 0.1)
@@ -491,7 +490,7 @@ def morivik_wait(p):
     for b in range(0, 16, 4):
         drone(s, b, 2, 0.4, 0.55)
         drone(s, b + 2, 2, 0.55, 0.4, reed=False)
-    drops = ((5, 7), (2, 6), (4, 7), (1, 5), (5, 6), (2, 7), (4, 6), (1, 7))
+    drops = ((5, 7), (2, 6), (1, 7), (1, 5), (5, 6), (2, 7), (3, 6), (2, 5))       # never 0 or 4, which are bar lines
     for k in range(8):
         r = "C" if k in (3, 7) else "D"
         for i, n in enumerate(LYRE[r].split()):
