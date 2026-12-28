@@ -482,22 +482,172 @@
       "cues/battle-morivik-lost-1.mp3"
     ],
     "voice.hold": [
-      "cues/voice-hold.mp3"
+      "cues/voice-hold.mp3",
+      "cues/voice-hold-b.mp3",
+      "cues/voice-hold-c.mp3",
+      "cues/voice-hold-d.mp3"
     ],
     "voice.flank": [
-      "cues/voice-flank.mp3"
+      "cues/voice-flank.mp3",
+      "cues/voice-flank-b.mp3",
+      "cues/voice-flank-c.mp3",
+      "cues/voice-flank-d.mp3"
     ],
     "voice.charge": [
-      "cues/voice-charge.mp3"
+      "cues/voice-charge.mp3",
+      "cues/voice-charge-b.mp3",
+      "cues/voice-charge-c.mp3",
+      "cues/voice-charge-d.mp3"
     ],
     "voice.pursue": [
-      "cues/voice-pursue.mp3"
+      "cues/voice-pursue.mp3",
+      "cues/voice-pursue-b.mp3",
+      "cues/voice-pursue-c.mp3",
+      "cues/voice-pursue-d.mp3"
     ],
     "voice.cry": [
+      "cues/voice-cry-almadena-a.mp3",
+      "cues/voice-cry-almadena-b.mp3",
+      "cues/voice-cry-almadena-c.mp3",
+      "cues/voice-cry-almadena-d.mp3",
+      "cues/voice-cry-aquilar-b.mp3",
+      "cues/voice-cry-aquilar-c.mp3",
+      "cues/voice-cry-morivik-a.mp3",
+      "cues/voice-cry-morivik-b.mp3",
+      "cues/voice-cry-morivik-c.mp3",
+      "cues/voice-cry-morivik-d.mp3",
+      "cues/voice-cry-tallas-a.mp3",
+      "cues/voice-cry-tallas-b.mp3",
+      "cues/voice-cry-tallas-c.mp3",
+      "cues/voice-cry-tallas-d.mp3",
       "cues/voice-cry.mp3"
     ],
     "voice.crowd": [
+      "cues/voice-crowd-almadena-a.mp3",
+      "cues/voice-crowd-almadena-b.mp3",
+      "cues/voice-crowd-almadena-d.mp3",
+      "cues/voice-crowd-morivik-a.mp3",
+      "cues/voice-crowd-morivik-b.mp3",
+      "cues/voice-crowd-morivik-c.mp3",
+      "cues/voice-crowd-morivik-d.mp3",
+      "cues/voice-crowd-tallas-a.mp3",
+      "cues/voice-crowd-tallas-b.mp3",
+      "cues/voice-crowd-tallas-c.mp3",
       "cues/voice-crowd.mp3"
+    ],
+    "voice.general": [
+      "cues/voice-general-a.mp3",
+      "cues/voice-general-b.mp3",
+      "cues/voice-general-c.mp3",
+      "cues/voice-general-d.mp3"
+    ],
+    "voice.leader": [
+      "cues/voice-leader-a.mp3",
+      "cues/voice-leader-b.mp3",
+      "cues/voice-leader-c.mp3",
+      "cues/voice-leader-d.mp3"
+    ],
+    "voice.volley": [
+      "cues/voice-volley-a.mp3"
+    ],
+    "voice.last": [
+      "cues/voice-last-a.mp3",
+      "cues/voice-last-b.mp3",
+      "cues/voice-last-c.mp3",
+      "cues/voice-last-d.mp3"
+    ],
+    "voice.won": [
+      "cues/voice-won-a.mp3",
+      "cues/voice-won-b.mp3",
+      "cues/voice-won-c.mp3",
+      "cues/voice-won-d.mp3"
+    ],
+    "voice.lost": [
+      "cues/voice-lost-a.mp3",
+      "cues/voice-lost-b.mp3",
+      "cues/voice-lost-c.mp3",
+      "cues/voice-lost-d.mp3"
+    ],
+    "voice.volley.bow": [
+      "cues/voice-volley-a.mp3",
+      "cues/voice-volley-b.mp3",
+      "cues/voice-volley-c.mp3"
+    ],
+    "voice.volley.throw": [
+      "cues/voice-volley-a.mp3",
+      "cues/voice-volley-d.mp3"
+    ],
+    "voice.cry.aquilar-b": [
+      "cues/voice-cry-aquilar-b.mp3"
+    ],
+    "voice.cry.aquilar-c": [
+      "cues/voice-cry-aquilar-c.mp3"
+    ],
+    "voice.cry.tallas-a": [
+      "cues/voice-cry-tallas-a.mp3"
+    ],
+    "voice.crowd.tallas-a": [
+      "cues/voice-crowd-tallas-a.mp3"
+    ],
+    "voice.cry.tallas-b": [
+      "cues/voice-cry-tallas-b.mp3"
+    ],
+    "voice.crowd.tallas-b": [
+      "cues/voice-crowd-tallas-b.mp3"
+    ],
+    "voice.cry.tallas-c": [
+      "cues/voice-cry-tallas-c.mp3"
+    ],
+    "voice.crowd.tallas-c": [
+      "cues/voice-crowd-tallas-c.mp3"
+    ],
+    "voice.cry.tallas-d": [
+      "cues/voice-cry-tallas-d.mp3"
+    ],
+    "voice.cry.almadena-a": [
+      "cues/voice-cry-almadena-a.mp3"
+    ],
+    "voice.crowd.almadena-a": [
+      "cues/voice-crowd-almadena-a.mp3"
+    ],
+    "voice.cry.almadena-b": [
+      "cues/voice-cry-almadena-b.mp3"
+    ],
+    "voice.crowd.almadena-b": [
+      "cues/voice-crowd-almadena-b.mp3"
+    ],
+    "voice.cry.almadena-c": [
+      "cues/voice-cry-almadena-c.mp3"
+    ],
+    "voice.cry.almadena-d": [
+      "cues/voice-cry-almadena-d.mp3"
+    ],
+    "voice.crowd.almadena-d": [
+      "cues/voice-crowd-almadena-d.mp3"
+    ],
+    "voice.cry.morivik-a": [
+      "cues/voice-cry-morivik-a.mp3"
+    ],
+    "voice.crowd.morivik-a": [
+      "cues/voice-crowd-morivik-a.mp3"
+    ],
+    "voice.cry.morivik-b": [
+      "cues/voice-cry-morivik-b.mp3"
+    ],
+    "voice.crowd.morivik-b": [
+      "cues/voice-crowd-morivik-b.mp3"
+    ],
+    "voice.cry.morivik-c": [
+      "cues/voice-cry-morivik-c.mp3"
+    ],
+    "voice.crowd.morivik-c": [
+      "cues/voice-crowd-morivik-c.mp3"
+    ],
+    "voice.cry.morivik-d": [
+      "cues/voice-cry-morivik-d.mp3"
+    ],
+    "voice.crowd.morivik-d": [
+      "cues/voice-crowd-morivik-d.mp3"
     ]
   }
 }

@@ -55,6 +55,8 @@ CRIES = [
     ("morivik", "c", "Buetid ollon!", "Buètid òllon!", "it", 4, 1, True), ("morivik", "d", "Regu cambion!", "Regu càmbion!", "it", 5, 1, True),
 ]
 ANSWERS = {"aquilar-b": "aquilar-a", "aquilar-c": "aquilar-a", "tallas-d": "tallas-a", "almadena-c": "almadena-b"}
+# Shouts of one short word that came out soft or unclear in the first twelve takes: they get more, and more forceful ones.
+HARD = ("crowd-morivik-a", "crowd-almadena-a")
 KEPT = ("hold", "flank", "charge", "pursue")
 
 
@@ -118,9 +120,11 @@ def speak(n):
         takes.mkdir(parents=True, exist_ok=True)
         jobs = []
         dsp.write_raw(dsp.load(SAMPLE), takes / "officer.wav", ["-c:a", "pcm_s16le"])
-        for i in range(TAKES):              # one of every line first, so that none is left out if time ends
+        for i in range(TAKES * 3):          # one of every line first, so that none is left out if time ends
             for t in todo:
-                push, cfg = [(1.3, 0.35), (1.0, 0.3), (1.6, 0.35), (1.3, 0.5)][i % 4]
+                if i >= TAKES and t["name"] not in HARD:
+                    continue
+                push, cfg = [(1.3, 0.35), (1.0, 0.3), (1.6, 0.35), (1.3, 0.5)][i % 4] if i < TAKES else [(1.8, 0.35), (1.6, 0.5), (2.0, 0.4)][i // 3 % 3]
                 j = {"line": t["name"], "seed": 9000 + 43 * i, "longest": 7, "must": i < 4, "text": t["say"][i % 3], "language": t["language"], "push": push, "cfg": cfg, "reference": str(takes / "officer.wav")}
                 tag = hashlib.sha1(json.dumps([T["revision"], {**j, "reference": "officer"}], sort_keys=True).encode()).hexdigest()[:8]
                 jobs.append({**j, "out": str(takes / f"officer-{t['name']}-{tag}.wav")})
@@ -149,10 +153,12 @@ def choose(book, cache, todo, files):
             ratio = (said + hush) / t["wanted"]
             off = max(0, 0.93 - ratio, ratio - 1.1)
             score = 40 * min(c, 0.93) + m["effort_db"] + 25 * same + min(m["pitch_moves"], 6) - 0.4 * m["tone_over_noise_db"] - 0.08 * max(0, m["pitch_hz"] - 380) - 60 * off - 40 * max(0, hush - 0.3 * t["wanted"])
-            rows.append((score, f, c))
+            rows.append((score, f, c, ratio))
             print(f"    {f.stem[-8:]} score {score:5.1f}  {said + hush:.2f} s (silence {hush:.2f})  {m}  same man {same:.2f}  match {c:.2f}  heard: {heard[str(f)][:60]}")
         rows.sort(key=lambda q: -q[0])
-        ranked[t["name"]] = [q[1] for q in rows if q[2] >= 0.8] or [q[1] for q in rows]
+        # Understood and at the pace of version B; then a little less clear but at that pace; then clear at any pace. A crowd needs two takes at least.
+        some = lambda clear, paced: [q[1] for q in rows if q[2] >= clear and (not paced or 0.75 <= q[3] <= 1.4)]
+        ranked[t["name"]] = next((r for r in (some(0.8, True), some(0.7, True), some(0.8, False)) if len(r) > t["crowd"]), [q[1] for q in rows])
         if not t["crowd"]:
             for f in ranked[t["name"]][:5]:
                 tries[t["name"], f] = out = cache / "tries" / f"{f.stem}.mp3"
