@@ -2,25 +2,27 @@
 // A flat canvas over the 3D picture, so the lines stay sharp and equally wide at any distance.
 import type { Scene } from '@babylonjs/core/scene';
 import { FACTION_COLORS } from '../style/palettes';
-import { SHIPS } from '../style/ships/fleet';
+import { LIVERY } from '../style/ships/livery';
 import { rows, SEA, type Crossing, type Foretold, type Navy, type Point, type SeaBattle } from '../../naval';
-import { MODEL, type Seen } from './ships';
+import type { Owners } from './models';
+import type { Seen } from './ships';
+import { SIGN } from './signs';
 import { clear, paceColor, strikeWords, SURE, type Box } from './trace';
 
 export const MINE = '#ffe08a', THEIRS = '#ff7a5c';
 export interface Drawn { readonly squad: number; readonly line: readonly Point[]; readonly told: Foretold; readonly target: number | null }
 export interface Look {
   readonly battle: SeaBattle; readonly seen: readonly Seen[]; readonly picked: number | null; readonly drawn: Drawn | null;
-  /** Pixels at the top that the bar covers. */ readonly top: number;
+  /** Pixels at the top that the bar covers. */ readonly top: number; /** He watches a boarding from close by. */ readonly close: boolean;
   readonly courses: ReadonlyMap<number, Foretold>; readonly crossings: readonly Crossing[];
   /** Words that rise from a place on the water, and the seconds since. */
   readonly calls: readonly { readonly x: number; readonly z: number; readonly text: string; readonly color: string; readonly ago: number }[];
 }
-export const colorsOf = (n: Navy): { readonly lead: string; readonly trim: string } => FACTION_COLORS[SHIPS[MODEL[n]].faction];
+const SIGNS = {} as Partial<Record<Navy, Path2D>>;
 
 export class Chart {
   private readonly c: CanvasRenderingContext2D; private k = 1;
-  constructor(private readonly el: HTMLCanvasElement, private readonly scene: Scene) { this.c = el.getContext('2d')!; }
+  constructor(private readonly el: HTMLCanvasElement, private readonly scene: Scene, private readonly owners: Owners) { this.c = el.getContext('2d')!; }
   resize(): void { this.k = Math.min(devicePixelRatio || 1, 2); this.el.width = Math.round(this.el.clientWidth * this.k); this.el.height = Math.round(this.el.clientHeight * this.k); }
   /** A place on the water, or over it, on the screen in CSS pixels. Null behind the camera. */
   at(x: number, z: number, y = 0): Point | null {
@@ -72,23 +74,34 @@ export class Chart {
       const on = b.afloat(q.id); if (!on.length) continue;
       const mine = q.side === 0, color = mine ? MINE : THEIRS, sel = q.id === l.picked, aimed = l.drawn?.target === q.id || (l.picked !== null && b.squads[l.picked]!.target === q.id);
       // A thin line from the leader to his mates: these belong together.
-      for (const s of on.slice(1)) if (this.path([on[0]!, s].map(m => [l.seen[m.id]!.x, l.seen[m.id]!.z] as const))) { c.strokeStyle = sel || aimed ? color : `${color}66`; c.lineWidth = sel || aimed ? 2.5 : 1.5; c.stroke(); }
-      for (const s of on) this.ring(l.seen[s.id]!.x, l.seen[s.id]!.z, s.navy === 'fin' ? 11 : 17, sel || aimed ? color : `${color}77`, sel || aimed ? 3 : 1.5, rows(s) ? [] : [5, 5]);
+      // Close to a boarding, only the ships are of interest.
+      if (!l.close || sel || aimed) for (const s of on.slice(1)) if (this.path([on[0]!, s].map(m => [l.seen[m.id]!.x, l.seen[m.id]!.z] as const))) { c.strokeStyle = sel || aimed ? color : `${color}66`; c.lineWidth = sel || aimed ? 2.5 : 1.5; c.stroke(); }
+      if (!l.close || sel || aimed) for (const s of on) this.ring(l.seen[s.id]!.x, l.seen[s.id]!.z, s.navy === 'fin' ? 11 : 17, sel || aimed ? color : `${color}77`, sel || aimed ? 3 : 1.5, rows(s) ? [] : [5, 5]);
       const lead = l.seen[on[0]!.id]!, p = this.at(lead.x, lead.z, 17); if (!p) continue;
-      const hull = on.reduce((n, s) => n + s.hull, 0) / (100 * q.ships.length), { lead: a, trim } = colorsOf(q.navy), w = 30, x = Math.round(p[0] - w / 2), y = Math.round(p[1] - 22);
-      flags.push([x - 2, y - 2, x + w + 2, y + 18]);
-      c.fillStyle = 'rgba(12,20,28,.8)'; c.fillRect(x - 2, y - 2, w + 4, 20); c.fillStyle = a; c.fillRect(x, y, w, 10); c.fillStyle = trim; c.fillRect(x + w - 9, y, 9, 10);
-      c.fillStyle = '#39423a'; c.fillRect(x, y + 12, w, 4); c.fillStyle = hull > 0.6 ? '#7fd08a' : hull > 0.3 ? '#f0cf6a' : '#f07a5a'; c.fillRect(x, y + 12, w * hull, 4);
-      c.strokeStyle = color; c.lineWidth = sel ? 3 : 1.5; c.strokeRect(x - 2, y - 2, w + 4, 20);
+      const hull = on.reduce((n, s) => n + s.hull, 0) / (100 * q.ships.length), f = this.owners[q.side], { lead: a, trim } = FACTION_COLORS[f], w = 34, x = Math.round(p[0] - w / 2), y = Math.round(p[1] - 27);
+      flags.push([x - 2, y - 2, x + w + 2, y + 27]);
+      c.fillStyle = 'rgba(12,20,28,.8)'; c.fillRect(x - 2, y - 2, w + 4, 29); c.fillStyle = a; c.fillRect(x, y, w, 15); c.fillStyle = trim; c.fillRect(x + w - 7, y, 7, 15);
+      c.save(); c.translate(x + 1.5, y + 1.5); c.fillStyle = LIVERY[f].ink; c.fill(SIGNS[q.navy] ??= new Path2D(SIGN[q.navy])); c.restore();
+      c.fillStyle = '#39423a'; c.fillRect(x, y + 17, w, 4); c.fillStyle = hull > 0.6 ? '#7fd08a' : hull > 0.3 ? '#f0cf6a' : '#f07a5a'; c.fillRect(x, y + 17, w * hull, 4);
+      // The breath of the rowers, in blue under the hulls.
+      const fresh = on.reduce((n, s) => n + s.fresh, 0) / on.length; c.fillStyle = '#39423a'; c.fillRect(x, y + 22, w, 3); c.fillStyle = fresh > 0.3 ? '#8cc8ee' : '#c98a4a'; c.fillRect(x, y + 22, w * fresh, 3);
+      c.strokeStyle = color; c.lineWidth = sel ? 3 : 1.5; c.strokeRect(x - 2, y - 2, w + 4, 29);
+    }
+    // The marines of both sides over every deck that is fought for.
+    for (const a of b.ships) {
+      const x = a.grip === null ? null : b.ships[a.grip]!, p = x && this.at(l.seen[x.id]!.x, l.seen[x.id]!.z, 8); if (!x || !p) continue;
+      const me = a.side === 0 ? a : x, foe = a.side === 0 ? x : a, left = `${me.men}`, right = `${foe.men}`, half = Math.max(this.wide(left, 17), this.wide(right, 17)) + 14, y = p[1] + 34;
+      c.fillStyle = 'rgba(12,20,28,.82)'; c.fillRect(p[0] - half, y - 17, half * 2, 24); c.strokeStyle = '#fff6'; c.lineWidth = 1; c.strokeRect(p[0] - half, y - 17, half * 2, 24); flags.push([p[0] - half, y - 17, p[0] + half, y + 7]);
+      this.words(p[0] - half / 2, y + 1, left, MINE, 17); this.words(p[0], y + 1, ':', '#fff', 17); this.words(p[0] + half / 2, y + 1, right, THEIRS, 17);
     }
     // What a ram will do: for the line that is being drawn, and for the picked squadron shortly before it strikes.
     const told = l.drawn?.told ?? (l.picked === null ? undefined : l.courses.get(l.picked)), s = told?.strike, end = told?.track.at(-1), p = end && this.at(end.x, end.z), taken: Box[] = [];
-    if (s && p && (l.drawn || s.t <= SURE)) {
+    if (s && p && (l.drawn || s.t <= SURE) && p[0] > 0 && p[0] < W && p[1] > 0 && p[1] < this.el.clientHeight) {
       const text = strikeWords(s), half = this.wide(text, 16) / 2 + 6, x = Math.max(half, Math.min(W - half, p[0]));
       // Over the enemy's sign, or under his ships when the bar is in the way.
       let y = p[1] - 62; while (y > l.top + 18 && flags.some(o => o[0] < x + half && x - half < o[2] && o[1] < y + 5 && y - 15 < o[3])) y -= 12;
       if (y < l.top + 18) y = Math.max(l.top + 18, p[1] + 40);
-      taken.push([x - half, y - 15, x + half, y + 5]); this.words(x, y, text, s.square > 0.7 && s.part === 'side' ? '#9be8a4' : s.part === 'bow' ? '#ff9c80' : '#ffe08a', 16);
+      taken.push([x - half, y - 15, x + half, y + 5]); this.words(x, y, text, (s.square > 0.7 && s.part === 'side') || (s.men && s.men[0] > s.men[1]) ? '#9be8a4' : s.part === 'bow' || (s.men && s.men[0] * 1.5 < s.men[1]) ? '#ff9c80' : '#ffe08a', 16);
     }
     // The newest first, and what finds no room is left out.
     for (const w of [...l.calls].sort((a, b) => a.ago - b.ago)) {

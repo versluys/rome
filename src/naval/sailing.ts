@@ -1,10 +1,10 @@
 // How a ship moves (#379): oars and wind give it its speed, and it turns in an arc. The battle and the line that is drawn before
 // an order both use this, so the line never promises what the ship cannot do.
 import { atan2, cos, hypot, PI, sin, TAU } from '../sim/dmath';
-import { CRAFT, DRIFT, EDGE, LAST, MAST, RUN_UP, SAIL, SEA } from './ships';
+import { BREATH, CRAFT, DRIFT, EDGE, LAST, MAST, RUN_UP, SAIL, SEA, SPENT } from './ships';
 import type { Navy, Point, Wind } from './types';
 
-export interface Hull { x: number; z: number; heading: number; speed: number; readonly navy: Navy; hull: number; oars: [number, number] }
+export interface Hull { x: number; z: number; heading: number; speed: number; readonly navy: Navy; hull: number; oars: [number, number]; /** The breath of the rowers. Left out: rested. */ fresh?: number }
 
 export const clamp = (x: number, lo: number, hi: number): number => (x < lo ? lo : x > hi ? hi : x);
 /** An angle brought between -PI and PI. */
@@ -19,13 +19,20 @@ export const rows = (s: { readonly oars: readonly [number, number] }): boolean =
 /** The mast stands and there is wind for it. */
 export const sails = (s: { readonly hull: number }, w: Wind): boolean => s.hull > MAST && w.force >= 0.1;
 /** The best speed this ship has on this heading, with the oars and the hull it has left. */
-export const topSpeed = (s: Hull, w: Wind): number => !rows(s) ? (sails(s, w) ? SAIL * w.force * Math.max(0, cos(s.heading - w.to)) : 0) : CRAFT[s.navy].speed * favor(s.heading, w) * (0.25 + 0.375 * (s.oars[0] + s.oars[1])) * (0.55 + 0.0045 * s.hull);
+export const topSpeed = (s: Hull, w: Wind): number => !rows(s) ? (sails(s, w) ? SAIL * w.force * Math.max(0, cos(s.heading - w.to)) : 0) : CRAFT[s.navy].speed * favor(s.heading, w) * (0.25 + 0.375 * (s.oars[0] + s.oars[1])) * (0.55 + 0.0045 * s.hull) * (SPENT + (1 - SPENT) * (s.fresh ?? 1));
+/** One step for the breath of the rowers. A full pull costs the most, and more yet against the wind. */
+function breathe(s: Hull, share: number, w: Wind, dt: number): void {
+  if (s.fresh === undefined) return;
+  const { full, easy, rest, idle } = BREATH, costs = share <= idle ? 0 : share < 0.92 ? (share - idle) / (0.92 - idle) / easy : 1 / easy + (share - 0.92) / 0.08 * (1 / full - 1 / easy);
+  s.fresh = clamp(s.fresh + (share <= idle ? (1 - share / idle) / rest : -costs * (1 + 0.5 * Math.max(0, 1 - favor(s.heading, w)))) * dt, 0, 1);
+}
 /** Radius of the circle it turns in at full speed, in metres. */
 export const circle = (navy: Navy): number => CRAFT[navy].speed / CRAFT[navy].turn;
 
 /** One step: the helm goes toward `heading`, or straight on when it is null, and the oars toward `share` of the best speed. */
 export function row(s: Hull, heading: number | null, share: number, w: Wind, dt: number): void {
   if (!rows(s)) return sail(s, heading, share, w, dt);
+  breathe(s, clamp(Math.abs(share), 0, 1), w, dt);
   const c = CRAFT[s.navy], want = topSpeed(s, w) * share, change = c.pull * dt * (want < s.speed ? 1.6 : 1);
   s.speed += clamp(want - s.speed, -change, change);
   // From a standstill one bank backs water, so it turns there too, but slowly. Lost oars pull it to the side they are missing on.

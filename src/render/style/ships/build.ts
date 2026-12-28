@@ -11,22 +11,22 @@ import type { FactionId } from '../types';
 import { all, burn, CHAR, hole, lost, patch, rags, rip, splinters, torn } from './hurt';
 import type { Keep } from './hurt';
 
-type C = readonly [number, number, number];
+export type C = readonly [number, number, number];
 export type Parts = Record<ShipPart, Geo>;
-const hx = (h: string): C => hexc(h);
-const lit = (c: C, k: number): V3 => [Math.min(1, c[0] * k), Math.min(1, c[1] * k), Math.min(1, c[2] * k)];
+export const hx = (h: string): C => hexc(h);
+export const lit = (c: C, k: number): V3 => [Math.min(1, c[0] * k), Math.min(1, c[1] * k), Math.min(1, c[2] * k)];
 const between = (a: C, b: C, t: number): C => lerp3(a as V3, b as V3, t);
-const OAK = hx('#8f6a42'), PINE = hx('#b98e5c'), CEDAR = hx('#93562f'), PITCH = hx('#3a2c22'), ROPE = hx('#c9b48a'), IRON = hx('#80858e'), STEEL = hx('#ccd0d6'), BRONZE = hx('#c98f3c'), GOLD = hx('#f0b83a'), SKIN = hx('#c08a63');
+export const OAK = hx('#8f6a42'), PINE = hx('#b98e5c'), CEDAR = hx('#93562f'), PITCH = hx('#3a2c22'), ROPE = hx('#c9b48a'), IRON = hx('#80858e'), STEEL = hx('#ccd0d6'), BRONZE = hx('#c98f3c'), GOLD = hx('#f0b83a'), SKIN = hx('#c08a63');
 
 /** Level of detail: how many of everything. */
-interface Lod { readonly n: 0 | 1 | 2; /** Pick a number by level. */ readonly by: (near: number, mid: number, far: number) => number }
-const lod = (n: 0 | 1 | 2): Lod => ({ n, by: (...k) => k[n]! });
+export interface Lod { readonly n: 0 | 1 | 2; /** Pick a number by level. */ readonly by: (near: number, mid: number, far: number) => number }
+export const lod = (n: 0 | 1 | 2): Lod => ({ n, by: (...k) => k[n]! });
 /** How hurt a ship is: 0 whole, 1 damaged, 2 wrecked. A whole ship takes none of the branches that ask for it, and stays as it was (#319). */
 type Hurt = 0 | 1 | 2;
 
 // ---------- plain shapes ----------
 /** A flat-sided box, shaded by side: light on top, dark below. */
-function box(g: Geo, w: number, h: number, d: number, m: Xf, c: C, taper = 1): void {
+export function box(g: Geo, w: number, h: number, d: number, m: Xf, c: C, taper = 1): void {
   const p = (x: number, y: number, z: number): V3 => apply(m, [x * w / 2 * (y > 0 ? taper : 1), y * h / 2, z * d / 2]), o = apply(m, [0, 0, 0]);
   for (const [a, b, n] of [[[1, 0, 0], [0, 1, 0], [0, 0, 1]], [[1, 0, 0], [0, 1, 0], [0, 0, -1]], [[0, 0, 1], [0, 1, 0], [1, 0, 0]], [[0, 0, 1], [0, 1, 0], [-1, 0, 0]], [[1, 0, 0], [0, 0, 1], [0, 1, 0]], [[1, 0, 0], [0, 0, 1], [0, -1, 0]]] as [V3, V3, V3][]) {
     const at = (u: number, v: number): V3 => { const q = add(n, add(mul(a, 2 * u - 1), mul(b, 2 * v - 1))); return p(...q); }, face = at(0.5, 0.5), ny = norm(sub(face, o))[1];
@@ -34,11 +34,11 @@ function box(g: Geo, w: number, h: number, d: number, m: Xf, c: C, taper = 1): v
   }
 }
 /** A round or square spar from a to b. */
-const spar = (g: Geo, a: V3, b: V3, r0: number, r1: number, c: C, sides: number): void => { const ref: V3 = Math.abs(norm(sub(b, a))[1]) > 0.8 ? [0, 0, 1] : [0, 1, 0]; tube(g, t => lerp3(a, b, t), t => mix(r0, r1, t), sides, 1, ref, { col: (u) => lit(c, 0.86 + 0.18 * Math.sin(u * TAU)) }); };
+export const spar = (g: Geo, a: V3, b: V3, r0: number, r1: number, c: C, sides: number): void => { const ref: V3 = Math.abs(norm(sub(b, a))[1]) > 0.8 ? [0, 0, 1] : [0, 1, 0]; tube(g, t => lerp3(a, b, t), t => mix(r0, r1, t), sides, 1, ref, { col: (u) => lit(c, 0.86 + 0.18 * Math.sin(u * TAU)) }); };
 /** A cone or a spike. */
-const spike = (g: Geo, a: V3, b: V3, r: number, c: C, sides: number): void => spar(g, a, b, r, 0.004, c, sides);
+export const spike = (g: Geo, a: V3, b: V3, r: number, c: C, sides: number): void => spar(g, a, b, r, 0.004, c, sides);
 /** A flat disc or a rayed sun facing along `n`, with a raised middle. */
-function disc(g: Geo, o: V3, x: V3, y: V3, n: V3, r: (a: number) => number, dome: number, c: C, rim: C | null, nu: number): void {
+export function disc(g: Geo, o: V3, x: V3, y: V3, n: V3, r: (a: number) => number, dome: number, c: C, rim: C | null, nu: number): void {
   const f = (u: number, v: number): V3 => { const a = u * TAU, q = r(a) * v; return add(add(o, mul(n, dome * (1 - v * v))), add(mul(x, Math.cos(a) * q), mul(y, Math.sin(a) * q))); };
   surface(g, nu, rim ? 3 : 2, f, { closedU: true, inside: sub(o, mul(n, 0.5)), warpV: rim ? v => (v < 0.1 ? 0 : v < 0.4 ? 0.68 : v < 0.7 ? 0.73 : 1) : undefined, col: (_u, v) => (rim && v > 0.7 ? lit(rim, 1) : lit(c, 1.06 - 0.12 * v)) });
 }
@@ -75,16 +75,16 @@ function hull(g: Geo, L: Lod, o: HullOpts): ReturnType<typeof hullAt> {
   return at;
 }
 /** Bites out of the rail: [where along the hull, half the length, how deep]. */
-const bitten = (rail: (t: number) => number, bites: readonly (readonly [number, number, number])[]) => (t: number): number => rail(t) - bites.reduce((d, [at, w, k]) => Math.max(d, k * Math.max(0, 1 - Math.pow(Math.abs(t - at) / w, 3))), 0);
+export const bitten = (rail: (t: number) => number, bites: readonly (readonly [number, number, number])[]) => (t: number): number => rail(t) - bites.reduce((d, [at, w, k]) => Math.max(d, k * Math.max(0, 1 - Math.pow(Math.abs(t - at) / w, 3))), 0);
 /** A hole in the side of the hull with its planks stove in: t along it, v up the side, and half its size both ways. */
-function wound(g: Geo, L: Lod, at: ReturnType<typeof hullAt>, e: 1 | -1, t: number, v: number, rt: number, rv: number, wood: C, seed: number): void {
+export function wound(g: Geo, L: Lod, at: (t: number, v: number, e: number, out?: number) => V3, e: 1 | -1, t: number, v: number, rt: number, rv: number, wood: C, seed: number): void {
   const out = L.n === 2 ? 0.12 : 0.17, f = (k: number, d: number) => (x: number, y: number): V3 => at(t + x * rt * k, clamp(v + y * rv * k, 0.03, 0.99), e, d);
   patch(g, f(1.35, out), [e, 0.1, 0], L.by(15, 11, 7), seed, CHAR, mul(lit(wood, 0.42), 1)); if (L.n === 2) return;
   patch(g, f(0.95, out + 0.03), [e, 0.1, 0], L.by(13, 9, 0), seed + 3, [0.02, 0.017, 0.016], CHAR);
   for (let i = 0; i < L.by(9, 4, 0); i++) { const a = (i / L.by(9, 4, 1)) * TAU, p = f(0.98, out)(Math.cos(a), Math.sin(a)), q = f(0.45, out + 0.25 + 0.3 * ((i * 5) % 3))(Math.cos(a + 0.2), Math.sin(a + 0.2)); spike(g, p, q, 0.10, lit(wood, i % 2 ? 1.15 : 0.7), 3); }
 }
 /** A hole through the deck, scorched round it, with broken planks across. */
-function pit(g: Geo, L: Lod, x: number, y: number, z: number, rx: number, rz: number, wood: C, seed: number): void {
+export function pit(g: Geo, L: Lod, x: number, y: number, z: number, rx: number, rz: number, wood: C, seed: number): void {
   const f = (k: number, up: number) => (a: number, b: number): V3 => [x + a * rx * k, y + up, z + b * rz * k];
   if (L.n < 2) patch(g, f(1.45, 0.02), [0, 1, 0], L.by(17, 11, 0), seed + 5, CHAR, mul(lit(wood, 0.62), 1));
   patch(g, f(L.by(1, 1, 1.35), 0.04), [0, 1, 0], L.by(15, 9, 7), seed, [0.016, 0.014, 0.014], CHAR);
@@ -132,14 +132,14 @@ export const HEM_U = 0.97;
 /** Torn cloth: how fine to cut it, what is left of it, which hems are whole and which edges hang on a spar (0 the foot, 1 the edge u = 1, 2 the head, 3 the edge u = 0), and how black it is. */
 interface Tear { readonly grid: readonly [number, number]; readonly keep: Keep; readonly hems: readonly number[]; readonly spars: readonly number[]; readonly soot?: Keep }
 /** Cloth from a surface f, with the picture mapped by `uv`, and a hem along its edges. */
-function cloth(g: Geo, L: Lod, f: (u: number, v: number) => V3, uv: (p: V3) => [number, number], nu: number, nv: number, hem: number, seams: number, tear?: Tear): void {
+export function cloth(g: Geo, L: Lod, f: (u: number, v: number) => V3, uv: (p: V3) => [number, number], nu: number, nv: number, hem: number, seams: number, tear?: Tear): void {
   const at = (p: V3): [number, number] => { const [x, y] = uv(p); return [clamp(x, 0.01, 0.92), clamp(y, 0.01, 0.99)]; }, shade = (u: number, v: number): V3 => { const k = 0.90 + 0.10 * Math.sin(Math.PI * u) * Math.sin(Math.PI * v) - (seams && Math.abs(Math.sin(u * Math.PI * seams)) < 0.12 ? 0.08 : 0); return [k, k, k]; };
   if (tear) torn(g, tear.grid[0], tear.grid[1], f, at, tear.soot ? (u, v) => mul(shade(u, v), 1 - tear.soot!(u, v)) : shade, tear.keep, tear.spars);
   else surface(g, nu, nv, f, { uvFn: (_u, _v, p) => at(p), inside: false, col: shade });
   const edge: ((t: number) => V3)[] = [t => f(t, 0), t => f(1, t), t => f(1 - t, 1), t => f(0, 1 - t)];
   for (const [i, e] of edge.entries()) { if (tear && !tear.hems.includes(i)) continue; const a = e(0), b = e(1); if (Math.hypot(...sub(a, b)) < 0.4) continue; tube(g, e, () => hem, L.by(5, 4, 3), i % 2 ? nv : nu, [0.3, 0.2, 1], { uvFn: () => [HEM_U, 0.5], col: () => [1, 1, 1] }); }
 }
-const flagTo = (g: Geo, L: Lod, top: V3, len: number, h: number, c: C, c2: C): void => { // a streamer at the masthead, blown forward
+export const flagTo = (g: Geo, L: Lod, top: V3, len: number, h: number, c: C, c2: C): void => { // a streamer at the masthead, blown forward
   const f = (u: number, v: number): V3 => [top[0] + 0.25 * Math.sin(u * 5.5) * u, top[1] - h * (v * (1 - 0.75 * u)) - 0.25 * u, top[2] + len * u];
   for (const q of [1, -1]) surface(g, L.by(8, 4, 2), 2, f, { inside: [q * 50, top[1], top[2]], col: (_u, v) => lit(v > 0.6 ? c2 : c, 1) });
 };

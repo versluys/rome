@@ -2,7 +2,7 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { circle, CRAFT, DT, favor, LAST, NAVIES, replay, SEA, SeaBattle, type Navy, type SeaSetup, type Wind } from '../../src/naval';
+import { circle, CRAFT, DT, favor, fit, LAST, NAVIES, replay, SEA, SeaBattle, type Navy, type SeaSetup, type Wind } from '../../src/naval';
 import { round, row, type Hull } from '../../src/naval/sailing';
 import { SHIPS } from '../../src/render/style/ships/fleet';
 
@@ -106,7 +106,7 @@ describe('a course', () => {
     expect(g.order({ kind: 'course', squad: 9, points: [[0, 0]] })).toBe('There is no such squadron.');
     expect(g.order({ kind: 'course', squad: 0, points: [] })).toBe('This course goes nowhere.');
     expect(g.order({ kind: 'course', squad: 0, points: [[NaN, 0]] })).toBe('This course cannot be read.');
-    expect(g.order({ kind: 'course', squad: 0, points: [], target: 0 })).toBe('It can only ram an enemy.');
+    expect(g.order({ kind: 'course', squad: 0, points: [], target: 0 })).toBe('It can only attack an enemy.');
     expect(g.log).toEqual([]);
   });
 });
@@ -187,7 +187,7 @@ describe('a squadron that is after another', () => {
     expect(open / lines).toBeLessThan(0.04);
     expect(turns / lines).toBeLessThan(0.6);
   });
-  it('stays with one ship until that sinks', () => {
+  it('stays with one ship until that is out of the fight', () => {
     const g = new SeaBattle({ seed: 4, fleets: [six('sunbeak'), six('sunbeak')], computer: [false, true] });
     for (let i = 0; i < 6; i++) g.order({ kind: 'course', squad: i, points: [], target: 11 - i });
     const prey = new Map<number, number>(); let changes = 0;
@@ -196,7 +196,7 @@ describe('a squadron that is after another', () => {
       for (const s of g.ships) {
         if (s.side !== 0 || s.hull <= 0 || s.prey === null) continue;
         const had = prey.get(s.id);
-        if (had !== undefined && had !== s.prey && target[s.squad] === g.squads[s.squad]!.target) { changes++; expect(g.ships[had]!.hull).toBeLessThanOrEqual(0); }
+        if (had !== undefined && had !== s.prey && target[s.squad] === g.squads[s.squad]!.target) { changes++; expect(fit(g.ships[had]!)).toBe(false); }
         prey.set(s.id, s.prey);
       }
     }

@@ -27,6 +27,8 @@ describe('what the chart says', () => {
     // Far off nobody knows where the enemy will be: it says what it aims at, and no harm.
     expect(strikeWords({ part: 'side', harm: 140, t: 42 })).toBe('Aims at the side, about 40 s');
     expect(strikeWords({ part: 'side', harm: 140, t: 130 })).toBe('Aims at the side, a long way');
+    expect(strikeWords({ part: 'board', harm: 0, t: 5, men: [18, 10] })).toBe('Boards, 18 marines against 10');
+    expect(strikeWords({ part: 'board', harm: 0, t: 42, men: [18, 10] })).toBe('Boards, about 40 s, 18 marines against 10');
     expect([0, 0.3, 0.6, 0.9].map(windWords)).toEqual(['Calm', 'Light wind', 'Fresh wind', 'Strong wind']);
   });
 });
@@ -36,7 +38,7 @@ it('finds room for a sign over the others, or leaves it out', () => {
   expect(clear([0, 0, 40, 18], [[0, -100, 40, 18]])).toBeNull();
 });
 it('has ripples whose edges meet, so that the water shows no seams', () => {
-  const n = 64, p = ripples(n, 0.7, 0.8), step = (a: number, b: number): number => Math.abs(p[a * 4 + 1]! - p[b * 4 + 1]!);
+  const n = 64, p = ripples(n, 0.7), step = (a: number, b: number): number => Math.abs(p[a * 4 + 1]! - p[b * 4 + 1]!);
   let seam = 0, inside = 0;
   for (let y = 0; y < n; y++) { seam = Math.max(seam, step(y * n, y * n + n - 1)); for (let x = 1; x < n; x++) inside = Math.max(inside, step(y * n + x, y * n + x - 1)); }
   expect(seam).toBeLessThanOrEqual(inside * 1.2);

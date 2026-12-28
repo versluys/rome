@@ -3029,6 +3029,66 @@
           ]
         }
       ]
+    },
+    "396": {
+      "changed": [
+        "All three ships are built anew: planked hulls, painted rails and shields, wood, bronze and linen that take the light, every oar on its own, and rowers on the benches of the Fin Boat. The sun throws shadows, and the sea has swell, wakes and foam.",
+        "You choose the ships and who leads them: up to 20 a side, of any mix of the three kinds. Ships, sails, oars and marines wear the colors of the faction that leads them, so your Fin Boats and the enemy's no longer look alike. A small sign on each flag shows the kind of ship.",
+        "Boarding: Fin Boats and Sunbeaks throw hooks and haul the enemy alongside before anybody goes over. Until then the crew can cut the ropes: one time in four, a Fin Boat one time in two. Span Galleys board over the bridge at the bow, and nobody can cut that."
+      ],
+      "watch": [
+        "Add /naval to the address of the preview. Choose the ships with + and \u2212, or hold the button down. Then fight the same enemy twice with different ships. Give both sides Fin Boats once, to see the colors.",
+        "Take Sunbeaks, press Board, end the line on an enemy, then press Watch the boarding."
+      ],
+      "questions": [
+        {
+          "id": "rig",
+          "type": "choice",
+          "ref": "changed.0",
+          "text": "Are these the ships you want?",
+          "options": [
+            "Yes",
+            "Better, but they need more detail",
+            "One kind of ship is wrong",
+            "No"
+          ]
+        },
+        {
+          "id": "board",
+          "type": "choice",
+          "ref": "watch.0",
+          "text": "Is a boarding worth watching?",
+          "options": [
+            "Yes",
+            "Yes, but I want to see more of it",
+            "It is over too soon",
+            "No"
+          ]
+        },
+        {
+          "id": "mix",
+          "type": "choice",
+          "ref": "changed.1",
+          "text": "Do the three kinds of ships ask for different tactics?",
+          "options": [
+            "Yes, clearly",
+            "A little",
+            "No, they play the same",
+            "One kind is too weak"
+          ]
+        },
+        {
+          "id": "free",
+          "type": "choice",
+          "ref": "changed.2",
+          "text": "Nobody can break free from the bridge of a Span Galley. Is that right?",
+          "options": [
+            "Yes",
+            "A Fin Boat should have a chance",
+            "Every ship should have a chance"
+          ]
+        }
+      ]
     }
   }
 }
