@@ -1,77 +1,68 @@
-"""Three versions of the music of Almadena for Eric's listening page (#403). He found the strings "too robotic".
+"""Three versions of the music of Almadena for Eric's listening page (#403), second round. After the first he said: "There is no
+consistent beat with any of the options. Don't increase the tempo later, just keep it chill for the whole song."
 
-    a   the melodies he has heard, played anew: several recordings per note, two hands, phrasing
-    b   one guitar with long silences, a reed flute, a frame drum and a darbuka
-    c   a person's own recorded playing, with the other instruments fitted around it
+    a   the melodies he has heard, on a guitar and a Persian dulcimer, 74 beats a minute
+    b   one guitar and a reed flute over a frame drum, 72 beats a minute
+    c   a recorded guitarist who played to a steady beat, 66 beats a minute, with real strokes of the dulcimer and the flute
 
-The game plays none of them. docs/audio/options-almadena.md says how each was made and what was measured. Nobody who
-works on this can hear it."""
+All three count four from the first beat to the last, on one grid (`Beat`) that nothing bends. The game plays none of them.
+docs/audio/options-almadena.md says how each was made and what was measured. Nobody who works on this can hear it."""
 import numpy as np
 from scipy import signal
+from scipy.ndimage import maximum_filter1d
 
 import dsp
 import lands
 import sources
 from dsp import SR
-from lands import ALMADENA_CALM, ALMADENA_DULCIMER, ALMADENA_RIDE, ALMADENA_SEQUENCE, ALMADENA_TREMOLO, HIJAZ
+from lands import ALMADENA_CALM, ALMADENA_DULCIMER, ALMADENA_RIDE, ALMADENA_TREMOLO, HIJAZ
 from music import m
 
 # Read on Dec 28, 2026. Each page says Creative Commons 0 1.0. What each page says of the player is in docs/audio/options-almadena.md.
 sources.FREESOUND |= {
-    "flamenco": {"id": 847641, "user": 6031697, "by": "yunclas", "title": "Spanish guitar for middle east people", "made": "a flamenco guitar, recorded with a Zoom H1, one of many guitar improvisations by the author"},
+    "spanishy": {"id": 404952, "user": 3480533, "by": "TheScriabin", "title": "Spanishy Guitar Thing.wav", "made": "the author improvising over a two chord accompaniment on a guitar"},
     "neyhome": {"id": 440815, "user": 9068944, "by": "avnonsen", "title": "ney-1.wav", "made": "a ney, the reed flute of Persia and Turkey, recorded at home"},
     "santur1": {"id": 258090, "user": 252156, "by": "nsmusic", "title": "Santur Phrase I", "made": "a short phrase on a Persian santur with damped strings"},
     "santur2": {"id": 258079, "user": 252156, "by": "nsmusic", "title": "Santur Phrase II", "made": "a short phrase on a Persian santur"},
-    "santur3": {"id": 256998, "user": 252156, "by": "nsmusic", "title": "Santur Phrase III", "made": "a short phrase on the author's Persian santur"},
 }
 
 HOW = {
-    "a": "The tunes you know, played anew: chords fan out, notes slide, no two strokes are alike, and the dulcimer is a real Persian one.",
-    "b": "One lone guitar that is left to ring. A breathy reed flute answers it, over hand drums. Hear the space between the notes.",
-    "c": "A recorded guitarist: whole phrases in the player's own time. A real Persian dulcimer and reed flute answer, and our drums follow.",
+    "a": "The tunes you know at one slow, even walk. Guitar first, then a Persian dulcimer answers. Can you tap along from start to end?",
+    "b": "Only one guitar and a reed flute, taking turns over a soft frame drum. The same slow beat all the way, and more air between notes.",
+    "c": "A real guitarist who played to a steady beat: soft chopped chords and a tune, the slowest of the three. Real dulcimer and flute answer.",
 }
 DID = {
-    "a": "Original score from scripts/audio/lands.py, performed anew by scripts/audio/options_almadena.py: up to five recordings for each guitar note taken in turn, slurs, slides, rolled "
-         "chords and tremolo with uneven fingers; single strokes cut out of the santur phrases and retuned; the ring of open strings, the finger noise and the echo are made in code.",
-    "b": "Original score for one guitar and drums in scripts/audio/options_almadena.py; phrases cut from the ney recording and retuned note by note by up to two half steps; the ring of open "
-         "strings, the finger noise and the echo are made in code.",
-    "c": "Whole phrases cut from the guitarist's recording, kept in their order and time, played a half step higher and 6 percent faster; whole santur phrases two half steps lower in their own "
-         "time; ney phrases retuned; drums and a held low string laid on his beats by scripts/audio/options_almadena.py; the echo is made in code.",
+    "a": "Melodies from scripts/audio/lands.py, set to one steady beat and performed by scripts/audio/options_almadena.py: up to five recordings for each guitar note taken in turn, slurs, slides "
+         "and rolled chords; single strokes cut out of the santur phrases and retuned; the ring of open strings, the finger noise and the echo are made in code.",
+    "b": "Original score for one guitar and a frame drum in scripts/audio/options_almadena.py; phrases of the ney recording retuned note by note by up to two half steps and moved onto the beat; "
+         "the ring of open strings, the finger noise and the echo are made in code.",
+    "c": "The guitarist's recording cut between the strokes and set from 60 to 66 beats a minute by shortening the ring before the next stroke, not retuned, bars repeated and reordered; a line "
+         "for single santur strokes and a phrase of the ney moved onto the beat by scripts/audio/options_almadena.py; drums and plucked bass added; the echo is made in code.",
 }
 
 
 # --- time ------------------------------------------------------------------------------------------------
 
-class Flow:
-    """Where each count falls. The tempo leans forward into a phrase and settles at its end, wanders a little, and waits
-    for a breath before some counts, and every player follows it. parts: (counts, seconds a count at the start, at the
-    end). phrases: (first count, last count, how deep). breaths: (count, seconds)."""
+class Beat:
+    """The one grid that every player stands on. The tempo never changes. Counts are quarter notes, four to a bar."""
 
-    def __init__(self, parts, phrases, breaths, seed, start=0.3, wander=0.04):
-        rng, k = np.random.default_rng(seed), 48
-        base = np.concatenate([np.linspace(a, b, int(n * k), endpoint=False) for n, a, b in parts])
-        u = np.arange(len(base)) / k
-        for a, b, deep in phrases:
-            i = (u >= a) & (u < b)
-            base[i] *= 1 + deep * np.interp((u[i] - a) / (b - a), [0, 0.2, 0.6, 0.85, 1], [0.3, -0.1, -0.45, 0.1, 1.0])
-        slow = signal.sosfiltfilt(signal.butter(1, 0.12, fs=k, output="sos"), rng.standard_normal(len(base) + 4 * k))[2 * k:-2 * k]
-        base *= 1 + wander * slow / slow.std()
-        self.u, self.t = np.append(u, len(base) / k), start + np.concatenate([[0], np.cumsum(base) / k])
-        self.breaths = breaths
+    def __init__(self, bpm, start=0.12):
+        self.q, self.start = 60 / bpm, start
 
     def __call__(self, u):
-        return float(np.interp(u, self.u, self.t)) + sum(s for at, s in self.breaths if u >= at - 1e-6)
+        return self.start + u * self.q
 
 
 class Off:
-    """How far one player stands from the shared beat. He drifts, and comes back; `behind` is his habit."""
+    """How far one player stands from the shared beat, in seconds. The hand wanders by a few thousandths and comes back, and
+    never past two and a half sizes; `behind` is a habit."""
 
     def __init__(self, rng, size, behind=0.0, hold=0.55):
         self.rng, self.size, self.behind, self.hold, self.x = rng, size, behind, hold, 0.0
 
     def __call__(self):
         self.x = self.hold * self.x + np.sqrt(1 - self.hold ** 2) * self.rng.normal(0, self.size)
-        return self.behind + self.x
+        return self.behind + float(np.clip(self.x, -2.5 * self.size, 2.5 * self.size))
 
 
 def arc(x, deep=0.08):
@@ -121,15 +112,6 @@ class Strings:
         for i, (n, s) in enumerate(order):
             w = i / max(1, len(order) - 1)
             self.pluck(t + gap[i], n, dur, vel * (1 + lift * (w - 0.5)) + self.rng.normal(0, 0.035), finger, string=s, release=release)
-
-    def fan(self, t, notes, dur, vel, quick=0.062, release=0.12):
-        """A rasgueado: little, ring and middle finger open one after another over the high strings, and the forefinger lands on t
-        through all of them. Each stroke rolls, and they come closer together."""
-        at = t - quick * (3.2 + self.rng.normal(0, 0.12))
-        for k, f in enumerate("eam"):
-            self.strum(at, notes[max(0, len(notes) - 4 + (k == 0)):], 0.09, vel * (0.5 + 0.11 * k) + self.rng.normal(0, 0.03), spread=0.016 + 0.004 * self.rng.random(), finger=f, release=0.03, lift=0.2)
-            at += quick * (1.12 - 0.07 * k) * self.rng.normal(1, 0.06)
-        self.strum(t, notes, dur, vel, spread=0.021 + 0.006 * self.rng.random(), finger="i", release=release, lift=0.16)
 
     def take(self, want):
         """The recording longest unused among the nearest ones."""
@@ -234,16 +216,16 @@ def melody(g, rows, when, unit, scale, vel=0.0, deep=0.09, fast=False, off=None,
         s = g.string(p)
         shake = (5.0 + rng.normal(0, 0.3), 0.13, 0.5) if d > 0.45 else None
         if how == "turn":
-            a, b = (0.062, 0.066) if fast else (0.085, 0.078)
+            a, b = (0.062, 0.066) if fast else (0.07, 0.07)
             a, b = a * rng.normal(1, 0.1), b * rng.normal(1, 0.1)
             upper = p + next(q for q in range(1, 4) if (p + q) % 12 in scale)
             g.pluck(t, p, a, v + 0.04, f, string=s)
-            g.pluck(t + a, upper, b, v - 0.04, f, "hammer", string=s)
-            g.pluck(t + a + b, p, d - a - b, v - 0.01, f, "pull", string=s, vib=shake, release=0.2)
+            g.pluck(t + a, upper, b, v - 0.1, f, "hammer", string=s)
+            g.pluck(t + a + b, p, d - a - b, v - 0.08, f, "pull", string=s, vib=shake, release=0.2)
         elif how == "slide":
             below = next(q for q in range(1, 4) if (p - q) % 12 in scale)
-            a = 0.03 if fast else 0.055
-            g.pluck(t - a, p, d + a, v + 0.03, f, string=s, bend=[(0, -below), (a, -below), (a + 0.045 * rng.normal(1, 0.12), -0.12), (a + 0.09, 0), (99, 0)], vib=shake, release=0.2)
+            a = 0.045 * rng.normal(1, 0.15)                 # struck on the beat, and the finger then slides up into the note
+            g.pluck(t, p, d, v + 0.03, f, string=s, bend=[(0, -below), (a, -below), (a + 0.05, -0.12), (a + 0.1, 0), (99, 0)], vib=shake, release=0.2)
         else:
             step = last and last[1] == s and 0 < abs(p - last[0]) <= 3 and abs(t - last[2]) < 0.06
             weak = v < 0.8 + vel if fast else n <= 0.3
@@ -251,18 +233,6 @@ def melody(g, rows, when, unit, scale, vel=0.0, deep=0.09, fast=False, off=None,
             g.pluck(t, p, d, v + (0.05 if slur else 0), f, slur, string=s, vib=shake, release=0.16 if fast else 0.22)
         last = (p, s, t + d)
 
-
-def run(g, t, notes, each, vel, swell=0.0):
-    """A quick run. Two or three notes are slurred from one stroke, the hand hurries through the middle and lands."""
-    rng, last = g.rng, None
-    for i, p in enumerate(notes):
-        p, x = m(p), i / max(1, len(notes) - 1)
-        s = g.string(p)
-        slur = ("pull" if p < last[0] else "hammer") if last and last[1] == s and i % 3 and 0 < abs(p - last[0]) <= 3 else ""
-        d = each * float(np.interp(x, [0, 0.3, 0.7, 1], [1.18, 0.95, 0.9, 1.22])) * rng.normal(1, 0.055)
-        g.pluck(t, p, d * 1.03, vel + swell * x + 0.07 * (i % 6 == 0) + rng.normal(0, 0.035), "im"[i % 2], slur, string=s, release=0.08)
-        last, t = (p, s), t + d
-    return t
 
 
 # --- the santur ------------------------------------------------------------------------------------------
@@ -309,7 +279,8 @@ class Santur:
         dry = dsp.Bus(bus.n / SR)
         for t, note, v, hand, stop in self.ev:
             pool = sorted(range(len(self.takes)), key=lambda q: abs(self.takes[q][0] - note))
-            pool = [q for q in pool if abs(self.takes[q][0] - note) <= 3] or pool[:3]
+            near = [q for q in pool if abs(self.takes[q][0] - note) <= 3]
+            pool = near if len(near) > 2 else pool[:3]
             last = self.used.setdefault(note, [])
             fresh = [q for q in pool if q not in last[-min(3, len(pool) - 1):]]
             q = fresh[int(rng.integers(len(fresh)))]
@@ -332,7 +303,7 @@ class Santur:
 # ours, so they are moved to B flat and C sharp. The slides between the notes, the breath and the time stay his.
 NEY = {
     "call": (100.03, 113.05, ((0, 0.06), (105.93, -0.24), (106.32, 1.27), (110.16, -0.6), (110.93, 1.34), (112.86, 1.1))),
-    "answer": (216.24, 220.55, ((0, 0.44), (217.34, -0.1), (217.75, 0.12), (218.45, -1.82), (218.94, 0.2), (219.42, 0.12))),
+    "answer": (216.24, 220.55, ((0, -0.5), (217.34, -0.1), (217.75, -0.8), (218.45, -0.3), (218.79, -0.6), (218.94, -0.8), (219.42, 0.15))),
     "dance": (195.72, 204.55, ((0, 1.12), (196.48, 0), (197.1, -0.12), (197.77, 0.35), (197.98, -0.68), (198.72, 1.12), (199.54, -0.12), (200.12, -0.58), (200.5, 1.2), (200.96, -0.58), (201.29, -0.4),
               (201.71, -0.22), (202.01, -0.45), (202.32, -0.3), (202.74, -0.28), (203.1, 1.3), (203.4, -0.95), (203.53, -0.4), (203.95, -1.42))),
     "home": (221.24, 228.35, ((0, 1.1), (223.41, -0.5), (223.98, 0.06))),
@@ -349,22 +320,71 @@ def quiet(x, keep=0.3):
     return signal.istft(s * g, SR, nperseg=n, noverlap=n - 512)[1][:len(x)]
 
 
-def ney(src, name, up=0.0):
-    """One phrase of the ney, in our key. Its level is evened a little, or its low notes would drown."""
+def stretch(x, src, dst, hop=0.010, reach=0.007):
+    """Moves the moments `src` of a sound to the moments `dst` (seconds) without changing its pitch. Small pieces are laid over
+    each other where their waves fit best. The first 70 ms after each moment keep the player's own speed, so an attack is not
+    touched: what grows or shrinks is the held part of the note."""
+    keep = 0.07
+    a, b = [], []
+    for s0, s1, d0, d1 in zip(src, src[1:], dst, dst[1:]):
+        k = min(keep, 0.4 * (s1 - s0), 0.4 * (d1 - d0))
+        a += [s0, s0 + k]
+        b += [d0, d0 + k]
+    a, b, h, w = np.array(a + [src[-1]]), np.array(b + [dst[-1]]), int(hop * SR), int(4 * hop * SR)
+    n = int(dst[-1] * SR)
+    y, z, win, r, last = np.zeros(n + w), np.zeros(n + w), np.hanning(w), int(reach * SR), None
+    x = np.pad(x, (w, 2 * w))
+    for at in range(0, n, h):
+        want = int(np.interp(at / SR, b, a) * SR) + w
+        if last is not None and abs(last + h - want) > 2:
+            tail = x[last + h:last + h + w]
+            lo = max(0, want - r)
+            near = np.correlate(x[lo:want + r + w], tail, "valid")
+            power = np.convolve(x[lo:want + r + w] ** 2, np.ones(w), "valid")
+            want = lo + int(np.argmax(near / np.sqrt(power + 1e-9)))
+        elif last is not None:
+            want = last + h
+        y[at:at + w] += x[want:want + w] * win
+        z[at:at + w] += win
+        last = want
+    return (y / np.maximum(z, 0.3))[w // 2:n]
+
+
+def ney(src, name, marks, q, skip=None, end=None):
+    """One phrase of the ney, in our key and on our beat. marks: (second of the recording at which a note begins, count of the piece);
+    q is the length of a count. `skip` takes seconds (from, to) out of a held note. Gives the sound and the seconds from its start to
+    the first mark. Its level is evened a little, or its low notes would drown."""
     a, b, moves = NEY[name]
+    b = min(b, end or b)
     x = dsp.load(src.freesound("neyhome"))[int((a - 0.05) * SR):int((b + 0.05) * SR)]
     x = dsp.filt(x, "highpass", 170, 3)
     at = a - 0.05 + np.arange(len(x)) / SR
-    steps = np.array([s for _, s in moves])[np.searchsorted([t for t, _ in moves], at, "right") - 1] + up
+    steps = np.array([s for _, s in moves])[np.searchsorted([t for t, _ in moves], at, "right") - 1]
     x = quiet(x)
     k = int(0.07 * SR)
     steps = np.convolve(np.pad(steps, k, "edge"), np.hanning(k) / np.hanning(k).sum(), "same")[k:-k]
     two = signal.resample_poly(x, 2, 1)
     pos = np.cumsum(2 * 2 ** (steps / 12))
-    y = np.interp(pos[pos < len(two) - 1], np.arange(len(two)), two)
+    pos = pos[pos < len(two) - 1]
+    y = np.interp(pos, np.arange(len(two)), two)
+    now = lambda t: float(np.searchsorted(pos, 2 * (t - a + 0.05) * SR)) / SR         # where a second of the recording is after the retuning
+    first, u0 = marks[0]
+    points = [0.0] + [now(t) for t, _ in marks] + [len(y) / SR]
+    if skip:                                                # a long note loses its middle, joined where the wave fits
+        i, j, w = int(now(skip[0]) * SR), int(now(skip[1]) * SR), int(0.12 * SR)
+        fit = np.correlate(y[j - 600:j + 600 + w], y[i:i + w], "valid")
+        j = j - 600 + int(np.argmax(fit))
+        up = 0.5 - 0.5 * np.cos(np.linspace(0, np.pi, w))
+        y = np.concatenate([y[:i], y[i:i + w] * (1 - up) + y[j:j + w] * up, y[j + w:]])
+        points = [p if p * SR < i else p - (j - i) / SR for p in points]
+    lead = points[1]
+    goal = [0.0] + [lead + (u - u0) * q for _, u in marks]
+    goal.append(goal[-1] + points[-1] - points[-2])
+    ney.moved = [round((g1 - g0) / (p1 - p0), 2) for g0, g1, p0, p1 in zip(goal, goal[1:], points, points[1:])]
+    y = stretch(y, points, goal)
     e = np.sqrt(signal.sosfiltfilt(signal.butter(1, 1.6, fs=SR, output="sos"), y ** 2).clip(1e-9))
     y = y * (np.median(e) / np.maximum(e, 0.25 * np.median(e))) ** 0.55
-    return dsp.fade(dsp.rms_norm(y, 0.1), 0.3, 0.4)
+    return dsp.fade(dsp.rms_norm(y, 0.1), min(0.25, 0.8 * lead), 0.5), lead
 
 
 # --- drums -----------------------------------------------------------------------------------------------
@@ -402,29 +422,20 @@ def skins(src, seed):
     return {
         "frame": Skin(src, "vcsl", [drum + f"HDrumL_{f}_Sum.wav" for f in ("Hand_rr1", "Hit_v2_rr1", "Hit_v2_rr2", "Hit_v3_rr1", "Hit_v3_rr2")], seed, -1),
         "rim": Skin(src, "vcsl", [drum + f"HDrumS_{f}_Sum.wav" for f in ("Hand_v1_rr1", "HitMuted_v2_rr1", "HitMuted_v2_rr2", "Hit_v2_rr1", "Hit_v2_rr2", "HitMuted_v3_rr1", "Hit_v3_rr1", "Hit_v3_rr2")], seed + 1, 0, 0.5),
-        "dum": Skin(src, "world", [dar + f"doom_01_{i:02d}.flac" for i in (12, 2, 10, 6, 1, 3, 11, 7, 9)], seed + 2),
         "tak": Skin(src, "world", [dar + f"tak_02_{i:02d}.flac" for i in (4, 5, 7, 2, 1, 3, 6)], seed + 3),
-        "slap": Skin(src, "world", [dar + f"pa_03_{i:02d}.flac" for i in (7, 5, 2, 4, 1, 3)], seed + 4),
-        "clap": Skin(src, "world", [f"samples/HandClap/{f}.flac" for f in ("02_02", "02_05", "01_09", "01_03", "01_08", "01_06", "01_02", "01_05", "01_07")], seed + 5, spread=0.5),
-        "wood": Skin(src, "vcsl", [f"Idiophones/Struck Idiophones/Cajon/Cajon_hit3_{f}.wav" for f in ("p_rr1", "p_rr2", "mp_rr1", "mp_rr2", "f_rr1", "f_rr2")], seed + 6, 4, 0.18),
     }
 
 
-def groove(k, d, t, r, off, full, base=0.0):
-    """One round of twelve on the darbuka and the frame drum: low on 1, 5 and 7, bright on 4, 9 and 11, fingers between."""
-    for c, v in ((0, 0.74), (4, 0.5), (6, 0.64)):
-        k["dum"].hit(d["dum"], t(r, c) + off(), v + base)
-    k["frame"].hit(d["drum"], t(r, 0) + off(), 0.6 + base)
-    k["frame"].hit(d["drum"], t(r, 6) + off(), 0.46 + base)
-    for c in (3, 8, 10):
-        k["slap"].hit(d["tak"], t(r, c) + off(), 0.6 + base, 0.3)
-    for c in (1, 2, 5, 7, 9, 11):
-        k["tak"].hit(d["tak"], t(r, c) + off(), 0.34 + 0.1 * (c in (2, 5, 11)) + base, 0.3)
-    for c in (1.5, 4.5, 7.5, 9.5, 11.5) if full else (11.5,):
-        k["tak"].hit(d["tak"], t(r, c) + off(), 0.22 + base, 0.35)
+def walk(k, d, T, bars, off, loud=0.0):
+    """The frame drum, the same in every bar: low on one, a softer low on three, the edge of the drum on two and four, and
+    one finger before the next bar. It starts in the first bar and only stops at the end."""
+    for b in range(bars):
+        for c, who, v, pan in ((0, "frame", 0.56, 0), (1, "rim", 0.40, 0.2), (2, "frame", 0.46, 0), (3, "rim", 0.42, 0.2), (3.5, "tak", 0.22, 0.3)):
+            k[who].hit(d["drum" if who == "frame" else "tak"], T(b * 4 + c) + off(), v + loud, pan)
 
 
 ROOM = lambda x: dsp.shelf(dsp.bell(dsp.bell(x, 210, -3, 0.8), 2600, 3.5, 0.8), 3500, 4)      # the body of a flamenco guitar is dry and bright
+CLEAR = lambda x: dsp.shelf(dsp.bell(ROOM(x), 350, -3, 0.6), 750, 5)      # a phone gives little below 500 Hz, where these tunes have their root
 CH = {"A": ("A2", "E3", "A3", "C#4", "E4"), "B": ("A#2", "F3", "A#3", "D4", "F4"), "C": ("C3", "G3", "C4", "E4", "G4"), "D": ("D3", "A3", "D4", "F4", "A4")}
 
 
@@ -434,270 +445,179 @@ def phrase(rows, first, last, per):
     return [(r[0] * per + r[1], r[2], r[3], r[4], r[5] if len(r) > 5 else "", (r[0] * per + r[1] - first) / (last - first)) for r in pick]
 
 
-# --- A: the same tunes, played by a person -----------------------------------------------------------------
+def slow(first, at):
+    """Two rounds of the quick tune, which counts twelve, sung over four bars of four: each round takes eight beats."""
+    beat = lambda c: float(np.interp(c, [0, 1, 2, 3, 5, 6, 7, 8, 9, 10, 12], [0, 1, 1.5, 2, 3.5, 4, 5, 5.5, 6, 7, 8]))
+    out = []
+    for u, n, p, v, how, x in phrase(ALMADENA_RIDE, first * 12, first * 12 + 24, 12):
+        r, c = divmod(u - first * 12, 12)
+        out.append((at + 8 * r + beat(c), beat(c + n) - beat(c), p, v - 0.1, how, (x * 2) % 1))
+    return out
+
+
+def at_(rows, by):
+    return [(u + by, *r) for u, *r in rows]
+
+
+# --- A: the known tunes, one steady walk -----------------------------------------------------------------
 
 def a(src):
-    """The guitar's calm phrases, its tremolo over D minor, C, B flat and A, then rounds of twelve with the quick tune, the santur's
-    falling steps over a low lute, and the last half of the tune for all."""
-    hall, d, rng = lands.Hall(src), lands.Stage(64), np.random.default_rng(403)
+    """74 beats a minute, 18 bars of four. The guitar's calm tune, the held tune on the santur, a bar of only the groove, the quick tune
+    at half its old speed, the santur once more, and the last phrase of the calm tune."""
+    hall, d, rng, T = lands.Hall(src), lands.Stage(64), np.random.default_rng(403), Beat(74)
     k = skins(src, 410)
-    # 32 slow counts, then 12 rounds of twelve quick ones. One slow count is about four quick ones, so the beat only leans forward at the seam.
-    calm = [(0, 3.9, 0.14), (4, 8, 0.2), (8.5, 12, 0.14), (12, 16, 0.24), (16, 20, 0.06), (20, 24, 0.05), (24, 28, 0.05), (28, 32, 0.16)]
-    quick = [(32 + 12 * i, 32 + 12 * i + 12 * n, 0.12) for i, n in ((0, 1), (1, 2), (3, 2), (5, 2), (7, 2), (9, 2))]
-    T = Flow([(16, 0.80, 0.78), (16, 0.79, 0.74), (12, 0.222, 0.206), (120, 0.203, 0.196), (24, 0.2, 0.2)], calm + quick, [(4, 0.14), (8, 0.28), (16, 0.08), (32, 0.12), (56, 0.05), (80, 0.07), (104, 0.05)], 41, 0.35)
-    R = lambda r, c=0.0: T(32 + r * 12 + c)
-    gtr, back = Strings(hall, 42), Strings(hall, 43)
-    # Alone. The thumb and fingers roll each chord, the tune sings over it.
-    for u, ch, v, sp in ((0, CH["A"], 0.56, 0.2), (4, ("A2", "E3", "A3"), 0.5, 0.12), (8, CH["B"][:4] + ("E4",), 0.62, 0.17), (12, CH["A"][:4], 0.56, 0.14)):
-        back.strum(T(u) - 0.02, ch, 4.6, v, spread=sp, finger="p", release=0.9, lift=-0.1)
-    own = Off(rng, 0.016)
-    for f, l, v in ((0, 4, 0.02), (4, 7.05, -0.02), (8, 12, 0.06), (12, 16, 0.0)):
-        melody(gtr, phrase(ALMADENA_CALM, f, l, 4), T, 1, HIJAZ, vel=v, off=own)
-    run(gtr, T(7.12), ("A3", "A#3", "C#4", "D4", "E4", "F4", "G4", "F4", "E4"), 0.083, 0.56, 0.14)
-    # Tremolo: the thumb plays the chord, ring, middle and forefinger repeat the tune between its notes, and none of the three is like the others.
-    thumb = {16: ("D3", "A3", "D4", "A3", "F4", "A3", "D4", "A3"), 20: ("C3", "G3", "C4", "G3", "E4", "G3", "C4", "G3"), 24: ("A#2", "F3", "A#3", "F3", "D4", "F3", "A#3", "F3"), 28: ("A2", "E3", "A3", "E3", "C#4", "E3", "A3", "E3")}
-    bass, wave = Off(rng, 0.019), {"a": (-0.06, 0.004), "m": (0.0, -0.002), "i": (0.05, 0.003)}
-    for u, ns in thumb.items():
-        for i, n in enumerate(ns):
-            back.pluck(T(u + i / 2) + bass(), n, 0.95, (0.74 if i % 4 == 0 else 0.55) + arc(i / 7, 0.05) + rng.normal(0, 0.03), "p" if i % 2 == 0 else "i", string={0: 1, 1: 2, 2: 3}.get(i % 4, 2), release=0.3)
-    for b, c, n, p in ALMADENA_TREMOLO:
-        for i in range(int(round(n * 8))):
-            if i % 4:
-                f = " ami"[i % 4]
-                u, x = b * 4 + c + i / 8, i / (8 * n)
-                g = 0.6 + wave[f][0] + 0.06 * (b in (5, 6)) + 0.07 * np.sin(np.pi * (b * 4 + c + i / 8 - 16) / 16) + 0.05 * np.sin(np.pi * x) + rng.normal(0, 0.04)
-                gtr.pluck(T(u) + wave[f][1] + rng.normal(0, 0.0045), p, 0.16, g, f, string=5, release=0.08)
-    # Rounds of twelve. The hand fans out into 1, 7 and 11 and brushes back up between them.
-    turn = ((0, "A"), (3, "B"), (6, "C"), (8, "B"), (10, "A"))
-    stay = lambda x, y=None: ((0, x), (3, x), (6, x), (8, y or x), (10, y or x))
-    plan = [turn, stay("A"), stay("B"), stay("C"), ((0, "B"), (3, "A"), (6, "A"), (8, "B"), (10, "A")), stay("D"), stay("C"), stay("B", "A"), stay("A"), stay("C"), ((0, "B"), (3, "A"), (6, "A"), (8, "B"), (10, "A"))]
-    hand, beat, claps, low = Off(rng, 0.012, 0.003), Off(rng, 0.005, 0.002), Off(rng, 0.011, 0.004), Off(rng, 0.007, 0.004)
-    for r, chords in enumerate(plan):
-        full, dulcimer = r >= 9, 5 <= r <= 8
-        hard = 0.62 if r == 0 else 0.8 if full else 0.54 if dulcimer else 0.62
-        for c, ch in chords:
-            ns, t = CH[ch], R(r, c) + hand()
-            long = (R(r, c + 2) - R(r, c)) * 0.92
-            if c in ((0, 6, 10) if full or r == 0 else (10,) if r in (4, 8) else ()):
-                back.fan(t, ns, long, hard, release=0.09)
-            elif not dulcimer or c in (0, 6):
-                back.strum(t, ns if c in (0, 6) else ns[1:], long, hard * (1 if c in (0, 6, 10) else 0.86), spread=0.026, finger="p" if c in (0, 6) and not full else "i", release=0.09, lift=0.1)
-            if not dulcimer and rng.random() < 0.85:
-                back.strum(R(r, c + 1.5) + hand(), ns[2:], 0.09, hard * 0.6, spread=0.014, down=False, finger="i", release=0.05)
-        if not dulcimer:                                    # the ring finger taps the wood on the off beats
-            for c in (2, 7) if r % 2 else (5,):
-                k["wood"].hit(d["wood"], R(r, c) + hand(), 0.5, 0.1)
-        groove(k, d, R, r, beat, full, -0.16 if r == 0 else 0.05 if full else -0.03)
-        for c in (0, 3, 6, 8, 10):
-            k["clap"].hit(d["claps"], R(r, c) + claps(), (0.42 if r == 0 else 0.55) + 0.1 * full, -0.45)
-        if full:
-            for c in (1.5, 2.5, 4.5, 5.5, 7, 9, 11):
-                k["clap"].hit(d["claps"], R(r, c) + claps(), 0.42, 0.5)
-        root = CH[chords[0][1]][0]
-        for c, n, v in ((0, root, 0.66), (6, CH[chords[2][1]][1], 0.56), (10, CH[chords[4][1]][0], 0.58)):
-            hall.pizz.play(d["bass"], R(r, c) + low(), n, 0.42, v + rng.normal(0, 0.03), release=0.12)
-    lead = Off(rng, 0.014, -0.004)
-    for shift, first, up in ((-1, 2, 0), (6, 4, 0)):       # rounds 1 to 4, and the last half again at the end
-        for f in (2, 4) if first == 2 else (4,):
-            rows = [(32 + (u - f * 12) + 12 * (f + shift - (1 if first == 4 else 0)), *rest) for u, *rest in phrase(ALMADENA_RIDE, f * 12, f * 12 + 24, 12)]
-            melody(gtr, rows, T, 1, HIJAZ, vel=0.0 if first == 2 else 0.04, deep=0.07, fast=True, off=lead)
-    # The santur steps down over a low lute that follows it like a shadow.
-    san, lute, right, dark = Santur(src, 44), Strings(hall, 45, lean=5, pairs=True, colour=0.85), Off(rng, 0.006, -0.003), Off(rng, 0.009, 0.008)
-    falling = [(32 + (r - 7 + 5) * 12 + c, n, p, v, c) for r, c, n, p, v in ALMADENA_SEQUENCE]
-    again = [(32 + (r + 5) * 12 + c, n, p, v - 0.02, c) for r, c, n, p, v, _ in ALMADENA_RIDE if r in (4, 5)]
-    for part, up in ((falling, -12), (again, 0)):
-        for u, n, p, v, c in part:
-            t, note = T(u) + right(), m(p) + up
-            v = v + 0.06 * (c in (0, 6)) + arc(((u - 32) % 24) / 24, 0.05) + rng.normal(0, 0.03)
-            if n >= 2:
-                san.roll(t, note, T(u + n) - T(u), v)
+    gtr, back, san = Strings(hall, 42), Strings(hall, 43), Santur(src, 44)
+    chords = "AAAB" "ADCB" "AACC" "BAAA" "AA"
+    # The foundation: one plucked string on every half beat, the same figure in each bar, a chord rolled gently into every other one.
+    thumb = Off(rng, 0.003)
+    for b, name in enumerate(chords):
+        ns = CH[name]
+        for i, j in enumerate((0, 2, 3, 2, 1, 2, 4 if b % 2 else 3, 2)):
+            t, v = T(b * 4 + i / 2) + thumb(), 0.62 if i == 0 else 0.55 if i == 4 else 0.45
+            if i == 0 and b % 2 == 0:
+                back.strum(t - 0.008, ns[:4], 1.6, 0.6, spread=0.03, finger="p", release=0.4, lift=-0.1)
             else:
-                san.stroke(t, note, v, int(c) % 2)
-            if c in (0, 6) and part is falling:             # the hammers reach for the low octave on the strong counts
-                san.stroke(t + 0.012, note - 12, v * 0.72, 1)
-            if part is falling:
-                q = note - 12
-                lute.pluck(T(u) + dark(), q, (T(u + n) - T(u)) * 0.98, v - 0.06, "i", "slide" if n >= 2 and rng.random() < 0.5 else "", bend=None if n < 2 else [(0, -1), (0.02, -1), (0.075, 0), (99, 0)], vib=(5.2, 0.14, 0.3) if n >= 2 else None)
-    for r, ns in ((5, ("D3", "A3")), (6, ("C3", "G3")), (7, ("A#2", "F3")), (8, ("A2", "E3")), (9, ("C3", "G3")), (10, ("A#2", "E3"))):
-        for n in ns:
-            hall.cello.play(d["low"], R(r) - 0.03, n, R(r + 1) - R(r) - 0.1, 0.46, end=0.6, attack=0.2, release=0.3)
-    # The stop: a fan, a rest, and an open chord that rolls slowly and rings.
-    back.fan(R(11), CH["A"] + ("A4",), 0.34, 0.92, quick=0.058, release=0.05)
-    k["wood"].hit(d["wood"], R(11) + 0.42, 0.7)
-    end = R(11, 3.4) + 0.12
-    back.strum(end, CH["A"] + ("A4",), 3.4, 0.6, spread=0.3, finger="p", release=1.0, lift=-0.12)
-    for i, (n, v) in enumerate((("E4", 0.5), ("C#4", 0.46), ("A#3", 0.44))):
-        gtr.pluck(end + 0.62 + 0.3 * i + 0.05 * i ** 2, n, 0.34, v, "im"[i % 2], "pull" if i == 2 else "", release=0.2)
-    gtr.pluck(end + 1.78, "A3", 1.8, 0.46, "p", release=1.0, vib=(4.8, 0.12, 0.6))
-    for t, v in ((R(11), 0.85), (end, 0.5)):
-        k["frame"].hit(d["drum"], t, v)
-        k["dum"].hit(d["dum"], t, v * 0.9)
-        hall.pizz.play(d["bass"], t, "A2", 0.6 if v > 0.6 else 2.2, v * 0.8, release=0.6)
-    k["clap"].hit(d["claps"], R(11) + 0.004, 0.8, -0.45)
-    k["clap"].hit(d["claps"], R(11) + 0.017, 0.74, 0.5)
-    # Under the calm part: a slow walk on the frame drum from the third phrase on, and a held low note.
-    for u in range(8, 32):
-        if u < 16 and u % 2:
-            continue
-        v = 0.36 if u < 16 else 0.5
-        (k["frame"] if u % 2 == 0 else k["rim"]).hit(d["drum"] if u % 2 == 0 else d["tak"], T(u) + beat(), v - 0.08 * (u % 4 == 2) + 0.004 * u, 0.2 * (u % 2))
-    for u, n, long in ((16, "D3", 4), (20, "C3", 4), (24, "A#2", 4), (28, "A2", 4)):
-        hall.cello.play(d["low"], T(u) - 0.05, n, T(u + long) - T(u), 0.4, end=0.5, attack=0.4, release=0.4)
-    gtr.play(d["lead"], ring=0.05, slides=0.012)
-    back.play(d["guitar"], ring=0.045, slides=0.012)
-    san.play(d["santur"])
-    lute.play(d["lute"], ring=0.03)
-    x = d.mix({"lead": (0, -0.08, 0.11, ROOM), "guitar": (-4.5, 0.22, 0.10, ROOM), "santur": (-1.5, 0.35, 0.16, lambda x: dsp.bell(x, 3000, 2, 0.7)), "lute": (-5, -0.4, 0.10, None), "bass": (-9, 0, 0.03, None),
-               "low": (-13, -0.15, 0.2, None), "dum": (-7.5, 0, 0.08, None), "drum": (-9, 0, 0.13, None), "tak": (-10, 0.2, 0.1, None), "claps": (-9.5, 0, 0.15, None), "wood": (-15, 0.1, 0.1, None)},
-              dsp.space(1.9, 46, 200, 5400, early=0.4), "lead")
+                back.pluck(t, ns[j], 1.3 if i in (0, 4) else 0.8, v + arc(i / 7, 0.03) + rng.normal(0, 0.035), "p" if i % 4 == 0 else "im"[i % 2], release=0.3)
+        for c, n, v in ((0, ns[0], 0.62), (2, ns[0] if b % 2 else ns[1], 0.5)):
+            hall.pizz.play(d["bass"], T(b * 4 + c) + thumb(), n, 1.1, v + rng.normal(0, 0.03), release=0.4)
+    walk(k, d, T, 18, Off(rng, 0.0025))
+    # The tunes.
+    lead, right = Off(rng, 0.005, -0.003), Off(rng, 0.005, 0.004)      # a guitar note takes a few thousandths longer to open than a hammer stroke
+    melody(gtr, at_(phrase(ALMADENA_CALM, 0, 7.05, 4), 4), T, 1, HIJAZ, off=lead)
+    melody(gtr, at_(phrase(ALMADENA_CALM, 8, 16, 4), 4), T, 1, HIJAZ, off=lead)
+    melody(gtr, slow(4, 40), T, 1, HIJAZ, vel=0.0, off=lead)
+    melody(gtr, at_(phrase(ALMADENA_CALM, 12, 16, 4), 52), T, 1, HIJAZ, off=lead)
+    held = [(b * 4 + c + 4, n, p, 0.66, ((b - 4) * 4 + c) / 16) for b, c, n, p in ALMADENA_TREMOLO]
+    again = [(b * 4 + c + 24, n, p, v - 0.08, ((b - 8) * 4 + c) / 8) for b, c, n, p, v in ALMADENA_DULCIMER]
+    for u, n, p, v, x in held + again:                      # an octave lower than before, where the real strokes were recorded
+        t = T(u) + right()
+        san.stroke(t, m(p) - 12, v + arc(x, 0.06) + rng.normal(0, 0.04), int(2 * u) % 2)
+        if n >= 1:                                          # the left hand lets a long note bounce once, on the half beat
+            san.stroke(T(u + 0.5) + right(), m(p) - 12, 0.6 * v + rng.normal(0, 0.04), 1)
+    for b, root in enumerate(chords):
+        hall.cello.play(d["low"], T(b * 4) - 0.1, CH[root][0], 4 * T.q + 0.1, 0.42, end=0.42, attack=0.3, release=0.35)
+    gtr.play(d["lead"], ring=0.05, slides=0.01)
+    back.play(d["guitar"], ring=0.045, slides=0.01)
+    san.play(d["santur"], ring=0.1)
+    x = d.mix({"lead": (0, -0.08, 0.11, CLEAR), "guitar": (-5.5, 0.22, 0.09, CLEAR), "santur": (-1, 0.35, 0.14, lambda x: dsp.shelf(dsp.bell(x, 330, -3, 0.6), 800, 5)), "bass": (-13, 0, 0.03, None),
+               "low": (-18, -0.15, 0.2, None), "drum": (-15, 0, 0.1, None), "tak": (-15, 0.2, 0.1, None)}, dsp.space(1.9, 46, 200, 5400, early=0.4), "lead")
     a.stems = d.stems
-    return lands.finish(x, end + 4.6, 0.03, 2.8, 36, 3)
+    return lands.finish(x, T(72) + 0.1, 0.03, 2.0, 36, 5)
 
 
 # --- B: fewer strings ----------------------------------------------------------------------------------------
 
 def b(src):
-    """One guitar, never a chord, and its own ring. The ney answers. The frame drum walks, then the darbuka takes over."""
-    hall, d, rng = lands.Hall(src), lands.Stage(66), np.random.default_rng(505)
-    k, g = skins(src, 520), Strings(hall, 52)
-    T = Flow([(8, 0.82, 0.8), (16, 0.82, 0.8), (8, 0.8, 0.79), (6, 0.8, 0.78), (12 * 9 + 24, 0.21, 0.2)], [(0, 3.9, 0.16), (4, 8, 0.24), (24, 28, 0.16), (28, 32, 0.24), (50, 74, 0.12), (122, 146, 0.12)],
-             [(4, 0.35), (24, 0.1), (28, 0.3), (38, 0.1)], 53, 0.35)
-    R = lambda r, c=0.0: T(38 + r * 12 + c)
-    own = Off(rng, 0.016)
-    low = lambda t, n, v=0.6, long=3.6: g.pluck(t, n, long, v, "p", release=0.8, string=1 if m(n) >= 45 else 0)
-    low(T(0), "A2", 0.62)
-    melody(g, phrase(ALMADENA_CALM, 0, 4, 4), T, 1, HIJAZ, vel=0.03, off=own)
-    low(T(4), "A2", 0.52)
-    melody(g, phrase(ALMADENA_CALM, 4, 7.05, 4), T, 1, HIJAZ, off=own, legato=1.3)
-    # The ney calls, long. The guitar only sets low notes under it, and one small figure while he holds.
-    call = ney(src, "call")
-    t0 = T(8) - 0.7
-    d["ney"].add(call, t0)
-    for u, n, v in ((9, "A2", 0.5), (13, "E3", 0.44), (16, "A2", 0.5), (21, "E3", 0.42)):
-        low(T(u), n, v)
-    for i, (u, n, v) in enumerate(((17.5, "E4", 0.5), (17.75, "D4", 0.44), (18, "C#4", 0.48), (18.5, "A#3", 0.42), (18.75, "A3", 0.46))):
-        g.pluck(T(u) + own(), n, 1.2, v, "im"[i % 2], "pull" if i in (1, 4) else "", release=0.4)
-    beat = Off(rng, 0.007, 0.003)
-    for u in range(8, 32):
-        if u in (24, 25, 26, 28, 29):                       # the drum holds its breath when the guitar speaks
-            continue
-        if u % 2 == 0:
-            k["frame"].hit(d["drum"], T(u) + beat(), 0.5 if u % 4 == 0 else 0.38)
-        elif u % 4 == 3 or u > 20:
-            k["rim"].hit(d["tak"], T(u) + beat(), 0.36, 0.25)
-        if u % 4 == 3:
-            k["rim"].hit(d["tak"], T(u + 0.5) + beat(), 0.26, 0.25)
-    low(T(24), "A2", 0.6)
-    melody(g, phrase(ALMADENA_CALM, 8, 12, 4) and [(u + 16, *r) for u, *r in phrase(ALMADENA_CALM, 8, 12, 4)], T, 1, HIJAZ, vel=0.05, off=own)
-    low(T(28), "A2", 0.54)
-    melody(g, [(u + 16, *r) for u, *r in phrase(ALMADENA_CALM, 12, 16, 4)], T, 1, HIJAZ, off=own, legato=1.2)
-    d["ney"].add(ney(src, "answer"), T(32) - 0.3, 0.95)
-    for i, u in enumerate((32, 33.5, 34, 35, 36, 36.5, 37, 37.5)):
-        k["frame" if u in (32, 34, 36) else "rim"].hit(d["drum" if u in (32, 34, 36) else "tak"], T(u) + beat(), 0.4 + 0.03 * i, 0 if u % 2 == 0 else 0.25)
-    low(T(35), "A2", 0.5)
-    low(T(36.5), "E3", 0.46, 2.4)
-    # The dance. Drums, the guitar's quick tune with a bare low note under it, the ney, and the guitar once more.
-    lead = Off(rng, 0.015, -0.003)
-    for r in range(9):
-        groove(k, d, R, r, beat, r in (3, 4, 5, 7, 8), -0.14 if r == 0 else 0.03 if r > 5 else -0.05)
-    for r, n in ((0, "A2"), (1, "A2"), (2, "A#2"), (3, "A2"), (4, "A2"), (5, "A2"), (6, "A2"), (7, "C3"), (8, "A#2")):
-        low(R(r) + lead(), n, 0.62, 1.7)
-        if r in (1, 2, 6, 7):
-            low(R(r, 6) + lead(), {"A2": "E3", "A#2": "F3", "C3": "G3"}[n], 0.5, 0.9)
-    for first, to in ((2, 1), (4, 7)):
-        melody(g, [(u - first * 12 + 38 + 12 * to, *r) for u, *r in phrase(ALMADENA_RIDE, first * 12, first * 12 + 24, 12)], T, 1, HIJAZ, vel=0.02, deep=0.08, fast=True, off=lead)
-    d["ney"].add(ney(src, "dance"), R(3) - 0.26, 1.05)
-    run(g, R(6, 2), ("E4", "F4", "E4", "D4", "C#4", "D4", "E4", "F4", "G4", "F4", "E4", "F4", "G4", "A4"), 0.112, 0.66, 0.16)
-    end = R(9)
-    d["ney"].add(ney(src, "home"), end - 0.28, 0.95)
-    low(end, "A2", 0.72, 3.0)
-    k["frame"].hit(d["drum"], end, 0.72)
-    k["dum"].hit(d["dum"], end, 0.7)
-    for i, (at, n, v) in enumerate(((2.2, "C#4", 0.46), (2.62, "A#3", 0.42), (3.12, "A3", 0.5))):
-        g.pluck(end + at, n, 0.5 if i < 2 else 2.6, v, "im"[i % 2], release=0.4 if i < 2 else 1.2, vib=(4.8, 0.12, 0.7) if i == 2 else None)
-    low(end + 3.14, "A2", 0.5, 2.4)
-    k["frame"].hit(d["drum"], end + 3.16, 0.4)
-    g.play(d["lead"], ring=0.17, slides=0.012)
-    thin = lambda x: dsp.shelf(dsp.bell(ROOM(x), 115, -8, 0.55), 500, 2)       # a bare low string would bury the rest on a phone
-    x = d.mix({"lead": (0, -0.12, 0.17, thin), "ney": (-1.5, 0.25, 0.3, lambda x: dsp.shelf(x, 5000, -3)), "dum": (-7.5, 0, 0.1, None), "drum": (-8.5, 0, 0.2, None), "tak": (-9, 0.25, 0.14, None)},
-              dsp.space(2.7, 54, 190, 5000, early=0.35), "lead")
+    """72 beats a minute, 18 bars of four. One guitar, single notes, with a low string that walks under everything. The ney takes every other turn."""
+    hall, d, rng, T = lands.Hall(src), lands.Stage(66), np.random.default_rng(505), Beat(72)
+    k, g, back = skins(src, 520), Strings(hall, 52), Strings(hall, 53)
+    # The same guitar's thumb: root on one, the fifth on the half beat after two, the octave on three, the fifth on four.
+    roots, thumb = "AAAB" "BAAA" "ABAA" "AABB" "AA", Off(rng, 0.003)
+    for b_, name in enumerate(roots):
+        r, f, o = CH[name][:3]
+        for c, n, v, long in ((0, r, 0.62, 2.4), (1.5, f, 0.42, 1.0), (2, o, 0.5, 1.4), (3, f, 0.44, 1.0)):
+            back.pluck(T(b_ * 4 + c) + thumb(), n, long, v + rng.normal(0, 0.035), "p", release=0.5)
+    walk(k, d, T, 18, Off(rng, 0.0025))
+    lead = Off(rng, 0.006, 0.004)
+    melody(g, slow(2, 4), T, 1, HIJAZ, off=lead)
+    melody(g, at_(phrase(ALMADENA_CALM, 8, 16, 4), 28), T, 1, HIJAZ, off=lead)
+    melody(g, [r for r in slow(3, 56) if r[0] < 64], T, 1, HIJAZ, vel=-0.02, off=lead)
+    for i, (u, n, v) in enumerate(((34, "E4", 0.55), (35, "D4", 0.48), (54, "E4", 0.5), (55, "C#4", 0.46), (69, "C#4", 0.42), (70, "A#3", 0.44), (71, "A3", 0.4))):
+        g.pluck(T(u) + lead(), n, 1.0, v + rng.normal(0, 0.04), "im"[i % 2], release=0.4)
+    b.moved = {}
+    for name, u, marks, cut, end in (("call", 20, ((100.44, 0), (105.96, 3.5), (106.36, 4), (110.13, 8.5), (110.90, 9.5)), (101.9, 104.35), None),
+                                     ("dance", 44, ((196.0, -0.5), (197.11, 1), (197.98, 2), (198.72, 3), (199.56, 4), (202.05, 7), (202.80, 8), (203.96, 9.5)), None, None),
+                                     ("home", 64, ((221.53, 0), (223.99, 3)), None, None)):
+        y, before = ney(src, name, marks, T.q, cut, end)
+        b.moved[name] = ney.moved
+        d["ney"].add(y, T(u + marks[0][1]) - before + 0.012, {"call": 0.9, "dance": 1.0, "home": 0.95}[name])
+    g.play(d["lead"], ring=0.13, slides=0.01)
+    back.play(d["guitar"], ring=0.1, slides=0.01)
+    thin = lambda x: dsp.shelf(dsp.bell(dsp.bell(ROOM(x), 115, -7, 0.55), 350, -3, 0.6), 650, 5.5)       # a bare low string would bury the rest on a phone
+    x = d.mix({"lead": (0, -0.12, 0.15, thin), "guitar": (-7.5, 0.05, 0.12, thin), "ney": (-1.5, 0.25, 0.26, lambda x: dsp.shelf(x, 5000, -3)), "drum": (-14, 0, 0.14, None), "tak": (-14, 0.25, 0.12, None)},
+              dsp.space(2.4, 54, 190, 5000, early=0.35), "lead")
     b.stems = d.stems
-    return lands.finish(x, end + 5.9, 0.03, 3.6, 44, 6.5)
+    return lands.finish(x, T(72) + 0.1, 0.03, 2.0, 44, 6)
 
 
 # --- C: a real player ----------------------------------------------------------------------------------------
 
-UP = 2 ** (1 / 12)                                          # the guitarist, a half step higher and as much faster
-PLAYED = ((3.79, 14.20), (14.28, 18.72), (32.66, 71.9))       # his phrases, in his order
-# His own beats in the third stretch, found by a beat tracker and moved to his nearest stroke. The drums follow them.
-BEATS = (32.71, 33.63, 34.35, 35.00, 35.65, 36.27, 37.02, 37.77, 38.68, 39.25, 39.81, 40.39, 40.95, 41.53, 42.08, 42.75, 43.42, 44.14, 44.74, 45.31, 45.98, 46.64, 47.20, 47.82, 48.38, 48.97, 49.63, 50.12, 50.72,
-         52.64, 53.23, 53.78, 54.39, 55.14, 55.85, 56.45, 57.03, 57.76, 58.40, 58.96, 59.56, 60.20, 60.73, 61.31, 61.98, 62.57, 63.20, 64.31, 65.03, 66.56, 67.62, 68.78)
+# The guitarist played to a steady beat: 66 strums, one every half second. Here is when each really fell, measured, and the
+# notes of the tune that fell between them. An even row of bars of eight strums: E, F, E, C, E, F, E, F, and the last E.
+STRUMS = (0.107, 0.649, 1.157, 1.665, 2.101, 2.605, 3.110, 3.615, 4.120, 4.631, 5.068, 5.585, 6.091, 6.624, 7.087, 7.570, 8.086, 8.606, 9.092, 9.585, 10.107, 10.606, 11.088, 11.616, 12.120, 12.625, 13.108, 13.598, 14.112, 14.590,
+          15.116, 15.620, 16.097, 16.640, 17.109, 17.604, 18.111, 18.577, 19.120, 19.583, 20.059, 20.609, 21.088, 21.594, 22.096, 22.604, 23.079, 23.580, 24.090, 24.651, 25.060, 25.634, 26.133, 26.646, 27.091, 27.638, 28.164,
+          28.658, 29.122, 29.640, 30.137, 30.617, 31.135, 31.598, 32.107, 32.613)
+BETWEEN = (3.466, 3.802, 4.423, 4.778, 6.763, 6.920, 8.446, 12.006, 14.362, 14.843, 15.482, 15.795, 16.446, 21.873, 22.367, 22.866, 26.355, 26.848, 27.400, 27.812, 30.383, 30.859)
+BARE_E, BARE_F = ((18, 19, 20, 21, 22, 35, 36, 37), (0, 1, 2, 19, 20, 21, 35, 22)), (11, 12, 13, 41, 42, 43, 58, 59)       # strums with no tune over them
 
 
-def hammers(src, name, strokes, down):
-    """A whole santur phrase, lower by `down` half steps, with each stroke at its own moment, so that its time stays the player's."""
-    x = dsp.load(src.freesound(name))
-    out, two = np.zeros(int((len(x) / SR + 0.5) * SR)), signal.resample_poly(x, 2, 1)
-    for i, t in enumerate(strokes):
-        a = max(0.0, t - 0.006)
-        long = (strokes[i + 1] - 0.006 - a) if i + 1 < len(strokes) else len(x) / SR - a
-        pos = 2 * a * SR + np.arange(int((long + 0.008) * SR)) * 2 * 2 ** (-down / 12)
-        y = dsp.fade(np.interp(pos[pos < len(two) - 1], np.arange(len(two)), two), 0.002, 0.008)
-        at = int(a * SR)
-        out[at:at + len(y)] += y[:len(out) - at]
-    return dsp.rms_norm(dsp.fade(out, 0.002, 0.3), 0.1)
+def played(x, bars, T, keep=0.25):
+    """The recorded guitar on our beat. It is cut just before each stroke, where the last one has died down, and each piece begins on its
+    half beat, give or take a quarter of what the player was off. At 66 the next stroke only comes sooner, so hardly any sound is stretched."""
+    played.drawn = []
+    out, xf = np.zeros(int((T(4 * len(bars)) + 6) * SR)), int(0.006 * SR)
+    order = [s for bar in bars for s in bar]
+    for i, s in enumerate(order):
+        t, on = STRUMS[s], i + 1 < len(order)
+        off = np.clip(t - (0.1041 + 0.49993 * s), -0.03, 0.03)
+        at, step = T(i / 2) + keep * off, T.q / 2
+        nxt = STRUMS[s + 1] if s + 1 < len(STRUMS) else len(x) / SR
+        real = on and order[i + 1] == s + 1
+        inside = [q for q in BETWEEN if t + 0.05 < q < nxt - 0.05 and real]
+        marks, wide = [t, *inside, nxt], (nxt - t)
+        for j, q in enumerate(marks[:-1]):
+            where = at + (q - t) / wide * step
+            until = T((i + 1) / 2) + 0.012 if j == len(marks) - 2 else at + (marks[j + 1] - t) / wide * step
+            long = until - where if on else len(x) / SR - q
+            i0 = int((q - 0.012) * SR)
+            y, have = x[max(0, i0):i0 + int(long * SR) + xf], marks[j + 1] - q
+            if on and long > have - 0.002:                  # an early stroke: its ring is drawn out by a few hundredths
+                played.drawn.append(round(long / have, 2))
+                y = stretch(x[max(0, i0):i0 + int(have * SR)], (0, have), (0, long + xf / SR))
+            y = dsp.fade(y.copy(), 0.004, 0.006 if on else 0.5)
+            k = int((where - 0.012) * SR)
+            out[k:k + len(y)] += y[:len(out) - k]
+    return out
+
+
+def tame(x, over=9.0, hard=0.7):
+    """Some notes of the tune are plucked very hard. What stands more than `over` dB above the usual level is brought closer to it, and let
+    go again over a tenth of a second."""
+    peak = maximum_filter1d(np.abs(x), int(0.006 * SR))
+    k = np.exp(-1 / (0.1 * SR))
+    env = np.maximum(signal.lfilter([1 - k], [1, -k], peak), peak)
+    limit = np.sqrt((x ** 2).mean()) * 10 ** (over / 20)
+    gain = np.minimum(1, (limit / np.maximum(env, 1e-9)) ** hard)
+    return x * np.convolve(gain, np.hanning(265) / np.hanning(265).sum(), "same")
 
 
 def c(src):
-    """The guitarist opens over an open D. The santur answers in D minor and he comes back; the drums find his beat and grow with him through his run
-    in the Moorish scale, and he closes on the open chord with the ney over him."""
-    hall, d, rng = lands.Hall(src), lands.Stage(66), np.random.default_rng(606)
-    k, g = skins(src, 620), dsp.load(src.freesound("flamenco"), 2)
-    starts = (0.12, 14.75, 22.1)
-    where = lambda t: starts[2] + (t - PLAYED[2][0]) / UP
-    for (a0, b0), at, fader in zip(PLAYED, starts, (0.72, 0.8, 1.0)):       # he opens a little softer than he played
-        x = g[int((a0 - 0.03) * SR):int(b0 * SR)]
-        x = np.stack([dsp.resample(x[:, ch], UP) for ch in (0, 1)], 1)
-        d["lead"].add(dsp.fade(dsp.filt(x, "highpass", 70, 2), 0.02, 0.5 if b0 < 70 else 1.4), at - 0.03 / UP, fader)
-    # Two santur phrases, whole: C, F, G and A flat become B flat, E flat, F and G flat, which is his D minor a half step up.
-    d["santur"].add(hammers(src, "santur2", (0.042, 1.180, 2.350, 3.461, 3.725, 4.016, 4.584), 2), 9.0, 0.9)
-    d["santur"].add(hammers(src, "santur3", (0.060, 0.141, 0.443, 0.750, 1.084, 1.708, 1.784, 1.862, 1.937, 2.033, 2.683, 3.035), 2), 18.35, 1.0)
-    # The ney holds its first long note under the santur, and closes with him.
-    first = ney(src, "call", 1.0)[:int(5.4 * SR)]
-    d["ney"].add(dsp.fade(first, 0.05, 0.6), 10.7, 0.7)
-    d["ney"].add(ney(src, "home", 1.0), where(68.78) - 2.63 / UP, 0.9)
-    beat, B = Off(rng, 0.006, 0.005), [where(t) for t in BEATS]
-    nine, run_, close = BEATS.index(38.68), BEATS.index(52.64), BEATS.index(62.57)
-    for i, t in enumerate(B[:-1]):
-        gap = B[i + 1] - t
-        if i >= close:                                      # he slows down alone; the frame drum only marks his bass notes
-            k["frame"].hit(d["drum"], t + beat(), 0.46)
-        elif i < nine:                                      # a walk, soft
-            (k["frame"] if i % 2 == 0 else k["rim"]).hit(d["drum"] if i % 2 == 0 else d["tak"], t + beat(), 0.42 if i % 2 == 0 else 0.34, 0.25 * (i % 2))
-        else:
-            full, j = i >= run_, (i - (run_ if i >= run_ else nine)) % 4
-            v = 0.08 if full else -0.08 + 0.012 * (i - nine) / 2
-            if gap > 0.9:                                   # he waits, and so do they
-                k["frame"].hit(d["drum"], t + beat(), 0.5 + v)
-                continue
-            if j != 1:
-                k["dum"].hit(d["dum"], t + beat(), {0: 0.72, 2: 0.42, 3: 0.58}[j] + v)
-            if j == 0:
-                k["frame"].hit(d["drum"], t + beat(), 0.58 + v)
-            if j in (1, 3):
-                k["slap"].hit(d["tak"], t + beat(), 0.55 + v, 0.3)
-            for q, w in ((0.5, 0.42), (0.25, 0.22), (0.75, 0.3)) if full or i >= nine + 8 else ((0.5, 0.36),):
-                k["tak"].hit(d["tak"], t + gap * q + beat(), w + v * 0.6, 0.3)
-            if full and j in (1, 3):
-                k["clap"].hit(d["claps"], t + 0.006 + beat(), 0.5, -0.4)
-    k["frame"].hit(d["drum"], B[-1] + 0.01, 0.52)
-    # One held low string: D under the first half, A under his run, each a half step up like him.
-    for t0, t1, n in ((21.5, where(49.5), "D#3"), (where(49.6), where(62.4), "A#2"), (where(62.6), where(70.6), "A#2")):
-        hall.cello.play(d["low"], t0, n, t1 - t0, 0.42, end=0.52, attack=1.2, release=0.9)
-        hall.bass.play(d["low"], t0, m(n) - 12, t1 - t0, 0.36, end=0.46, attack=1.2, release=0.9)
-    end = where(71.9)
-    x = d.mix({"lead": (0, -0.05, 0.07, lambda x: dsp.shelf(dsp.bell(x, 180, -3, 0.7), 2500, 3)), "santur": (-3, 0.4, 0.2, None), "ney": (-6.5, 0.25, 0.32, lambda x: dsp.shelf(x, 5000, -3)), "low": (-15, 0, 0.15, None),
-               "dum": (-6.5, 0, 0.1, None), "drum": (-8, 0, 0.16, None), "tak": (-9.5, 0.25, 0.12, None), "claps": (-13, 0, 0.18, None)},
-              dsp.space(2.2, 64, 200, 5000, early=0.35), "lead")
+    """66 beats a minute, 16 bars of four, in E. The guitarist plays five bars, the santur answers over two bars of bare chords, the guitarist goes on for
+    three, santur and ney take three, and the guitarist closes."""
+    hall, d, rng, T = lands.Hall(src), lands.Stage(68), np.random.default_rng(606), Beat(66)
+    k = skins(src, 620)
+    x = dsp.load(src.freesound("spanishy"))
+    bar = lambda i: tuple(range(8 * i, 8 * i + 8))
+    order = [bar(0), bar(1), bar(2), bar(3), bar(4), *BARE_E, bar(5), bar(6), bar(7), BARE_E[0], BARE_F, BARE_E[1], bar(4), bar(7)]
+    order.append((64,))                                     # the last chord rings
+    d["lead"].add(tame(dsp.filt(played(x, order, T), "highpass", 70, 2)), 0)
+    walk(k, d, T, 16, Off(rng, 0.0025), 0.02)
+    low = Off(rng, 0.003)
+    for b_, r in enumerate(("E2", "F2", "E2", "C3", "E2", "E2", "E2", "F2", "E2", "F2", "E2", "F2", "E2", "E2", "F2", "E2")):
+        for u, v in ((0, 0.62), (2, 0.5)):
+            hall.pizz.play(d["bass"], T(b_ * 4 + u) + low(), r, 1.3, v + rng.normal(0, 0.03), release=0.5)
+    san, hand = Santur(src, 64), Off(rng, 0.005, 0.003)
+    line = ((20, 1.5, "A4", 0.68), (21.5, 0.5, "B4", 0.55), (22, 1, "A4", 0.62), (23, 1, "G#4", 0.6), (24, 1.5, "F4", 0.68), (25.5, 0.5, "G#4", 0.54), (26, 1, "F4", 0.6), (27, 1, "E4", 0.62),
+            (40, 1.5, "G#4", 0.68), (41.5, 0.5, "A4", 0.54), (42, 1, "G#4", 0.62), (43, 1, "E4", 0.58))
+    for u, n, p, v in line:
+        san.stroke(T(u) + hand(), p, v + rng.normal(0, 0.04), int(2 * u) % 2)
+        if n >= 1:
+            san.stroke(T(u + 0.5) + hand(), p, 0.58 * v + rng.normal(0, 0.04), 1)
+    san.play(d["santur"], ring=0.1)
+    y, before = ney(src, "answer", ((216.83, 0), (217.75, 1), (218.96, 2.5), (219.43, 3)), T.q)
+    c.moved = ney.moved, played.drawn
+    d["ney"].add(y, T(45) - before + 0.012)
+    x = d.mix({"lead": (0, -0.05, 0.09, lambda x: dsp.shelf(dsp.bell(x, 180, -3, 0.7), 2500, 3)), "santur": (-2, 0.4, 0.16, None), "ney": (-4, 0.25, 0.28, lambda x: dsp.shelf(x, 5000, -3)), "bass": (-13, 0, 0.03, None),
+               "drum": (-15, 0, 0.14, None), "tak": (-15, 0.25, 0.12, None)}, dsp.space(2.1, 64, 200, 5000, early=0.35), "lead")
     c.stems = d.stems
-    return lands.finish(x, end + 0.4, 0.03, 3.6, 36, 2.5)
+    return lands.finish(x, T(64) + 0.1, 0.03, 2.0, 36, 3)

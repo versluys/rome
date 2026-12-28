@@ -9,21 +9,21 @@
         {
           "id": "a",
           "label": "A",
-          "how": "The tunes you know, played anew: chords fan out, notes slide, no two strokes are alike, and the dulcimer is a real Persian one.",
+          "how": "The tunes you know at one slow, even walk. Guitar first, then a Persian dulcimer answers. Can you tap along from start to end?",
           "file": "listen/almadena-a.mp3",
           "loop": false
         },
         {
           "id": "b",
           "label": "B",
-          "how": "One lone guitar that is left to ring. A breathy reed flute answers it, over hand drums. Hear the space between the notes.",
+          "how": "Only one guitar and a reed flute, taking turns over a soft frame drum. The same slow beat all the way, and more air between notes.",
           "file": "listen/almadena-b.mp3",
           "loop": false
         },
         {
           "id": "c",
           "label": "C",
-          "how": "A recorded guitarist: whole phrases in the player's own time. A real Persian dulcimer and reed flute answer, and our drums follow.",
+          "how": "A real guitarist who played to a steady beat: soft chopped chords and a tune, the slowest of the three. Real dulcimer and flute answer.",
           "file": "listen/almadena-c.mp3",
           "loop": false
         }

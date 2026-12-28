@@ -5972,14 +5972,14 @@
         }
       ],
       "license": "CC0 1.0",
-      "changes": "Original score from scripts/audio/lands.py, performed anew by scripts/audio/options_almadena.py: up to five recordings for each guitar note taken in turn, slurs, slides, rolled chords and tremolo with uneven fingers; single strokes cut out of the santur phrases and retuned; the ring of open strings, the finger noise and the echo are made in code.",
+      "changes": "Melodies from scripts/audio/lands.py, set to one steady beat and performed by scripts/audio/options_almadena.py: up to five recordings for each guitar note taken in turn, slurs, slides and rolled chords; single strokes cut out of the santur phrases and retuned; the ring of open strings, the finger noise and the echo are made in code.",
       "measured": {
-        "seconds": 57.33,
+        "seconds": 58.6,
         "lufs": -18.0,
-        "dbtp": -1.9,
-        "head_ms": 333,
-        "tail_ms": 1160,
-        "kb": 785
+        "dbtp": -1.8,
+        "head_ms": 115,
+        "tail_ms": 298,
+        "kb": 802
       }
     },
     {
@@ -6017,25 +6017,19 @@
         }
       ],
       "license": "CC0 1.0",
-      "changes": "Original score for one guitar and drums in scripts/audio/options_almadena.py; phrases cut from the ney recording and retuned note by note by up to two half steps; the ring of open strings, the finger noise and the echo are made in code.",
+      "changes": "Original score for one guitar and a frame drum in scripts/audio/options_almadena.py; phrases of the ney recording retuned note by note by up to two half steps and moved onto the beat; the ring of open strings, the finger noise and the echo are made in code.",
       "measured": {
-        "seconds": 59.93,
+        "seconds": 60.22,
         "lufs": -18.0,
-        "dbtp": -2.2,
-        "head_ms": 352,
-        "tail_ms": 333,
-        "kb": 820
+        "dbtp": -2.9,
+        "head_ms": 121,
+        "tail_ms": 282,
+        "kb": 824
       }
     },
     {
       "file": "listen/almadena-c.mp3",
       "sources": [
-        {
-          "source": "https://freesound.org/s/256998/",
-          "title": "Santur Phrase III",
-          "author": "nsmusic",
-          "license": "CC0 1.0"
-        },
         {
           "source": "https://freesound.org/s/258079/",
           "title": "Santur Phrase II",
@@ -6043,15 +6037,21 @@
           "license": "CC0 1.0"
         },
         {
-          "source": "https://freesound.org/s/440815/",
-          "title": "ney-1.wav",
-          "author": "avnonsen",
+          "source": "https://freesound.org/s/258090/",
+          "title": "Santur Phrase I",
+          "author": "nsmusic",
           "license": "CC0 1.0"
         },
         {
-          "source": "https://freesound.org/s/847641/",
-          "title": "Spanish guitar for middle east people",
-          "author": "yunclas",
+          "source": "https://freesound.org/s/404952/",
+          "title": "Spanishy Guitar Thing.wav",
+          "author": "TheScriabin",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/440815/",
+          "title": "ney-1.wav",
+          "author": "avnonsen",
           "license": "CC0 1.0"
         },
         {
@@ -6080,14 +6080,14 @@
         }
       ],
       "license": "CC0 1.0",
-      "changes": "Whole phrases cut from the guitarist's recording, kept in their order and time, played a half step higher and 6 percent faster; whole santur phrases two half steps lower in their own time; ney phrases retuned; drums and a held low string laid on his beats by scripts/audio/options_almadena.py; the echo is made in code.",
+      "changes": "The guitarist's recording cut between the strokes and set from 60 to 66 beats a minute by shortening the ring before the next stroke, not retuned, bars repeated and reordered; a line for single santur strokes and a phrase of the ney moved onto the beat by scripts/audio/options_almadena.py; drums and plucked bass added; the echo is made in code.",
       "measured": {
-        "seconds": 59.54,
+        "seconds": 58.4,
         "lufs": -18.0,
-        "dbtp": -1.8,
-        "head_ms": 108,
-        "tail_ms": 461,
-        "kb": 815
+        "dbtp": -3.0,
+        "head_ms": 109,
+        "tail_ms": 389,
+        "kb": 799
       }
     },
     {

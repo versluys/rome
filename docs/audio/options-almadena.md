@@ -1,6 +1,12 @@
 # Three versions of the music of Almadena (#403)
 
-Eric found the strings of the three new lands "too robotic". These are three answers for the listening page. The game plays none of them. No agent can hear, so everything here is a measurement or a design choice.
+These are three answers for the listening page. The game plays none of them. No agent can hear, so everything here is a measurement or a design choice.
+
+**First round.** Eric had found the strings of the three new lands "too robotic", so the players were given many strokes per note, slides, breath and a tempo that leaned and waited.
+
+**What he said then.** "There is no consistent beat with any of the options. Don't increase the tempo later, just keep it chill for the whole song. It's background music."
+
+**This round.** One tempo and four beats a bar from the first beat to the last, in all three. No free opening, no rounds of twelve, no faster part. A plucked low string and a softly played frame drum start in the first bar and stop only at the end. What made the strings less robotic stays, except the wandering time.
 
 ```
 python scripts/audio/build.py options-almadena --cache <dir>
@@ -11,18 +17,65 @@ The score and the players are in `scripts/audio/options_almadena.py`. Two builds
 
 ## What each version is
 
-**A, the same tunes, played by a person.** The guitar phrases, the tremolo, the quick tune and the falling steps of the pieces Eric has heard, 57 seconds, from free time into rounds of twelve.
-- Each guitar note uses the recording of its own pitch and of those one or two half steps away, in turn. The library has one take per pitch, so this is how a repeated note gets up to five different strokes.
-- Thumb, forefinger, middle, ring and little finger each have their own weight, colour and plucking place. Tremolo strokes are uneven. Chords roll string by string, and some fan out in four strokes (a rasgueado). Turns are one stroke and two slurs, and weak notes are often hammered or pulled.
-- The tempo leans forward inside a phrase, settles at its end and waits for a breath. All players follow it.
-- The zither is gone. The dulcimer is made of 11 real hammer strokes cut out of two santur phrases. Long notes are struck again by a strong and a weak hand.
+**A, the known tunes.** 74 beats a minute, 18 bars, in A.
+- The guitar's calm tune, then the held tune on the santur (a Persian dulcimer) an octave lower than before, a bar with only the groove, the second half of the quick tune at about half its old speed, the santur once more, and the last calm phrase.
+- The held tune used to be a tremolo, eight strokes a second. It is now plain notes, because the tremolo would have been the busiest thing in a calm piece.
+- Under it one plucked string sounds on every half beat, in the same figure each bar.
 
-**B, fewer strings.** One guitar, 60 seconds: single notes, no chords, and the hum of its open strings in the silences. A ney (the reed flute of Persia and Turkey) answers with four phrases of a real player. Frame drum, then darbuka. No dulcimer, no lute, no bowed strings.
+**B, fewer strings.** 72 beats a minute, 18 bars, in A. One guitar, single notes, no chords. Its thumb plays four low notes a bar. The ney (the reed flute of Persia and Turkey) takes every other turn with three phrases of a real player.
 
-**C, real players.** 51 of the 60 seconds are filled by one guitarist's recording, in his own time. Two whole santur phrases answer him, and the ney joins twice. The drums follow 52 beats measured in his playing. A low string is held under him.
-- Guitar, seconds of the recording: 3.79 to 14.20, 14.28 to 18.72, 32.66 to 71.90. Played a half step higher and 6 percent faster. The first two stretches are turned down by 2 to 3 dB, nothing else in his playing is changed except tone and echo.
-- Santur: a phrase of 5.9 seconds and one of 8, two half steps lower, each stroke at its own moment.
-- He plays over D, then A with B flat and C sharp, which is the scale of Almadena. So C stands in B flat, a half step over A and B.
+**C, a real player.** 66 beats a minute, 16 bars, in E.
+- A new recording. The one of the first round was played in free time and could not be set on a beat without heavy stretching. This guitarist played to an even beat: 66 strums half a second apart, 27 ms spread around one straight line over 32 seconds.
+- It was played at 60 beats a minute. It is cut just before each stroke, where the last one has died down, and the next stroke comes a tenth sooner. Attacks are untouched and nothing is retuned. The ring of 16 single strokes, where the player was early, is drawn out, by 12 percent once and by 6 or less otherwise. A quarter of the player's own lateness is kept.
+- The 32 seconds are used in this order of bars: 1 to 5, two bars made of bare strums, 6 to 8, three bars of bare strums, 5, 8, and the last chord. So bars 5 and 8 and some bare strums are heard twice.
+- The santur plays one line in single real strokes over bare chords, and the ney one phrase. Notes that the guitarist plucks very hard were turned down.
+
+## Is there a beat now?
+
+Measured with one tool for all. "Off the line" is how far the beat stands from one straight grid, over windows of 12 seconds.
+
+| | Tempo | Off the line: spread, most, ms | Tempo found in windows | Beats with a clear stroke | Longest run without | Strokes on the beat against between |
+|---|---|---|---|---|---|---|
+| A before | wandered | 54, 98 | 86 to 102 | 58 % | 6 beats | 1.1 |
+| **A now** | 74 | 4, 11 | 73.9 to 74.0 | 99 % | 1 | 15.8 |
+| B before | wandered | 67, 147 | 68 to 77 | 47 % | 10 | 1.8 |
+| **B now** | 72 | 1, 3 | 72.0 to 72.1 | 99 % | 1 | 12.7 |
+| C before | wandered | 60, 125 | 99 to 112 | 40 % | 11 | 1.3 |
+| **C now** | 66 | 3, 8 | 66.0 to 66.1 | 98 % | 1 | 9.8 |
+| The valley's `music-travel-1`, which Eric likes | 105 | 1, 1 | 105.2 to 105.3 | 87 % | 2 | 17.9 |
+
+Without being told the tempo, the tool finds 74.00, 72.00 and 66.00 by itself.
+
+| Calm all the way? | Strokes a second, in thirds | Loudness, in thirds, dB |
+|---|---|---|
+| A | 2.9, 2.4, 2.6 | -18, -18, -18 |
+| B | 1.9, 2.1, 1.6 | -18, -18, -18 |
+| C | 3.5, 3.1, 2.9 | -18, -19, -19 |
+
+In the score, notes of the tunes in A stand around the grid with a spread of 5 to 6 ms, and in B 5 ms. The thumb and drums are set to 3 ms, apart from the rolled chords.
+
+## Is it still not robotic?
+
+The guitar alone. "Real player" is the recording of C before any change.
+
+| | Heard at first, calm and travel | A | B | C | Real player |
+|---|---|---|---|---|---|
+| Two strokes of the same note, difference in colour, dB (0 is one sample twice) | 2.2 and 3.1 | 9.0 | 9.9 | 5.0 | 5.7 |
+| Two strokes of the same note, likeness of the wave (1.00 is one sample twice) | 0.76 and 0.62 | 0.37 | 0.37 | 0.33 | 0.30 |
+| Loudness, spread over the piece, dB | 2.4 and 1.9 | 2.8 | 3.8 | 4.2 | 4.8 |
+| Loudness from stroke to stroke, usual step, dB | 1.0 and 0.9 | 2.3 | 2.4 | 2.9 | 5.3 |
+
+None of these fell back from the first round, except the step of C (3.8 before), because its hardest notes were turned down. A and B differ in colour more than a real player does.
+
+## The files
+
+| | Seconds | LUFS | Peak, dBTP | Phone, % | Largest jump | Last 1.8 s, dB | Silence |
+|---|---|---|---|---|---|---|---|
+| almadena-a.mp3 | 58.6 | -18.0 | -1.8 | 46 | 11.4 | -8.7 | none |
+| almadena-b.mp3 | 60.2 | -18.0 | -2.9 | 47 | 10.0 | -5.9 | none |
+| almadena-c.mp3 | 58.4 | -18.0 | -3.0 | 54 | 15.2 | -11.6 | none |
+
+"Phone" is the share of energy from 500 Hz to 4 kHz (40 asked). "Largest jump" is the biggest step between two samples against its neighbours, and 14 is the alarm. The 15.2 of C is a tick of the player's hand on the strings: the untouched recording has the same 15.2 at 10.85 seconds. In the spectrogram pictures no hole, hard cut or level jump was found beyond the attacks of notes and the chopped chords of C.
 
 ## Sources
 
@@ -30,73 +83,32 @@ All CC0 1.0. An agent read each page or license file on Dec 28, 2026. Freesound 
 
 | Source | Used in | What its page says |
 |---|---|---|
-| [Spanish guitar for middle east people, yunclas](https://freesound.org/s/847641/) | C, guitar | "a demo project track. Flamenco guitar with some kind of water sound at the bottom. Recorded with a Zoom H1" |
+| [Spanishy Guitar Thing.wav, TheScriabin](https://freesound.org/s/404952/) (new) | C, guitar | "I'm playing a simple Emaj to Fmaj accompaniment and noodling over the top trying to sound vaguely Spanish. Recorded mono with a Rode NT5 condenser microphone." Tagged improvisation |
 | [ney-1.wav, avnonsen](https://freesound.org/s/440815/) | B, C | "home record" |
-| [Santur Phrase I, nsmusic](https://freesound.org/s/258090/) | A, single strokes | "Short phrase played on the persian santur, with strings dampened" |
-| [Santur Phrase II, nsmusic](https://freesound.org/s/258079/) | A strokes, C whole | "Short phrase played on a persian santur" |
-| [Santur Phrase III, nsmusic](https://freesound.org/s/256998/) | C, whole | "A short phrase played on my persian santur" |
+| [Santur Phrase I, nsmusic](https://freesound.org/s/258090/) | A, C, single strokes | "Short phrase played on the persian santur, with strings dampened" |
+| [Santur Phrase II, nsmusic](https://freesound.org/s/258079/) | A, C, single strokes | "Short phrase played on a persian santur" |
 | Spanish classical guitar (FreePats) | A, B | CC0 license file |
-| World percussion (FreePats), VCSL, VSCO 2 CE | drums, claps, bass, cello | CC0 license files |
+| World percussion (FreePats), VCSL, VSCO 2 CE | drums, bass, cello | CC0 license files |
 
-A fourth santur recording by the same player (259692) is CC BY and was not used.
+No longer used: the flamenco recording 847641 and Santur Phrase III (256998).
 
-**Changed in the ney.** Its second and third steps lie between our half steps. Note by note they were moved to B flat and C sharp, by 1.8 half steps at most in B and 2.1 in C. The slides, breath and timing are his. Steady hiss was turned down by up to 10 dB.
+**Changed in the ney.** Its second and third steps lie between our half steps. Note by note they were moved, by 1.4 half steps at most in B and 0.8 in C. Phrases were then moved onto the beat: most stretches changed by 9 percent or less, one held note by 16. In B the first long note lost 2.5 seconds of its middle. Attacks keep their own speed. Steady hiss was turned down by up to 10 dB.
 
 **Made in code:** the hum of open strings, the scratch of a nail, the hand sliding on low strings, the echo.
 
 ## Tunes
 
-A and B play the leads listed in `lands.md`. New are two short runs up and down the scale. In B the ney plays, after retuning:
-- `A4 Bb4 C#5 Bb4 C#5`
-- `G4 F4 E4 C#4 Bb3 C#4 E4`
-- `C#5 E5 C#5 Bb4 C#5 A4 Bb4 C#5 Bb4 A4 Bb4 A4 Bb4 C#5 Bb4 A4`
-- `C#4 Bb3 A3`
-
-The guitarist of C circles D, E, F and C sharp over an open D, then A, B flat, G sharp, F sharp and E over an open A. No known tune was recognised in his notes, the ney's or the santur's. That was done from memory, without a database.
-
-## Is it less robotic?
-
-Measured on the guitar alone, before the mix, with the same tool for all. "Real player" is the part of the guitarist's recording that C does not use (72 to 221 seconds), and in brackets a second recording by him, a [solea](https://freesound.org/s/549083/), which is in none of the versions.
-
-| | Heard, calm | Heard, travel | A | B | C | Real player |
-|---|---|---|---|---|---|---|
-| Two strokes of the same note, difference in colour, dB (0 is one sample twice) | 2.2 | 3.1 | 7.0 | 8.5 | 6.4 | 6.1 (5.3) |
-| Two strokes of the same note, likeness of the wave (1.00 is one sample twice) | 0.76 | 0.62 | 0.46 | 0.47 | 0.43 | 0.44 (0.45) |
-| Loudness from stroke to stroke, usual step, dB | 1.0 | 0.9 | 2.3 | 2.0 | 3.8 | 3.2 (1.9) |
-| Loudness, spread over the piece, dB | 2.4 | 1.9 | 2.8 | 4.3 | 5.4 | 4.1 (2.8) |
-| Time for a stroke to rise, ms (middle half) | 6.2 (2 to 12) | 6.5 (4 to 10) | 8.2 (4 to 14) | 7.4 (3 to 13) | 7.7 (5 to 16) | 7.3 (4 to 14) |
-
-| Starts of notes against a local steady pulse | Spread, ms | Tempo wanders, % |
-|---|---|---|
-| Real player, picked chords, 139 to 188 s | 43 (half within 24) | 16 |
-| Real player in C, quick part | 45 (half within 35) | 15 |
-| Heard: tremolo chords / quick piece | 6 / 4 | 0.2 / 0.4 |
-| A: tremolo chords / quick tune / quick chords | 15 / 14 / 20 | 1 / 3 / 9 |
-| A and B: the guitar alone at the start | 77 and 118 | 9 and 6 |
-| B: quick tune | 21 | 6 |
-
-The player's starts were found in the sound, which adds errors of its own, so his true spread is smaller than it says. The starts of our own pieces come from the score as it is played, with nothing to find.
-
-- A and B now repeat a note no more alike than the player does. B, and A a little, differ more than he does.
-- **A and B are still steadier in time than he is** once the drums play. He plays alone, and claps and drums have to stay together.
-- C is the real player himself, a half step up.
-
-## The files
-
-| | Seconds | LUFS | Peak, dBTP | Phone, % | Low, middle, high, % | Largest jump | First second, dB | Last 1.8 s, dB | Silence |
-|---|---|---|---|---|---|---|---|---|---|
-| almadena-a.mp3 | 57.3 | -18.0 | -1.9 | 43 | 21, 73, 6 | 10.4 | -5.6 | -26.6 | none |
-| almadena-b.mp3 | 59.9 | -18.0 | -2.2 | 41 | 11, 88, 2 | 9.5 | -4.9 | -12.9 | none |
-| almadena-c.mp3 | 59.5 | -18.0 | -1.8 | 45 | 23, 72, 5 | 10.7 | -1.7 | -13.5 | none |
-
-"Phone" is the share of energy from 500 Hz to 4 kHz (40 asked, so B only just passes). "Largest jump" is the biggest step between two samples against its neighbours (14 is the alarm, the piece Eric heard has 10.2). In the spectrogram pictures no hole, hard cut or level jump was found beyond the attacks of notes.
+A and B play leads listed in `lands.md`. The quick tune counts twelve; here each round takes eight beats. New is the santur line of C: `A4 B4 A4 G#4 | F4 G#4 F4 E4`, later `G#4 A4 G#4 E4`. The guitarist of C says the tune is improvised. No known tune was recognised in it or in the new line. That was done from memory, without a database.
 
 ## Weak points
 
-- **The recordings of C say little about their making.** The guitar page does not say in so many words that the uploader plays, but it is one of 13 of his recordings, several of which he calls his own improvisations. The ney page says only "home record".
-- **C is in B flat.** Before the game could use it, it would have to move down a half step, or it rubs against the calls of the seasons.
+- **C is in E, not in A.** A and D cannot be reached within two half steps. The season calls (A, D, F, E) all lie in its scale in autumn and winter. In spring and summer their F sharp rubs against its F chords. That was read from the notes and not tested in the game.
+- **C repeats itself.** There are only 32 seconds of this player, so two bars with a tune come twice.
+- **C is slower than the 72 to 76 planned for this land.** Faster would mean cutting off more of every ring.
+- **The guitarist of C calls it "vaguely Spanish".** It is a guitar between a classical and a steel string one, not a flamenco guitar.
+- **The recording of C is quiet,** so its hiss comes up with it. In its silences it stays about 20 dB under the playing.
 - **The ney carries a lot of breath and some hiss,** and moving it onto our scale takes away the steps between the steps that make it Persian or Turkish.
-- **A borrows neighbouring pitches.** The wood of the guitar moves with them, by up to a tenth. It may sound like a changing guitar on a long repeated note.
-- **The santur in A rests on 11 strokes,** several damped by the player and brightened by us.
-- **The drums of C follow beats found by a tracker.** Where he plays freely, a stroke may fall beside what a drummer would choose.
+- **A borrows neighbouring pitches.** The wood of the guitar moves with them, by up to a tenth.
+- **The santur rests on 11 strokes,** several damped by the player and brightened by us.
+- **A and B were made brighter for a phone.** The tunes lie low, with most of their energy under 500 Hz by nature.
 - **Freesound gives us MP3 previews,** so C is compressed twice.
