@@ -49,7 +49,6 @@ import { Turns, type Choice, type PlayerOrder, type Table } from './turns';
 
 /** How far the camera stands off when a campaign opens, km. On a phone near enough that towns and mines are drawn. */
 const OPEN_KM = 420, OPEN_KM_SMALL = 370;
-const COVER = 'position:absolute;inset:0;z-index:5;display:flex;align-items:center;justify-content:center;background:var(--coin,#1a120c);color:var(--gold,#e0a93a);font:600 20px Cinzel,Georgia,serif';
 
 /** News that still says something after a battle. Where armies walked, which turn began and who met whom does not. */
 const lasts = (e: CampaignEvent): boolean => !['marched', 'spotted', 'slipped', 'turn', 'met', 'battle', 'sailed', 'seaBattle'].includes(e.kind) && !!e.text;
@@ -283,7 +282,7 @@ class OpenGame implements CampaignView, Table {
     this.armies = null;
   }
   private shutBattle(): void { this.battle?.close(); this.battle = null; closeBattlePage(); }
-  private wait(text: string): void { this.cover?.remove(); this.cover = h('div', { role: 'status', style: COVER, text }); this.root.append(this.cover); }
+  private wait(text: string): void { this.cover?.remove(); this.cover = h('div', { class: 'wait', role: 'status', style: 'z-index:5' }, h('p', { text })); this.root.append(this.cover); }
 
   // ---- the course of play ----
 

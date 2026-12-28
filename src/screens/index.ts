@@ -8,6 +8,7 @@ import { App, brokenNodes } from './app';
 import { dress } from './look';
 import { findStore } from './seams';
 import './screens.css';
+import '../ui/fire.css';
 import './firelight.css';
 import './arsenal.css';
 
