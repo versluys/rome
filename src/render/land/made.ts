@@ -12,7 +12,7 @@ const SCALE = 1500 / 640, N = 400, CELL = 10, STEP = 0.05;
  * In metres of the battle: half the gap, how wide the rock beside it is, how far from the gap the ledges reach, from where to where they go, their
  * height at the rim and how much it rises for each metre back from it, so that the men behind can shoot over it, and the foot of the ramps. All of it lies on the holder's half of the field, so that he can set his men up in it before the battle.
  */
-const GAP = 16, ROCK = 8, LEDGE = 62, FRONT = -46, BACK = -86, HIGH = 11, RISE = 0.09, RAMP = -150;
+const GAP = 16, ROCK = 8, LEDGE = 62, FRONT = -34, BACK = -176, HIGH = 11, RISE = 0.09, RAMP = -240;
 
 const part = (v: number, from: number, to: number): number => Math.max(0, Math.min(1, (v - from) / (to - from)));
 const soft = (t: number): number => t * t * (3 - 2 * t);
@@ -20,9 +20,9 @@ const soft = (t: number): number => t * t * (3 - 2 * t);
 export function passHeight(x: number, z: number): number {
   const a = Math.max(x, -x), far = part(a, 300, 850), out = part(Math.max(z, -z), 120, 700);
   const wander = (noise(x, 0, 90, 41) - 0.5) * 26 * part(a, LEDGE, 160), top = 34 + 16 * noise(x, z, 70, 42) + 9 * noise(x, z, 21, 43) + 45 * far;
-  const rock = top * soft(Math.min(part(z - wander, -122, -82), part(wander - z, 2, 40)));
+  const rock = top * soft(Math.min(part(z - wander, BACK - 36, BACK + 4), part(wander - z, 2, 40)));
   const land = 1.6 * noise(x, z, 75, 44) + (10 + 26 * noise(x, z, 260, 45)) * out;
-  const back = Math.max(0, Math.min(FRONT - z, FRONT - BACK)) + (LEDGE - GAP - ROCK) * part(a, GAP + ROCK, LEDGE);
+  const back = (LEDGE - GAP - ROCK) * part(a, GAP + ROCK, LEDGE);
   const ledge = (HIGH + RISE * back) * Math.min(part(z, RAMP, BACK), 1 - part(z, FRONT, FRONT + 14)), beside = ledge * part(a, GAP, GAP + ROCK);
   return land + (a < LEDGE ? beside : ledge + (rock - ledge) * part(a, LEDGE, LEDGE + 16));
 }

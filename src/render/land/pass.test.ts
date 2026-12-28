@@ -29,11 +29,22 @@ describe('the ground of the pass', () => {
     SIM.init({ seed: 1, ground, armies: passArmies(1) }); const S = SIM.S as unknown as { land: { shut: Uint8Array; n: number; half: number; limit: number } }, L = S.land, shut = (x: number, z: number): boolean => L.shut[((z + L.half) / 5) * L.n + (x + L.half) / 5] === 1;
     expect(L.limit).toBe(20); // the steepest a formation walks did not have to be raised to let them meet
     const open = (z: number, from = -300, to = 300): number[] => { const out: number[] = []; for (let x = from; x <= to; x += 5) if (!shut(x, z)) out.push(x); return out; };
-    for (const z of [-60, -70, -80, -90, -100]) expect(open(z, -20, 20)).toEqual([-10, -5, 0, 5, 10]);
-    expect(open(-40)).toEqual(expect.arrayContaining([0])); for (const x of open(-40)) expect(Math.abs(x)).toBeLessThan(25); // the only way from the north
-    for (const s of [-1, 1]) for (const z of [-50, -70, -90, -110, -130, -150]) expect(shut(40 * s, z), `${40 * s},${z}`).toBe(false);
+    for (let z = -40; z >= -180; z -= 10) expect(open(z, -20, 20), String(z)).toEqual([-10, -5, 0, 5, 10]);
+    expect(open(-30)).toEqual(expect.arrayContaining([0])); for (const x of open(-30)) expect(Math.abs(x)).toBeLessThan(25); // the only way from the north
+    for (const s of [-1, 1]) for (const z of [-50, -80, -110, -140, -170, -200, -230]) expect(shut(40 * s, z), `${40 * s},${z}`).toBe(false);
     expect(passHeight(40, -70) - passHeight(0, -70)).toBeGreaterThan(9);
   });
+});
+describe('the battle for the pass', () => {
+  it('missile troops stay on their ledges without an order, and shoot at the men who are stuck in the gap', () => {
+    SIM.init({ seed: 4, ground, armies: passArmies(1.25) }); SIM.setAI(0, false); SIM.setAI(1, true); SIM.start(); const mine = (SIM.S.units as unknown as (typeof SIM.S.units[number] & { kills: number; fireTarget: { engaged: boolean } | null })[]).filter(u => u.side === 0 && u.T.mis), from = mine.map(u => [u.mx, u.mz] as const); let stuck = 0;
+    while (SIM.S.t < 200 && !SIM.S.over) { SIM.step(); for (const u of mine) if (u.fireTarget?.engaged) stuck++; if (SIM.S.tick % 30 === 0) mine.forEach((u, i) => { if (u.state === 'ready') expect(Math.hypot(u.mx - from[i]![0], u.mz - from[i]![1]), `${u.name} at ${SIM.S.t}`).toBeLessThan(8); }); }
+    expect(stuck).toBeGreaterThan(0); const all = SIM.S.units.filter(u => u.side === 1).reduce((n, u) => n + u.killed, 0), shot = mine.reduce((n, u) => n + u.kills, 0); console.log(`${shot} of ${all} killed by missiles`); expect(shot).toBeGreaterThan(all / 2);
+  }, 60000);
+  it('the computer keeps its missile troops on the ledges too', () => {
+    SIM.init({ seed: 4, ground, armies: passArmies(1.5) }); SIM.setAI(0, true); SIM.setAI(1, true); SIM.start(); while (SIM.S.t < 90) SIM.step();
+    for (const u of SIM.S.units.filter(u => u.side === 0 && u.T.mis && u.state === 'ready')) { expect(Math.abs(u.mx), u.name).toBeGreaterThan(30); expect(u.mz, u.name).toBeGreaterThan(-175); }
+  }, 60000);
 });
 describe('the armies at the pass', () => {
   it('stand where they were put, nobody on the rock, and the clans bring as many as asked', () => {

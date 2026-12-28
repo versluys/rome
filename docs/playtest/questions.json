@@ -3135,19 +3135,19 @@
     },
     "410": {
       "changed": [
-        "A made-up pass, 25 m wide, with a ledge on each side for archers and javelins. Only the holder's side has a way up to the ledges.",
-        "You can hold it or storm it, and choose how many men come: the usual army, a quarter more, half more or twice as many.",
-        "Archers who shoot steeply down hit men again. Before, their arrows could hit nobody."
+        "The narrow pass is about 150 m long now, two and a half times as long as before, with a ledge along its whole length on each side.",
+        "Archers and javelins stay on the ledges. They used to run down behind the legions after one volley.",
+        "From a ledge they shoot by themselves at enemies your legion is fighting, and four times the usual arrows and javelins lie ready there."
       ],
       "watch": [
-        "On the first card choose Battle, Hold a pass. Start with a quarter more, then try half more. Order the archers on the ledges at the crowd in the gap: they do not shoot into a melee by themselves.",
-        "Then Storm a pass, and see whether the ledges hurt you."
+        "On the first card choose Battle, Hold a pass. Start with a quarter more, then try half more. You can leave everybody where they stand at first.",
+        "Watch the enemy pile up before the first legion. Do the ledges do most of the killing?"
       ],
       "questions": [
         {
           "id": "few",
           "type": "choice",
-          "ref": "changed.1",
+          "ref": "watch.0",
           "text": "Could you hold the pass against more men than you had?",
           "options": [
             "Yes, against twice as many",
@@ -3169,14 +3169,15 @@
           ]
         },
         {
-          "id": "bows",
+          "id": "zone",
           "type": "choice",
-          "ref": "watch.0",
-          "text": "Should missile troops on a ledge shoot at the crowd by themselves?",
+          "ref": "changed.2",
+          "text": "Is this the kill zone you had in mind?",
           "options": [
-            "Yes, when they stand high above it",
-            "No, I want to order it",
-            "Not sure yet"
+            "Yes",
+            "The missiles kill too much",
+            "The missiles kill too little",
+            "No"
           ]
         },
         {
