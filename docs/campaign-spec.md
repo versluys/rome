@@ -608,7 +608,7 @@ Eric, Dec 22: whoever holds the mouth of a river or bay decides what passes ("Th
 
 ### Sea battles
 
-Settled at once, with no 3D view (Eric, Dec 11). `clash` in `src/campaign/seabattle.ts`. The seed comes from the campaign's own random numbers, so the same campaign has the same battle.
+One between two others is settled at once. One of the player's waits until he fights it or has it settled (#379, see "A battle that waits" below). Settled, it goes by `clash` in `src/campaign/seabattle.ts`, as follows. The seed comes from the campaign's own random numbers, so the same campaign has the same battle.
 
 1. **Slipping away.** A fleet that is attacked by a slower one and is worth less coin than it does not fight. It runs to its nearest harbor, and the attacker's turn at sea is over all the same. A fleet that lies in a harbor of its own is caught there.
 2. **In each round** every squadron strikes one of the other side, picked at random, all at the same moment. 50 strokes in 100 reach the enemy, and 2 more or fewer for each point of speed between the two.
@@ -623,6 +623,28 @@ Settled at once, with no 3D view (Eric, Dec 11). `clash` in `src/campaign/seabat
 11. **The winner keeps what he has taken** (Eric, Dec 27). Those squadrons join his fleet, with 30 of their hull of 100 at most (`PRIZE_HULL`), and a harbor of his own mends them in two turns. After a draw nobody keeps any, and what the loser took goes down with the battle. With several fleets of the winner in the hex, the first that is still afloat gets them. The crew is not paid for: it is the winner's own marines and whoever stays aboard. The report counts them (`prizes`), and the card says "2 squadrons captured".
 
 **No report is in the state or in a save.** It is in the events of the one order that brought the battle and nowhere else, so the film adds 0 bytes to a save. In the events it is about 450 bytes for a usual battle and under 2,000 with 20 squadrons on each side.
+
+#### A battle that waits
+
+#379, step 3. What the player can choose is the same as on land: fight it or settle it.
+
+- **When.** Two fleets fight and one side is his, whoever attacks. The state then has `seaBattle`, with who fights, where, and the seed. The attacker has sailed, with the weather on its way. Nothing else has happened yet, and no news tells of the battle. A fleet that slips away does so at once and never waits.
+- **While it waits** every other order is refused. The order `seaBattle` ends it.
+- **When a turn begins** it stops everything. `waiting` lists the fleets that have not sailed. After the battle they sail on, which may bring the next one, and only then do the armies march. Fleets that are gone by then are skipped. A battle by his own order has no such list, and sets nobody going.
+- **Settled,** it has the result, the report and the film that its seed always gives.
+- **The offer** (`SeaApi.settling`) fights 100 battles between the same fleets (`SEA_ODDS_RUNS`), with seeds that come from its own and never from the campaign's. The real one is among them, so the result is never outside what the offer says. The odds are in whole tens, and what is missing to a hundred are draws. A side has 0 only if it never won, and 100 only if it won every time.
+- **What a stop changes.** The campaign goes on exactly as if the battle had been settled inside the turn. Only two things differ. The news is told in two parts, so a fleet that comes into sight may be told of before the battle, or once more after it. And he keeps the ground he saw while he waited, a hex or two in some campaigns.
+
+#### How a played battle is read
+
+A squadron is drawn as 3 ships (`SQUADRON_SHIPS`). **Eric's (Dec 27):** the winner keeps a squadron if he holds 2 of its 3 ships, boarded or stuck, and gets back his own. **Still the Lead's assumptions, for Eric to judge:** the hull of 30 at most, that the third ship of a captured squadron is lost, that nobody keeps anything after a draw, and how hulls are added up.
+
+1. **Hull.** What is left of a squadron is the hulls of the ships it still has, added up, divided by 3 and rounded up. With none left it is gone.
+2. **The winner holds the water.** He gets back his own ships that were taken and are afloat. He holds every ship of the beaten side that is afloat and was taken or cannot get away (`stuck`). All others that are afloat have escaped.
+3. **Prizes.** He keeps a beaten squadron when he holds at least 2 of its 3 ships (`PRIZE_SHIPS`), with the hull of those, by the same division, and at most 30 (`PRIZE_HULL`). One of it that escaped is lost. With fewer the squadron stays with the beaten side, and is what escaped.
+4. **A draw.** Nobody keeps anything. Ships that were taken are lost to both, and `stuck` ones get away.
+5. **All that follows** is the same code as after a settled battle: who drowns, whom the prizes join, where the beaten run. The report says `played`, has 0 rounds and no film. A winner whose own ships are all sunk sails on in those he took, and an army that was aboard has drowned.
+6. **Refused** is a result with squadrons that did not fight, with another number of ships than 3 for each, with a hull that is no whole number from 0 to 100, or with a winner that is none.
 
 The 3 to 1 rule of the armies does not hold at sea: a small fleet may attack a big one.
 
@@ -676,7 +698,7 @@ In this order:
 6. If it is winter, every army standing on a closed pass loses 15% of each unit, rounded to the nearest man (`snowLoss` in the movement file; Eric, Dec 22). This happens once a winter, to every faction, and the army may then march out.
 7. Every army gets a full allowance back. Nothing is carried over.
 8. Men come out of the other factions' capitals (see "Stewards"), and each steward looks at his war aim (see "War aims").
-9. Fleets sail, by id: the player's toward their goals, the others as their steward says. Their battles are settled at once.
+9. Fleets sail, by id: the player's toward their goals, the others as their steward says. A battle of the player's stops the turn here until it is over, and then the others sail on (#379). One between two others is settled at once.
 10. By id, the player's armies with a goal walk on and the others do what their steward says. A battle between two others is settled at once and the walking goes on. If the player is in it, the walking stops there.
 
 **Battles met while walking on.** The turn has already changed, and the battle has to be settled first. Then the armies that were still waiting go on, as part of the `battle` order. The engine knows them by their full allowance, because an army that has had its turn never has a full one. Nothing extra is stored, so a save made before the battle loses nothing. If a second army meets an enemy, there is a second battle, and so on. Each army attacks at most once a turn.
