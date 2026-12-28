@@ -3,7 +3,8 @@
 
     python scripts/audio/build.py <target> --cache <dir>
 
-Targets: music, clash, cues, march, battle, battle-try, campaign, campaign-try, voices (or voices-qwen, voices-chatterbox for one tool's
+Targets: fight (the music of the battle and its six voices), fight-try (the same music into the cache only), fight-rows (only their
+rows and cues, from the files on disk, for use after a merge), music, clash, cues, march, battle, battle-try, campaign, campaign-try, voices (or voices-qwen, voices-chatterbox for one tool's
 takes, then voices), all, and check, which measures the files and changes nothing. battle-try builds the
 battle effects into the cache only, and prints what they measure; campaign-try does the same for the campaign
 map. search and look find and measure candidate
@@ -22,6 +23,7 @@ OUT = HERE.parents[1] / "assets" / "audio"
 import numpy as np  # noqa: E402
 
 import battle  # noqa: E402
+import battlemusic  # noqa: E402
 import campaign  # noqa: E402
 import clash  # noqa: E402
 import dsp  # noqa: E402
@@ -282,6 +284,24 @@ def spiral_4(out, got):
     return bad + ([f"campaign map sounds are {size / 1e6:.2f} MB, over {campaign.LIMIT_MB} MB"] if size > campaign.LIMIT_MB * 1e6 else [])
 
 
+def do_fight(src, book, cache, only=None):
+    """The music of the battle (#404) and the six voice cues (#405)."""
+    battlemusic.render(src, OUT, only)
+    do_fight_rows(src, book, cache)
+
+
+def do_fight_rows(src, book, cache):
+    battlemusic.rows(OUT, book, OURS)
+
+
+def try_fight(src, book, cache):
+    out = cache / "try-fight"
+    shutil.rmtree(out, ignore_errors=True)
+    battlemusic.render(src, out)
+    got = {f.relative_to(out).as_posix(): dsp.measure(f) for f in out.rglob("*.mp3")}
+    print("\n".join(["PROBLEMS:"] + battlemusic.check(out, got)))
+
+
 def do_voices(src, book, cache, only=None):
     for tool in ([only] if only else voices.TOOLS):
         takes = voices.make_takes(cache, tool)
@@ -362,6 +382,7 @@ def manifest():
             "march.feet": rel(sorted((OUT / "cues").glob("march-feet.*"))), "march.murmur": rel(sorted((OUT / "cues").glob("march-murmur.*")))}
     order = lambda p: int(p.stem.split("-")[-1]) if p.stem[-1].isdigit() else 0
     cues |= {cue: rel(sorted((OUT / "cues").glob(f"{cue.replace('.', '-')}*.mp3"), key=order)) for cue in (*battle.SPEC, *campaign.SPEC)}
+    cues |= {cue: rel(sorted((OUT / "cues").glob(f"{cue.replace('.', '-')}*.mp3"))) for cue in battlemusic.CUES}
     dsp.dump({"version": 1, "listen": listen, "cues": {k: v for k, v in cues.items() if v}}, OUT / "manifest.json")
 
 
@@ -385,12 +406,14 @@ def check():
         if max(l) - min(l) > 1:
             bad.append(f"{g['id']}: versions differ by {max(l) - min(l):.1f} LU")
     bad += spiral_1(OUT, got) + spiral_4(OUT, got)
+    bad += battlemusic.check(OUT, got)
     for f in [f for cue in ("clash.crowd", "march.feet", "march.murmur") for f in man["cues"].get(cue, [])]:
         joins(OUT / f)
     size = sum(p.stat().st_size for p in OUT.rglob("*") if p.is_file())
     print(f"total {size / 1e6:.2f} MB")
-    if size > 8e6:
-        bad.append("over 8 MB")
+    # 8 MB until Dec 27, 2026. The lands (#403) raise it to 11, and the music of the battle (#404) adds 2.8 of its own.
+    if size > 14e6:
+        bad.append("over 14 MB")
     print("\n".join(["PROBLEMS:"] + bad) if bad else "All checks pass.")
     return not bad
 
@@ -399,6 +422,7 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     tools = {f"voices-{t}": (lambda s, b, c, t=t: do_voices(s, b, c, t)) for t in voices.TOOLS}
     steps = {"music": do_music, "clash": do_clash, "cues": do_cues, "march": do_march, "battle": do_battle, "charge": do_charge, "battle-try": try_battle, "campaign": do_campaign, "campaign-try": try_campaign, "voices": do_voices, **tools}
+    steps |= {"fight": do_fight, "fight-rows": do_fight_rows, "fight-try": try_fight}
     ap.add_argument("target", choices=[*steps, "all", "check", "look", "search"])
     ap.add_argument("--cache", default=".audio-cache")
     a = ap.parse_args()
@@ -411,7 +435,7 @@ def main():
     if a.target == "search":
         return look.search()
     src, book = sources.Sources(cache), Book()
-    for t in (["music", "clash", "cues", "march", "battle", "campaign", "voices"] if a.target == "all" else [a.target]):
+    for t in (["music", "clash", "cues", "march", "battle", "campaign", "voices", "fight"] if a.target == "all" else [a.target]):
         print(f"== {t}", flush=True)
         steps[t](src, book, cache)
         if t.endswith("-try"):
