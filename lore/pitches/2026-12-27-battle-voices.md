@@ -114,12 +114,12 @@ One hoarse officer. Five words at most. **Kept** means you picked that line in D
 ## Part 2. War cries
 
 Read this first:
-- **The best evidence is for Tallas and Almadena.** Two of those cries were written down as battle shouts.
+- **The best evidence is for Tallas and Almadena.** For each, my pick is a word that an ancient text says was shouted at war.
 - **No Gaulish war cry survives in its own words, as far as I could find.** Every Morivik option is real or rebuilt Gaulish that I turned into a cry.
 - The older tongues follow the cultures in `ROADMAP.md` and the unit brief: Greek and Macedonian for Tallas, Persian for Almadena, and the Gaulish you named for Morivik.
 - "How to say it" is a guide for an English speaker. Nobody knows exactly how these sounded.
 
-Evidence: **strong** = an ancient text gives the word as a shout in battle. **Medium** = the words are attested, but not as a battle cry. **Weak** = rebuilt, or known only from late or doubtful reports.
+Evidence: **strong** = an ancient text gives the word as a shout at war. **Medium** = the words are attested, but not as a battle cry. **Weak** = rebuilt, or known only from late or doubtful reports.
 
 ### Aquilar (Latin): alternates to the cry you have
 
@@ -140,7 +140,7 @@ Evidence: **strong** = an ancient text gives the word as a shout in battle. **Me
 
 ### Almadena (older Persian)
 
-- **A. Peroz!** pay-ROHZ. "Victorious!" (Middle Persian.) The Roman historian Ammianus reports Persian soldiers shouting "pirosen" for their king through the night at a siege, and says it means "victor in wars" [8]. **Strong** for the shout. The clean form *pērōz* is the scholars' reading of his spelling [9], and one scholar thinks it was a king's name instead [10]. Modern Persian still has the word, as *piruz* [9].
+- **A. Peroz!** pay-ROHZ. "Victorious!" (Middle Persian.) The Roman historian Ammianus reports Persian soldiers shouting "pirosen" for their king through the night at a siege, and says it means "victor in wars" [8]. **Strong** for the shout, though it was a salute to the king between attacks, not a cry at the charge. The clean form *pērōz* is the scholars' reading of his spelling [9], and one scholar thinks it was a king's name instead [10]. Modern Persian still has the word, as *piruz* [9].
 - **B. Jata!** jah-TAH. "Strike them!" (Old Persian, about 520 BC.) King Darius's order to an army he sent out, carved on the cliff at Behistun: "Go, smite that Median host" [11]. **Medium:** real words of a real order, but a carved report, not a recorded shout. The stress is my guess.
 - **C. Paraita! Jata!** pah-rah-ih-TAH, jah-TAH. "Go! Strike!" The same sentence as B, with the words between left out by me [11]. **Medium.** One man calls the first word and the crowd answers with the second.
 - **D. Mard o mard!** MARD oh MARD. "Man to man!" (Middle Persian.) The challenge a Persian champion shouted before a duel [12]. **Weak:** it comes from Arabic histories written long after the battles, and I read it only in a student essay that reports them. It is also a call to a duel, not a charge, and the battles are those of the early Muslim conquest of Iraq.
@@ -150,7 +150,7 @@ Evidence: **strong** = an ancient text gives the word as a shout in battle. **Me
 ### Morivik (Gaulish)
 
 - **A. Boudi!** BOH-oo-dee, run together. "Victory!" Caesar says that Gauls in 54 BC shouted "Victory" "according to their custom" and raised their war cry as they charged. He gives the word only in Latin [13]. *Boudi* is the Gaulish for it as scholars rebuild it. It is read on an inscription from Lezoux, where it is taken as "advantage", and it matches an old Irish word for victory and the name Boudica [14]. **Weak as a word** (rebuilt), **strong as a custom.** Putting the two together is my idea.
-- **B. Orge!** OR-geh, hard g. "Kill!" One line in a Latin word list, "orge: occide", which two modern reference books count as Gaulish [14, 15]. It matches Orgetorix, a chief in Caesar. **Medium:** an attested command, but nothing calls it a war cry, and I did not see the word list itself. English ears may hear "orgy", and the meaning is harsh for a family game.
+- **B. Orge!** OR-geh, hard g. "Kill!" One line in a Latin word list, "orge: occide", which two French reference books count as Gaulish [14, 15]. It matches Orgetorix, a chief in Caesar. **Medium:** an attested command, but nothing calls it a war cry, and I did not see the word list itself. English ears may hear "orgy", and the meaning is harsh for a family game.
 - **C. Buetid ollon!** BWEH-tid OL-lon. "It shall be great!" From "small... shall become big" on a lead tablet found at Chamalières in France [16]. **Medium:** true Gaulish, but cut by me from a magic text addressed to old gods, and experts differ on the details. A Swiss metal band has set this tablet to music [17].
 - **D. Regu cambion!** REH-goo KAM-bee-on. "I make the crooked straight!" The next words on the same tablet [16]. **Medium**, with the same limits as C.
 
@@ -176,7 +176,9 @@ Evidence: **strong** = an ancient text gives the word as a shout in battle. **Me
 
 ---
 
-## Sources, all opened on Dec 27, 2026
+## Sources
+
+All opened on Dec 27, 2026, except where a line says otherwise.
 
 1. Caesar, *Civil War* 3.91, Latin: https://www.thelatinlibrary.com/caesar/bc3.shtml
 2. Livy 9.23, Latin: https://www.thelatinlibrary.com/livy/liv.9.shtml
