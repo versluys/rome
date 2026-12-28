@@ -26,29 +26,33 @@ export function clash(a: Fleet, b: Fleet, seed: number): Clash {
   let rng = seed, rounds = 0;
   const next = (n: number): number => { const r = roll(rng); rng = r.rng; return r.value % n; };
   let now: [Fleet['ships'], Fleet['ships']] = [a.ships, b.ships];
+  // The men left of each squadron afloat, in a hundred.
+  let crews: [number[], number[]] = [a.ships.map(() => 100), b.ships.map(() => 100)];
   const start = [worthOf(a), worthOf(b)], worth = (i: 0 | 1): number => worthOf({ ships: now[i] });
   // For the film: the place each squadron afloat had when the battle began, the hulls after each round, and who was taken.
   let place: [number[], number[]] = [a.ships.map((_, k) => k), b.ships.map((_, k) => k)];
   const hulls: [number[], number[]][] = [[a.ships.map(x => x.hull), b.ships.map(x => x.hull)]], taken: [Side, number][] = [], held: [Side, Ship][] = [];
   /** The sides in `who` strike, all at the same moment. */
   const strike = (who: readonly (0 | 1)[]): void => {
-    const hurt = now.map(ships => ships.map(() => ({ ram: 0, men: 0, by: [] as number[] })));
+    // In hundredths of a hundredth, or the weak strokes of light boats would come to nothing.
+    const hurt = now.map(ships => ships.map(() => ({ ram: 0, men: 0 })));
     for (const i of who) now[i].forEach((x, n) => {
-      const foes = now[i ? 0 : 1], k = next(foes.length), me = crew(x.t), he = crew(foes[k]!.t), luck = SEA_LUCK[0] + next(SEA_LUCK[1] - SEA_LUCK[0] + 1);
-      if (next(100) >= SEA_STROKE.lands + SEA_STROKE.quick * (me.speed - he.speed) + Math.trunc((SEA_STROKE.more * (now[i].length - foes.length)) / (now[i].length + foes.length))) return;
-      const hit = hurt[i ? 0 : 1]![k]!, force = (SEA_STROKE.worn * x.hull + (100 - SEA_STROKE.worn) * 100) * luck, men = rounds ? Math.floor((SEA_STROKE.board * me.marines * me.marines * me.marines * force) / (he.held * 100_000_000)) : 0;
-      hit.ram += Math.floor((SEA_STROKE.ram * (rounds ? SEA_STROKE.later : 100) * me.ram * force) / (he.hull * 100_000_000));
-      if (men) { hit.men += men; hit.by.push(n); }
+      const many = Math.min(now[i].length, 8) - 1, foes = now[i ? 0 : 1], k = next(foes.length), me = crew(x.t), he = crew(foes[k]!.t), luck = SEA_LUCK[0] + next(SEA_LUCK[1] - SEA_LUCK[0] + 1);
+      if (next(10_000) >= SEA_STROKE.lands * 100 + (SEA_STROKE.quick * 100 + SEA_STROKE.swarm * many) * (me.speed - he.speed) + Math.trunc((SEA_STROKE.more * 100 * (now[i].length - foes.length)) / (now[i].length + foes.length))) return;
+      const hit = hurt[i ? 0 : 1]![k]!;
+      hit.ram += Math.floor((SEA_STROKE.ram * (rounds ? SEA_STROKE.later : 100) * me.ram * (SEA_STROKE.worn * x.hull + (100 - SEA_STROKE.worn) * 100) * luck) / (he.hull * 1_000_000));
+      if (rounds) hit.men += Math.floor((SEA_STROKE.board * me.marines * me.marines * me.marines * crews[i][n]! * luck) / (he.held * 10_000));
     });
-    const left = now.map((ships, i) => ships.map((x, k) => Math.max(0, x.hull - hurt[i]![k]!.ram - hurt[i]![k]!.men))) as [number[], number[]], frame: [number[], number[]] = [a.ships.map(() => 0), b.ships.map(() => 0)];
+    const still = now.map((ships, i) => ships.map((x, k) => ({ hull: x.hull - Math.floor((hurt[i]![k]!.ram + 50) / 100), men: crews[i as Side][k]! - Math.floor((hurt[i]![k]!.men + 50) / 100) }))), left = still.map(l => l.map(x => (x.hull > 0 && x.men > 0 ? x.hull : 0))) as [number[], number[]], frame: [number[], number[]] = [a.ships.map(() => 0), b.ships.map(() => 0)];
     for (const i of [0, 1] as const) now[i].forEach((x, k) => {
-      const { ram, by } = hurt[i]![k]!, n = place[i][k]!;
+      const { hull } = still[i]![k]!, n = place[i][k]!;
       frame[i][n] = left[i][k]!;
-      // Taken: the rams alone would have left it afloat in this round, and some of those who boarded it live to hold it.
-      if (!left[i][k] && x.hull > ram && by.some(y => left[i ? 0 : 1][y]! > 0)) { taken.push([i, n]); held.push([i, { ...x, hull: Math.min(PRIZE_HULL, x.hull - ram) }]); }
+      // Taken: its men are beaten and its hull still swims, and the other side has somebody left to hold it.
+      if (!left[i][k] && hull > 0 && left[i ? 0 : 1].some(y => y > 0)) { taken.push([i, n]); held.push([i, { ...x, hull: Math.min(PRIZE_HULL, hull) }]); }
     });
     hulls.push(frame);
     const after = (i: 0 | 1): Fleet['ships'] => now[i].map((x, k) => ({ ...x, hull: left[i][k]! })).filter(x => x.hull > 0), stay = (i: 0 | 1): number[] => place[i].filter((_, k) => left[i][k]);
+    crews = still.map((l, i) => l.filter((_, k) => left[i as Side][k]).map(x => x.men)) as [number[], number[]];
     [now, place] = [[after(0), after(1)], [stay(0), stay(1)]];
   };
   const broken = (i: 0 | 1): boolean => worth(i) * 100 < start[i]! * SEA_BREAK && worth(i) < worth(i ? 0 : 1);

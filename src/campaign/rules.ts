@@ -401,25 +401,26 @@ export const SEA_ROUNDS = 30;
 /**
  * How a sea battle that is settled goes, fitted to battles fought in src/naval with the computer on both sides (#379,
  * docs/campaign-spec.md, "Settling at sea: the measured battles"). Of a hundred strokes `lands` reach the enemy, `quick` more for
- * each point of speed over his, and up to `more` for the side with more squadrons: that times the difference over the sum. One
- * that does takes `ram` times ram over hull off him, in a hundred, and after the first round `board`, in a hundred, times the
- * third power of his own marines over the enemy's: those who board well take a ship whole, the others hardly try. The first
- * round is the charge: later a ram has only `later` in a hundred of its weight. `worn` in a hundred of a stroke is as weak as
- * the hull it comes from is worn, the rest is not: a leaking ship still rams, and its marines are whole.
+ * each point of speed over his, and up to `more` for the side with more squadrons: that times the difference over the sum. For each
+ * point of speed it is `swarm` hundredths more with every other squadron of his own side, up to 8 of them in all: many fast boats get around an enemy.
+ * One that does takes `ram` times ram over hull off his hull, in a hundred. After the first round it also takes `board`, in a hundred, times the
+ * third power of its own marines over the enemy's off his men. The hull and the men of a squadron are counted apart: without a
+ * hull it sinks, without men it is taken. The first round is the charge: later a ram has only `later` in a hundred of its weight. `worn` in a
+ * hundred of a ram is as weak as the hull it comes from is worn. The marines of a worn ship are whole when the battle begins.
  */
-export const SEA_STROKE = { lands: 32, quick: 5, more: 12, ram: 50, later: 50, board: 64, worn: 50 } as const;
+export const SEA_STROKE = { lands: 33, quick: 5, swarm: 16, more: 10, ram: 54, later: 44, board: 63, worn: 84 } as const;
 /**
  * A squadron that holds out better in a sea battle than its ratings say, as the battle has it (src/naval/ships.ts): `hull` against rams, and
  * `held`, for its marines when it is boarded. On the high deck of a Sunbeak only 55 in 100 of the boarders can fight at once, so its 8 hold
  * like 14 (Eric, Dec 28: stronger at the same price). Storms go by the rating of the hull.
  */
-export const SEA_OWN: Readonly<Record<string, { readonly hull: number; readonly held: number }>> = { sunbeak: { hull: 16, held: 14 } };
+export const SEA_OWN: Readonly<Record<string, { readonly hull: number; readonly held: number }>> = { sunbeak: { hull: 18, held: 17 } };
 /** Luck of each stroke, at least and at most, in a hundred. Fitted with it. */
-export const SEA_LUCK = [10, 150] as const;
+export const SEA_LUCK = [25, 171] as const;
 /** A fleet that is attacked by a slower one and is worth less than this of it, in a hundred, slips away, unless it lies in a harbor of its own. */
 export const SEA_SLIP_PERCENT = 100;
 /** A side breaks off when it has less than this left of what it came with, in a hundred, and less than the other. Fitted with SEA_STROKE. */
-export const SEA_BREAK = 30;
+export const SEA_BREAK = 28;
 /** What a squadron that was taken has left of its hull at most, in a hundred: a wreck that a harbor of its new owner mends in two turns. That it holds for a played battle too (#379) is an assumption of the Lead's, for Eric to judge. */
 export const PRIZE_HULL = 30;
 /** How many ships a squadron is drawn as in a sea battle that is played (#379). What is left of it is the hulls of the ships it still has, divided by this. An assumption of the Lead's, for Eric to judge. */
