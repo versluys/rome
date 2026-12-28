@@ -16,6 +16,7 @@
 //   fight.ts    the pending battle as the battle view wants it (tested)
 //   cities.ts   which cities the map draws anew: grown, building, or with something built (tested)
 //   ranks.ts    splitting, joining, garrisons: which of them the panel can offer (tested)
+//   sea-meet.ts the card before a battle at sea (tested)
 //   outcome.ts  what a battle did to the armies (tested)
 //
 // The map and the battle are never open together: each is freed before the other opens, so a phone has to
@@ -26,6 +27,7 @@
 import { createCampaign } from '../../campaign';
 import type { CampaignApi, CampaignEvent, CampaignHost, CampaignState, CampaignView, CampaignWorld, ForceView, HouseOrder, NewCampaign, OpenCampaign } from '../../shared/campaign';
 import type { FactionCode, RegionsFile } from '../../shared/hexmap';
+import type { SeaBattleResult } from '../../shared/naval';
 import { h } from '../../ui/aar/dom';
 import type { BattleView } from '../index';
 import { groundWords } from '../land/words';
@@ -44,8 +46,9 @@ import type { BattleResult } from './outcome';
 import { roadsOf, roadTold } from './roads';
 import { campsOf } from './siege';
 import type { MapCamp } from '../map/settlements/camp';
+import { seaMeeting } from './sea-meet';
 import { look } from './seen';
-import { Turns, type Choice, type PlayerOrder, type Table } from './turns';
+import { Turns, waits, type Choice, type PlayerOrder, type Table } from './turns';
 
 /** How far the camera stands off when a campaign opens, km. On a phone near enough that towns and mines are drawn. */
 const OPEN_KM = 420, OPEN_KM_SMALL = 370;
@@ -75,7 +78,8 @@ class OpenGame implements CampaignView, Table {
   private hud: CampaignHud | null = null;
   /** The map's sound (#340). It listens only. */
   private sound: ReturnType<typeof joinMapSound> | null = null;
-  private battle: BattleView | null = null;
+  /** The battle that is open, on land or at sea (#379). */
+  private battle: Pick<BattleView, 'pause' | 'close'> | null = null;
   /** Between the map and a battle, when neither is open. */
   private cover: HTMLElement | null = null;
   private place: MapPlace | null = null;
@@ -97,8 +101,8 @@ class OpenGame implements CampaignView, Table {
   /** How the cities were that the news tells of. */
   private readonly was = new Map<string, City | undefined>();
   private redraw = 0;
-  /** His army in the battle he comes back from, to go on with. */
-  private fought: number | null = null;
+  /** His army or fleet in the battle he comes back from, to go on with. */
+  private fought: { readonly army: number } | { readonly fleet: number } | null = null;
   private leave: (() => void) | null = null;
   private paused = false;
   private closed = false;
@@ -133,10 +137,10 @@ class OpenGame implements CampaignView, Table {
    */
   private handle(): void {
     const armies = () => this.armies?.qa ?? null, state = () => this.state(); // no armies on a map while a battle is open
-    const seen = () => { const { turn, player, won, lost, battle } = state(); return { turn, player, won, lost, battle: !!battle, armies: look(this.api, state()) }; };
+    const seen = () => { const { turn, player, won, lost, battle, seaBattle } = state(); return { turn, player, won, lost, battle: !!battle, seaBattle: !!seaBattle, armies: look(this.api, state()) }; };
     const handle = {
       seen, get armies() { return armies(); }, give: (o: PlayerOrder) => this.turns.give(o),
-      get open() { return { map: '__map' in window, battle: '__battle' in window }; },
+      get open() { return { map: '__map' in window, battle: '__battle' in window, sea: '__naval' in window }; },
       ...(import.meta.env.MODE !== 'production' && { state, api: this.api }),
     };
     (window as unknown as { __campaign: unknown }).__campaign = handle;
@@ -199,7 +203,7 @@ class OpenGame implements CampaignView, Table {
         });
         this.hud = new CampaignHud({ root: i.root, ...(treaties && { treaties }), ...(this.host.news && { log: () => { if (!this.turns.waiting) { this.hud?.stay(); this.host.news!(); } } }), small: i.small, touch: i.touch, menu: () => this.host.menu(), realm: () => { if (!this.turns.waiting) { this.hud?.stay(); this.host.city(null); } }, ...(this.host.armies && { armies: () => { if (!this.turns.waiting) { this.hud?.stay(); this.host.armies!(); } } }), goTo: e => this.goTo(e) });
         this.hud.setState(s, this.books.realm(), this.callers(s));
-        const at = s.battle?.hex ?? mine?.hex ?? seat?.hex, [x, z] = at ? armies.ground.net.centre(at) : [0, 0];
+        const at = s.battle?.hex ?? s.seaBattle?.hex ?? mine?.hex ?? seat?.hex, [x, z] = at ? armies.ground.net.centre(at) : [0, 0];
         this.place ??= { x, z, dist: i.small ? OPEN_KM_SMALL : OPEN_KM };
         return armies;
       },
@@ -298,7 +302,8 @@ class OpenGame implements CampaignView, Table {
     this.sound?.ordered(events, after);
     await this.armies.play(events, after);
     // The card of a battle comes next and lies over the news, so what was told is told again after it.
-    this.unread = after.battle ? [...this.unread, ...this.told.filter(lasts)] : [];
+    // Nor has he had time for the report of a battle at sea, which lies over the water and is in no line.
+    this.unread = waits(after) ? [...this.unread, ...this.told.filter(lasts), ...events.filter(e => e.sea?.sides.some(x => x.faction === after.player))] : [];
     if (this.closed || !this.map) return;
     const same = (a: Readonly<Record<string, FactionCode>>, b: Readonly<Record<string, FactionCode>>): boolean => a === b || Object.keys(b).every(k => a[k] === b[k]);
     const late = this.redraw !== 0 || !same(this.regions, after.regions) || !same(this.towns, after.towns);
@@ -311,14 +316,15 @@ class OpenGame implements CampaignView, Table {
     this.showRoads(); this.showCamps();
     this.map.setNames(this.names(after));
     // One click to go on after a battle: to chase whom he has beaten, or to march on.
-    const id = this.fought;
+    const go = this.fought;
     this.fought = null;
-    if (id !== null && !after.battle && !this.armies.picked) this.armies.qa.select(id);
+    if (go && !waits(after) && !this.armies.picked) { if ('army' in go) this.armies.qa.select(go.army); else this.armies.qa.fleet(go.fleet); }
   }
   refuse(reason: string): void { this.hud?.refuse(reason); this.sound?.refused(); }
   ready(): void { /* The map shows the state already. */ }
 
   async meet(s: CampaignState): Promise<Choice> {
+    if (s.seaBattle) return this.meetAtSea(s);
     const m = meeting(this.api, s);
     if (!this.hud || !this.armies || !s.battle || !m) throw new Error('there is no battle to show, or no map to show it on');
     this.armies.select(null);
@@ -326,7 +332,20 @@ class OpenGame implements CampaignView, Table {
     this.map?.cover(true);
     const choice = await this.hud.meet(m, this.ground(s), this.api.settling?.(s) ?? null, s.battle.place === undefined ? groundWords(this.api.battleSite?.(s) ?? null) : null, s.battle.siege);
     this.map?.cover(false);
-    this.fought = this.his(s);
+    const his = this.his(s);
+    this.fought = his === null ? null : { army: his };
+    return choice;
+  }
+
+  private async meetAtSea(s: CampaignState): Promise<Choice> {
+    const { sea } = this.api, m = sea && seaMeeting(sea, s);
+    if (!this.hud || !this.armies || !s.seaBattle || !m) throw new Error('there is no battle at sea to show, or no map to show it on');
+    this.armies.select(null);
+    this.pan(s.seaBattle.hex);
+    this.map?.cover(true);
+    const choice = await this.hud.meetAtSea(m, sea.settling?.(s) ?? null), his = m.sides[m.me].fleets[0]!.id;
+    this.map?.cover(false);
+    this.fought = { fleet: his };
     return choice;
   }
 
@@ -337,19 +356,28 @@ class OpenGame implements CampaignView, Table {
 
   async fight(s: CampaignState): Promise<BattleResult | null> {
     const place = this.ground(s);
-    this.shutMap();
-    this.wait('Taking the field');
-    try {
-      let result: BattleResult | null = null;
+    return this.play<BattleResult>('Taking the field', async on => {
       const { startBattleView } = await import('../index');
-      if (this.closed) return null;
+      return this.closed ? null : startBattleView(setupOf(this.api, s, place, on));
+    });
+  }
+  async fightAtSea(s: CampaignState): Promise<SeaBattleResult | null> {
+    return this.play<SeaBattleResult>('Clearing the decks', async on => {
+      const setup = this.api.sea?.battle?.(s);
+      if (!setup) throw new Error('there is no battle at sea to fight');
+      const { startSeaBattle } = await import('../naval/campaign');
+      return this.closed ? null : startSeaBattle(setup, on);
+    });
+  }
+  /** Out of the map, into a battle and back. Comes back with what it came to, or null when he left before that. */
+  private async play<R>(words: string, start: (on: { menu(): void; decided(r: R): void; leave(): void }) => Promise<Pick<BattleView, 'pause' | 'close'> | null>): Promise<R | null> {
+    this.shutMap();
+    this.wait(words);
+    try {
+      let result: R | null = null;
       await new Promise<void>((leave, fail) => {
         this.leave = leave; // the campaign may be closed meanwhile
-        startBattleView(setupOf(this.api, s, place, {
-          menu: () => this.host.menu(),
-          decided: r => { result = r; },
-          leave,
-        })).then(view => { if (this.closed) { view.close(); return; } this.battle = view; if (this.paused) view.pause(true); }, fail);
+        start({ menu: () => this.host.menu(), decided: r => { result = r; }, leave }).then(view => { if (this.closed) { view?.close(); return; } this.battle = view; if (this.paused) view?.pause(true); }, fail);
       });
       return this.closed ? null : result;
     } finally {
