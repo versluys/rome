@@ -135,7 +135,7 @@ export class Playing {
     if (t.closed) return;
     const b = t.start, now = this.now().getTime();
     // A battle that the end of the turn brought is no order of his, so its result still belongs to the start.
-    if (!b || s.turn !== b.turn || (b.state?.battle && b.state === t.now)) t.start = { turn: s.turn, state: s, at: this.now().toISOString(), owed: true, told: false };
+    if (!b || s.turn !== b.turn || ((b.state?.battle ?? b.state?.seaBattle) && b.state === t.now)) t.start = { turn: s.turn, state: s, at: this.now().toISOString(), owed: true, told: false };
     t.now = s;
     t.since ??= now;
     t.stop?.();

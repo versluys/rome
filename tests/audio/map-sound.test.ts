@@ -118,6 +118,9 @@ describe('what moves', () => {
 });
 
 describe('single sounds', () => {
+  it('the end of a battle is no order of his, on land or at sea', async () => {
+    for (const kind of ['battle', 'seaBattle'] as const) { const r = await rig(world(), { start: books({ [kind]: {} as never }) }); r.l.ordered([], books()); await r.run(1); expect(r.played).toEqual([]); r.l.ordered([], books()); await r.run(1); expect(r.played).toEqual([ORDER]); }
+  });
   it('a drumming finger never stacks, and an order is answered once', async () => {
     const r = await rig(); for (let k = 0; k < 40; k++) { r.l.tapped(); r.l.tapped(); r.l.frame(0.05); r.ctx.pass(0.05); }
     expect(r.played.length).toBeLessThanOrEqual(12);

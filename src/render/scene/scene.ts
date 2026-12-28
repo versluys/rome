@@ -12,7 +12,8 @@ import { $ } from '../dom';
 export function createEngine(canvas: HTMLCanvasElement): Engine {
   let engine: Engine;
   try { engine = new Engine(canvas, true, { stencil: false, antialias: true, preserveDrawingBuffer: true, loseContextOnDispose: true }, true); }
-  catch (e) { $('ldMsg').textContent = 'WebGL is not available on this device.'; throw e; }
+  // Only the page of a land battle has a place for the message. Everywhere else the error itself says it.
+  catch (e) { const said = 'WebGL is not available on this device.', at = document.getElementById('ldMsg'); if (at) at.textContent = said; throw new Error(said, { cause: e }); }
   engine.setHardwareScalingLevel(1 / Math.min(window.devicePixelRatio || 1, 1.75));
   return engine;
 }

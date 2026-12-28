@@ -80,6 +80,8 @@ export const sent = (s: CampaignState, id: number, place: string): CampaignState
 /** Gives orders one after the other. A refusal fails the test. */
 export class Game {
   events: readonly CampaignEvent[] = [];
+  /** Whether a sea battle of the player's waits for its own order (#379). Else `do` has it settled at once, and what comes of it is added to `events`, so that a scene about something else needs no word about it. */
+  waits = false;
   constructor(readonly api: CampaignApi, public s: CampaignState) {}
   do(o: CampaignOrder | SeaOrder): this {
     const before = JSON.stringify(this.s), r = this.api.apply(this.s, o);
@@ -88,6 +90,7 @@ export class Game {
     this.s = r.state;
     this.events = r.events;
     check(this.s);
+    while (this.s.seaBattle && !this.waits) { const { events } = this; this.waits = true; this.do({ kind: 'seaBattle' }); this.waits = false; this.events = [...events, ...this.events]; }
     return this;
   }
   no(o: CampaignOrder | SeaOrder): string {
@@ -122,6 +125,8 @@ export function check(s: CampaignState): void {
     const [r, a, b] = run.split(',').map(Number) as [number, number, number], [r0, , b0] = (s.explored![i - 1] ?? '-9999,0,0').split(',').map(Number) as [number, number, number];
     if (`${r},${a},${b}` !== run || a > b || r < r0 || (r === r0 && a <= b0)) throw new Error(`ground out of order: ${run}`);
   }
+  const sea = s.seaBattle;
+  if (sea && (s.battle || !sea.defenders.length || ![sea.attacker, ...sea.defenders].every(id => s.fleets?.some(f => f.id === id)) || !sea.defenders.every(id => s.fleets!.find(f => f.id === id)!.hex === sea.hex))) throw new Error('a sea battle that cannot be');
   const fleets = s.fleets ?? [], yards = s.shipyards ?? [], afloat = [...fleets.flatMap(f => [f.id, ...f.ships.map(x => x.id), ...(f.army ? [f.army.id, ...f.army.units.map(u => u.id)] : [])]), ...yards.map(b => b.id)];
   if (s.fleets?.length === 0 || s.shipyards?.length === 0) throw new Error('an empty list of ships');
   if (new Set([...ids, ...afloat]).size !== ids.length + afloat.length || afloat.some(i => i >= s.nextId)) throw new Error('an id at sea is used twice');

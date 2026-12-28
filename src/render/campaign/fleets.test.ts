@@ -1,6 +1,6 @@
 // Fleets and harbors on the page (#316). The real map and the real engine, and a page that only writes down what it is
 // told: an enemy fleet out of sight leaves no trace, one seen roughly gets no number, and every order is one press.
-import { fleetCards, hurt, reportWords, wearOn } from './sea';
+import { fleetCards, hurt, lookFleets, reportWords, seaAim, seaAimWords, wearOn, type OwnFleet } from './sea';
 import { describe, expect, it, vi } from 'vitest';
 import { createCampaign } from '../../campaign';
 import type { CampaignEvent, CampaignFleet, CampaignState, SeaApi } from '../../shared/campaign';
@@ -74,6 +74,14 @@ function open(start: CampaignState, o: { api?: object; touch?: boolean } = {}) {
   };
 }
 const done = (s: CampaignState, o: Parameters<typeof full.apply>[1]) => { const r = api.apply(s, o); if (!r.ok) throw new Error(r.reason); return r; };
+/** Fleet 900 sails at another. The battle is his, so it waits in the state and no event tells of it (#379). Then he has it settled. */
+const attack = (s: CampaignState, to: string) => {
+  const sailed = done(s, { kind: 'sail', fleet: 900, to });
+  expect(sailed.state.seaBattle).toMatchObject({ attacker: 900, hex: to }); expect(sailed.events.some(e => e.kind === 'seaBattle')).toBe(false);
+  const settled = done(sailed.state, { kind: 'seaBattle' });
+  expect(settled.state.seaBattle).toBeUndefined();
+  return { sailed, settled };
+};
 
 describe('a campaign without ships', () => {
   it('has nothing of ships on the page when the engine has none', () => {
@@ -324,17 +332,19 @@ describe('an attack on a phone', () => {
 });
 
 describe('a sea battle', () => {
-  it('puts a card where it was, tells it in the news, and the ships that sail play their path', async () => {
-    const s = scene(1, fleet(900, 'valley', '-31,29', 'span', 6), fleet(901, 'southland', '-33,28', 'sunbeak', 3)), r = done(s, { kind: 'sail', fleet: 900, to: '-33,28' }), hexes = new Set<string>(), m = open(s);
+  it('waits when the ships that sail have played their path, and once it is settled puts a card where it was', async () => {
+    const s = scene(1, fleet(900, 'valley', '-31,29', 'span', 6), fleet(901, 'southland', '-33,28', 'sunbeak', 3)), { sailed, settled: r } = attack(s, '-33,28'), hexes = new Set<string>(), m = open(s);
     const at = r.events.find(e => e.kind === 'seaBattle')!;
-    await m.play(r.events, r.state, () => { hexes.add(m.armies.qa.ships().at.find(f => f.id === 900)?.hex ?? ''); });
+    await m.play(sailed.events, sailed.state, () => { hexes.add(m.armies.qa.ships().at.find(f => f.id === 900)?.hex ?? ''); });
+    expect(page.cards).toEqual([]); expect(m.armies.qa.ships().at.map(f => f.id)).toEqual([900, 901]);
+    await m.play(r.events, r.state);
     expect(page.cards).toEqual([at.sea!.hex]);
     expect(m.told).not.toContain(at); // the card says it, and once is enough
     expect(hexes.size).toBeGreaterThan(1);
   });
   it('a side without a ship left goes down', () => {
     // Of the same speed, so it cannot slip away.
-    const wreck = { ships: [{ id: 1, t: 'span', name: 'x', hull: 1 }] }, s = scene(1, fleet(900, 'valley', '-31,29', 'span', 8), fleet(901, 'southland', '-33,28', 'span', 1, wreck)), r = done(s, { kind: 'sail', fleet: 900, to: '-33,28' });
+    const wreck = { ships: [{ id: 1, t: 'span', name: 'x', hull: 1 }] }, s = scene(1, fleet(900, 'valley', '-31,29', 'span', 8), fleet(901, 'southland', '-33,28', 'span', 1, wreck)), r = attack(s, '-33,28').settled;
     expect(r.events.find(e => e.sea)?.sea?.sides[1]).toMatchObject({ fleet: 901, ships: 1, sunk: 1 });
     // Its film shows it go down. A report without a film, as in an older save, has the plain sinking after its card.
     const e = r.events.find(e => e.sea)!, bare = r.events.map(x => { if (!x.sea) return x; const { film: _, ...sea } = x.sea; return { ...x, sea }; });
@@ -345,8 +355,34 @@ describe('a sea battle', () => {
   });
 });
 
+describe('a battle at sea he has fought himself (#379)', () => {
+  const start = scene(1, fleet(900, 'valley', '-31,29', 'span', 6), fleet(901, 'southland', '-33,28', 'sunbeak', 3)), s = attack(start, '-33,28').sailed.state, setup = api.sea.battle!(s)!;
+  /** He loses his first squadron, one ship of the second is hurt, and of the enemy nobody is left. */
+  const played = { winner: 0 as const, ships: setup.sides.map((side, i) => side.squadrons.flatMap((x, k) => Array.from({ length: x.ships }, () => ({ squadron: x.id, hull: i || !k ? 0 : k === 1 ? 40 : 100 })))) as never };
+  it('has its report and no film: the enemy goes down where he lay, and his fleet is as the battle left it', async () => {
+    const r = done(s, { kind: 'seaBattle', played }), e = r.events.find(x => x.sea)!, m = open(s); await m.armies.load();
+    expect(e.sea).toMatchObject({ played: true, rounds: 0 }); expect(e.sea!.film).toBeUndefined();
+    expect(film(r.events, [], r.state, look(api, r.state), s).map(x => x.do).slice(0, 2)).toEqual(['tell', 'sink']);
+    let films = 0;
+    await m.play(r.events, r.state, () => { films = Math.max(films, page.fights, page.strips); });
+    expect(films).toBe(0); expect(page.cards).toEqual([e.sea!.hex]);
+    expect(m.armies.qa.ships().at.map(f => f.id)).toEqual([900]);
+    m.armies.qa.fleet(900);
+    expect(m.panel()!.note).toBe('5 squadrons of Span Galleys, 1 wrecked'); expect(m.panel()!.roster).toContain('<b>40</b>%');
+    expect(reportWords(e.sea!)).toMatchObject({ how: 'You fought it', sides: [{ ships: '1 of 6 squadrons lost' }, { ships: '3 of 3 squadrons lost' }] });
+  });
+  it('is a fight or a chase before he sails, and both say what is true of it', () => {
+    const his = (x: CampaignState) => lookFleets(api.sea, x).find(f => f.mine) as OwnFleet, foe = (x: CampaignState) => lookFleets(api.sea, x).find(f => !f.mine)!;
+    expect(foe(start).detail).toBe('full'); // or he could not tell
+    expect(seaAim(api, start, his(start), foe(start), true)).toBe('fights');
+    const quick = scene(1, fleet(900, 'valley', '-31,29', 'span', 6), fleet(901, 'cascadia', '-33,28', 'fin', 2)), w = seaAimWords(his(quick), foe(quick), seaAim(api, quick, his(quick), foe(quick), true));
+    expect([w.title, w.facts[1]!.text]).toEqual(['Chase the Fleet 901', 'Will slip away']);
+    for (const aim of ['fights', 'unsure'] as const) expect(JSON.stringify(seaAimWords(his(start), foe(start), aim))).toMatch(/fight (the battle|it) yourself or have it settled/);
+  });
+});
+
 describe('the film of a battle (#319)', () => {
-  const s = scene(1, fleet(900, 'valley', '-31,29', 'span', 6), fleet(901, 'southland', '-33,28', 'sunbeak', 3)), r = done(s, { kind: 'sail', fleet: 900, to: '-33,28' });
+  const { sailed: { state: s }, settled: r } = attack(scene(1, fleet(900, 'valley', '-31,29', 'span', 6), fleet(901, 'southland', '-33,28', 'sunbeak', 3)), '-33,28');
   const show = async (each: (m: ReturnType<typeof open>) => void) => { const m = open(s); await m.armies.load(); await m.play(r.events, r.state, () => each(m)); for (let i = 0; i < 60; i++) m.armies.update(0.05); return m; }; // the ships go back to their places on the map after it
   it('runs to its end before the card comes, with the ships of the map out of the way, and leaves nothing behind', async () => {
     let early = 0, hidden = 0, most = 0;
@@ -367,7 +403,7 @@ describe('the film of a battle (#319)', () => {
     }
   });
   it('takes a fleet that helped and is lost down with the one it stood beside, and it does not come back', async () => {
-    const both = scene(1, fleet(900, 'valley', '-31,29', 'span', 8), fleet(901, 'southland', '-33,28', 'sunbeak', 2), fleet(903, 'southland', '-33,28', 'sunbeak', 2)), won = done(both, { kind: 'sail', fleet: 900, to: '-33,28' }), report = won.events.find(e => e.sea)!;
+    const { sailed: { state: both }, settled: won } = attack(scene(1, fleet(900, 'valley', '-31,29', 'span', 8), fleet(901, 'southland', '-33,28', 'sunbeak', 2), fleet(903, 'southland', '-33,28', 'sunbeak', 2)), '-33,28'), report = won.events.find(e => e.sea)!;
     expect(report.sea!.sides[1].fleets).toEqual([901, 903]);
     // The leading fleet lives, and the one beside it does not.
     const after = { ...won.state, fleets: [...won.state.fleets!.filter(f => f.id < 901), { ...both.fleets![1]!, hex: '-33,28' }] }, events = won.events.map(e => (e.sea ? { ...e, sea: { ...e.sea, sides: [e.sea.sides[0], { ...e.sea.sides[1], sunk: 2 }] as const } } : e));
@@ -522,6 +558,6 @@ describe('fleets of several kinds (Eric, Dec 27)', () => {
   it('say in the report how many squadrons were captured', () => {
     const side = (faction: FactionCode, more: object) => ({ fleet: 1, faction, name: `${faction} fleet`, ships: 4, sunk: 2, aboard: 0, drowned: 0, ...more });
     const w = reportWords({ winner: 0, sides: [side('valley', { sunk: 0, prizes: 2 }), side('cascadia', {})] } as never);
-    expect(w.sides.map(x => x.prizes)).toEqual(['2 squadrons captured', '']);
+    expect(w.sides.map(x => x.prizes)).toEqual(['2 squadrons captured', '']); expect(w.how).toBe('');
   });
 });

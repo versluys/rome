@@ -1,6 +1,6 @@
-// What a sea battle came to, on a small card over the water where it was (#316). It is settled at once (Eric,
-// Dec 11). After the film of it (sea-film.ts, #319) this says what came of it: who won, the squadrons lost and the men drowned. The card stays
-// until the next order, or until he closes it.
+// What a sea battle came to, on a small card over the water where it was (#316). After the film of one that was
+// settled (sea-film.ts, #319), or on the way back from one he has fought (#379), this says what came of it: who won, the squadrons lost and
+// the men drowned. The card stays until the next order, or until he closes it.
 import type { SeaBattleReport } from '../../shared/campaign';
 import { h } from '../../ui/aar/dom';
 import type { MapCamera } from '../map/camera';
@@ -13,12 +13,15 @@ export const REPORT_CSS = `
 #mapRoot.play .seafight.there{animation:seafight .3s}
 @keyframes seafight{from{opacity:0}}
 #mapRoot.play .seafight h3{margin:0 0 5px;font:700 18px/1.15 Cinzel,Georgia,serif;color:var(--gold)}
+#mapRoot.play .seafight small{display:block;margin:-3px 0 5px;font-size:15px;color:var(--quiet)}
 #mapRoot.play .seafight p{margin:0;padding-left:9px;border-left:5px solid var(--fc);font-size:16px;line-height:1.25}
 #mapRoot.play .seafight p+p{margin-top:6px}
 #mapRoot.play .seafight p b{display:block}
 #mapRoot.play .seafight .dead{color:var(--warn);font-weight:700}
 #mapRoot.play .seafight button{flex:none;min-width:46px;padding:0}
-@media (max-height:500px){#mapRoot.play .seafight{padding:5px 4px 6px 10px;gap:4px}#mapRoot.play .seafight h3{font-size:15px;margin-bottom:3px}#mapRoot.play .seafight p{font-size:14px;line-height:1.15}#mapRoot.play .seafight p+p{margin-top:3px}#mapRoot.play .seafight p b{display:inline;margin-right:6px}#mapRoot.play .seafight button{min-width:44px}}
+@media (max-height:500px){#mapRoot.play .seafight{padding:5px 4px 6px 10px;gap:4px}#mapRoot.play .seafight h3{font-size:15px;margin-bottom:3px}#mapRoot.play .seafight small{font-size:14px;margin:-2px 0 3px}#mapRoot.play .seafight p{font-size:14px;line-height:1.15}#mapRoot.play .seafight p+p{margin-top:3px}#mapRoot.play .seafight p b{display:inline;margin-right:6px}#mapRoot.play .seafight button{min-width:44px}
+/* The card of the next battle takes all the room there is. The news still tells how the last one ended. */
+#mapRoot.play.facing .seafight{display:none}}
 `;
 
 /** Left, top, right, bottom, px. */
@@ -51,7 +54,7 @@ export class SeaReports {
   clear(): void { for (const c of this.cards) c.el.remove(); this.cards = []; }
   add(b: SeaBattleReport, at: readonly [number, number]): void {
     const w = reportWords(b), el = h('section', { class: 'seafight panel', role: 'status', 'aria-label': 'Sea battle' },
-      h('div', {}, h('h3', { text: upper(w.title) }), ...w.sides.map(s => { const p = h('p', {}, h('b', { text: s.name }), s.ships, s.prizes && `, ${s.prizes}`, s.drowned && h('span', { class: 'dead', text: `, ${s.drowned}` })); p.style.setProperty('--fc', FACTION_COLORS[s.faction].lead); return p; })),
+      h('div', {}, h('h3', { text: upper(w.title) }), w.how && h('small', { text: w.how }), ...w.sides.map(s => { const p = h('p', {}, h('b', { text: s.name }), s.ships, s.prizes && `, ${s.prizes}`, s.drowned && h('span', { class: 'dead', text: `, ${s.drowned}` })); p.style.setProperty('--fc', FACTION_COLORS[s.faction].lead); return p; })),
       h('button', { type: 'button', 'aria-label': 'Close', text: '\u00d7', onclick: () => { el.remove(); this.cards = this.cards.filter(c => c.el !== el); } }));
     this.root.append(el);
     el.style.visibility = 'hidden';

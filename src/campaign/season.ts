@@ -51,8 +51,13 @@ export function nextTurn(was: Land, s: CampaignState, news: News): CampaignState
   }
   state = hunger(l, state, news);
   built(l, state, news);
-  // Ships first: their battles are settled at once, and nobody has to wait for them.
-  return walkOn(l, sendOut(l, approach(l, setAims(l, gather(l, comeOut(l, state)), news)), news), news, true);
+  return setOut(l, approach(l, setAims(l, gather(l, comeOut(l, state)), news)), news);
+}
+
+/** Everybody's ships sail, and then the armies march. A sea battle of the player's stops it all, and after it the fleets in `waiting` go on (#379). */
+export function setOut(l: Land, s: CampaignState, news: News, waiting?: readonly number[]): CampaignState {
+  const sailed = sendOut(l, s, news, waiting);
+  return sailed.seaBattle ? sailed : walkOn(l, sailed, news, true);
 }
 
 /** A battle neither side of which is the player's is settled inside the turn by the rule that settles any battle (#326), and what follows is the same. */

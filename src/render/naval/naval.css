@@ -1,5 +1,7 @@
 body.navalview{background:#24485a}
 #navalRoot,#navalRoot>canvas,#navalRoot .nui{position:fixed;inset:0;width:100%;height:100%}
+/* A campaign's battle lies over the screens (src/screens/, z-index 1000), as a battle on land does. */
+#navalRoot.campaign{z-index:1001;background:#24485a;color:var(--ink);font:16px/1.4 "Alegreya Sans",system-ui,sans-serif}
 #navalRoot>canvas{outline:none;touch-action:none}
 #navalRoot .chart,#navalRoot .nui{pointer-events:none}
 #navalRoot .nui>*{pointer-events:auto}
@@ -48,3 +50,9 @@ body.navalview{background:#24485a}
 .nacts{position:absolute;left:50%;bottom:calc(max(8px,env(safe-area-inset-bottom)) + 88px);transform:translateX(-50%);display:flex;gap:6px;white-space:nowrap}
 @media (max-height:500px){.nacts{bottom:calc(max(8px,env(safe-area-inset-bottom)) + 78px)}}
 #navalRoot .nacts .recall{border-color:#ffb48a;color:#ffd9c2}
+.nset .forces{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:6px}
+.nset .force b{display:block}
+.nset .force small{font-size:14px;color:var(--mute)}
+.nset .force ul{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0 0;padding:0;list-style:none}
+.nset .force li{display:flex;flex-direction:column;gap:3px}
+.nset .force u{display:block;height:5px;border-radius:2px;background:linear-gradient(90deg,#7fd08a var(--h),#4a2b24 var(--h))}
