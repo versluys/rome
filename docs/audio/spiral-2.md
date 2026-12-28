@@ -49,7 +49,7 @@ The players are the ones of the two pieces Eric kept, from the same free librari
 
 There are no voices in any of the music, and no chant.
 
-**The six voices** are `voice.hold`, `voice.flank`, `voice.charge`, `voice.pursue`, `voice.cry` and `voice.crowd`. They are byte for byte the files `listen/voice-*-picked.mp3`, and `check` compares them. The listening page is as it was. There are no new lines.
+**The six voices** are `voice.hold`, `voice.flank`, `voice.charge`, `voice.pursue`, `voice.cry` and `voice.crowd`. They are byte for byte the files `listen/voice-*-tough.mp3`, version B of round three, which Eric picked for all six (#269). Until Dec 27, 2026 this branch had the `-picked` files here by mistake: those are his picks of round two, and `check` compares them. The listening page is as it was. There are no new lines.
 
 ## Measurements
 

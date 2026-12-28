@@ -6479,22 +6479,22 @@
         }
       ],
       "license": "CC0 1.0 and MIT",
-      "changes": "The take picked in round two, its speech made 1.25 times as long with its pitch kept; raised in pitch if low, squeezed and roughened, set about 14 m away out of doors. Copied from listen/voice-charge-picked.mp3, not encoded again.",
+      "changes": "Best of 15 takes in the new voice; raised in pitch if low, squeezed and roughened, set about 14 m away out of doors. Copied from listen/voice-charge-tough.mp3, not encoded again.",
       "measured": {
-        "seconds": 2.16,
+        "seconds": 2.34,
         "lufs": -16.0,
-        "dbtp": -6.6,
-        "head_ms": 6,
-        "tail_ms": 409,
-        "kb": 30
+        "dbtp": -6.9,
+        "head_ms": 12,
+        "tail_ms": 445,
+        "kb": 33
       },
       "speech": {
-        "seconds": 1.61,
-        "effort_db": 6.3,
-        "pitch_hz": 298.0,
-        "pitch_moves": 3.5,
-        "tone_over_noise_db": 9.3,
-        "like_new_voice": 0.83
+        "seconds": 1.73,
+        "effort_db": 11.1,
+        "pitch_hz": 368.0,
+        "pitch_moves": 6.2,
+        "tone_over_noise_db": 11.5,
+        "like_new_voice": 0.87
       },
       "recognizer_heard": "Cavalry Charge!"
     },
@@ -6521,22 +6521,22 @@
         }
       ],
       "license": "CC0 1.0 and MIT",
-      "changes": "The 5 takes picked in round two, copied to 60 men, each moved in pitch, speed, place and time. Copied from listen/voice-crowd-picked.mp3, not encoded again.",
+      "changes": "The best 6 of 15 takes in the new voice, copied to 60 men, each moved in pitch, speed, place and time. Copied from listen/voice-crowd-tough.mp3, not encoded again.",
       "measured": {
-        "seconds": 4.77,
-        "lufs": -16.0,
-        "dbtp": -6.9,
-        "head_ms": 57,
-        "tail_ms": 863,
-        "kb": 76
+        "seconds": 4.86,
+        "lufs": -16.1,
+        "dbtp": -7.6,
+        "head_ms": 54,
+        "tail_ms": 1411,
+        "kb": 77
       },
       "speech": {
-        "seconds": 0.67,
-        "effort_db": 7.6,
-        "pitch_hz": 256.0,
-        "pitch_moves": 4.2,
-        "tone_over_noise_db": 8.5,
-        "like_new_voice": 0.82
+        "seconds": 0.72,
+        "effort_db": 14.1,
+        "pitch_hz": 283.0,
+        "pitch_moves": 5.4,
+        "tone_over_noise_db": 3.5,
+        "like_new_voice": 0.86
       },
       "recognizer_heard": "Adarma! Adarma! Adarma!"
     },
@@ -6544,41 +6544,41 @@
       "file": "cues/voice-cry.mp3",
       "sources": [
         {
-          "source": "https://github.com/QwenLM/Qwen3-TTS",
-          "title": "Qwen3-TTS (tool)",
-          "author": "Alibaba Qwen team",
-          "license": "Apache-2.0"
+          "source": "https://github.com/resemble-ai/chatterbox",
+          "title": "Chatterbox (tool)",
+          "author": "Resemble AI",
+          "license": "MIT"
         },
         {
-          "source": "https://huggingface.co/Qwen/Qwen3-TTS-12Hz-1.7B-VoiceDesign",
-          "title": "Qwen3-TTS 1.7B VoiceDesign (model)",
-          "author": "Alibaba Qwen team",
-          "license": "Apache-2.0"
+          "source": "https://huggingface.co/ResembleAI/chatterbox",
+          "title": "Chatterbox (model)",
+          "author": "Resemble AI",
+          "license": "MIT"
         },
         {
           "source": "scripts/audio/voices.py",
-          "title": "The voice: described in our own words, no recording of a person given to the tool",
+          "title": "The voice: a made-up one, first spoken by Qwen3-TTS (Apache-2.0)",
           "author": "Rome USA project",
           "license": "CC0 1.0"
         }
       ],
-      "license": "Apache-2.0 and CC0 1.0",
-      "changes": "The take picked in round two; raised in pitch if low, squeezed and roughened, set about 14 m away out of doors. Copied from listen/voice-cry-picked.mp3, not encoded again.",
+      "license": "CC0 1.0 and MIT",
+      "changes": "Best of 15 takes in the new voice; raised in pitch if low, squeezed and roughened, set about 14 m away out of doors. Copied from listen/voice-cry-tough.mp3, not encoded again.",
       "measured": {
-        "seconds": 2.39,
-        "lufs": -15.9,
-        "dbtp": -8.3,
-        "head_ms": 9,
-        "tail_ms": 353,
-        "kb": 34
+        "seconds": 2.33,
+        "lufs": -16.0,
+        "dbtp": -5.8,
+        "head_ms": 11,
+        "tail_ms": 325,
+        "kb": 33
       },
       "speech": {
-        "seconds": 1.82,
-        "effort_db": 10.8,
-        "pitch_hz": 362.0,
-        "pitch_moves": 5.6,
-        "tone_over_noise_db": 8.6,
-        "like_new_voice": 0.8
+        "seconds": 1.76,
+        "effort_db": 14.4,
+        "pitch_hz": 306.0,
+        "pitch_moves": 6.5,
+        "tone_over_noise_db": 4.3,
+        "like_new_voice": 0.82
       },
       "recognizer_heard": "Adarma! Adarma!"
     },
@@ -6605,22 +6605,22 @@
         }
       ],
       "license": "CC0 1.0 and MIT",
-      "changes": "The take picked in round two; raised in pitch if low, squeezed and roughened, set about 14 m away out of doors. Copied from listen/voice-flank-picked.mp3, not encoded again.",
+      "changes": "Best of 15 takes in the new voice; raised in pitch if low, squeezed and roughened, set about 14 m away out of doors. Copied from listen/voice-flank-tough.mp3, not encoded again.",
       "measured": {
-        "seconds": 1.66,
-        "lufs": -16.1,
-        "dbtp": -6.9,
-        "head_ms": 6,
-        "tail_ms": 340,
-        "kb": 24
+        "seconds": 1.96,
+        "lufs": -16.0,
+        "dbtp": -6.1,
+        "head_ms": 7,
+        "tail_ms": 339,
+        "kb": 28
       },
       "speech": {
-        "seconds": 1.11,
-        "effort_db": 5.8,
-        "pitch_hz": 311.0,
-        "pitch_moves": 4.4,
-        "tone_over_noise_db": 8.8,
-        "like_new_voice": 0.84
+        "seconds": 1.4,
+        "effort_db": 8.6,
+        "pitch_hz": 306.0,
+        "pitch_moves": 7.0,
+        "tone_over_noise_db": 5.6,
+        "like_new_voice": 0.91
       },
       "recognizer_heard": "Our flake is failing!"
     },
@@ -6647,22 +6647,22 @@
         }
       ],
       "license": "CC0 1.0 and MIT",
-      "changes": "The take picked in round two; raised in pitch if low, squeezed and roughened, set about 14 m away out of doors. Copied from listen/voice-hold-picked.mp3, not encoded again.",
+      "changes": "Best of 15 takes in the new voice; raised in pitch if low, squeezed and roughened, set about 14 m away out of doors. Copied from listen/voice-hold-tough.mp3, not encoded again.",
       "measured": {
-        "seconds": 1.62,
+        "seconds": 1.53,
         "lufs": -16.0,
-        "dbtp": -8.2,
-        "head_ms": 8,
-        "tail_ms": 385,
-        "kb": 23
+        "dbtp": -7.5,
+        "head_ms": 6,
+        "tail_ms": 424,
+        "kb": 22
       },
       "speech": {
-        "seconds": 1.06,
-        "effort_db": 7.7,
-        "pitch_hz": 315.0,
-        "pitch_moves": 4.9,
-        "tone_over_noise_db": 13.0,
-        "like_new_voice": 0.76
+        "seconds": 0.92,
+        "effort_db": 8.6,
+        "pitch_hz": 356.0,
+        "pitch_moves": 5.7,
+        "tone_over_noise_db": 11.4,
+        "like_new_voice": 0.79
       },
       "recognizer_heard": "Hold the line!"
     },
@@ -6689,24 +6689,24 @@
         }
       ],
       "license": "CC0 1.0 and MIT",
-      "changes": "The take picked in round two; raised in pitch if low, squeezed and roughened, set about 14 m away out of doors. Copied from listen/voice-pursue-picked.mp3, not encoded again.",
+      "changes": "Best of 15 takes in the new voice; raised in pitch if low, squeezed and roughened, set about 14 m away out of doors. Copied from listen/voice-pursue-tough.mp3, not encoded again.",
       "measured": {
-        "seconds": 2.48,
+        "seconds": 2.64,
         "lufs": -16.0,
-        "dbtp": -6.6,
-        "head_ms": 2,
-        "tail_ms": 363,
-        "kb": 35
+        "dbtp": -6.5,
+        "head_ms": 9,
+        "tail_ms": 360,
+        "kb": 37
       },
       "speech": {
-        "seconds": 1.95,
-        "effort_db": 6.1,
-        "pitch_hz": 298.0,
-        "pitch_moves": 4.9,
-        "tone_over_noise_db": 8.6,
-        "like_new_voice": 0.84
+        "seconds": 2.09,
+        "effort_db": 10.7,
+        "pitch_hz": 324.0,
+        "pitch_moves": 5.2,
+        "tone_over_noise_db": 7.1,
+        "like_new_voice": 0.92
       },
-      "recognizer_heard": "They are breaking! After them!"
+      "recognizer_heard": "They are breaking after them!"
     },
     {
       "file": "cues/wind-field.mp3",

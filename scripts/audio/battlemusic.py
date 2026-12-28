@@ -676,7 +676,8 @@ def render(src, out, only=None):
 
 def rows(out, book, ours):
     """The license rows of all sixteen cues, from the files on disk. Needs no network and renders nothing, so it can be run
-    again after another branch has changed licenses.json. The voices are byte for byte the files Eric picked."""
+    again after another branch has changed licenses.json. The voices are byte for byte the files Eric
+    picked in round three (#269): version B of every line, whose files end in -tough. The ones that end in -picked are his picks of round two."""
     libs = [{"source": f"https://github.com/{LIBS[k]['repo']}/tree/{LIBS[k]['commit']}", "title": LIBS[k]["name"], "author": LIBS[k]["author"], "license": CC0} for k in USES]
     for cue in SPEC:
         f = path(cue)
@@ -684,7 +685,7 @@ def rows(out, book, ours):
             credit = libs + [ours]
             book.rows[f] = {"file": f, "sources": credit, "license": book.sum(credit), "changes": DID[cue.split(".")[1]], "measured": dsp.measure(out / f)}
     for k in VOICES:
-        f, old = f"cues/voice-{k}.mp3", f"listen/voice-{k}-picked.mp3"
+        f, old = f"cues/voice-{k}.mp3", f"listen/voice-{k}-tough.mp3"
         shutil.copyfile(out / old, out / f)
         book.rows[f] = {**book.rows[old], "file": f, "changes": f"{book.rows[old]['changes']} Copied from {old}, not encoded again."}
 
@@ -758,8 +759,8 @@ def check(out, got):
     if size > LIMIT_MB * 1e6:
         bad.append(f"the music of the battle is {size / 1e6:.2f} MB, over {LIMIT_MB} MB")
     for k in VOICES:
-        a, b = out / f"cues/voice-{k}.mp3", out / f"listen/voice-{k}-picked.mp3"
+        a, b = out / f"cues/voice-{k}.mp3", out / f"listen/voice-{k}-tough.mp3"
         if not a.exists() or (b.exists() and a.read_bytes() != b.read_bytes()):
             bad.append(f"voice.{k}: not the file Eric picked")
     named = json.loads((out / "manifest.json").read_text())["cues"] if (out / "manifest.json").exists() else {}
-    return bad + [f"{c}: not in the manifest" for c in CUES if named and len(named.get(c, [])) != 1]
+    return bad + [f"{c}: not in the manifest" for c in CUES if named and not (named.get(c) and (c.startswith("voice.") or len(named[c]) == 1))]

@@ -3,7 +3,8 @@
 
     python scripts/audio/build.py <target> --cache <dir>
 
-Targets: fight (the music of the battle and its six voices), fight-try (the same music into the cache only), fight-rows (only their
+Targets: officer-voice (the sample the officer's voice is copied from), officer-1 to officer-6 (a sixth of his new lines and the war
+cries each, #405), officer-rows (only their rows and cues), fight (the music of the battle and its six voices), fight-try (the same music into the cache only), fight-rows (only their
 rows and cues, from the files on disk, for use after a merge), music, clash, cues, march, battle, battle-try, campaign, campaign-try, lands (or almadena, tallas, morivik for one of them), voices (or voices-qwen, voices-chatterbox for one tool's
 takes, then voices), all, and check, which measures the files and changes nothing. battle-try builds the
 battle effects into the cache only, and prints what they measure; campaign-try does the same for the campaign
@@ -34,6 +35,7 @@ import mapmusic  # noqa: E402
 import mapnews  # noqa: E402
 import march  # noqa: E402
 import music  # noqa: E402
+import officer  # noqa: E402
 import sources  # noqa: E402
 import voices  # noqa: E402
 
@@ -427,6 +429,7 @@ def manifest():
     order = lambda p: int(p.stem.split("-")[-1]) if p.stem[-1].isdigit() else 0
     cues |= {cue: rel(sorted((OUT / "cues").glob(f"{cue.replace('.', '-')}*.mp3"), key=order)) for cue in (*battle.SPEC, *campaign.SPEC, *campaign.LANDS)}
     cues |= {cue: rel(sorted((OUT / "cues").glob(f"{cue.replace('.', '-')}*.mp3"))) for cue in battlemusic.CUES}
+    cues |= officer.cues(OUT)
     dsp.dump({"version": 1, "listen": listen, "cues": {k: v for k, v in cues.items() if v}}, OUT / "manifest.json")
 
 
@@ -454,11 +457,13 @@ def check():
     for f in [f for cue in ("clash.crowd", "march.feet", "march.murmur") for f in man["cues"].get(cue, [])]:
         joins(OUT / f)
     bad += mapnews.check(OUT, got)
+    bad += officer.check(OUT, got)
     size = sum(p.stat().st_size for p in OUT.rglob("*") if p.is_file())
     print(f"total {size / 1e6:.2f} MB")
     # 8 MB until Dec 27, 2026. The lands (#403) raise it to 11, and the music of the battle (#404) adds 2.8 of its own.
-    if size > 14e6:
-        bad.append("over 14 MB")
+    # The officer's new lines and the war cries (#405) take it to 16.
+    if size > 16e6:
+        bad.append("over 16 MB")
     print("\n".join(["PROBLEMS:"] + bad) if bad else "All checks pass.")
     return not bad
 
@@ -467,6 +472,7 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     tools = {f"voices-{t}": (lambda s, b, c, t=t: do_voices(s, b, c, t)) for t in voices.TOOLS}
     steps = {"music": do_music, "clash": do_clash, "cues": do_cues, "march": do_march, "battle": do_battle, "charge": do_charge, "battle-try": try_battle, "campaign": do_campaign, "campaign-try": try_campaign, "lands": do_lands, **{k: (lambda s, b, c, k=k: do_lands(s, b, c, k)) for k in ("almadena", "tallas", "morivik")}, "voices": do_voices, "mapnews": mapnews.build, "mapnews-rows": mapnews.rows, "mapnews-hear": mapnews.hear, **tools}
+    steps |= officer.STEPS
     steps |= {"fight": do_fight, "fight-rows": do_fight_rows, "fight-try": try_fight}
     ap.add_argument("target", choices=[*steps, "all", "check", "look", "search"])
     ap.add_argument("--cache", default=".audio-cache")
