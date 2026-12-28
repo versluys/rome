@@ -66,7 +66,7 @@ Done means: two armies built from Eric's approved roster (six units per faction,
 Known and accepted at sign-off, not blocking:
 
 - Two unit matchups miss their design: Clan Riders lose to River Marines (meant to win) and Heavy Infantry beats Warband (meant to be even). A `stats` PR can fix either.
-- Archers in skirmish mode barely move when they fall back (#199).
+- Archers in skirmish mode barely moved when they fell back (#199). Fixed since Dec 27 (#399).
 - The battle still uses the old faction names. Eric chose Aquilar, Tallas, Almadena and Morivik on Dec 21.
 - No agent has measured frame rate or load time on a real laptop or iPhone.
 
@@ -406,7 +406,7 @@ Invented factions with Eric's backstories, campaign AI (including fleets), long-
 | Spiral | Builds | Eric checks | Agents |
 |---|---|---|---|
 | 0. A war aim (#342) | Each faction wants one place, gathers its armies, attacks when it expects to win, and gives up when it cannot | Does an enemy come at you as if he meant it? Too hard or too easy? | Campaign, QA |
-| 1. Battle AI | Uses its formations (#277), does not throw a small army away (#266), light and heavy horse (#278) | Does the computer fight like somebody who wants to win? | Sim, QA |
+| 1. Battle AI | Uses its formations (#277) and does not throw a small army away (#266): both live. Open: light horse that reforms faster than heavy (#278) | Does the computer fight like somebody who wants to win? | Sim, QA |
 | 2. War at sea | Fleets that carry armies, guard mouths and go for ports | Do you have to watch your coast? | Campaign, QA |
 | 3. Four characters, the heirs and the opening (#327; joined by Eric, Dec 26) | Each faction wants different things and fights in its own way, from Eric's story. The choice of heir, the opening, and start positions from the story | Can you tell who you are up against? Does the first hour pull you in? | Campaign, Interface, Art, Lore Keeper; waits for Eric's story |
 | 4. Victory and defeat (#344; approved Dec 26, #381) | How a campaign is won and lost, with a screen for each. **Decided:** see "Victory and defeat" below | Did the end feel earned? Did you know how close you were? | Campaign, Interface, QA |
