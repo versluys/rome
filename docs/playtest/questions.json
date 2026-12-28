@@ -2945,12 +2945,12 @@
     "396": {
       "changed": [
         "All three ships are built anew: planked hulls, painted rails and shields, wood, bronze and linen that take the light, every oar on its own, and rowers on the benches of the Fin Boat. The sun throws shadows, and the sea has swell, wakes and foam.",
-        "Boarding: marines who are away run home when their own ship is boarded, a handful of men against a full crew gives up at once, and nobody swings at the air any more.",
-        "New rule: bolts and fights on deck can set a ship on fire. The crew puts it out, but not while it fights, and it can go over to a ship held fast to it."
+        "You choose the ships: up to 20 a side, of any mix of the three kinds. Three of a kind row as one squadron.",
+        "Boarding: Fin Boats and Sunbeaks throw hooks and haul the enemy alongside before anybody goes over. Until then the crew can cut the ropes: one time in four, a Fin Boat one time in two. Span Galleys board over the bridge at the bow, and nobody can cut that."
       ],
       "watch": [
-        "Add /naval to the address of the preview. Take Sunbeaks, press Board, end the line on an enemy, then press Watch the boarding. In the middle of the fight, press Call them back.",
-        "Zoom in close on each kind of ship, and look at one from the bow, from the stern and with the sun behind it."
+        "Add /naval to the address of the preview. Choose the ships with + and \u2212, or hold the button down. Then fight the same enemy twice with different ships.",
+        "Take Sunbeaks, press Board, end the line on an enemy, then press Watch the boarding."
       ],
       "questions": [
         {
@@ -2978,26 +2978,26 @@
           ]
         },
         {
-          "id": "fire",
+          "id": "mix",
           "type": "choice",
-          "ref": "changed.2",
-          "text": "Should ships catch fire?",
+          "ref": "changed.1",
+          "text": "Do the three kinds of ships ask for different tactics?",
           "options": [
-            "Yes, like this",
-            "Yes, but less often",
-            "Yes, and more often",
-            "No, take it out"
+            "Yes, clearly",
+            "A little",
+            "No, they play the same",
+            "One kind is too weak"
           ]
         },
         {
-          "id": "back",
+          "id": "free",
           "type": "choice",
-          "ref": "watch.0",
-          "text": "Your marines need about 2 seconds to come back, and the enemy strikes at them meanwhile. Is that right?",
+          "ref": "changed.2",
+          "text": "Nobody can break free from the bridge of a Span Galley. Is that right?",
           "options": [
             "Yes",
-            "It should take longer",
-            "They should be free at once"
+            "A Fin Boat should have a chance",
+            "Every ship should have a chance"
           ]
         }
       ]

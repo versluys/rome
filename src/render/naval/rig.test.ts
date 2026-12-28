@@ -3,7 +3,7 @@ import type { V3 } from '../style/hero/geom';
 import { SHIPS, type ShipId } from '../style/ships/fleet';
 import { buildRig, haul, onShip, RIGS, sailPose, shroudAt, trim, type Trim } from '../style/ships/rig';
 import { hooks, HOOKS, railAt } from './grapples';
-import { alongside, over } from './places';
+import { alongside, berth, over } from './places';
 import { put, within } from './lines';
 
 const IDS = Object.keys(RIGS) as ShipId[], FRESH = 0.6;
@@ -44,6 +44,13 @@ describe('the rig of the warships', () => {
 });
 describe('boarding as it is drawn', () => {
   const a = { id: 0, x: 0, z: 0, heading: 0.1, navy: 'sunbeak' as const, grip: 1, hull: 100 }, x = { id: 1, x: 8, z: 1, heading: 0, navy: 'sunbeak' as const, grip: null, hull: 100 };
+  it('knows from the first throw on which side the other will lie, and keeps to it while the two swing round', () => {
+    for (const from of [1, -1]) for (const stern of [false, true]) { // she lies along z; the other comes in square to her from one side and turns bow to bow or bow to stern
+      const sides = new Set<number>(), ends = new Set<number>();
+      for (let k = 0.02; k <= 1; k += 0.02) { const first = -from * Math.PI / 2, last = stern ? 2 * first : 0, heading = first + (last - first) * k, o = { ...a, x: from * (20 - 13 * k), z: 0, heading }, all = [o, x]; sides.add(berth(o, x)); const both = alongside(all, o), hers = alongside(all, x); expect([both.right, hers.right]).toEqual([berth(o, x) === 1, from === 1]); expect(both.left).toBe(!both.right); for (const h of hooks(o, x, 9)) ends.add(Math.sign(h.to[0])); }
+      expect(sides.size, `${from} ${stern}`).toBe(1); expect([...ends]).toEqual([from]);
+    }
+  });
   it('throws hooks one after the other from the side that faces her, into the rail that faces him, and hauls the ropes tight', () => {
     expect(hooks(a, x, 0.1)).toHaveLength(1); expect(hooks(a, x, 0.1)[0]!.out).toBeLessThan(1); const all = hooks(a, x, 5); expect(all).toHaveLength(6);
     for (const h of all) { expect(h.from[0]).toBeGreaterThan(0); expect(h.to[0]).toBeCloseTo(-railAt('sunbeak', h.to[2])[0]); expect(h.out).toBe(1); expect(h.sag).toBeLessThan(0.1); }

@@ -3,7 +3,7 @@
 import type { Mesh } from '@babylonjs/core/Meshes/mesh';
 import type { Scene } from '@babylonjs/core/scene';
 import { Color3 } from '@babylonjs/core/Maths/math.color';
-import { CRAFT, fit, holders, type SeaBattle, type SeaEvent, type Vessel } from '../../naval';
+import { CRAFT, fit, flank, hauls, holders, type SeaBattle, type SeaEvent, type Vessel } from '../../naval';
 import { chain, Geo, rotX, rotY, scale3, translate, type V3, type Xf } from '../style/hero/geom';
 import { FACTION_COLORS } from '../style/palettes';
 import { hx, spike, spar } from '../style/ships/build';
@@ -15,7 +15,7 @@ import { CHEST, figures, SHOULDER } from './figures';
 import { hooks } from './grapples';
 import { along, Lines, matrixAt, put, within, write } from './lines';
 import { Many } from './many';
-import { cross, DECKS, flight, GO, melee, over, post, type Fighter, type Spot } from './places';
+import { berth, cross, DECKS, flight, GO, melee, over, post, type Fighter, type Spot } from './places';
 import { MODEL } from './models';
 import type { Stroke } from './oars';
 
@@ -33,7 +33,7 @@ export class Crew {
   private readonly shots: Lines; private readonly ropes: Lines; private readonly one = new Float32Array(16);
   /** Where each marine is on the deck he is on, so that he walks to his next place and does not jump. */
   private readonly walks = new Map<number, { on: number; at: [number, number, number]; face: number }>();
-  private readonly had: number[]; private falls: Fall[] = []; private flying: Shot[] = []; private seed = 7;
+  private readonly had: number[]; private falls: Fall[] = []; private flying: Shot[] = []; private cuts: { readonly by: number; readonly ship: number; ago: number }[] = []; private seed = 7;
   constructor(scene: Scene, private readonly b: SeaBattle, private readonly colors: readonly [string, string]) {
     const f = figures(scene), men = b.ships.reduce((n, s) => n + CRAFT[s.navy].men + RIGS[MODEL[s.navy]].hands.length + 3, 0) + 60, many = (m: Parameters<typeof this.keep>[0], colored = false): Many => this.keep(m, men, colored);
     const hook = new Geo(); spar(hook, [0, 0, -0.35], [0, 0, 0.05], 0.035, 0.035, hx('#80858e'), 4); for (let i = 0; i < 3; i++) { const a = i * 2.094, c = Math.cos(a), n = Math.sin(a); spar(hook, [0, 0, 0.05], [c * 0.2, n * 0.2, 0.0], 0.03, 0.03, hx('#80858e'), 4); spike(hook, [c * 0.2, n * 0.2, 0], [c * 0.26, n * 0.26, -0.24], 0.035, hx('#ccd0d6'), 4); }
@@ -46,6 +46,7 @@ export class Crew {
   private chance(): number { this.seed = (this.seed * 16807) % 2147483647; return this.seed / 2147483647; }
   /** Arrows fly to where she is now: the ships are slow and the way is short. */
   hear(e: SeaEvent): void {
+    if (e.kind === 'cut' || e.kind === 'letsgo') { this.cuts.push({ by: e.by, ship: e.ship, ago: 0 }); return; }
     if (e.kind !== 'arrows' && e.kind !== 'bolt') return;
     const a = this.b.ships[e.by]!, x = this.b.ships[e.ship]!, far = Math.hypot(a.x - x.x, a.z - x.z), spread = (m: number): number => (this.chance() - 0.5) * m, ya = 4.4, bolt = e.kind === 'bolt';
     // The machine stands at the bow.
@@ -93,6 +94,9 @@ export class Crew {
         else if (home) { // each enemy that lies at the ship has every second or third man against him
           let k = i % home.length, n = Math.floor(i / home.length); if (n >= home[k]!.men.length) { k = 0; n = home[0]!.men.length - 1; } want = home[k]!.men[n] ?? want;
         }
+        // While she is hauled in, his marines stand ready along the rail, and two of her crew hack at the ropes.
+        if (foe && hauls(s)) want = atRail(s, berth(s, foe), i);
+        else if (home && i < 2) { const a = holders(this.b, s).find(hauls); if (a) want = { ...atRail(s, flank(s, a), i * 3 + 1), foe: 0 }; }
         const w = had?.on === on ? had : { on, at: [want.at[0], want.at[1], want.at[2]] as [number, number, number], face: want.face }, dx = want.at[0] - w.at[0], dz = want.at[2] - w.at[2], far = Math.hypot(dx, dz), step = Math.min(1, dt * 2.6 / Math.max(0.001, far)), turn = Math.atan2(Math.sin(want.face - w.face), Math.cos(want.face - w.face));
         w.at[0] += dx * step; w.at[2] += dz * step; w.at[1] = want.at[1]; w.face += turn * Math.min(1, dt * 7); this.walks.set(key, w);
         return { at: put(hulls, on * 16, w.at), face: this.b.ships[on]!.heading + w.face, does: want.foe !== null && far * (1 - step) < 0.5 ? 'fights' : 'waits', on };
@@ -107,6 +111,7 @@ export class Crew {
     for (const f of this.falls) this.man(f.on === null ? [f.at[0], f.at[1] - 4.9 * f.ago * f.ago, f.at[2]] : put(hulls, f.on * 16, [f.at[0], f.at[1] + 0.12 * Math.min(1, f.ago * 2) - Math.max(0, f.ago - 6) * 0.5, f.at[2]]), f.face + (f.on === null ? 0 : this.b.ships[f.on]!.heading), -1.5 * Math.min(1, f.ago * 2.2), f.body, f.shield, 'waits', f.near, 0, true, true);
     this.flying = this.flying.filter(s => (s.ago += dt) < s.takes);
     for (const s of this.flying) if (s.ago > 0) { const p = flight(s.from, s.to, s.ago / s.takes, s.high), q = flight(s.from, s.to, Math.min(1, s.ago / s.takes + 0.02), s.high), n = Math.hypot(q[0] - p[0], q[1] - p[1], q[2] - p[2]) || 1, k = s.long / n; this.shots.piece(p, [p[0] + (q[0] - p[0]) * k, p[1] + (q[1] - p[1]) * k, p[2] + (q[2] - p[2]) * k], s.long > 2 ? 0.16 : 0.07); }
+    this.severed(hulls, near, dt);
     for (const m of Object.values(this.m)) m.end(); this.shots.end(); this.ropes.end();
   }
   /** Those who work the ship. At rest they stand by the ropes; when a sail goes up or down two of them are in the shrouds and the rest haul. */
@@ -129,9 +134,17 @@ export class Crew {
   /** The hooks fly over with their ropes behind them, bite, and are hauled in. */
   private grapple(a: Vessel, x: Vessel, hulls: Float32Array): void {
     if (a.leaves > 0 && a.leaves < 0.35) return; // cut
-    for (const h of hooks(a, x, a.held)) {
+    for (const h of hooks(a, x, a.hooked)) {
       const p = put(hulls, a.id * 16, h.from), to = put(hulls, x.id * 16, h.to), q = h.out < 1 ? flight(p, to, h.out, 2.4) : to, n = Math.hypot(q[0] - p[0], q[1] - p[1], q[2] - p[2]) || 1, before: Spot = [q[0] - (q[0] - p[0]) / n * 0.1, q[1] - (q[1] - p[1]) / n * 0.1, q[2] - (q[2] - p[2]) / n * 0.1];
       this.ropes.rope(p, q, h.sag, 6, 0.045); this.m.hook.add(along(before, q, 1.5, 1.5, this.one), 0);
+    }
+  }
+  /** The ropes that were cut fall into the water, and the hooks go with them. */
+  private severed(hulls: Float32Array, near: Uint8Array, dt: number): void {
+    this.cuts = this.cuts.filter(c => (c.ago += dt) < 1.1);
+    for (const c of this.cuts) if (near[c.by]! || near[c.ship]!) for (const h of hooks(this.b.ships[c.by]!, this.b.ships[c.ship]!, 9)) {
+      const p = put(hulls, c.by * 16, h.from), q = put(hulls, c.ship * 16, h.to), k = 0.85 * (1 - 0.6 * c.ago), end: Spot = [p[0] + (q[0] - p[0]) * k, Math.max(-0.4, p[1] + (q[1] - p[1]) * k - 4.9 * c.ago * c.ago), p[2] + (q[2] - p[2]) * k];
+      this.ropes.rope(p, end, 0.3, 5, 0.045); this.ropes.rope(q, [q[0], Math.max(-0.4, q[1] - 0.4 - 3 * c.ago), q[2]], 0, 2, 0.045);
     }
   }
   /** One man on his feet, who leans forward by `lean`. A little larger than life, to be seen. */
@@ -147,6 +160,8 @@ export class Crew {
     else this.m.spear.add(arm(SHOULDER, 0), 0);
   }
 }
+/** The place of man `i` at the rail on one side of his deck, looking out. */
+function atRail(s: Vessel, side: 1 | -1, i: number): Fighter { const d = DECKS[s.navy], n = Math.ceil(CRAFT[s.navy].men / 2), back = Math.floor(i / n); return { at: [side * d.wide * (0.95 - 0.6 * back), d.y, d.from + (d.to - d.from) * ((i % n) + 0.5 + 0.3 * back) / n], face: side * Math.PI / 2, foe: null }; }
 /** The side of `x` that the other lies at, and how far along her it is. */
 function abeam(x: Vessel, o: Vessel): [1 | -1, number] {
   // With a bridge the bow is what lies at her, and with hooks the whole side.

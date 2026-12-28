@@ -2,12 +2,12 @@
 // the same orders give the same battle on every machine: only + - * / and sqrt, the numbers of dmath.ts, and one Rng.
 import { cos, hypot, PI, sin } from '../sim/dmath';
 import { Rng } from '../sim/rng';
-import { board, callBack, fit, holders, locked, melee, reaches } from './boarding';
+import { board, callBack, fit, flank, haul, holders, locked, melee, reaches } from './boarding';
 import { captain } from './captain';
 import { flames } from './fire';
 import { missiles } from './missiles';
 import { along, away, chase, clamp, favor, follow, onMap, pace as able, passed, round, row, rows, sails, topSpeed, toward } from './sailing';
-import { ARROWS, ASTERN, BACK_PACE, BACKS, BITE, BOLT, BOW_ON, BROKEN, BUMP, CRAFT, FIGHT, FLEES, GAP, HABIT, HAUL, OARS_LEAST, PER_SQUAD, ROOM, SCRAPE, SEA, SINKS, SMASH, STUCK, TOGETHER, WARY } from './ships';
+import { ARROWS, ASTERN, BACK_PACE, BACKS, BITE, BOLT, BOW_ON, BROKEN, BUMP, CRAFT, FAST, FIGHT, FLEES, GAP, HABIT, HAUL, OARS_LEAST, PER_SQUAD, ROOM, SCRAPE, SEA, SINKS, SMASH, STUCK, TOGETHER, WARY } from './ships';
 import type { Crossing, Foretold, How, Mark, Navy, Point, SeaEvent, SeaOrder, SeaSetup, Side, Squad, Strike, Vessel, Wind } from './types';
 
 export const DT = 1 / 30;
@@ -23,7 +23,7 @@ export interface Ship extends Vessel {
   /** Seconds its ram still sticks and then backs out, counted down. */ backs: number;
   /** Seconds it still rows on after a ram to have room for the next. */ room: number;
   /** The ship it is after. It keeps to this one until that is out of the fight. */ prey: number | null;
-  men: number; fresh: number; grip: number | null; held: number; leaves: number; fire: number; taken: Side | null; gone: boolean;
+  men: number; fresh: number; grip: number | null; hooked: number; held: number; leaves: number; /** Seconds after the throw at which her crew cuts its ropes. 0: they hold. */ cut: number; fire: number; taken: Side | null; gone: boolean;
   /** Seconds until it can throw again, and until its machine is spanned. */ arrows: number; bolt: number;
 }
 export interface Band extends Squad { course: Point[]; target: number | null; how: How; flees: boolean }
@@ -49,9 +49,9 @@ export class SeaBattle {
       navies.forEach((navy, i) => {
         // From each side's own left to its right, facing the other.
         const id = this.squads.length, x0 = (i - (navies.length - 1) / 2) * 150 * (side ? -1 : 1), z0 = (side ? 1 : -1) * (230 + (i % 2) * 40), mates: number[] = [];
-        for (let k = 0; k < PER_SQUAD; k++) {
+        for (let k = 0; k < clamp(setup.sizes?.[n]?.[i] ?? PER_SQUAD, 1, PER_SQUAD); k++) {
           const s: Ship = { id: this.ships.length, squad: id, side, navy, x: x0 + slot(k)[0] * (side ? -1 : 1), z: z0 + slot(k)[1] * (side ? -1 : 1), heading, speed: 0, hull: 100, oars: [1, 1], sink: 0, lean: 1, struckAgo: 1e9, backs: 0, room: 0, prey: null,
-            men: CRAFT[navy].men, fresh: 1, grip: null, held: 0, leaves: 0, fire: 0, taken: null, gone: false, arrows: (this.ships.length * 7 % 6) * ARROWS.every / 6, bolt: (this.ships.length * 5 % 9) * BOLT.every / 9 };
+            men: CRAFT[navy].men, fresh: 1, grip: null, hooked: 0, held: 0, leaves: 0, cut: 0, fire: 0, taken: null, gone: false, arrows: (this.ships.length * 7 % 6) * ARROWS.every / 6, bolt: (this.ships.length * 5 % 9) * BOLT.every / 9 };
           this.ships.push(s); mates.push(s.id);
         }
         this.squads.push({ id, side, navy, ships: mates, course: [], target: null, how: HABIT[navy], flees: false });
@@ -93,6 +93,7 @@ export class SeaBattle {
     const tell = (e: SeaEvent): void => { this.news.push(e); };
     for (const q of this.squads) this.sail(q);
     this.touch();
+    haul(this, DT, (a, x) => { const l = lay(a, x); return Math.abs(l.turn) < FAST.turn && l.gap < FAST.gap && Math.abs(l.along) < FAST.along * (CRAFT[a.navy].length + CRAFT[x.navy].length) / 2; }, tell);
     melee(this, this.rng, DT, tell);
     missiles(this, this.rng, DT, tell, (s, side, share) => this.breaks(s, side, share));
     flames(this, this.rng, DT, tell, s => { s.struckAgo = 1e9; tell({ kind: 'sinks', tick: this.tick, ship: s.id }); });
@@ -105,7 +106,7 @@ export class SeaBattle {
     if (this.winner !== null) return;
     // A ship without oars, or one that flees, no longer counts: it cannot win this for anybody.
     const [a, b] = [0, 1].map(side => this.ships.filter(s => s.side === side && fit(s) && rows(s) && !this.squads[s.squad]!.flees).length) as [number, number];
-    const beaten = (mine: number, theirs: number, side: Side): boolean => !mine || (mine <= FLEES * PER_SQUAD * this.setup.fleets[side].length && theirs >= 2 * mine), lost = [beaten(a, b, 0), beaten(b, a, 1)];
+    const beaten = (mine: number, theirs: number, side: Side): boolean => !mine || (mine <= FLEES * this.ships.filter(s => s.side === side).length && theirs >= 2 * mine), lost = [beaten(a, b, 0), beaten(b, a, 1)];
     if (!lost[0] && !lost[1]) return;
     this.winner = lost[0] && lost[1] ? -1 : lost[0] ? 1 : 0;
     this.news.push({ kind: 'over', tick: this.tick, winner: this.winner });
@@ -167,9 +168,14 @@ export class SeaBattle {
       s.heading = round(s.heading + clamp(round(square - s.heading), -0.12 * DT, 0.12 * DT)); s.x = tx - sin(s.heading) * half; s.z = tz - cos(s.heading) * half;
     }
     else {
-      // Hooks draw it round until the two lie side by side, whichever way it came, and along her until the decks meet.
-      const n = sin(x.heading), c = cos(x.heading), off = round(x.heading - s.heading), turn = Math.abs(off) > PI / 2 ? round(off + PI) : off, on = clamp((x.x - s.x) * n + (x.z - s.z) * c, -HAUL.along * DT, HAUL.along * DT);
-      s.heading = round(s.heading + clamp(turn, -HAUL.turn * DT, HAUL.turn * DT)); s.x += n * on; s.z += c * on;
+      // Hooks draw the two round until they lie side by side, whichever way it came, and along each other until the decks meet. The lighter
+      // of them moves more. A ship that is held twice, or holds a third itself, is not moved.
+      const n = sin(x.heading), c = cos(x.heading), l = lay(s, x), turn = clamp(l.turn, -HAUL.turn * DT, HAUL.turn * DT), on = clamp(l.along, -HAUL.along * DT, HAUL.along * DT), mine = x.grip === null && holders(this, x).length === 1 ? weight(x) / (weight(s) + weight(x)) : 1;
+      s.heading = round(s.heading + turn * mine); x.heading = round(x.heading - turn * (1 - mine));
+      // Hulls that swing into each other slide apart sideways, so that they get past each other when they meet end to end.
+      const m = nearest(s, x), by = clamp(l.gap - HAUL.gap, -HAUL.out * DT, HAUL.in * DT), e = flank(x, s) * -by, dx = n * on + (by < 0 ? c * e : m.x * by / m.d), dz = c * on + (by < 0 ? -n * e : m.z * by / m.d);
+      s.x += dx * mine; s.z += dz * mine; x.x -= dx * (1 - mine); x.z -= dz * (1 - mine);
+      return;
     }
     const m = nearest(s, x), gap = m.d - CRAFT[s.navy].beam - CRAFT[x.navy].beam - HAUL.gap;
     if (m.d > 0.01) { const by = clamp(gap, -HAUL.in * DT, HAUL.in * DT) / m.d; s.x += m.x * by; s.z += m.z * by; }
@@ -207,7 +213,7 @@ export class SeaBattle {
       if (a.side !== b.side) {
         const gap = (s: Ship, x: Ship): number => (s.navy === 'span' ? toHull(tipOf(s), x).d - CRAFT[x.navy].beam : nearest(s, x).d - A.beam - B.beam), one = reaches(this, a, b, gap(a, b)), two = reaches(this, b, a, gap(b, a));
         // When both could, chance decides who is over first.
-        if (one || two) { const [s, x] = one && (!two || this.rng.next() < 0.5) ? [a, b] : [b, a]; board(s, x); this.news.push({ kind: 'boards', tick: this.tick, by: s.id, ship: x.id }); continue; }
+        if (one || two) { const [s, x] = one && (!two || this.rng.next() < 0.5) ? [a, b] : [b, a]; board(s, x, this.rng); this.news.push({ kind: s.navy === 'span' ? 'boards' : 'hooks', tick: this.tick, by: s.id, ship: x.id }); continue; }
       }
       // Both blows are worked out before either is dealt, so that neither fleet strikes first.
       if (a.side !== b.side) { const first = this.blow(a, b), second = this.blow(b, a); first?.(); second?.(); if (first || second) continue; }
@@ -297,7 +303,7 @@ export class SeaBattle {
     let h = 2166136261;
     const add = (x: number): void => { f[0] = x; h = Math.imul(h ^ u[0]!, 16777619); h = Math.imul(h ^ u[1]!, 16777619); };
     add(this.tick);
-    for (const s of this.ships) for (const x of [s.x, s.z, s.heading, s.speed, s.hull, s.oars[0], s.oars[1], s.sink, s.backs, s.men, s.fresh, s.grip ?? -1, s.taken ?? -1, s.leaves, s.fire]) add(x);
+    for (const s of this.ships) for (const x of [s.x, s.z, s.heading, s.speed, s.hull, s.oars[0], s.oars[1], s.sink, s.backs, s.men, s.fresh, s.grip ?? -1, s.taken ?? -1, s.leaves, s.fire, s.hooked, s.held, s.cut]) add(x);
     return h >>> 0;
   }
 }
@@ -330,6 +336,12 @@ function nearest(a: Lies, b: Lies): { readonly d: number; readonly x: number; re
   }
   return best;
 }
+/** How `a` lies to `b`, whom it hauls in: the radians it still has to turn until they lie side by side, bow to bow or bow to stern, the metres it still has to go along her, and the metres of water between the hulls. */
+function lay(a: Lies, b: Lies): { readonly turn: number; readonly along: number; readonly gap: number } {
+  const off = round(b.heading - a.heading);
+  return { turn: Math.abs(off) > PI / 2 ? round(off + PI) : off, along: (b.x - a.x) * sin(b.heading) + (b.z - a.z) * cos(b.heading), gap: nearest(a, b).d - CRAFT[a.navy].beam - CRAFT[b.navy].beam };
+}
+const weight = (s: Lies): number => CRAFT[s.navy].length * CRAFT[s.navy].beam * CRAFT[s.navy].beam;
 /** What a ram does: by the ram and the pace, less by the hull it strikes, and by the angle. */
 function wound(a: Lies, b: Lies, along: number, v: number): { harm: number; square: number; part: Strike['part'] } {
   const across = Math.abs(sin(b.heading - a.heading)), with_ = cos(b.heading - a.heading), part = across > 0.5 && along < 0.85 ? 'side' : with_ < 0 ? 'bow' : 'stern', low = with_ < 0 ? BOW_ON : ASTERN;

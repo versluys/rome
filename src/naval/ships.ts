@@ -13,14 +13,14 @@ export interface Craft {
   /** Marines aboard at the start, and metres its bridge or its hooks reach beyond the hull. */
   readonly men: number; readonly reach: number;
 }
-const of = (key: Navy, length: number, beam: number, pull: number, turn: number): Craft => { const t = SHIPS[key]!; return { length, beam, speed: 2 + 0.75 * t.speed, pull, turn, hull: t.hull, ram: t.ram, men: 2 * t.marines, reach: key === 'span' ? 5 : 2.5 }; };
+const of = (key: Navy, length: number, beam: number, pull: number, turn: number): Craft => { const t = SHIPS[key]!; return { length, beam, speed: 2 + 0.75 * t.speed, pull, turn, hull: t.hull, ram: t.ram, men: 2 * t.marines, reach: key === 'span' ? 5 : 7 }; };
 export const CRAFT: Readonly<Record<Navy, Craft>> = {
   span: of('span', 24, 2.75, 0.55, 0.105),
   sunbeak: of('sunbeak', 34, 3, 0.45, 0.085),
   fin: of('fin', 16.5, 1.5, 1.1, 0.21),
 };
 export const NAVIES = Object.keys(CRAFT) as Navy[];
-/** Ships in a squadron, and metres between them. */
+/** Ships in a full squadron, and metres between them. */
 export const PER_SQUAD = 3, GAP = 30;
 /** Metres from its prey at which a ship leaves its place in the squadron to ram, and how far it may be from its leader then. */
 export const FIGHT = 90, TOGETHER = 75;
@@ -67,10 +67,21 @@ export const SPENT = 0.62;
 export const CATCH = { bridge: 8, hooks: 4.5 } as const;
 /** Seconds the marines need to come back over when they are called. The enemy strikes at them meanwhile. */
 export const RETURN = 2.4;
-/** How hooks draw a ship in: metres a second toward her and along her, radians a second until the two lie side by side, and the metres that are left between them. */
-export const HAUL = { in: 2.2, along: 0.7, turn: 0.22, gap: 0.35 } as const;
-/** Seconds until the first man is over. */
-export const OVER = 4;
+/**
+ * How hooks draw two ships together: metres a second toward each other and along each other, radians a second until they lie side by side, and
+ * the metres that are left between them. `out`: metres a second at which hulls that swing into each other are kept apart. `most`: seconds
+ * after which they give it up, because something lies in the way.
+ */
+export const HAUL = { in: 2.4, along: 2.2, turn: 0.32, gap: 0.35, out: 6, most: 25 } as const;
+/** They lie fast within so many radians, metres of a gap, and shares of their lengths along each other. */
+export const FAST = { turn: 0.12, gap: 0.5, along: 0.35 } as const;
+/**
+ * The chance that the crew of a ship cuts the ropes before it is hauled alongside, rolled once for each throw. A Fin Boat is light and quick,
+ * and has the fewest marines (#379). Nobody cuts a bridge. `from`, `to`: the seconds after the throw between which it happens.
+ */
+export const CUT = { chance: { span: 0.25, sunbeak: 0.25, fin: 0.5 }, from: 1.5, to: 6 } as const;
+/** Seconds from the bridge, or from lying side by side, until the first man is over. With hooks the men stand ready at the rail, so that much of it has passed. */
+export const OVER = 4, READY = 1.4;
 /** Men who can fight at once: over a bridge, over the rail, and against them. */
 export const FRONT = { bridge: 8, hooks: 5, deck: 8 } as const;
 /** Men one man brings down in a second. */

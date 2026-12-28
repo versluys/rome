@@ -6,7 +6,7 @@ export type Side = 0 | 1;
 export type How = 'ram' | 'board';
 export type Point = readonly [x: number, z: number];
 
-/** One ship. Three of them make a squadron. */
+/** One ship. Three of them make a full squadron. */
 export interface Vessel {
   readonly id: number; readonly squad: number; readonly side: Side; readonly navy: Navy;
   readonly x: number; readonly z: number; readonly heading: number;
@@ -26,8 +26,10 @@ export interface Vessel {
   readonly men: number;
   /** The breath of its rowers, from 1 down to 0. */
   readonly fresh: number;
-  /** The ship it has boarded, and the seconds since the bridge or the hooks held. Null: it holds none. */
-  readonly grip: number | null; readonly held: number;
+  /** The ship it holds with its bridge or its hooks. Null: none. */
+  readonly grip: number | null;
+  /** Seconds since the bridge fell or the hooks were thrown, and since the marines could go over. With hooks that is 0 until the two lie side by side. */
+  readonly hooked: number; readonly held: number;
   /** Seconds until its marines are back aboard, once they are called back. 0: nobody called them. */
   readonly leaves: number;
   /** How far it burns, from 0, not at all, to 1, from end to end. */
@@ -66,6 +68,8 @@ export type SeaEvent =
   /** It has lost its last oars: from now on it sails by the wind or drifts. */
   | { readonly kind: 'adrift'; readonly tick: number; readonly ship: number }
   | { readonly kind: 'sinks'; readonly tick: number; readonly ship: number }
+  /** `by` has its hooks in `ship` and hauls her alongside. Before that her crew can cut the ropes, or `by` lets go of them by itself. */
+  | { readonly kind: 'hooks' | 'cut' | 'letsgo'; readonly tick: number; readonly by: number; readonly ship: number }
   /** The marines of `by` go over to `ship`. Then she is taken, or they are thrown off, or the ships come apart before that. */
   | { readonly kind: 'boards' | 'taken' | 'thrown'; readonly tick: number; readonly by: number; readonly ship: number; /** Taken without a fight to the last: so many of her marines gave up. */ readonly gave?: number }
   /** The marines of `by` were called back from `ship`, and are aboard again. */
@@ -83,6 +87,8 @@ export interface SeaSetup {
   readonly seed: number;
   /** The squadrons of each side, from its left to its right. */
   readonly fleets: readonly [readonly Navy[], readonly Navy[]];
+  /** Ships in each of these squadrons, from 1 to 3. Left out: all are full. */
+  readonly sizes?: readonly [readonly number[], readonly number[]];
   readonly wind?: Wind;
   /** Which sides the computer leads. */
   readonly computer?: readonly [boolean, boolean];

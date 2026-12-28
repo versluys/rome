@@ -11,24 +11,32 @@ body.navalview{background:#24485a}
 #navalRoot .rose i{width:0;height:38px;border:0;background:none;border-left:2px solid #dff1ff;position:relative}
 #navalRoot .rose i::before{content:'';position:absolute;left:-9px;top:-4px;border:8px solid transparent;border-top:0;border-bottom:14px solid #dff1ff}
 #navalRoot .nsay{pointer-events:none;position:absolute;left:50%;top:76px;transform:translateX(-50%);margin:0;font-weight:700;font-size:18px;text-align:center;text-shadow:0 1px 3px #000,0 0 8px #000}
-.ncards{position:absolute;left:50%;bottom:max(8px,env(safe-area-inset-bottom));transform:translateX(-50%);display:flex;gap:6px;max-width:calc(100% - 16px)}
-#navalRoot .ncard{display:grid;grid-template-columns:auto auto 1fr;align-items:center;gap:4px 7px;width:112px;padding:6px 9px;text-align:left}
+#navalRoot .ncards{pointer-events:none;position:absolute;left:max(8px,env(safe-area-inset-left));right:max(8px,env(safe-area-inset-right));bottom:max(8px,env(safe-area-inset-bottom));display:flex;justify-content:center;gap:6px}
+.ncards>*{pointer-events:auto}
+#navalRoot .ncard{display:grid;grid-template-columns:auto auto 1fr;align-items:center;gap:4px 7px;flex:0 1 112px;min-width:0;padding:6px 9px;text-align:left}
 #navalRoot .ncard .pips{display:flex;gap:3px;height:18px}
 #navalRoot .ncard u.lame{outline:1px dashed #ffd27a;outline-offset:-1px}
 #navalRoot .ncard u{flex:1;border-radius:2px;background:linear-gradient(0deg,#7fd08a var(--h,100%),#4a2b24 var(--h,100%))}
 #navalRoot .ncard small{grid-column:1/-1;font-size:13px;font-weight:500;color:var(--mute)}
 #navalRoot .ncard.on small{color:#fff}
-.nset{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:min(520px,calc(100vw - 24px));max-height:calc(100vh - 16px);overflow-y:auto;padding:18px 20px}
+.nset{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:min(660px,calc(100vw - 24px));max-height:calc(100vh - 16px);overflow-y:auto;padding:18px 20px}
 .nset header{display:flex;align-items:center;justify-content:space-between}
 .nset h1{margin:0;font:700 26px/1.2 Cinzel,serif;color:var(--bronze2)}
 .nset p{margin:6px 0 10px}
 .nset fieldset{display:flex;flex-wrap:wrap;gap:8px;border:0;margin:0 0 10px;padding:0}
 .nset legend{padding:0;margin-bottom:4px;font-weight:700;color:var(--mute)}
 .nset fieldset button{display:inline-flex;align-items:center;gap:8px}
+.nset .fleet{display:grid;grid-template-columns:72px repeat(3,1fr);align-items:end;gap:6px 14px;margin-bottom:12px}
+.nset .who{display:flex;flex-direction:column;justify-content:center;height:44px}
+.nset .who small{font-size:14px;color:var(--mute)}
+.nset .kind>span{display:flex;align-items:center;gap:7px;margin-bottom:4px;white-space:nowrap}
+.nset .kind>div{display:flex;align-items:center}
+.nset .kind button{width:44px;padding:0;font-size:20px;touch-action:manipulation;-webkit-user-select:none;user-select:none}
+.nset .kind output{flex:1;min-width:30px;text-align:center;font-weight:700;font-size:18px}
 .nset .foot{display:flex;align-items:center;justify-content:space-between;margin-top:12px}
 .nset .foot a{color:var(--bronze2);padding:12px 4px}
 .nset .go{padding:0 26px;font-size:16px}
-@media (max-height:500px){#navalRoot .ncard{width:98px;padding:4px 7px}#navalRoot .nsay{top:64px;font-size:16px}.nset{padding:10px 14px}.nset h1{font-size:20px}.nset p{margin:2px 0 4px}.nset fieldset{margin-bottom:4px}.nset .foot{margin-top:4px}}
+@media (max-height:500px){#navalRoot .ncard{flex-basis:98px;padding:4px 7px}#navalRoot .nsay{top:64px;font-size:16px}.nset{padding:10px 14px}.nset h1{font-size:20px}.nset p{margin:2px 0 4px}.nset fieldset{margin-bottom:4px}.nset .fleet{margin-bottom:6px;gap:4px 12px}.nset .kind>span{margin-bottom:2px}.nset .foot{margin-top:4px}}
 #navalRoot .ncard s{grid-column:1/-1;height:4px;border-radius:2px;background:#39423a;overflow:hidden;text-decoration:none}
 #navalRoot .ncard s b{display:block;height:100%;background:#8cc8ee}
 #navalRoot .ncard small{grid-column:1/3;white-space:nowrap}

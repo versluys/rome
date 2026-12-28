@@ -1,5 +1,5 @@
 // Where the marines stand (#379): on their own deck, on the way over, and on the deck they fight for. Numbers only, so it is tested headless.
-import { CRAFT, type Navy, type Vessel } from '../../naval';
+import { CRAFT, flank, type Navy, type Vessel } from '../../naval';
 
 /** The decks of the models: height, from where to where along the ship, and how far to each side a man can stand. */
 export const DECKS: Readonly<Record<Navy, { readonly y: number; readonly from: number; readonly to: number; readonly wide: number }>> = {
@@ -56,15 +56,18 @@ export function cross(post: Spot, bow: Spot, there: Spot, k: number, bridge: boo
 }
 /** The way of a throw at a share `k` of its flight: straight ahead, and up and down again by `high` metres. */
 export const flight = (a: Spot, b: Spot, k: number, high: number): Spot => [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k + high * 4 * k * (1 - k), a[2] + (b[2] - a[2]) * k];
+type Lies = Pick<Vessel, 'x' | 'z' | 'heading'>;
+/** The side of `a` on which the ship it hauls in will lie, once the two are side by side: 1 right, -1 left. It is the same the whole way, however `a` came. */
+export const berth = (a: Lies, x: Lies): 1 | -1 => (Math.cos(a.heading - x.heading) >= 0 ? (flank(x, a) === 1 ? -1 : 1) : flank(x, a));
 type Held = Pick<Vessel, 'id' | 'x' | 'z' | 'heading' | 'grip' | 'hull' | 'navy'>;
 /** On which sides of a ship another lies that it holds, or that holds it. A ship that holds with its bridge lies bow on, and keeps its own oars out. */
 export function alongside(ships: readonly Held[], s: Held): { readonly right: boolean; readonly left: boolean } {
   let right = false, left = false;
   for (const o of ships) {
     if (o.hull <= 0 || !(o.grip === s.id || (s.grip === o.id && s.navy !== 'span'))) continue;
-    // The bow of a ship with a bridge is what lies at her.
-    const l = o.navy === 'span' && o.grip === s.id ? CRAFT.span.length / 2 : 0;
-    if ((o.x + Math.sin(o.heading) * l - s.x) * Math.cos(s.heading) - (o.z + Math.cos(o.heading) * l - s.z) * Math.sin(s.heading) > 0) right = true; else left = true;
+    // The bow of a ship with a bridge is what lies at her. A ship that is hauled in takes its oars in where the other will lie.
+    const l = o.navy === 'span' && o.grip === s.id ? CRAFT.span.length / 2 : 0, side = s.grip === o.id ? berth(s, o) : flank(s, { x: o.x + Math.sin(o.heading) * l, z: o.z + Math.cos(o.heading) * l, heading: 0 });
+    if (side > 0) right = true; else left = true;
   }
   return { right, left };
 }
