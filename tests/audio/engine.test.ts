@@ -115,6 +115,6 @@ describe('manifest', () => {
 
 it('writes the picks as plain text', () => {
   const g = parseManifest({ version: 1, listen: [{ id: 'c', title: 'Clash', versions: [{ id: 'a', file: 'a' }, { id: 'b', file: 'b' }] }, { id: 'm', title: 'Music', versions: [{ id: 'a', file: 'a' }] }, { id: 'v', title: 'Cry', versions: [{ id: 'a', file: 'a' }] }] }).listen;
-  expect(picksText(g, { c: 'b', m: 'none' }, [{ id: 'x', short: 'Silent switch on', answer: 'no' }, { id: 'y', short: 'Silent switch off' }], 'local', 'Safari')).toBe(
-    'Sound picks\n- Clash: B\n- Music: none of these\n- Cry: not picked\nPhone check\n- Silent switch on: not heard\n- Silent switch off: not tried\nBuild: local\nBrowser: Safari');
+  expect(picksText(g, { c: 'b', m: 'none' }, { c: ' less wood,\nmore iron ', m: '  ' }, [{ id: 'x', short: 'Silent switch on', answer: 'no' }, { id: 'y', short: 'Silent switch off' }], 'local', 'Safari')).toBe(
+    'Sound picks\n- Clash: B\n  Note: less wood, more iron\n- Music: none of these\n- Cry: not picked\nPhone check\n- Silent switch on: not heard\n- Silent switch off: not tried\nBuild: local\nBrowser: Safari');
 });

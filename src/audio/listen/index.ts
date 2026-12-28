@@ -4,7 +4,7 @@
 import { askOverSilent, canAskOverSilent, followOverSilent, onGesture, openContext } from '../device';
 import { loadManifest, urlOf, type Group } from '../manifest';
 import { SoundSettings } from '../settings';
-import { picksText, type Check, type Heard, type Picks } from './picks';
+import { picksText, type Check, type Heard, type Notes, type Picks } from './picks';
 import { Player } from './player';
 
 const CSS = `
@@ -32,6 +32,7 @@ body.listenview{background:#1c2018}
 #listenRoot .pick{width:86px;padding:0 6px}
 #listenRoot [data-heard]{width:92px;white-space:nowrap}
 #listenRoot .none{margin-top:10px;width:100%}
+#listenRoot .note{box-sizing:border-box;width:100%;min-height:44px;margin-top:8px;padding:8px 12px;font:16px/1.3 "Alegreya Sans",sans-serif;color:var(--ink);background:#14170f;border:1px solid rgba(185,146,79,.6);border-radius:6px;-webkit-user-select:text;user-select:text}
 #listenRoot .bad{color:#ffb08a}
 #listenRoot .pri{background:linear-gradient(180deg,#a5803e,#6a5024);border-color:var(--bronze2);min-height:48px;font-size:16px;padding:0 20px}
 #listenRoot .send{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px}
@@ -46,9 +47,9 @@ body.listenview{background:#1c2018}
 `;
 
 const KEY = 'rome.listen';
-interface Saved { picks: Picks; heard: Record<string, Heard> }
+interface Saved { picks: Picks; notes: Notes; heard: Record<string, Heard> }
 function load(): Saved {
-  try { const s = JSON.parse(localStorage.getItem(KEY) ?? '{}') as Partial<Saved> | null; return { picks: { ...s?.picks }, heard: { ...s?.heard } }; } catch { return { picks: {}, heard: {} }; }
+  try { const s = JSON.parse(localStorage.getItem(KEY) ?? '{}') as Partial<Saved> | null; return { picks: { ...s?.picks }, notes: { ...s?.notes }, heard: { ...s?.heard } }; } catch { return { picks: {}, notes: {}, heard: {} }; }
 }
 
 const esc = (s: string): string => s.replace(/[&<>"]/g, c => `&#${c.charCodeAt(0)};`);
@@ -78,7 +79,8 @@ export async function startListenView(): Promise<void> {
   const canOver = canAskOverSilent();
   const card = (g: Group): string => `<section class="panel" data-group="${esc(g.id)}"><h2>${esc(g.title)}</h2><p class="sub">${esc(g.about)}</p>
     ${g.versions.map(v => `<div class="ver"><button class="play" data-play="${esc(v.id)}" aria-label="Play ${esc(g.title)} ${esc(v.label)}"><i></i><span>${esc(v.label)}</span></button><p>${esc(v.how)}</p><button class="pick" data-pick="${esc(v.id)}" aria-label="Pick ${esc(g.title)} ${esc(v.label)}">Pick</button></div>`).join('')}
-    <button class="none" data-pick="none">None of these</button></section>`;
+    <button class="none" data-pick="none">None of these</button>
+    <input class="note" data-note-for="${esc(g.id)}" maxlength="300" enterkeyhint="done" placeholder="What would you change?" aria-label="What would you change about ${esc(g.title)}"></section>`;
   root.innerHTML = `<div class="wrap"><header><h1>Listening page</h1><p class="sub">Play the versions of each sound and pick the best one. Tap another version while one plays to switch to it.</p><a href="/battle">Battle</a><a href="?view=map">Map</a></header>
     ${groups.length ? `<div class="grid">${groups.map(card).join('')}</div>` : '<section class="panel"><h2>No sounds yet</h2><p class="sub">This build has no recordings to compare. The phone check below still works.</p></section>'}
     <section class="panel" id="lsCheck"><h2>Phone check</h2><p class="sub">Three short tones show whether this phone plays the game's sound. On a computer, the first one is enough.</p>
@@ -114,6 +116,10 @@ export async function startListenView(): Promise<void> {
       save(); showPicks(sec, g.id);
     };
     showPicks(sec, g.id);
+    const note = sec.querySelector<HTMLInputElement>('[data-note-for]')!;
+    note.value = saved.notes[g.id] ?? '';
+    note.oninput = () => { if (note.value) saved.notes[g.id] = note.value; else delete saved.notes[g.id]; save(); };
+    note.onkeydown = e => { e.stopPropagation(); if (e.key === 'Enter') note.blur(); };
   }
 
   // ---------- the phone check ----------
@@ -150,7 +156,7 @@ export async function startListenView(): Promise<void> {
   $('#lsCopy').onclick = async () => {
     const checks: Check[] = CHECKS.map(c => ({ id: c.id, short: c.short, answer: saved.heard[c.id] }));
     const build = env.VITE_PR ? `PR ${env.VITE_PR} ${env.VITE_SHA ?? ''}`.trim() : env.VITE_SHA ?? 'local';
-    const text = picksText(groups, saved.picks, checks, build, navigator.userAgent), box = $<HTMLTextAreaElement>('#lsText'), say = $('#lsSay');
+    const text = picksText(groups, saved.picks, saved.notes, checks, build, navigator.userAgent), box = $<HTMLTextAreaElement>('#lsText'), say = $('#lsSay');
     box.value = text; box.hidden = false;
     try { await navigator.clipboard.writeText(text); say.textContent = 'Copied. Paste it into the chat or the pull request.'; }
     catch { box.focus(); box.select(); say.textContent = 'This browser did not let the page copy. Select the text below and copy it.'; }
