@@ -164,7 +164,7 @@ describe('a squadron that is after another', () => {
   const NAVY_PAIRS = NAVIES.flatMap(a => NAVIES.map(b => [a, b] as const));
   it.each(NAVY_PAIRS)('%s after %s: every line stays on the map, ends in a ram and does not wander', (a, b) => {
     let lines = 0, open = 0, turns = 0;
-    for (const seed of [1, 2]) {
+    for (const seed of [1, 2, 3, 4, 5, 6]) {
       const g = new SeaBattle({ seed, fleets: [six(a), six(b)], computer: [false, true] });
       for (let i = 0; i < 6; i++) g.order({ kind: 'course', squad: i, points: [], target: 11 - i });
       while (g.winner === null && g.tick < 180 / DT) {
@@ -303,7 +303,7 @@ describe('a squadron stays together', () => {
     }
     return far / looks;
   };
-  it.each([['sunbeak', 'fin'], ['sunbeak', 'span'], ['fin', 'sunbeak'], ['fin', 'fin']] as const)('%s against %s, through a whole battle', (a, b) => { expect(torn(a, b, [1, 2, 3])).toBeLessThan(0.07); });
+  it.each([['sunbeak', 'fin'], ['sunbeak', 'span'], ['fin', 'sunbeak'], ['fin', 'fin']] as const)('%s against %s, through a whole battle', (a, b) => { expect(torn(a, b, [1, 2, 3, 4, 5, 6, 7, 8])).toBeLessThan(0.07); }, 60000);
   it('and closes up on the way to an enemy when it begins apart', () => {
     const g = new SeaBattle({ seed: 1, fleets: [['sunbeak'], ['span']], wind: CALM }), [a, b, c] = [g.ships[0]!, g.ships[1]!, g.ships[2]!];
     b.x += 110; c.x -= 90; g.order({ kind: 'course', squad: 0, points: [], target: 1 });
@@ -328,7 +328,7 @@ describe('oars', () => {
   });
   it('can all be lost, and it is said once', () => {
     let lost = 0;
-    for (const seed of [1, 2, 3]) {
+    for (const seed of [1, 2, 3, 4, 5, 6, 7, 8]) {
       const g = new SeaBattle({ seed, fleets: [six('span'), six('span')], computer: [true, true] }), told = new Set<number>();
       while (g.winner === null && g.tick < 1800 / DT) { g.step(); for (const e of g.events()) if (e.kind === 'adrift') { expect(told.has(e.ship)).toBe(false); told.add(e.ship); expect(g.ships[e.ship]!.oars).toEqual([0, 0]); } }
       expect(g.winner).not.toBeNull(); lost += told.size;

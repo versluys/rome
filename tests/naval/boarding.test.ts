@@ -31,7 +31,17 @@ describe('boarding', () => {
       for (const y of kinds(run(g, 240, z => z.kind === 'taken' || z.kind === 'thrown'))) if (y === 'taken' || y === 'thrown') ends[y]++;
       expect(a.grip).toBeNull(); if (x.taken !== null) { expect([x.taken, x.men, fit(x)]).toEqual([0, 0, false]); expect(x.hull).toBeGreaterThan(0); }
     }
-    expect(ends.taken + ends.thrown).toBe(12); expect(ends.taken).toBeGreaterThan(8);
+    // A Sunbeak stands high: one Span Galley alone is thrown off (Eric, Dec 28: stronger at the same price). Two take her.
+    expect(ends.taken + ends.thrown).toBe(12); expect(ends.thrown).toBeGreaterThan(8);
+  });
+  it('two Span Galleys together take a Sunbeak', () => {
+    let taken = 0;
+    for (let seed = 1; seed <= 12; seed++) {
+      const g = new SeaBattle({ seed, fleets: [['span'], ['sunbeak']], sizes: [[2], [1]], wind: CALM }), x = g.ships[2]!;
+      Object.assign(g.ships[0]!, { x: -8, z: -50, heading: 0, speed: 3 }); Object.assign(g.ships[1]!, { x: 8, z: -50, heading: 0, speed: 3 }); Object.assign(x, { x: 0, z: 0, heading: Math.PI / 2, speed: 0 });
+      g.order({ kind: 'course', squad: 0, points: [], target: 1 }); run(g, 240, e => e.kind === 'taken'); if (x.taken === 0) taken++;
+    }
+    expect(taken).toBeGreaterThan(8);
   });
   it('takes about half a minute to a minute where the sides are equal', () => {
     const lens: number[] = [];
@@ -118,7 +128,7 @@ describe('boarding', () => {
   it('leaves the held ship open to a ram', () => {
     const g = new SeaBattle({ seed: 2, fleets: [['span', 'sunbeak'], ['sunbeak']], wind: CALM });
     for (const s of g.ships) if (s.id % 3) { s.hull = 0; s.sink = 1; s.x = 5000 + 100 * s.id; }
-    Object.assign(g.ships[0]!, { x: 0, z: 0, heading: 0, speed: 3 }); Object.assign(g.ships[6]!, { x: 0, z: 40, heading: Math.PI / 2, speed: 0 }); Object.assign(g.ships[3]!, { x: 0, z: 170, heading: Math.PI, speed: 5 });
+    Object.assign(g.ships[0]!, { x: 0, z: 0, heading: 0, speed: 3 }); Object.assign(g.ships[6]!, { x: 0, z: 40, heading: Math.PI / 2, speed: 0, hull: 40 }); Object.assign(g.ships[3]!, { x: 0, z: 170, heading: Math.PI, speed: 5 });
     g.order({ kind: 'course', squad: 0, points: [], target: 2 }); g.order({ kind: 'course', squad: 1, points: [], target: 2, how: 'ram' });
     const e = run(g, 60, y => y.kind === 'sinks'); expect(kinds(e)).toContain('boards'); expect(e.find(y => y.kind === 'ram')).toMatchObject({ by: 3, ship: 6 });
     run(g, 1); expect(g.ships[0]!.grip).toBeNull(); expect(g.ships[0]!.taken).toBeNull();
@@ -134,14 +144,14 @@ describe('arrows and machines', () => {
   it('fly by themselves, at close range from every ship and from afar from the largest', () => {
     for (const n of NAVIES) { expect(kinds(lie(n, ARROWS.range - 15)), n).toContain('arrows'); expect(kinds(lie(n, BOLT.range + 40)), n).toEqual([]); expect(kinds(lie(n, BOLT.range - 30)).includes('bolt'), n).toBe(n === BOLT.navy); }
   });
-  it('cost marines, a third or so of a crew that lies still for two minutes, and sink nobody', () => {
+  it('cost marines, half or so of a crew that lies still before a Sunbeak for two minutes, and sink nobody', () => {
     let lost = 0;
     for (let seed = 1; seed <= 12; seed++) {
       const g = meet('sunbeak', 'span', 'ram', seed, 50), x = g.ships[3]!; g.order({ kind: 'halt', squad: 0 }); g.ships[0]!.speed = 0; let fell = 0;
       for (const e of run(g, 120)) if ((e.kind === 'arrows' || e.kind === 'bolt') && e.ship === 3) fell += e.fell;
       expect(CRAFT.span.men - x.men).toBe(fell); expect(x.hull).toBeGreaterThan(50); lost += fell / 12;
     }
-    expect(lost).toBeGreaterThan(3); expect(lost).toBeLessThan(CRAFT.span.men / 2);
+    expect(lost).toBeGreaterThan(3); expect(lost).toBeLessThan(CRAFT.span.men * 0.65);
   });
 });
 
