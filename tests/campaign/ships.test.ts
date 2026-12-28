@@ -6,6 +6,7 @@ import { buildable, canBuild } from '../../src/campaign/fleets';
 import { readLand } from '../../src/campaign/land';
 import { PRIZE_HULL, REFIT, SEA_OWN, SEA_STROKE, STEWARD_FLEET, STORM, SUMMER_WIND } from '../../src/campaign/rules';
 import { clash } from '../../src/campaign/seabattle';
+import { CRAFT } from '../../src/naval/ships';
 import { paceOf, roomOf, SHIP_LIST, SHIPS, worthOf } from '../../src/campaign/ships';
 import { chart, holds, mayEnter, price } from '../../src/campaign/water';
 import { exposed, stormOdds } from '../../src/campaign/weather';
@@ -387,11 +388,21 @@ describe('a sea battle', () => {
   const won = (a: string, n: number, b: string, m: number): number => wins(ships(1, a, n), ships(50, b, m));
 
   it('is won about as often as the same battle fought in src/naval (#379)', () => {
-    // How many of a hundred the first won with the computer on both sides, 200 battles for each line but the last (100): settling/sea.ts measures them again.
-    const FOUGHT = [['span', 4, 'sunbeak', 4, 69], ['span', 4, 'sunbeak', 3, 99], ['fin', 4, 'sunbeak', 3, 55], ['fin', 4, 'sunbeak', 4, 11], ['fin', 4, 'span', 4, 36], ['fin', 4, 'span', 3, 76], ['sunbeak', 4, 'span', 3, 83], ['sunbeak', 5, 'span', 8, 0]] as const;
+    // How many of a hundred the first won with the computer on both sides, 200 battles for each line: settling/sea.ts measures them again. The Sunbeak is the stronger one of Dec 28.
+    const FOUGHT = [['span', 4, 'sunbeak', 4, 1], ['span', 4, 'sunbeak', 3, 14], ['span', 5, 'sunbeak', 3, 69], ['span', 3, 'sunbeak', 2, 35], ['span', 4, 'sunbeak', 2, 94], ['fin', 4, 'sunbeak', 3, 2], ['fin', 6, 'sunbeak', 3, 61], ['fin', 8, 'sunbeak', 4, 46], ['fin', 4, 'span', 4, 36], ['fin', 4, 'span', 3, 76], ['sunbeak', 8, 'span', 6, 100]] as const;
     for (const [a, n, b, m, fought] of FOUGHT) expect(Math.abs(won(a, n, b, m) - fought), `${n} ${a} against ${m} ${b}`).toBeLessThan(20);
     expect(won('fin', 10, 'fin', 10)).toBeGreaterThan(40); expect(won('fin', 10, 'fin', 10)).toBeLessThan(60);
     expect(won('fin', 20, 'fin', 10)).toBeGreaterThan(95);
+  });
+
+  it('knows the Sunbeak as the battle has her: a strong hull, more marines and a high deck (#379)', () => {
+    const { hull, men, climb } = CRAFT.sunbeak;
+    expect(SEA_OWN).toEqual({ sunbeak: { hull, held: Math.floor(SHIPS.sunbeak!.marines / climb) } }); expect(men).toBe(2 * SHIPS.sunbeak!.marines);
+    for (const t of ['span', 'fin'] as const) expect(CRAFT[t], t).toMatchObject({ hull: SHIPS[t]!.hull, men: 2 * SHIPS[t]!.marines, climb: 1 });
+  });
+
+  it('is hardly ever a draw', () => {
+    for (const [a, n, b, m] of [['sunbeak', 4, 'fin', 8], ['sunbeak', 8, 'sunbeak', 8], ['fin', 8, 'fin', 8]] as const) expect(Array.from({ length: 300 }, (_, i) => clash({ ships: ships(1, a, n) }, { ships: ships(50, b, m) }, i * 7919 + 1)).filter(c => c.winner === -1).length, `${n} ${a} against ${m} ${b}`).toBeLessThan(9);
   });
 
   it('a bigger or a fresher fleet never does worse, also with more squadrons than the played battle takes', () => {
@@ -407,9 +418,11 @@ describe('a sea battle', () => {
     const hit = (a: string, b: string, charge: boolean): number => { const me = SHIPS[a]!, of = SHIPS[b]!, he = { hull: of.hull, marines: of.marines, ...(SEA_OWN[b] && { hull: SEA_OWN[b].hull, marines: SEA_OWN[b].held }) }; return Math.min(100, (SEA_STROKE.ram * (charge ? 1 : SEA_STROKE.later / 100) * me.ram) / he.hull + (charge ? 0 : (SEA_STROKE.board * me.marines ** 3) / 100 / he.marines)); };
     const does = (a: string, b: string, charge: boolean): number => ((SEA_STROKE.lands + SEA_STROKE.quick * (SHIPS[a]!.speed - SHIPS[b]!.speed)) * hit(a, b, charge) * SHIPS[b]!.coin) / SHIPS[a]!.coin;
     expect(does('sunbeak', 'span', true)).toBeGreaterThan(2 * does('span', 'sunbeak', true));
-    expect(does('span', 'sunbeak', false)).toBeGreaterThan(1.3 * does('sunbeak', 'span', false));
-    // A Span Galley that gets hold of any other ship takes nearly all of it. A Fin Boat strikes four times as often, and does little each time.
-    for (const x of ['sunbeak', 'fin']) expect(hit('span', x, false), x).toBeGreaterThan(95);
+    expect(does('span', 'sunbeak', false)).toBeGreaterThan(does('sunbeak', 'span', false));
+    // A Span Galley that gets hold of a Fin Boat takes nearly all of it. One alone does not take a Sunbeak any more (Dec 28), whose deck is high: it needs others beside it.
+    expect(hit('span', 'fin', false)).toBeGreaterThan(95);
+    expect(hit('span', 'sunbeak', false)).toBeGreaterThan(25); expect(hit('span', 'sunbeak', false)).toBeLessThan(50);
+    // A Fin Boat strikes four times as often, and does little each time.
     expect(hit('fin', 'span', false)).toBeLessThan(25);
   });
 
@@ -436,7 +449,8 @@ describe('a sea battle', () => {
   it('Aquilar takes ships and Almadena sinks them, and nobody boards in the charge', () => {
     const taken = (by: string, of: string): number => { let all = 0, lost = 0; for (let i = 0; i < 300; i++) { const { film } = clash({ ships: ships(1, by, 8) }, { ships: ships(50, of, 8) }, i * 7919); lost += film.hulls.at(-1)![1].filter(h => !h).length; all += film.taken.filter(([side]) => side === 1).length; for (const [side, k] of film.taken) expect(film.hulls[1]![side][k]).toBeGreaterThan(0); } return all / lost; };
     expect(taken('span', 'fin')).toBeGreaterThan(0.6);
-    expect(taken('sunbeak', 'span')).toBeLessThan(0.2);
+    // Fought, she takes about one in ten of the Span Galleys that are lost. Settled it is more, since her marines count for more after the charge.
+    expect(taken('sunbeak', 'span')).toBeLessThan(0.5);
   });
 
   it('names the harbor a beaten fleet of his runs to', () => {
