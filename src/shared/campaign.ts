@@ -1006,7 +1006,7 @@ export interface SeaApi {
   refuge?(s: CampaignState, fleet: number): { readonly to: string; readonly name: string; readonly plan: VoyagePlan } | null;
   /** The ways metal can go by sea (#316): the cheapest between him and each other faction, as `TradeApi.roads` lists roads, when there is one. `ship` is always there, and none is ever `cut`: while a mouth on the way is shut there is none. */
   lanes?(s: CampaignState): readonly TradeRoad[];
-  /** The pending sea battle as the naval battle needs it, or null when none is pending. How many squadrons it can take is for the battle to say (src/naval): above that the map offers only settling. */
+  /** The pending sea battle as the naval battle needs it, or null when none is pending. With more than MOST_SQUADRONS on a side the map offers only settling. */
   battle?(s: CampaignState): SeaBattleSetup | null;
   /** What settling the pending sea battle brings, or null when none is pending. */
   settling?(s: CampaignState): SeaSettleOffer | null;

@@ -3,6 +3,9 @@
 import type { Side } from './battle';
 import type { FactionCode } from './hexmap';
 
+/** The most squadrons a side that the battle can take. With more on either side the map offers only settling. The Lead of Phases 4 and 5 owns this number and raises it. */
+export const MOST_SQUADRONS = 8;
+
 /** One squadron as it goes into the battle. */
 export interface SeaSquadron {
   /** `Ship.id` of the campaign. The result names it again. */
@@ -39,16 +42,18 @@ export interface SeaBattleSetup {
 export interface ShipOutcome {
   /** `SeaSquadron.id`. */
   readonly squadron: number;
-  /** Whole, 0 to 100. 0: it sank or burned, taken or not. */
+  /** Whole, 0 to 100, rounded up. 0: it sank or burned, taken or not. */
   readonly hull: number;
   /** The other side holds it at the end. */
   readonly taken?: true;
   /** It fled over the edge of the map. */
   readonly gone?: true;
+  /** Afloat and not taken when the battle ended, but it could not get away by itself: no oars left, or held by an enemy's hooks or bridge. */
+  readonly stuck?: true;
 }
 /**
- * How a played battle ended. Every ship that went in is listed once, under the side it belonged to at the start. A ship
- * of the beaten side that is still afloat and not taken has escaped, `gone` or not.
+ * How a played battle ended. Every ship that went in is listed once, under the side it belonged to at the start. What becomes of
+ * ships that are taken, or `stuck`, is for the campaign's rules to say. A taken ship is never taken back during the battle.
  */
 export interface SeaBattleResult {
   /** -1 is a draw. */
