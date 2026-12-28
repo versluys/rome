@@ -3180,6 +3180,66 @@
           ]
         }
       ]
+    },
+    "410": {
+      "changed": [
+        "The narrow pass is about 150 m long now, two and a half times as long as before, with a ledge along its whole length on each side.",
+        "Archers and javelins stay on the ledges. They used to run down behind the legions after one volley.",
+        "From a ledge they shoot by themselves at enemies your legion is fighting, and four times the usual arrows and javelins lie ready there."
+      ],
+      "watch": [
+        "On the first card choose Battle, Hold a pass. Start with a quarter more, then try half more. You can leave everybody where they stand at first.",
+        "Watch the enemy pile up before the first legion. Do the ledges do most of the killing?"
+      ],
+      "questions": [
+        {
+          "id": "few",
+          "type": "choice",
+          "ref": "watch.0",
+          "text": "Could you hold the pass against more men than you had?",
+          "options": [
+            "Yes, against twice as many",
+            "Yes, against half more",
+            "Only against a quarter more",
+            "No"
+          ]
+        },
+        {
+          "id": "feel",
+          "type": "choice",
+          "ref": "changed.0",
+          "text": "Is this how a narrow pass should look and play?",
+          "options": [
+            "Yes",
+            "It should be wider",
+            "It should be narrower",
+            "The ledges are wrong"
+          ]
+        },
+        {
+          "id": "zone",
+          "type": "choice",
+          "ref": "changed.2",
+          "text": "Is this the kill zone you had in mind?",
+          "options": [
+            "Yes",
+            "The missiles kill too much",
+            "The missiles kill too little",
+            "No"
+          ]
+        },
+        {
+          "id": "map",
+          "type": "choice",
+          "ref": "changed.0",
+          "text": "Should mountain passes in the campaign be fought on ground like this?",
+          "options": [
+            "Yes, all of them",
+            "Only the narrowest",
+            "No, keep the real ground"
+          ]
+        }
+      ]
     }
   }
 }

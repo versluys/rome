@@ -7,6 +7,7 @@ import type { BattleResult } from './campaign/outcome';
 import { ARMY_FACTION } from './style/palettes';
 import type { FactionId } from './style';
 import { siegeSetup } from './siege/setup';
+import { passSetup } from './land/pass';
 import { bigArmies, bigAsked, type BigConfig } from './big';
 import { ELITE, eliteArmies, elitesAsked } from './elite-trial';
 
@@ -25,6 +26,8 @@ export interface BattleSetup {
   readonly grand?: number;
   /** The elite each side leads, in the battle to try them in (#359). */
   readonly elites?: readonly [string, string];
+  /** The battle for a narrow pass (src/render/land/pass.ts). */
+  readonly pass?: true;
   /** Only in a campaign battle. */
   readonly campaign?: CampaignBattle;
 }
@@ -62,7 +65,7 @@ export const SANDBOX: BattleSetup = {
 export function sandboxSetup(): BattleSetup {
   const men = bigAsked(location.search);
   if (!men) {
-    const who = elitesAsked(location.search); if (!who) return siegeSetup(SANDBOX, location.search);
+    const who = elitesAsked(location.search); if (!who) return passSetup(siegeSetup(SANDBOX, location.search), location.search);
     const armies = eliteArmies(who);
     return { ...SANDBOX, factions: who, names: [armies[0].name, armies[1].name], elites: [ELITE[who[0]][0], ELITE[who[1]][0]], config: () => ({ ...SANDBOX.config(), armies }) };
   }
