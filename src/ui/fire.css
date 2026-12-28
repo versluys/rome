@@ -76,5 +76,5 @@
 /* The page while a map, a battle or the way back from one is loaded, over the ridge at dusk */
 .sierra.sierra>.wait,.sierra.sierra .room>.wait{background:linear-gradient(rgb(20 19 24/.35),rgb(20 19 24/.6)),url(../../assets/paintings/ridge.webp) 0 0/cover #1B2030}
 
-/* The tooltip of something on the map (src/ui/tip.ts). Elsewhere it is as it was. */
-#tip.fire{border:1px solid #4A526A;border-bottom:2px solid #EE6A2C;border-radius:3px;background:var(--stone);box-shadow:0 0 0 1px rgb(12 11 16/.6),0 8px 26px rgb(12 11 16/.6),0 6px 26px -6px rgb(238 106 44/.45)}
+/* The tooltip of something on the screens or the campaign map (src/ui/tip.ts). In a battle it is as it was. */
+#tip.fire{border:1px solid #6B7592;border-bottom:2px solid #EE6A2C;border-radius:3px;background:var(--stone);box-shadow:0 0 0 2px rgb(12 11 16/.7),0 10px 34px 4px rgb(12 11 16/.75),0 6px 26px -6px rgb(238 106 44/.45)}

@@ -143,6 +143,8 @@ const CSS = `
 #mapRoot.play .meet .side .kp:not(:first-child){margin-left:5px}
 /* The sound panel hangs under the bar: while it is open it lies over news that comes in. */
 #mapRoot.play:not(.facing) .cbar:has(#sndBox:not([hidden])){z-index:2}
+#mapRoot.play #snd #sndBox :is(p,#sndTest){font-size:14px}
+#mapRoot.play #snd #sndBox #sndClose{min-width:46px;padding:0;font-size:22px}
 #mapRoot.play .back{position:absolute;left:50%;top:max(8px,env(safe-area-inset-top));transform:translateX(-50%);z-index:3;padding:0 18px 0 14px;font:700 17px/1.15 "Alegreya Sans",system-ui,sans-serif;white-space:nowrap}
 #mapRoot.play .back.low{top:calc(max(8px,env(safe-area-inset-top)) + 68px)}
 #mapRoot.play.facing .back{display:none}
@@ -163,7 +165,11 @@ const CSS = `
   #mapRoot.play .news li>span{padding:3px 8px}
   #mapRoot.play .news.low{top:calc(max(8px,env(safe-area-inset-top)) + 58px);max-height:calc(100% - 190px)}
   #mapRoot.play.army .news{max-height:112px}
-  #mapRoot.play .news .go{font-size:14px;line-height:1.3;min-height:0;padding:3px 8px}
+  #mapRoot.play .news .go{font-size:14px;line-height:1.3;min-height:44px;padding:3px 8px}
+  /* Left of its button, clear of End turn. */
+  #mapRoot.play #snd #sndBox{right:160px}
+  #mapRoot.play #snd #sndBox input{height:44px}
+  #mapRoot.play #snd #sndBox .say button{min-height:44px}
   #mapRoot.play .minfo{width:240px;max-height:calc(100% - 76px)}
   #mapRoot.play table{font-size:14px}
   #mapRoot.play .mmarch{padding:6px 10px;max-width:calc(100% - max(8px,env(safe-area-inset-left)) - max(8px,env(safe-area-inset-right)) - 190px)}
