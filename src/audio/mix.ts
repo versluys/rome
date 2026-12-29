@@ -4,8 +4,9 @@
 // LUFS is loudness as the ear judges it, 0 at the top. 6 lower is clearly quieter, and a phone speaker
 // loses anything below about -35 in a normal room. "Heard" is what leaves the speaker with the effects
 // slider where it starts.
-import { MAP_SORTS } from './map-cues';
-import { DEFAULT_FX, DEFAULT_MUSIC } from './settings';
+import { BATTLE_ASIDE, BATTLE_SORTS, spoken, VOICE_ASIDE } from './battle-cues';
+import { MAP_SORTS, ofMap } from './map-cues';
+import { DEFAULT_FX, DEFAULT_MUSIC, DEFAULT_VOICE } from './settings';
 
 export const NEAR = 'clash.near', CROWD = 'clash.crowd', FEET = 'march.feet', MURMUR = 'march.murmur';
 export const HOOVES = 'hooves.run', HIT = 'charge.hit', ROAR = 'charge.roar', BOW = 'bow.loose', JAVELIN = 'javelin.throw';
@@ -23,7 +24,7 @@ export const BIG = 5;
 const PLAIN = 2;
 export const LOOP = 4;
 export { NOTED } from './map-cues';
-/** The battle's cues. The map's are in map-cues.ts. */
+/** The battle's cues. The map's are in map-cues.ts, the battle's music and voices in battle-cues.ts. */
 export const SORTS: Readonly<Record<string, Sort>> = {
   [HIT]: { lufs: -16, rank: 6 }, [BREAK]: { lufs: -18, rank: 6 }, [ROAR]: { lufs: -19, rank: 5 },
   [CROWD]: { lufs: -20, rank: LOOP }, [FEET]: { lufs: -20, rank: LOOP }, [MURMUR]: { lufs: -20, rank: LOOP },
@@ -32,8 +33,9 @@ export const SORTS: Readonly<Record<string, Sort>> = {
   [NEAR]: { lufs: -19.6, rank: PLAIN }, [BOW]: { lufs: -20, rank: PLAIN }, [JAVELIN]: { lufs: -21, rank: PLAIN },
   [LAND]: { lufs: -20, rank: 1 },
 };
-export const rankOf = (cue: string): number => (SORTS[cue] ?? MAP_SORTS[cue])?.rank ?? PLAIN;
-export const lufsOf = (cue: string): number => (SORTS[cue] ?? MAP_SORTS[cue])?.lufs ?? -20;
+const sortOf = (cue: string): Sort | undefined => SORTS[cue] ?? MAP_SORTS[cue] ?? BATTLE_SORTS[cue];
+export const rankOf = (cue: string): number => sortOf(cue)?.rank ?? PLAIN;
+export const lufsOf = (cue: string): number => sortOf(cue)?.lufs ?? -20;
 
 const db = (v: number): number => 20 * Math.log10(v);
 export const volume = (decibels: number): number => 10 ** (decibels / 20);
@@ -41,6 +43,8 @@ export const volume = (decibels: number): number => 10 ** (decibels / 20);
 export const START_DB = db(DEFAULT_FX);
 /** The music slider starts at 0.7, which lets 0.49 through: 6.2 dB down. */
 export const START_MUSIC_DB = db(DEFAULT_MUSIC);
+/** The voices slider starts where the effects slider does. */
+export const START_VOICE_DB = db(DEFAULT_VOICE);
 /** Ten times the men sound this much louder, dB. Ten times the sound would be 10; a little less lets 40 men be heard. */
 const PER_TENFOLD = 7;
 /** Turns loudness into shares that can be added up, man by man, and back. */
@@ -115,6 +119,8 @@ export const STEP = { lead: 0.07, down: 0.012, hold: 0.47, back: 0.4 } as const;
  * before the sound, slowly enough to be no cut, and starts to come back `early` before the sound has died away.
  */
 export const ASIDE = { by: 16, lead: 0.07, down: 0.15, early: 0.6, back: 0.9 } as const;
+/** How far the music steps back for a big sound, dB. */
+export const asideOf = (cue: string): number => (ofMap(cue) ? ASIDE.by : spoken(cue) ? VOICE_ASIDE : BATTLE_ASIDE);
 /** Music that has to go fades out over this long, seconds. */
 export const OUT = 2.5;
 

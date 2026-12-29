@@ -195,6 +195,7 @@ class Sources:
             out.write_bytes(data)
         sha = hashlib.sha256(out.read_bytes()).hexdigest()
         pins = json.loads(PINS.read_text()) if PINS.exists() else {}
+        pins |= {key: f["sha"]} if "sha" in f else {}           # a script may keep the pins of its own recordings (mapnews.py)
         if key not in pins:
             print(f"  not pinned yet: \"{key}\": \"{sha}\"")
         elif pins[key] != sha:

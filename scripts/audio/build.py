@@ -3,11 +3,14 @@
 
     python scripts/audio/build.py <target> --cache <dir>
 
-Targets: music, clash, cues, march, battle, battle-try, campaign, campaign-try, lands (or almadena, tallas, morivik for one of them), voices (or voices-qwen, voices-chatterbox for one tool's
+Targets: officer-voice (the sample the officer's voice is copied from), officer-1 to officer-6 (a sixth of his new lines and the war
+cries each, #405), officer-rows (only their rows and cues), fight (the music of the battle and its six voices), fight-try (the same music into the cache only), fight-rows (only their
+rows and cues, from the files on disk, for use after a merge), music, clash, cues, march, battle, battle-try, campaign, campaign-try, lands (or almadena, tallas, morivik for one of them), voices (or voices-qwen, voices-chatterbox for one tool's
 takes, then voices), all, and check, which measures the files and changes nothing. battle-try builds the
 battle effects into the cache only, and prints what they measure; campaign-try does the same for the campaign
 map. search and look find and measure candidate
-recordings (see look.py). clash, cues, march, battle, campaign and voices need Freesound and Hugging Face, so they run in the audio-build workflow."""
+recordings (see look.py). mapnews builds the five smaller news of the map (#406); mapnews-rows writes only their license rows
+and the manifest, from the files on disk; mapnews-hear listens for words. clash, cues, march, battle, campaign and voices need Freesound and Hugging Face, so they run in the audio-build workflow."""
 import argparse
 import importlib
 import json
@@ -23,14 +26,17 @@ OUT = HERE.parents[1] / "assets" / "audio"
 import numpy as np  # noqa: E402
 
 import battle  # noqa: E402
+import battlemusic  # noqa: E402
 import campaign  # noqa: E402
 import clash  # noqa: E402
 import dsp  # noqa: E402
 import lands  # noqa: E402
 import look  # noqa: E402
 import mapmusic  # noqa: E402
+import mapnews  # noqa: E402
 import march  # noqa: E402
 import music  # noqa: E402
+import officer  # noqa: E402
 import sources  # noqa: E402
 import voices  # noqa: E402
 
@@ -40,10 +46,14 @@ SR_TOP = dsp.SR / 2
 LISTEN_LUFS = {"clash": -18.0, "music": -18.0, "voice": -16.0}
 
 # Questions for Eric's ears, newest first. How each version was made, by its letter.
-CHOICES = [("map-seasons", 1, "New: a season begins", "The same four notes, first in spring, then in winter. The game now uses A.")]
+CHOICES = [("battle-morivik", 1, "New: the battle music of Morivik", "A battle in a minute: the armies wait, the lines close, they fight, and it is won. The game now uses A.")]
 CHOICE_HOW = {
-    "map-seasons": [("a", "Carried by horns."), ("b", "Carried by plucked strings and a flute.")],
+    "battle-morivik": [("a", "Grown out of the piece you kept: harp, flute, bowed strings, war horns and shields."),
+                       ("b", "The band you picked for the map: wooden flutes, great drums, a hand drum, plucked bass and bagpipe drones. One steady beat, near that of the map.")],
 }
+# Eric answered all of these on Dec 28, 2026, so the page does not ask again. Their files stay: the voice cues are copies of the picked ones.
+ANSWERED = {*(f"voice-{k}-3" for k in ("hold", "charge", "flank", "pursue", "cry", "crowd")), "new-marching", "new-murmur", "kept-clash", "kept-aquilar", "kept-morivik"}
+ANSWERED_FILES = ("listen/voice-", "listen/clash-a", "listen/music-")
 PICKED = "Kept from round one, unchanged."
 NEW = [
     {"id": "new-marching", "title": "New: marching", "about": "Plays while troops are on the move.", "loop": True,
@@ -209,12 +219,11 @@ def spiral_1(out, got):
 
 
 def do_campaign(src, book, cache):
-    """Spiral 4: the campaign map with its music, and the listening pair that goes with it. No file of the battle is touched."""
+    """Spiral 4: the campaign map with its music. No file of the battle is touched."""
     band = mapmusic.Band(src)
-    played = {f"turn.{k}": [mapmusic.turn(band, k)] for k in ("spring", "summer", "autumn", "winter")}
+    played = {f"turn.{k}": [mapmusic.turn(band, k, kind)] for k, kind in mapmusic.TURNS.items()}
     played |= {f"news.{k}": [mapmusic.news(band, k, i) for i in range(2)] for k in ("battle", "good", "bad")}
     played |= {"music.calm": [mapmusic.wide(src)], "music.travel": [mapmusic.travel(src)]}
-    seasons = {kind: mapmusic.scene_seasons([mapmusic.turn(band, k, kind) for k in ("spring", "winter")]) for kind in "ab"}
     band_credit = src.credits() + [OURS]
     kit = campaign.Kit(src)
     kit_credit = src.credits()
@@ -229,8 +238,6 @@ def do_campaign(src, book, cache):
             book.ship(x, name, want["lufs"], credit, campaign.DID.get(cue) or campaign.DID[cue.split(".")[0]], kbps=want["kbps"], rate=32000 if want.get("loop") else None)
         for r in [r for r in book.rows if r.startswith(f"cues/{stem}") and r not in names]:
             (book.out / r).unlink(missing_ok=True)
-    for k in "ab":
-        book.ship(seasons[k], f"listen/map-seasons-{k}.mp3", LISTEN_LUFS["music"], band_credit, campaign.DID["music"], kbps=64)
     town = book.out / "cues/map-town.mp3"
     for lang in ("en", "nl", "it", "es", "de"):
         print(f"  the recognizer, told to expect {lang}, hears in the town: {voices.hear(cache, [(town, lang)])[str(town)]!r}")
@@ -325,6 +332,29 @@ def the_lands(out, got):
     return bad + ([f"the soundtrack of the lands is {size / 1e6:.2f} MB, over {campaign.LANDS_MB} MB"] if size > campaign.LANDS_MB * 1e6 else [])
 
 
+def do_fight(src, book, cache, only=None):
+    """The music of the battle (#404) and the six voice cues (#405)."""
+    battlemusic.render(src, OUT, only)
+    do_fight_rows(src, book, cache)
+
+
+def do_fight_pair(src, book, cache):
+    """The two versions of the battle music of Morivik for the listening page. The game's own files are not touched."""
+    battlemusic.pair(src, book, OURS)
+
+
+def do_fight_rows(src, book, cache):
+    battlemusic.rows(OUT, book, OURS)
+
+
+def try_fight(src, book, cache):
+    out = cache / "try-fight"
+    shutil.rmtree(out, ignore_errors=True)
+    battlemusic.render(src, out)
+    got = {f.relative_to(out).as_posix(): dsp.measure(f) for f in out.rglob("*.mp3")}
+    print("\n".join(["PROBLEMS:"] + [b for b in battlemusic.check(out, got) if not b.startswith("voice.")]))
+
+
 def do_voices(src, book, cache, only=None):
     for tool in ([only] if only else voices.TOOLS):
         takes = voices.make_takes(cache, tool)
@@ -403,8 +433,12 @@ def manifest():
     near = sorted((OUT / "cues").glob("clash-near-*.mp3"), key=lambda p: int(p.stem.split("-")[-1]))
     cues = {"clash.near": rel(near), "clash.crowd": rel(sorted((OUT / "cues").glob("clash-crowd.*"))),
             "march.feet": rel(sorted((OUT / "cues").glob("march-feet.*"))), "march.murmur": rel(sorted((OUT / "cues").glob("march-murmur.*")))}
+    cues |= mapnews.cues(OUT)
     order = lambda p: int(p.stem.split("-")[-1]) if p.stem[-1].isdigit() else 0
     cues |= {cue: rel(sorted((OUT / "cues").glob(f"{cue.replace('.', '-')}*.mp3"), key=order)) for cue in (*battle.SPEC, *campaign.SPEC, *campaign.LANDS)}
+    cues |= {cue: rel(sorted((OUT / "cues").glob(f"{cue.replace('.', '-')}*.mp3"))) for cue in battlemusic.CUES}
+    cues |= officer.cues(OUT)
+    listen = [g for g in listen if g["id"] not in ANSWERED]
     dsp.dump({"version": 1, "listen": listen, "cues": {k: v for k, v in cues.items() if v}}, OUT / "manifest.json")
 
 
@@ -415,7 +449,7 @@ def check():
     files = {p.relative_to(OUT).as_posix() for p in OUT.rglob("*") if p.is_file() and p.suffix != ".json"}
     bad = [f"no license row: {f}" for f in files - rows] + [f"row without a file: {f}" for f in rows - files]
     named = [v["file"] for g in man["listen"] for v in g["versions"]] + [f for c in man["cues"].values() for f in c]
-    bad += [f"in the manifest but missing: {f}" for f in set(named) - files] + [f"not in the manifest: {f}" for f in files - set(named)]
+    bad += [f"in the manifest but missing: {f}" for f in set(named) - files] + [f"not in the manifest: {f}" for f in files - set(named) if not f.startswith(ANSWERED_FILES)]
     got = {}
     print(f"{'file':32s} {'s':>6s} {'LUFS':>6s} {'dBTP':>6s} {'head ms':>8s} {'tail ms':>8s} {'KB':>5s}")
     for f in sorted(files):
@@ -428,14 +462,17 @@ def check():
         if max(l) - min(l) > 1:
             bad.append(f"{g['id']}: versions differ by {max(l) - min(l):.1f} LU")
     bad += spiral_1(OUT, got) + spiral_4(OUT, got) + the_lands(OUT, got)
+    bad += battlemusic.check(OUT, got)
     for f in [f for cue in ("clash.crowd", "march.feet", "march.murmur") for f in man["cues"].get(cue, [])]:
         joins(OUT / f)
+    bad += mapnews.check(OUT, got)
+    bad += officer.check(OUT, got)
     size = sum(p.stat().st_size for p in OUT.rglob("*") if p.is_file())
     print(f"total {size / 1e6:.2f} MB")
-    # 8 MB until Dec 27, 2026. The soundtrack of the lands (#403) added 2.5 MB of its own, which a player loads piece by
-    # piece as the lands come into view, and half a megabyte is left for the rows and lists that go with it.
-    if size > 11e6:
-        bad.append("over 11 MB")
+    # 8 MB until Dec 27, 2026. The lands (#403) raise it to 11, and the music of the battle (#404) adds 2.8 of its own.
+    # The officer's new lines and the war cries (#405) take it to 16.
+    if size > 16e6:
+        bad.append("over 16 MB")
     print("\n".join(["PROBLEMS:"] + bad) if bad else "All checks pass.")
     return not bad
 
@@ -443,7 +480,9 @@ def check():
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     tools = {f"voices-{t}": (lambda s, b, c, t=t: do_voices(s, b, c, t)) for t in voices.TOOLS}
-    steps = {"music": do_music, "clash": do_clash, "cues": do_cues, "march": do_march, "battle": do_battle, "charge": do_charge, "battle-try": try_battle, "campaign": do_campaign, "campaign-try": try_campaign, "lands": do_lands, **{k: (lambda s, b, c, k=k: do_lands(s, b, c, k)) for k in ("almadena", "tallas", "morivik")}, "voices": do_voices, **tools}
+    steps = {"music": do_music, "clash": do_clash, "cues": do_cues, "march": do_march, "battle": do_battle, "charge": do_charge, "battle-try": try_battle, "campaign": do_campaign, "campaign-try": try_campaign, "lands": do_lands, **{k: (lambda s, b, c, k=k: do_lands(s, b, c, k)) for k in ("almadena", "tallas", "morivik")}, "voices": do_voices, "mapnews": mapnews.build, "mapnews-rows": mapnews.rows, "mapnews-hear": mapnews.hear, **tools}
+    steps |= officer.STEPS
+    steps |= {"fight": do_fight, "fight-rows": do_fight_rows, "fight-try": try_fight, "fight-pair": do_fight_pair}
     ap.add_argument("target", choices=[*steps, "all", "check", "look", "search"])
     ap.add_argument("--cache", default=".audio-cache")
     a = ap.parse_args()
@@ -456,10 +495,10 @@ def main():
     if a.target == "search":
         return look.search()
     src, book = sources.Sources(cache), Book()
-    for t in (["music", "clash", "cues", "march", "battle", "campaign", "lands", "voices"] if a.target == "all" else [a.target]):
+    for t in (["music", "clash", "cues", "march", "battle", "campaign", "lands", "voices", "mapnews", "fight"] if a.target == "all" else [a.target]):
         print(f"== {t}", flush=True)
         steps[t](src, book, cache)
-        if t.endswith("-try"):
+        if t.endswith(("-try", "-hear")):
             return
         if not t.startswith("voices-"):          # those only record takes
             book.save()

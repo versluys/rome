@@ -37,6 +37,14 @@ In the frame loop, directly above `armies.frame(S);`:
 
 A campaign plays its battles one after the other with the same sound object. That is fine: the first `frame()` after a map has had its turn gives the battle its sounds back.
 
+**The battle's music (issue #404) and the officer (issue #405) need no line of their own.** Sound works out which side the player commands: Begin battle calls `SIM.setAI` for his side first, and that is the first `setAI` in `S.orderLog`. A replay repeats it. Whoever changes the order of the calls in `begin()` (`src/render/input/actions.ts`) must then give sound the side itself, as `me` in the object `src/render/sound.ts` passes: `get me() { return turn!.session.me; },`.
+
+- **Files.** The cues are `battle.<aquilar|morivik>.<wait|close|fight|won|lost>` and `voice.<what he says>`, where up to four files are four ways to say it. Each war cry and each answer is a cue by itself. `src/audio/battle-cues.ts` lists them, how loud their files must be and how loud each is heard. A cue without a file is silent. Music is fetched when it is wanted, and at most two pieces are unpacked.
+- **Which music.** His own army's set, or else the enemy's, or else Aquilar's. `wait` until the lines of foot are within 110 m, `close` until 8% of all men (or 150) are in hand-to-hand fight, `fight` until fewer than 5.5% (and fewer than 100 men) have been fighting for 6 seconds. A mood holds for 10 seconds and changes on a bar line, every 2.5 seconds. The end of the battle comes at once. A draw has no music. `src/audio/battle-music.ts` decides.
+- **How long.** Three rounds of a loop, then 20 seconds without music, unless the mood changes. In a pause it goes on 4 dB softer.
+- **When the page stops drawing the battle** (the campaign's menu, or the end of it) the music fades out after about 2 seconds, and is back with the next frame. Sound cannot tell a menu from the end.
+- **The officer.** One line at a time, 8 seconds of silence between two, the same matter at most once in 45, and never twice running in the same words. The more urgent wins: the war cry, the end of the battle, `general`, `flank`, `leader`, `last`, `hold`, `pursue`, `volley`, `charge`. Only for the player's own army. Each of the four armies has three or four war cries in its own tongue, and a battle has another than the one before. Only that one is fetched. A phone holds two ways to say each thing, and other ones the next battle. The Voices slider governs him, and everything smaller steps back while he speaks. `src/audio/voices.ts` decides.
+
 ## 3. The campaign map (issue #340): `src/render/map/sound.ts` and `src/render/campaign/index.ts`
 
 These lines are on main since PR 355. The file `src/render/map/sound.ts` builds the `MapView` that sound reads: the camera, what lies at a point, km to the nearest broad river and to the nearest city he has found, the season, and who is on the move. It takes them from the map's own files and from `CampaignArmies.qa`, which lists only what is drawn. **Nothing hidden may ever get into `moving()`.** `src/render/map/sound.test.ts` plays real turns and checks it. Trade ships need one more line there, with the kind `fleet`, once they are drawn.
@@ -67,6 +75,12 @@ Nothing is called from the map's frame loop. Sound looks at the map ten times a 
   - Under the menu or a city (`quiet`), or with a sea battle on show, it goes on, 4 dB softer. When the map closes it fades out over 2.5 seconds, and the other piece is next when it opens anew.
   - A piece is fetched and unpacked 6 seconds before it begins, or when another land is in view, and let go when it is over. One takes up to 18 MB, and there are never more than two.
 - One piece of good news and one of bad play in a turn. The rest of that turn's news is silent, also after a battle that opened the map anew.
+- **The smaller news needs no line of its own (issue #406).** It comes from `ordered` and `told`, and `src/audio/map-news.ts` decides it from the event and the campaign's state, never from the words of a line.
+  - `news.envoy`: an envoy of another faction waits for his answer. `news.elite`: an elite unit of his is ready. `news.town`: a town of his stands. `news.smiths`: his foundry or forge stands, or goes up a level, or his smiths made the first of a good. `news.built`: any other building of his does, or a city of his has grown.
+  - At most two of the five play in a turn, each at most once, and the first in that order win. The limit holds when the map opens anew after a battle.
+  - They come after a battle, good news and bad news, in the same queue. So they wait until he has been told of all of those that the order brought. They do not wait for the marches after that.
+  - A `trained` event does not say which unit it is about. Sound looks at who was in training in that place before the turn and is due now, so `ordered` has to get every state in turn, as it does.
+  - They are heard a little softer than good and bad news, and the rest of the map steps back less for them.
 
 - Neither call can throw into the frame loop. After an unexpected error sound turns itself off with one console warning.
 - With `assets/audio/` missing or empty, the build works, the battle is silent and the panel says so.
@@ -81,4 +95,4 @@ Nothing is called from the map's frame loop. Sound looks at the map ten times a 
 
 ## Seeing the levels
 
-Open the battle or a campaign with `?sound=levels` in the address. A small box at the bottom left shows the same numbers four times a second. Tap or click once so the browser lets sound start. The numbers are worked out from the files' loudness and the volumes in force. They leave out what the limiter takes off when a lot happens at once.
+Open the battle or a campaign with `?sound=levels` in the address. A small box at the bottom left shows the same numbers four times a second. Tap or click once so the browser lets sound start. In a battle a line above them says what the music is, which side sound takes for the player's, how many men fight, how far apart the lines are, and the officer's last line. For scripts the same is in `window.__sound.now`: `music`, `me`, and `voices`, his last lines with the battle time and the unit. The numbers are worked out from the files' loudness and the volumes in force. They leave out what the limiter takes off when a lot happens at once.

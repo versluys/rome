@@ -2,253 +2,22 @@
   "version": 1,
   "listen": [
     {
-      "id": "map-seasons-1",
-      "title": "New: a season begins",
-      "about": "The same four notes, first in spring, then in winter. The game now uses A.",
+      "id": "battle-morivik-1",
+      "title": "New: the battle music of Morivik",
+      "about": "A battle in a minute: the armies wait, the lines close, they fight, and it is won. The game now uses A.",
       "versions": [
         {
           "id": "a",
           "label": "A",
-          "how": "Carried by horns.",
-          "file": "listen/map-seasons-a.mp3",
+          "how": "Grown out of the piece you kept: harp, flute, bowed strings, war horns and shields.",
+          "file": "listen/battle-morivik-a.mp3",
           "loop": false
         },
         {
           "id": "b",
           "label": "B",
-          "how": "Carried by plucked strings and a flute.",
-          "file": "listen/map-seasons-b.mp3",
-          "loop": false
-        }
-      ]
-    },
-    {
-      "id": "voice-hold-3",
-      "title": "\"Hold the line!\"",
-      "about": "An officer shouts across the field.",
-      "versions": [
-        {
-          "id": "a",
-          "label": "A",
-          "how": "The version you picked. Lasts 1.1 seconds.",
-          "file": "listen/voice-hold-picked.mp3",
-          "loop": false
-        },
-        {
-          "id": "b",
-          "label": "B",
-          "how": "Chatterbox copying a new voice: a hoarse, desperate officer. Lasts 0.9 seconds.",
-          "file": "listen/voice-hold-tough.mp3",
-          "loop": false
-        },
-        {
-          "id": "c",
-          "label": "C",
-          "how": "The same take as B with more rasp and strain added by the computer. Lasts 0.9 seconds.",
-          "file": "listen/voice-hold-rasp.mp3",
-          "loop": false
-        }
-      ]
-    },
-    {
-      "id": "voice-charge-3",
-      "title": "\"Cavalry, charge!\"",
-      "about": "An officer shouts across the field.",
-      "versions": [
-        {
-          "id": "a",
-          "label": "A",
-          "how": "The version you picked. Lasts 1.6 seconds.",
-          "file": "listen/voice-charge-picked.mp3",
-          "loop": false
-        },
-        {
-          "id": "b",
-          "label": "B",
-          "how": "Chatterbox copying a new voice: a hoarse, desperate officer. Lasts 1.7 seconds.",
-          "file": "listen/voice-charge-tough.mp3",
-          "loop": false
-        },
-        {
-          "id": "c",
-          "label": "C",
-          "how": "The same take as B with more rasp and strain added by the computer. Lasts 1.7 seconds.",
-          "file": "listen/voice-charge-rasp.mp3",
-          "loop": false
-        }
-      ]
-    },
-    {
-      "id": "voice-flank-3",
-      "title": "\"Our flank is failing!\"",
-      "about": "An officer shouts across the field.",
-      "versions": [
-        {
-          "id": "a",
-          "label": "A",
-          "how": "The version you picked. Lasts 1.1 seconds.",
-          "file": "listen/voice-flank-picked.mp3",
-          "loop": false
-        },
-        {
-          "id": "b",
-          "label": "B",
-          "how": "Chatterbox copying a new voice: a hoarse, desperate officer. Lasts 1.4 seconds.",
-          "file": "listen/voice-flank-tough.mp3",
-          "loop": false
-        },
-        {
-          "id": "c",
-          "label": "C",
-          "how": "The same take as B with more rasp and strain added by the computer. Lasts 1.4 seconds.",
-          "file": "listen/voice-flank-rasp.mp3",
-          "loop": false
-        }
-      ]
-    },
-    {
-      "id": "voice-pursue-3",
-      "title": "\"They are breaking! After them!\"",
-      "about": "An officer shouts across the field.",
-      "versions": [
-        {
-          "id": "a",
-          "label": "A",
-          "how": "The version you picked. Lasts 1.9 seconds.",
-          "file": "listen/voice-pursue-picked.mp3",
-          "loop": false
-        },
-        {
-          "id": "b",
-          "label": "B",
-          "how": "Chatterbox copying a new voice: a hoarse, desperate officer. Lasts 2.1 seconds.",
-          "file": "listen/voice-pursue-tough.mp3",
-          "loop": false
-        },
-        {
-          "id": "c",
-          "label": "C",
-          "how": "The same take as B with more rasp and strain added by the computer. Lasts 2.1 seconds.",
-          "file": "listen/voice-pursue-rasp.mp3",
-          "loop": false
-        }
-      ]
-    },
-    {
-      "id": "voice-cry-3",
-      "title": "War cry: \"Ad arma!\", one man",
-      "about": "Latin for \"To arms!\", the shout of a Roman army hurrying out to fight, in Caesar's Civil War.",
-      "versions": [
-        {
-          "id": "a",
-          "label": "A",
-          "how": "The version you picked. Lasts 1.8 seconds.",
-          "file": "listen/voice-cry-picked.mp3",
-          "loop": false
-        },
-        {
-          "id": "b",
-          "label": "B",
-          "how": "Chatterbox copying a new voice: a hoarse, desperate officer. Lasts 1.8 seconds.",
-          "file": "listen/voice-cry-tough.mp3",
-          "loop": false
-        },
-        {
-          "id": "c",
-          "label": "C",
-          "how": "The same take as B with more rasp and strain added by the computer. Lasts 1.8 seconds.",
-          "file": "listen/voice-cry-rasp.mp3",
-          "loop": false
-        }
-      ]
-    },
-    {
-      "id": "voice-crowd-3",
-      "title": "War cry, a crowd: \"Ad arma!\"",
-      "about": "One man calls it, then a rank of men answers twice.",
-      "versions": [
-        {
-          "id": "a",
-          "label": "A",
-          "how": "The version you picked. Each shout lasts 0.7 seconds.",
-          "file": "listen/voice-crowd-picked.mp3",
-          "loop": false
-        },
-        {
-          "id": "b",
-          "label": "B",
-          "how": "Chatterbox copying a new voice: a hoarse, desperate officer. Each shout lasts 0.7 seconds.",
-          "file": "listen/voice-crowd-tough.mp3",
-          "loop": false
-        }
-      ]
-    },
-    {
-      "id": "new-marching",
-      "title": "New: marching",
-      "about": "Plays while troops are on the move.",
-      "versions": [
-        {
-          "id": "a",
-          "label": "A",
-          "how": "Free recordings of single steps, mail, buckles and gear, laid out as about 260 men on grass and dirt.",
-          "file": "cues/march-feet.mp3",
-          "loop": true
-        }
-      ]
-    },
-    {
-      "id": "new-murmur",
-      "title": "New: murmur",
-      "about": "Plays under the marching.",
-      "versions": [
-        {
-          "id": "a",
-          "label": "A",
-          "how": "Free recordings of talking crowds, lowered and shuffled so that no words are left.",
-          "file": "cues/march-murmur.mp3",
-          "loop": true
-        }
-      ]
-    },
-    {
-      "id": "kept-clash",
-      "title": "Kept: the clash",
-      "about": "Kept from round one, unchanged.",
-      "versions": [
-        {
-          "id": "a",
-          "label": "A",
-          "how": "Free recordings of blades, wood, drums, running feet and a crowd, cut up and layered.",
-          "file": "listen/clash-a.mp3",
-          "loop": false
-        }
-      ]
-    },
-    {
-      "id": "kept-aquilar",
-      "title": "Kept: Aquilar, before the lines meet",
-      "about": "Kept from round one, unchanged.",
-      "versions": [
-        {
-          "id": "a",
-          "label": "A",
-          "how": "Roman horns over a Spanish 12-beat with hand claps and plucked strings.",
-          "file": "listen/music-a.mp3",
-          "loop": false
-        }
-      ]
-    },
-    {
-      "id": "kept-morivik",
-      "title": "Kept: Morivik, before the lines meet",
-      "about": "Kept from round one, unchanged.",
-      "versions": [
-        {
-          "id": "a",
-          "label": "A",
-          "how": "Harp, flute and drone, then war horns, drums and beaten shields.",
-          "file": "listen/music-b.mp3",
+          "how": "The band you picked for the map: wooden flutes, great drums, a hand drum, plucked bass and bagpipe drones. One steady beat, near that of the map.",
+          "file": "listen/battle-morivik-b.mp3",
           "loop": false
         }
       ]
@@ -275,6 +44,22 @@
     ],
     "march.murmur": [
       "cues/march-murmur.mp3"
+    ],
+    "news.town": [
+      "cues/news-town-1.mp3"
+    ],
+    "news.built": [
+      "cues/news-built-1.mp3",
+      "cues/news-built-2.mp3"
+    ],
+    "news.smiths": [
+      "cues/news-smiths-1.mp3"
+    ],
+    "news.elite": [
+      "cues/news-elite-1.mp3"
+    ],
+    "news.envoy": [
+      "cues/news-envoy-1.mp3"
     ],
     "hooves.run": [
       "cues/hooves-run.mp3"
@@ -434,6 +219,180 @@
     ],
     "music.morivik.travel": [
       "cues/music-morivik-travel-1.mp3"
+    ],
+    "battle.aquilar.wait": [
+      "cues/battle-aquilar-wait.mp3"
+    ],
+    "battle.aquilar.close": [
+      "cues/battle-aquilar-close.mp3"
+    ],
+    "battle.aquilar.fight": [
+      "cues/battle-aquilar-fight.mp3"
+    ],
+    "battle.aquilar.won": [
+      "cues/battle-aquilar-won-1.mp3"
+    ],
+    "battle.aquilar.lost": [
+      "cues/battle-aquilar-lost-1.mp3"
+    ],
+    "battle.morivik.wait": [
+      "cues/battle-morivik-wait.mp3"
+    ],
+    "battle.morivik.close": [
+      "cues/battle-morivik-close.mp3"
+    ],
+    "battle.morivik.fight": [
+      "cues/battle-morivik-fight.mp3"
+    ],
+    "battle.morivik.won": [
+      "cues/battle-morivik-won-1.mp3"
+    ],
+    "battle.morivik.lost": [
+      "cues/battle-morivik-lost-1.mp3"
+    ],
+    "voice.hold": [
+      "cues/voice-hold.mp3",
+      "cues/voice-hold-b.mp3",
+      "cues/voice-hold-c.mp3",
+      "cues/voice-hold-d.mp3"
+    ],
+    "voice.flank": [
+      "cues/voice-flank.mp3",
+      "cues/voice-flank-b.mp3",
+      "cues/voice-flank-c.mp3",
+      "cues/voice-flank-d.mp3"
+    ],
+    "voice.charge": [
+      "cues/voice-charge.mp3",
+      "cues/voice-charge-b.mp3",
+      "cues/voice-charge-c.mp3",
+      "cues/voice-charge-d.mp3"
+    ],
+    "voice.pursue": [
+      "cues/voice-pursue.mp3",
+      "cues/voice-pursue-b.mp3",
+      "cues/voice-pursue-c.mp3",
+      "cues/voice-pursue-d.mp3"
+    ],
+    "voice.cry": [
+      "cues/voice-cry.mp3"
+    ],
+    "voice.crowd": [
+      "cues/voice-crowd.mp3"
+    ],
+    "voice.general": [
+      "cues/voice-general-a.mp3",
+      "cues/voice-general-b.mp3",
+      "cues/voice-general-c.mp3",
+      "cues/voice-general-d.mp3"
+    ],
+    "voice.leader": [
+      "cues/voice-leader-a.mp3",
+      "cues/voice-leader-b.mp3",
+      "cues/voice-leader-c.mp3",
+      "cues/voice-leader-d.mp3"
+    ],
+    "voice.volley": [
+      "cues/voice-volley-a.mp3"
+    ],
+    "voice.last": [
+      "cues/voice-last-a.mp3",
+      "cues/voice-last-b.mp3",
+      "cues/voice-last-c.mp3",
+      "cues/voice-last-d.mp3"
+    ],
+    "voice.won": [
+      "cues/voice-won-a.mp3",
+      "cues/voice-won-b.mp3",
+      "cues/voice-won-c.mp3",
+      "cues/voice-won-d.mp3"
+    ],
+    "voice.lost": [
+      "cues/voice-lost-a.mp3",
+      "cues/voice-lost-b.mp3",
+      "cues/voice-lost-c.mp3",
+      "cues/voice-lost-d.mp3"
+    ],
+    "voice.volley.bow": [
+      "cues/voice-volley-a.mp3",
+      "cues/voice-volley-b.mp3",
+      "cues/voice-volley-c.mp3"
+    ],
+    "voice.volley.throw": [
+      "cues/voice-volley-a.mp3",
+      "cues/voice-volley-d.mp3"
+    ],
+    "voice.cry.aquilar-b": [
+      "cues/voice-cry-aquilar-b.mp3"
+    ],
+    "voice.cry.aquilar-c": [
+      "cues/voice-cry-aquilar-c.mp3"
+    ],
+    "voice.cry.tallas-a": [
+      "cues/voice-cry-tallas-a.mp3"
+    ],
+    "voice.crowd.tallas-a": [
+      "cues/voice-crowd-tallas-a.mp3"
+    ],
+    "voice.cry.tallas-b": [
+      "cues/voice-cry-tallas-b.mp3"
+    ],
+    "voice.crowd.tallas-b": [
+      "cues/voice-crowd-tallas-b.mp3"
+    ],
+    "voice.cry.tallas-c": [
+      "cues/voice-cry-tallas-c.mp3"
+    ],
+    "voice.crowd.tallas-c": [
+      "cues/voice-crowd-tallas-c.mp3"
+    ],
+    "voice.cry.tallas-d": [
+      "cues/voice-cry-tallas-d.mp3"
+    ],
+    "voice.cry.almadena-a": [
+      "cues/voice-cry-almadena-a.mp3"
+    ],
+    "voice.crowd.almadena-a": [
+      "cues/voice-crowd-almadena-a.mp3"
+    ],
+    "voice.cry.almadena-b": [
+      "cues/voice-cry-almadena-b.mp3"
+    ],
+    "voice.crowd.almadena-b": [
+      "cues/voice-crowd-almadena-b.mp3"
+    ],
+    "voice.cry.almadena-c": [
+      "cues/voice-cry-almadena-c.mp3"
+    ],
+    "voice.cry.almadena-d": [
+      "cues/voice-cry-almadena-d.mp3"
+    ],
+    "voice.crowd.almadena-d": [
+      "cues/voice-crowd-almadena-d.mp3"
+    ],
+    "voice.cry.morivik-a": [
+      "cues/voice-cry-morivik-a.mp3"
+    ],
+    "voice.crowd.morivik-a": [
+      "cues/voice-crowd-morivik-a.mp3"
+    ],
+    "voice.cry.morivik-b": [
+      "cues/voice-cry-morivik-b.mp3"
+    ],
+    "voice.crowd.morivik-b": [
+      "cues/voice-crowd-morivik-b.mp3"
+    ],
+    "voice.cry.morivik-c": [
+      "cues/voice-cry-morivik-c.mp3"
+    ],
+    "voice.crowd.morivik-c": [
+      "cues/voice-crowd-morivik-c.mp3"
+    ],
+    "voice.cry.morivik-d": [
+      "cues/voice-cry-morivik-d.mp3"
+    ],
+    "voice.crowd.morivik-d": [
+      "cues/voice-crowd-morivik-d.mp3"
     ]
   }
 }

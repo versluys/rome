@@ -47,25 +47,25 @@ export class Tune {
   /** Whether any of this piece can still be heard, its last notes too. */
   sounds(cue: string): boolean { return [...this.all].some(p => p.cue === cue); }
 
-  /** gone: it has ended, by itself or after a fade. One that is still on plays its last notes under it. */
-  begin(cue: string, buf: AudioBuffer, g: number, gone: () => void): void {
+  /** gone: it has ended, by itself or after a fade. One that is still on plays its last notes under it. wait: seconds from now. rounds: so often without a gap. */
+  begin(cue: string, buf: AudioBuffer, g: number, gone: () => void, wait = 0, rounds = 1): void {
     const { ctx } = this, src = ctx.createBufferSource(), gain = ctx.createGain();
     src.buffer = buf; gain.gain.value = g; src.connect(gain).connect(this.aside);
     const piece: Piece = { cue, src, gain, g };
     src.onended = () => { this.all.delete(piece); if (this.on === piece) this.on = null; gain.disconnect(); if (!this.all.size) this.until = 0; gone(); };
-    this.on = piece; this.all.add(piece); this.until = ctx.currentTime + buf.duration;
-    src.start(ctx.currentTime);
+    this.on = piece; this.all.add(piece); this.until = ctx.currentTime + wait + rounds * buf.duration;
+    src.loop = rounds > 1; src.start(ctx.currentTime + wait); if (src.loop) src.stop(this.until);
   }
   level(g: number): void {
     if (!this.on || Math.abs(this.on.g - g) < 0.002) return;
     this.on.g = g; this.on.gain.gain.cancelScheduledValues(this.ctx.currentTime); this.on.gain.gain.setTargetAtTime(g, this.ctx.currentTime, 0.4);
   }
   /** A call sounds between these two moments: the music makes room for it. */
-  stepAside(from: number, until: number): void { const at = Math.max(this.ctx.currentTime, from - ASIDE.lead); this.step.go(volume(-ASIDE.by), at, Math.max(at + 0.5, until - ASIDE.early), this.ctx.currentTime); }
-  /** Fade out and stop: evenly to the ear, some 40 dB in this many seconds. */
-  end(seconds: number): void {
-    const { on, ctx } = this; if (!on) return;
-    this.on = null; this.until = Math.min(this.until, ctx.currentTime + seconds);
-    for (const { gain, src } of this.all) { gain.gain.cancelScheduledValues(ctx.currentTime); gain.gain.setTargetAtTime(0, ctx.currentTime, seconds / 4.6); src.stop(ctx.currentTime + seconds); }
+  stepAside(from: number, until: number, by: number = ASIDE.by): void { const at = Math.max(this.ctx.currentTime, from - ASIDE.lead); this.step.go(volume(-by), at, Math.max(at + 0.5, until - ASIDE.early), this.ctx.currentTime); }
+  /** Fade out and stop: evenly to the ear, some 40 dB in this many seconds. wait: it begins so many seconds from now. */
+  end(seconds: number, wait = 0): void {
+    const { on, ctx } = this, at = ctx.currentTime + wait; if (!on) return;
+    this.on = null; this.until = Math.min(this.until, at + seconds);
+    for (const { gain, src } of this.all) { gain.gain.cancelScheduledValues(ctx.currentTime); gain.gain.setTargetAtTime(0, at, seconds / 4.6); src.stop(at + seconds); }
   }
 }

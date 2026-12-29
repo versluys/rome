@@ -72,10 +72,14 @@ def up(notes, semis):
 
 # --- the seasons ---------------------------------------------------------------------------------------
 
+# Eric, Dec 28, 2026: "Use the first from A and the winter from B." He has not said anything of summer and autumn.
+TURNS = {"spring": "a", "summer": "a", "autumn": "a", "winter": "b"}
+
+
 def turn(band, season, kind="a"):
     """THE FIGURE once, 2.6 to 3.9 seconds. Same notes and same rhythm all year; what changes is who plays it, how fast,
     and whether the third note is bright or dark. Kind a is carried by horns. Kind b is the same figure on
-    plucked strings and flute with the drum, for the listening page."""
+    plucked strings and flute with the drum."""
     d = Desk(5.0)
     beat = {"spring": 0.27, "summer": 0.25, "autumn": 0.30, "winter": 0.36}[season]
     at = [0.02 + beat * k for k in (0, 1, 2, 3.5)]
@@ -283,14 +287,3 @@ def travel(src):
     x = d.mix(0.2, dsp.space(2.2, 15, 170, 5000, early=0.2))
     x = dsp.filt(dsp.shelf(x[:int(43.2 * SR)], 2800, 2), "highpass", 38)
     return dsp.fade(x, 0.05, 2.6)
-
-
-def scene_seasons(turns):
-    """Four seasons one after another, for the listening page."""
-    out = np.zeros((int((sum(len(x) for x in turns) / SR + 0.35 * 3) * SR) + 8, 2))
-    i = 0
-    for x in turns:
-        x = x / np.sqrt((x ** 2).mean()) * 0.1
-        out[i:i + len(x)] += x
-        i += len(x) + int(0.35 * SR)
-    return out

@@ -20,10 +20,14 @@ export interface Guest {
   readonly cap: number;
   /** See EngineDeps.lazy. */
   readonly lazy?: boolean;
+  /** See EngineDeps.later and EngineDeps.ways. */
+  readonly later?: readonly string[]; readonly ways?: number;
   /** What the button "Test sound" plays. */
   test(e: SoundEngine): void;
   /** Its engine is there. The sounds may still be loading. */
   ready(e: SoundEngine): void;
+  /** For `window.__sound.now`: what else it does at the moment. */
+  readonly now?: () => Readonly<Record<string, unknown>>;
   /** Where on the page the sound button goes. The battle puts it in its place itself (src/render/sound.ts). */
   readonly bar?: HTMLElement;
 }
@@ -69,7 +73,7 @@ export class Desk {
     void (this.list ??= loadManifest()).then(m => {
       if (!here()) return; // closed while it was loading
       const cues = Object.fromEntries(Object.entries(m.cues).filter(([c]) => guest.uses(c)));
-      const e = seat.engine = new SoundEngine(cues, this.settings, guest.cap, guest.loops, { open: () => this.ctx, ...(guest.lazy && { lazy: true }), ...(guest.music && { music: guest.music }) });
+      const e = seat.engine = new SoundEngine(cues, this.settings, guest.cap, guest.loops, { open: () => this.ctx, ...(guest.lazy && { lazy: true }), ...(guest.music && { music: guest.music }), ...(guest.later && { later: guest.later }), ...(guest.ways && { ways: guest.ways }) });
       guest.ready(e);
       e.preload();
       this.panel.ready(e, Object.keys(cues));
@@ -93,6 +97,7 @@ export class Desk {
     (window as unknown as { __sound: unknown }).__sound = {
       get of() { return seat()?.guest.name ?? null; }, get playing() { return e()?.playing ?? 0; }, get peak() { return e()?.peak ?? 0; }, get state() { return e()?.state ?? 'waiting'; }, get skipped() { return [...e()?.skipped ?? []]; },
       get levels() { return Object.fromEntries((seat()?.guest.loops ?? []).map(c => [c, e()?.levelOf(c) ?? 0])); }, /** Sounds unpacked in memory, MB. */ get held() { return e()?.held ?? 0; }, /** The piece of music that is on. */ get tune() { return e()?.tune ?? null; },
+      /** In a battle: the mood of the music, the side sound takes for his, and the last lines of the officer. */ get now() { return seat()?.guest.now?.() ?? {}; },
       /** Loudness of each cue where the player hears it, LUFS, and the last big moments with how far each stood above the rest, dB. */
       get heard() { return e()?.heard() ?? {}; }, get moments() { return [...e()?.moments ?? []]; }, get session() { return audioSessionType(); }, get context() { return ctx()?.state; },
     };
