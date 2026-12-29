@@ -3357,6 +3357,67 @@
           ]
         }
       ]
+    },
+    "416": {
+      "changed": [
+        "Battles have music. It waits before the fight, tightens as the lines close, drives while they fight, and ends in victory or defeat. The clans have music of their own.",
+        "An officer speaks in battle at ten kinds of moment, from a threat on the flank to the fall of a general and the victory. Each of the four armies has its own war cries, and the ranks answer.",
+        "The campaign map tells five smaller pieces of news by sound: a new town, a new building, your smiths, an elite unit, an envoy who waits."
+      ],
+      "watch": [
+        "Play one battle to its end at normal speed, with sound on. Listen to how the music changes when the lines meet.",
+        "On the map, build a forge and end a few turns. Try to name each sound before you read the news."
+      ],
+      "questions": [
+        {
+          "id": "music",
+          "type": "choice",
+          "ref": "changed.0",
+          "text": "Does the battle music fit the fight?",
+          "options": [
+            "Yes",
+            "Right idea, needs work",
+            "Sounds made by a machine",
+            "Wrong direction"
+          ]
+        },
+        {
+          "id": "change",
+          "type": "choice",
+          "ref": "watch.0",
+          "text": "How does the music follow the battle?",
+          "options": [
+            "Good",
+            "Too soon",
+            "Too late",
+            "I did not notice a change"
+          ]
+        },
+        {
+          "id": "officer",
+          "type": "choice",
+          "ref": "changed.1",
+          "text": "How often does the officer speak?",
+          "options": [
+            "Right",
+            "Too often",
+            "Too little",
+            "I could not hear the officer over the battle"
+          ]
+        },
+        {
+          "id": "news",
+          "type": "choice",
+          "ref": "watch.1",
+          "text": "Could you tell the news on the map apart by ear?",
+          "options": [
+            "Yes, all I heard",
+            "Some of them",
+            "No",
+            "Too many sounds"
+          ]
+        }
+      ]
     }
   }
 }
