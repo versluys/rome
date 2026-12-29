@@ -20,7 +20,7 @@ Why:
 
 - **The heir is only a name.** `newGame` in `src/campaign/start.ts` checks it and stores it. Outside the save's summary and the screens that show the name, nothing reads it. The player gets all 14 regions of Aquilar, Gabriel among them.
 - **One code means two things.** `FactionCode` says who owns something and also which people it belongs to: roster, ships, colors, city style, names. Three heirs own different things and are the same people.
-- **There is no alliance.** #378 built war, peace and truce, with promises. Eric left "Alliance: they also go to war with your enemy" unticked there.
+- **There is no alliance.** #378 built war, peace and truce, with promises. Eric left "Alliance: they also go to war with your enemy" unticked there, and on December 28 allowed it for the heirs and their backers only.
 - **A broken word is already remembered** for 12 turns, three years (#378). The grudge can start from that.
 - **A campaign begins at peace** (`peace: true` in `src/screens/app.ts`).
 
@@ -73,7 +73,7 @@ What follows from it:
 ## Rules to settle
 
 - **Too many wars at once.** An heir with 4 or 5 regions faces two siblings and two factions of 11 to 15. Suggestion: the hostile factions are at war from turn one but take no war aim against the heir until a year has passed or a sibling has fallen. Measure it before Eric plays.
-- **Alliances.** Livara's full treaty and the walkout both need one side to join another's war. That is the alliance Eric left out of #378. Ask him, and build only that much.
+- **Alliances (decided by Eric, Dec 28).** Yes, an ally joins your war, but for now only between the heirs and their backers. No other two factions can ally, so the rest of the game keeps its balance. This adds to #378, where he had left alliances out. Livara's full treaty and the walkout both need it.
 - **The grudge.** One whole number for each sibling, saved with the campaign and changed only by events in the log, so a campaign repeats exactly. The walkout reads it, with a fixed order for ties and no dice. No screen or tooltip shows the number. The tooltip rule of #300 would ask for one, so note the exception.
 - **The walkout.** Land and armies in Aquilar stay with the winner. The exile takes a general's guard and leads the backer's main army. The other heir's side ends and its cities, men and coin go to the player. A first guess.
 - **The count of regions.** A win takes 27 of 54 and one faction eliminated. United Aquilar has 14.
