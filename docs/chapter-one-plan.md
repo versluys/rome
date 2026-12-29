@@ -1,6 +1,8 @@
 # Building chapter one: recommendations for the Lead
 
-For #327. The story is in `lore/2026-12-28-chapter-one.md`. This page is advice from a session that is not the Lead. Nothing here is decided, and `ROADMAP.md` is not changed. Facts were read from `main` at 9a4197e on December 28, 2026.
+For #327. The story is in `lore/2026-12-28-chapter-one.md`. This page is advice from a session that is not the Lead.
+
+**Decided by Eric, December 28, 2026:** the story draft is his version, and this work gets its own Phase 7. The five spirals, the start positions and the rules below are still suggestions. `ROADMAP.md` is not changed here, because the Lead owns it. Facts were read from `main` at 9a4197e on December 28, 2026.
 
 ## The short answer
 
@@ -44,7 +46,7 @@ The cheaper way, heirs as armies of one faction with a tag, breaks down quickly.
 | 3. The hearth | The opening scenes, the letter, the walkout, the exile at the head of an outside faction | Does the first hour pull you in? Did the walkout feel earned? | Interface, Art, Campaign, Lore Keeper |
 | 4. Holding the empire | What happens to conquered land, the cracks of ruling alone, the beaten exile, the end of the campaign | Did the father turn out to be right? | Campaign, Interface, QA |
 
-**What waits for Eric.** Spirals 0 and 1 rest mostly on things he decided or agreed. Spirals 2 to 4 need answers to the questions at the end of the story draft. No story text goes into the game before he approves his version.
+**What waits for Eric.** Spirals 0 and 1 rest mostly on things he decided or agreed. Spirals 2 to 4 need answers to the questions at the end of the story draft. He has approved the draft, so story text can be written from its decided and agreed parts. The proposed parts wait for him.
 
 **What helps from other phases.** Phase 5, spiral 2 (war at sea) should be live before the computer plays Cassor, because his strength is his fleet. The narrow pass (#410) gives Donner and Tejon a real battlefield. The general's speech (Phase 6, spiral 5) can wait.
 
@@ -95,9 +97,9 @@ What follows from it:
 - Each sibling can be the one who walks out.
 - Tin still comes from Almadena (Eric, Dec 22).
 
-## If the Lead agrees
+## Next steps for the Lead
 
-1. Ask Eric to approve or rewrite the story draft, and to say yes to Phase 7.
+1. Start the Lore Keeper on the story draft. The condition in `CLAUDE.md` is met: Eric has approved his draft.
 2. Put Phase 7 in `ROADMAP.md` and on the status page, and narrow Phase 5, spiral 3.
 3. Move #327 to Phase 7 and open an issue for each spiral.
 4. Rewrite the artwork card "Scene: Three sealed letters" in Notion. There is one letter now.

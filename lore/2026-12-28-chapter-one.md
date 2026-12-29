@@ -2,7 +2,7 @@
 
 From a voice session with Eric on December 28, 2026, written down by Claude at his request. For #327. How to build it is in `docs/chapter-one-plan.md`.
 
-**This is not canon yet.** It is a draft for Eric to rewrite or approve. Three words show where each part stands:
+**This is Eric's version of the story.** He approved it in session on December 28, 2026, so it is his draft for the Lore Keeper to turn into canon. The parts marked proposed and the questions at the end were open when he approved it, and they still are. Three words show where each part stands:
 
 - **Decided:** Eric said it himself.
 - **Agreed:** Claude offered it and Eric said yes.
@@ -130,10 +130,9 @@ Tallas needs tin, and only Almadena has it. Tavian's scouts catch Tallas silver 
 
 ## Questions for Eric
 
-1. Is this your version of the story, or do you want to rewrite it first? #327 waits for that.
-2. What happens at the hearth if the winner keeps the letter? One idea: both siblings leave and the player fights two wars.
-3. What if a rival takes Gabriel first? Has the player lost, or can he still storm it?
-4. If Cassor is the exile, where do the last two regions come from? See the count in the plan.
-5. Both armies were wrecked at Yuba. Why is Cassor's still the biggest? One answer: his fleet and its marines never fought there.
-6. What happens to the heirs when the player picks Tallas, Almadena or Morivik?
-7. What does Tavian do about the silver?
+1. What happens at the hearth if the winner keeps the letter? One idea: both siblings leave and the player fights two wars.
+2. What if a rival takes Gabriel first? Has the player lost, or can he still storm it?
+3. If Cassor is the exile, where do the last two regions come from? See the count in the plan.
+4. Both armies were wrecked at Yuba. Why is Cassor's still the biggest? One answer: his fleet and its marines never fought there.
+5. What happens to the heirs when the player picks Tallas, Almadena or Morivik?
+6. What does Tavian do about the silver?
