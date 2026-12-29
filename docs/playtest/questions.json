@@ -1461,6 +1461,41 @@
         }
       ]
     },
+    "408": {
+      "changed": [
+        "Tallas, Almadena and Morivik play the versions you picked, each with a second piece in the same style. All keep one slow beat.",
+        "The valley keeps its strings and flute.",
+        "The music follows the land you look at, whoever holds it now."
+      ],
+      "watch": [
+        "Move the map over each land, then hold still for about five seconds until its music takes over."
+      ],
+      "questions": [
+        {
+          "id": "tallas",
+          "type": "choice",
+          "ref": "changed.0",
+          "text": "Tallas's second piece, which opens with the whistle: may it stay?",
+          "options": [
+            "Yes",
+            "Right idea, needs work",
+            "Wrong direction"
+          ]
+        },
+        {
+          "id": "follow",
+          "type": "choice",
+          "ref": "changed.2",
+          "text": "How does the music change when you move to another land?",
+          "options": [
+            "Good",
+            "Too soon",
+            "Too late",
+            "The two clash"
+          ]
+        }
+      ]
+    },
     "212": {
       "changed": [
         "Soldiers and horses move their arms and legs: marching, charging, striking, throwing, shooting, falling.",

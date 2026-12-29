@@ -8,6 +8,7 @@
 //   single ones   a button, an order, a refusal, the season, a battle, good news and bad news. The last five take
 //                 their turn, so that two never sound as one, and good and bad news come once a turn at most.
 import type { CampaignEvent, CampaignState } from '../shared/campaign';
+import type { FactionCode } from '../shared/hexmap';
 import type { MapOut } from './engine';
 import { BAD, BATTLE, FOREST, GOOD, OARS, ORDER, REFUSED, RIVER, SHORE, STORM, TAP, TOWN, TURN, WAGONS, type SeasonName } from './map-cues';
 import { AIR, airOf, ALONE, BACK, BEYOND, byHeight, CROWD_MOST, DRY_RATE, EDGE, FADE, gainFor, MOVE, MOVE_DOWN, MOVE_UP, OFF, PLACE, SAID } from './map-mix';
@@ -23,6 +24,8 @@ export interface MapView {
   /** Where a point is on the screen: from -1 to 1 across (left to right) and down, more outside of it. Null behind the camera. */
   screen(x: number, z: number): readonly [number, number] | null;
   cover(x: number, z: number): Cover;
+  /** Whose homeland a point is in, whoever holds it now. Null at sea and beyond the regions. */
+  land(x: number, z: number): FactionCode | null;
   /** Km to the nearest broad river, and to the nearest city or town he has found. Infinity when there is none near. */
   river(x: number, z: number): number;
   town(x: number, z: number): number;

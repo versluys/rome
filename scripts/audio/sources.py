@@ -16,6 +16,13 @@ LIBS = {
              "name": "VSCO 2 Community Edition", "author": "Versilian Studios (Sam Gossner) and Simon Dalzell"},
     "vcsl": {"repo": "sgossner/VCSL", "commit": "c1ea7bcc3c7309650ab0da9d15c9cd1fbc4a4c7e",
              "name": "Versilian Community Sample Library", "author": "Versilian Studios (Sam Gossner) and contributors"},
+    # The soundtrack of the lands (#403), Dec 27, 2026. An agent read the license file and the readme of each at this commit: CC0 1.0.
+    "nylon": {"repo": "freepats/spanish-classical-guitar", "commit": "6f4eb1b092acc88f5448cea1a0001bd07b971af8",
+              "name": "Spanish classical guitar", "author": "FreePats project, recorded by Roberto (zenvoid.org)"},
+    "world": {"repo": "freepats/world-percussion", "commit": "e54eb2912a0d6d4444ab205d52f778e27da0fc96",
+              "name": "World percussion", "author": "FreePats project, played by Xavimart, recorded by Gonzalo and Roberto (zenvoid.org)"},
+    "pipes": {"repo": "freepats/bagpipe", "commit": "496f2f6e82f226d650e270c0f0ad5febbebec249",
+              "name": "Bagpipe", "author": "FreePats project, recorded by Gilles Sadowski"},
 }
 
 # Freesound (freesound.org, a library of recordings by its members). Each page was read on Dec 22, 2026

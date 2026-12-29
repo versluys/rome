@@ -549,3 +549,121 @@ Woodwinds/Bassoon/sus/PSBassoon_G#3_v1_1.wav
 Woodwinds/Bassoon/sus/PSBassoon_G#3_v2_1.wav
 Woodwinds/Bassoon/sus/PSBassoon_G2_v1_1.wav
 Woodwinds/Bassoon/sus/PSBassoon_G2_v2_1.wav
+Strings/Solo Contrabass/Pizz/BKCtbss_Pizz_A#0_v1_rr1.wav
+Strings/Solo Contrabass/Pizz/BKCtbss_Pizz_A#0_v1_rr2.wav
+Strings/Solo Contrabass/Pizz/BKCtbss_Pizz_A#0_v3_rr1.wav
+Strings/Solo Contrabass/Pizz/BKCtbss_Pizz_A#0_v3_rr2.wav
+Strings/Solo Contrabass/Pizz/BKCtbss_Pizz_A1_v1_rr1.wav
+Strings/Solo Contrabass/Pizz/BKCtbss_Pizz_A1_v1_rr2.wav
+Strings/Solo Contrabass/Pizz/BKCtbss_Pizz_B2_v1_rr1.wav
+Strings/Solo Contrabass/Pizz/BKCtbss_Pizz_B2_v1_rr2.wav
+Strings/Solo Contrabass/Pizz/BKCtbss_Pizz_C#2_v1_rr1.wav
+Strings/Solo Contrabass/Pizz/BKCtbss_Pizz_C#2_v1_rr2.wav
+Strings/Solo Contrabass/Pizz/BKCtbss_Pizz_C1_v1_rr1.wav
+Strings/Solo Contrabass/Pizz/BKCtbss_Pizz_C1_v1_rr2.wav
+Strings/Solo Contrabass/Pizz/BKCtbss_Pizz_C1_v3_rr1.wav
+Strings/Solo Contrabass/Pizz/BKCtbss_Pizz_C1_v3_rr2.wav
+Strings/Solo Contrabass/Pizz/BKCtbss_Pizz_D1_v1_rr1.wav
+Strings/Solo Contrabass/Pizz/BKCtbss_Pizz_D1_v1_rr2.wav
+Strings/Solo Contrabass/Pizz/BKCtbss_Pizz_E0_v1_rr1.wav
+Strings/Solo Contrabass/Pizz/BKCtbss_Pizz_E0_v1_rr2.wav
+Strings/Solo Contrabass/Pizz/BKCtbss_Pizz_E0_v3_rr1.wav
+Strings/Solo Contrabass/Pizz/BKCtbss_Pizz_E0_v3_rr2.wav
+Strings/Solo Contrabass/Pizz/BKCtbss_Pizz_E1_v1_rr1.wav
+Strings/Solo Contrabass/Pizz/BKCtbss_Pizz_E1_v1_rr2.wav
+Strings/Solo Contrabass/Pizz/BKCtbss_Pizz_E1_v3_rr1.wav
+Strings/Solo Contrabass/Pizz/BKCtbss_Pizz_E1_v3_rr2.wav
+Strings/Solo Contrabass/Pizz/BKCtbss_Pizz_E2_v1_rr1.wav
+Strings/Solo Contrabass/Pizz/BKCtbss_Pizz_E2_v1_rr2.wav
+Strings/Solo Contrabass/Pizz/BKCtbss_Pizz_F#0_v1_rr1.wav
+Strings/Solo Contrabass/Pizz/BKCtbss_Pizz_F#0_v1_rr2.wav
+Strings/Solo Contrabass/Pizz/BKCtbss_Pizz_F#0_v3_rr1.wav
+Strings/Solo Contrabass/Pizz/BKCtbss_Pizz_F#0_v3_rr2.wav
+Strings/Solo Contrabass/Pizz/BKCtbss_Pizz_F#1_v1_rr1.wav
+Strings/Solo Contrabass/Pizz/BKCtbss_Pizz_F#1_v1_rr2.wav
+Strings/Solo Contrabass/Pizz/BKCtbss_Pizz_G#1_v1_rr1.wav
+Strings/Solo Contrabass/Pizz/BKCtbss_Pizz_G#1_v1_rr2.wav
+Strings/Solo Contrabass/Pizz/BKCtbss_Pizz_G#2_v1_rr1.wav
+Strings/Solo Contrabass/Pizz/BKCtbss_Pizz_G#2_v1_rr2.wav
+Strings/Solo Contrabass/Pizz/BKCtbss_Pizz_G0_v1_rr1.wav
+Strings/Solo Contrabass/Pizz/BKCtbss_Pizz_G0_v1_rr2.wav
+Strings/Solo Contrabass/Pizz/BKCtbss_Pizz_G0_v3_rr1.wav
+Strings/Solo Contrabass/Pizz/BKCtbss_Pizz_G0_v3_rr2.wav
+Strings/Solo Violin/Arco Vib/LLVln_ArcoVib_A3_f.wav
+Strings/Solo Violin/Arco Vib/LLVln_ArcoVib_A3_p.wav
+Strings/Solo Violin/Arco Vib/LLVln_ArcoVib_A4_f.wav
+Strings/Solo Violin/Arco Vib/LLVln_ArcoVib_A4_p.wav
+Strings/Solo Violin/Arco Vib/LLVln_ArcoVib_A5_f.wav
+Strings/Solo Violin/Arco Vib/LLVln_ArcoVib_A5_p.wav
+Strings/Solo Violin/Arco Vib/LLVln_ArcoVib_A6_f.wav
+Strings/Solo Violin/Arco Vib/LLVln_ArcoVib_A6_p.wav
+Strings/Solo Violin/Arco Vib/LLVln_ArcoVib_C4_f.wav
+Strings/Solo Violin/Arco Vib/LLVln_ArcoVib_C4_p.wav
+Strings/Solo Violin/Arco Vib/LLVln_ArcoVib_C5_f.wav
+Strings/Solo Violin/Arco Vib/LLVln_ArcoVib_C5_p.wav
+Strings/Solo Violin/Arco Vib/LLVln_ArcoVib_C6_f.wav
+Strings/Solo Violin/Arco Vib/LLVln_ArcoVib_C6_p.wav
+Strings/Solo Violin/Arco Vib/LLVln_ArcoVib_C7_f.wav
+Strings/Solo Violin/Arco Vib/LLVln_ArcoVib_C7_p.wav
+Strings/Solo Violin/Arco Vib/LLVln_ArcoVib_E4_f.wav
+Strings/Solo Violin/Arco Vib/LLVln_ArcoVib_E4_p.wav
+Strings/Solo Violin/Arco Vib/LLVln_ArcoVib_E5_f.wav
+Strings/Solo Violin/Arco Vib/LLVln_ArcoVib_E5_p.wav
+Strings/Solo Violin/Arco Vib/LLVln_ArcoVib_E6_f.wav
+Strings/Solo Violin/Arco Vib/LLVln_ArcoVib_E6_p.wav
+Strings/Solo Violin/Arco Vib/LLVln_ArcoVib_G3_f.wav
+Strings/Solo Violin/Arco Vib/LLVln_ArcoVib_G3_p.wav
+Strings/Solo Violin/Arco Vib/LLVln_ArcoVib_G4_f.wav
+Strings/Solo Violin/Arco Vib/LLVln_ArcoVib_G4_p.wav
+Strings/Solo Violin/Arco Vib/LLVln_ArcoVib_G5_f.wav
+Strings/Solo Violin/Arco Vib/LLVln_ArcoVib_G5_p.wav
+Strings/Solo Violin/Arco Vib/LLVln_ArcoVib_G6_f.wav
+Strings/Solo Violin/Arco Vib/LLVln_ArcoVib_G6_p.wav
+Strings/Viola Section/susvib/ViolaEns_susvib_A3_v1_1.wav
+Strings/Viola Section/susvib/ViolaEns_susvib_A3_v2_1.wav
+Strings/Viola Section/susvib/ViolaEns_susvib_B2_v1_1.wav
+Strings/Viola Section/susvib/ViolaEns_susvib_B2_v2_1.wav
+Strings/Viola Section/susvib/ViolaEns_susvib_B4_v1_1.wav
+Strings/Viola Section/susvib/ViolaEns_susvib_B4_v2_1.wav
+Strings/Viola Section/susvib/ViolaEns_susvib_C2_v1_1.wav
+Strings/Viola Section/susvib/ViolaEns_susvib_C2_v2_1.wav
+Strings/Viola Section/susvib/ViolaEns_susvib_C4_v1_1.wav
+Strings/Viola Section/susvib/ViolaEns_susvib_C4_v2_1.wav
+Strings/Viola Section/susvib/ViolaEns_susvib_D2_v1_1.wav
+Strings/Viola Section/susvib/ViolaEns_susvib_D2_v2_1.wav
+Strings/Viola Section/susvib/ViolaEns_susvib_D3_v1_1.wav
+Strings/Viola Section/susvib/ViolaEns_susvib_D3_v2_1.wav
+Strings/Viola Section/susvib/ViolaEns_susvib_D5_v1_1.wav
+Strings/Viola Section/susvib/ViolaEns_susvib_D5_v2_1.wav
+Strings/Viola Section/susvib/ViolaEns_susvib_E2_v1_1.wav
+Strings/Viola Section/susvib/ViolaEns_susvib_E2_v2_1.wav
+Strings/Viola Section/susvib/ViolaEns_susvib_E4_v1_1.wav
+Strings/Viola Section/susvib/ViolaEns_susvib_E4_v2_1.wav
+Strings/Viola Section/susvib/ViolaEns_susvib_F3_v1_1.wav
+Strings/Viola Section/susvib/ViolaEns_susvib_F3_v2_1.wav
+Strings/Viola Section/susvib/ViolaEns_susvib_G2_v1_1.wav
+Strings/Viola Section/susvib/ViolaEns_susvib_G2_v2_1.wav
+Strings/Viola Section/susvib/ViolaEns_susvib_G4_v1_1.wav
+Strings/Viola Section/susvib/ViolaEns_susvib_G4_v2_1.wav
+Strings/Violin Section/susVib/VlnEns_susVib_A2_v1.wav
+Strings/Violin Section/susVib/VlnEns_susVib_A2_v2.wav
+Strings/Violin Section/susVib/VlnEns_susVib_A3_v1.wav
+Strings/Violin Section/susVib/VlnEns_susVib_A3_v2.wav
+Strings/Violin Section/susVib/VlnEns_susVib_B2_v1.wav
+Strings/Violin Section/susVib/VlnEns_susVib_B2_v2.wav
+Strings/Violin Section/susVib/VlnEns_susVib_B4_v1.wav
+Strings/Violin Section/susVib/VlnEns_susVib_B4_v2.wav
+Strings/Violin Section/susVib/VlnEns_susVib_C4_v1.wav
+Strings/Violin Section/susVib/VlnEns_susVib_C4_v2.wav
+Strings/Violin Section/susVib/VlnEns_susVib_D3_v1.wav
+Strings/Violin Section/susVib/VlnEns_susVib_D3_v2.wav
+Strings/Violin Section/susVib/VlnEns_susVib_D5_v1.wav
+Strings/Violin Section/susVib/VlnEns_susVib_D5_v2.wav
+Strings/Violin Section/susVib/VlnEns_susVib_E4_v1.wav
+Strings/Violin Section/susVib/VlnEns_susVib_E4_v2.wav
+Strings/Violin Section/susVib/VlnEns_susVib_F#3_v1.wav
+Strings/Violin Section/susVib/VlnEns_susVib_F#3_v2.wav
+Strings/Violin Section/susVib/VlnEns_susVib_G2_v1.wav
+Strings/Violin Section/susVib/VlnEns_susVib_G2_v2.wav
+Strings/Violin Section/susVib/VlnEns_susVib_G4_v1.wav
+Strings/Violin Section/susVib/VlnEns_susVib_G4_v2.wav

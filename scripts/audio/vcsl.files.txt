@@ -166,3 +166,41 @@ Idiophones/Struck Idiophones/Shaker, Small/Mid_Shaker_Roll_Fast_rr1.wav
 Idiophones/Struck Idiophones/Shaker, Small/Mid_Shaker_Roll_Fast_rr2.wav
 Idiophones/Struck Idiophones/Shaker, Small/Mid_Shaker_Slap_rr1.wav
 Idiophones/Struck Idiophones/Shaker, Small/Mid_Shaker_Slap_rr2.wav
+Aerophones/Edge-blown Aerophones/Ocarina, Typical/Sustains/SusVib/StdOcarina_SusVib_A#4.wav
+Aerophones/Edge-blown Aerophones/Ocarina, Typical/Sustains/SusVib/StdOcarina_SusVib_A3.wav
+Aerophones/Edge-blown Aerophones/Ocarina, Typical/Sustains/SusVib/StdOcarina_SusVib_A4.wav
+Aerophones/Edge-blown Aerophones/Ocarina, Typical/Sustains/SusVib/StdOcarina_SusVib_C#4.wav
+Aerophones/Edge-blown Aerophones/Ocarina, Typical/Sustains/SusVib/StdOcarina_SusVib_C4.wav
+Aerophones/Edge-blown Aerophones/Ocarina, Typical/Sustains/SusVib/StdOcarina_SusVib_C5.wav
+Aerophones/Edge-blown Aerophones/Ocarina, Typical/Sustains/SusVib/StdOcarina_SusVib_D#4.wav
+Aerophones/Edge-blown Aerophones/Ocarina, Typical/Sustains/SusVib/StdOcarina_SusVib_E4.wav
+Aerophones/Edge-blown Aerophones/Ocarina, Typical/Sustains/SusVib/StdOcarina_SusVib_F#4.wav
+Aerophones/Edge-blown Aerophones/Ocarina, Typical/Sustains/SusVib/StdOcarina_SusVib_G#4.wav
+Aerophones/Free Aerophones/Harmonica-Hohner-Special20-F/Sustains/HandVib/Hohner-Special20-F_HandVib_A3.wav
+Aerophones/Free Aerophones/Harmonica-Hohner-Special20-F/Sustains/HandVib/Hohner-Special20-F_HandVib_A4.wav
+Aerophones/Free Aerophones/Harmonica-Hohner-Special20-F/Sustains/HandVib/Hohner-Special20-F_HandVib_A5.wav
+Aerophones/Free Aerophones/Harmonica-Hohner-Special20-F/Sustains/HandVib/Hohner-Special20-F_HandVib_C4.wav
+Aerophones/Free Aerophones/Harmonica-Hohner-Special20-F/Sustains/HandVib/Hohner-Special20-F_HandVib_C5.wav
+Aerophones/Free Aerophones/Harmonica-Hohner-Special20-F/Sustains/HandVib/Hohner-Special20-F_HandVib_C6.wav
+Aerophones/Free Aerophones/Harmonica-Hohner-Special20-F/Sustains/HandVib/Hohner-Special20-F_HandVib_F3.wav
+Aerophones/Free Aerophones/Harmonica-Hohner-Special20-F/Sustains/HandVib/Hohner-Special20-F_HandVib_F4.wav
+Aerophones/Free Aerophones/Harmonica-Hohner-Special20-F/Sustains/HandVib/Hohner-Special20-F_HandVib_F5.wav
+Aerophones/Free Aerophones/Harmonica-Hohner-Special20-F/Sustains/HandVib/Hohner-Special20-F_HandVib_F6.wav
+Idiophones/Struck Idiophones/Tubular Bells 1/chimes_A#3_ff_rr1.wav
+Idiophones/Struck Idiophones/Tubular Bells 1/chimes_A#3_pp_rr1.wav
+Idiophones/Struck Idiophones/Tubular Bells 1/chimes_C3_f_rr1.wav
+Idiophones/Struck Idiophones/Tubular Bells 1/chimes_C3_pp_rr2.wav
+Idiophones/Struck Idiophones/Tubular Bells 1/chimes_C4_ff_rr2.wav
+Idiophones/Struck Idiophones/Tubular Bells 1/chimes_C4_p_rr1.wav
+Idiophones/Struck Idiophones/Tubular Bells 1/chimes_D3_ff_rr1.wav
+Idiophones/Struck Idiophones/Tubular Bells 1/chimes_D3_pp_rr3.wav
+Idiophones/Struck Idiophones/Tubular Bells 1/chimes_D4_ff_rr2.wav
+Idiophones/Struck Idiophones/Tubular Bells 1/chimes_D4_p_rr1.wav
+Idiophones/Struck Idiophones/Tubular Bells 1/chimes_E3_ff_rr2.wav
+Idiophones/Struck Idiophones/Tubular Bells 1/chimes_E3_pp_rr1.wav
+Idiophones/Struck Idiophones/Tubular Bells 1/chimes_E4_ff_rr2.wav
+Idiophones/Struck Idiophones/Tubular Bells 1/chimes_E4_pp_rr3.wav
+Idiophones/Struck Idiophones/Tubular Bells 1/chimes_F#3_fff_rr1.wav
+Idiophones/Struck Idiophones/Tubular Bells 1/chimes_F#3_p_rr1.wav
+Idiophones/Struck Idiophones/Tubular Bells 1/chimes_G#3_ff_rr1.wav
+Idiophones/Struck Idiophones/Tubular Bells 1/chimes_G#3_p_rr2.wav

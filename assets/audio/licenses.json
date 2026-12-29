@@ -3556,6 +3556,96 @@
       }
     },
     {
+      "file": "cues/music-almadena-calm-1.mp3",
+      "sources": [
+        {
+          "source": "https://freesound.org/s/440815/",
+          "title": "ney-1.wav",
+          "author": "avnonsen",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://github.com/freepats/spanish-classical-guitar/tree/6f4eb1b092acc88f5448cea1a0001bd07b971af8",
+          "title": "Spanish classical guitar",
+          "author": "FreePats project, recorded by Roberto (zenvoid.org)",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://github.com/sgossner/VCSL/tree/c1ea7bcc3c7309650ab0da9d15c9cd1fbc4a4c7e",
+          "title": "Versilian Community Sample Library",
+          "author": "Versilian Studios (Sam Gossner) and contributors",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://github.com/freepats/world-percussion/tree/e54eb2912a0d6d4444ab205d52f778e27da0fc96",
+          "title": "World percussion",
+          "author": "FreePats project, played by Xavimart, recorded by Gonzalo and Roberto (zenvoid.org)",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "scripts/audio/",
+          "title": "Made in code for this game",
+          "author": "Rome USA project",
+          "license": "CC0 1.0"
+        }
+      ],
+      "license": "CC0 1.0",
+      "changes": "Original score for one guitar and a frame drum in scripts/audio/land_almadena.py; phrases of the ney recording retuned note by note by up to two half steps, moved onto the beat, its breath turned down; the ring of open strings, the finger noise and the echo are made in code.",
+      "measured": {
+        "seconds": 60.22,
+        "lufs": -18.0,
+        "dbtp": -3.3,
+        "head_ms": 121,
+        "tail_ms": 319,
+        "kb": 471
+      }
+    },
+    {
+      "file": "cues/music-almadena-travel-1.mp3",
+      "sources": [
+        {
+          "source": "https://freesound.org/s/440815/",
+          "title": "ney-1.wav",
+          "author": "avnonsen",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://github.com/freepats/spanish-classical-guitar/tree/6f4eb1b092acc88f5448cea1a0001bd07b971af8",
+          "title": "Spanish classical guitar",
+          "author": "FreePats project, recorded by Roberto (zenvoid.org)",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://github.com/sgossner/VCSL/tree/c1ea7bcc3c7309650ab0da9d15c9cd1fbc4a4c7e",
+          "title": "Versilian Community Sample Library",
+          "author": "Versilian Studios (Sam Gossner) and contributors",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://github.com/freepats/world-percussion/tree/e54eb2912a0d6d4444ab205d52f778e27da0fc96",
+          "title": "World percussion",
+          "author": "FreePats project, played by Xavimart, recorded by Gonzalo and Roberto (zenvoid.org)",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "scripts/audio/",
+          "title": "Made in code for this game",
+          "author": "Rome USA project",
+          "license": "CC0 1.0"
+        }
+      ],
+      "license": "CC0 1.0",
+      "changes": "Original score for one guitar and a frame drum in scripts/audio/land_almadena.py, a companion to the calm piece; phrases of the ney recording retuned note by note by up to two half steps, moved onto the beat, its breath turned down; the ring of open strings, the finger noise and the echo are made in code.",
+      "measured": {
+        "seconds": 60.05,
+        "lufs": -18.0,
+        "dbtp": -1.9,
+        "head_ms": 35,
+        "tail_ms": 269,
+        "kb": 470
+      }
+    },
+    {
       "file": "cues/music-calm-1.mp3",
       "sources": [
         {
@@ -3586,6 +3676,198 @@
         "head_ms": 290,
         "tail_ms": 637,
         "kb": 435
+      }
+    },
+    {
+      "file": "cues/music-morivik-calm-1.mp3",
+      "sources": [
+        {
+          "source": "https://github.com/freepats/bagpipe/tree/496f2f6e82f226d650e270c0f0ad5febbebec249",
+          "title": "Bagpipe",
+          "author": "FreePats project, recorded by Gilles Sadowski",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://github.com/sgossner/VCSL/tree/c1ea7bcc3c7309650ab0da9d15c9cd1fbc4a4c7e",
+          "title": "Versilian Community Sample Library",
+          "author": "Versilian Studios (Sam Gossner) and contributors",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://github.com/sgossner/VSCO-2-CE/tree/440300901dfe9275fd84e0b7763af1f8443ae62e",
+          "title": "VSCO 2 Community Edition",
+          "author": "Versilian Studios (Sam Gossner) and Simon Dalzell",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "scripts/audio/",
+          "title": "Made in code for this game",
+          "author": "Rome USA project",
+          "license": "CC0 1.0"
+        }
+      ],
+      "license": "CC0 1.0",
+      "changes": "Original score written in scripts/audio/land_morivik.py. Single notes from the libraries, joined into slurs, brought in tune, shaped, mixed and given an echo. The breath in the flutes is made in code.",
+      "measured": {
+        "seconds": 58.56,
+        "lufs": -18.0,
+        "dbtp": -2.0,
+        "head_ms": 27,
+        "tail_ms": 770,
+        "kb": 458
+      }
+    },
+    {
+      "file": "cues/music-morivik-travel-1.mp3",
+      "sources": [
+        {
+          "source": "https://github.com/freepats/bagpipe/tree/496f2f6e82f226d650e270c0f0ad5febbebec249",
+          "title": "Bagpipe",
+          "author": "FreePats project, recorded by Gilles Sadowski",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://github.com/sgossner/VCSL/tree/c1ea7bcc3c7309650ab0da9d15c9cd1fbc4a4c7e",
+          "title": "Versilian Community Sample Library",
+          "author": "Versilian Studios (Sam Gossner) and contributors",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://github.com/sgossner/VSCO-2-CE/tree/440300901dfe9275fd84e0b7763af1f8443ae62e",
+          "title": "VSCO 2 Community Edition",
+          "author": "Versilian Studios (Sam Gossner) and Simon Dalzell",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "scripts/audio/",
+          "title": "Made in code for this game",
+          "author": "Rome USA project",
+          "license": "CC0 1.0"
+        }
+      ],
+      "license": "CC0 1.0",
+      "changes": "Original score written in scripts/audio/land_morivik.py. Single notes from the libraries, joined into slurs, brought in tune, shaped, mixed and given an echo. The breath in the flutes is made in code.",
+      "measured": {
+        "seconds": 58.19,
+        "lufs": -18.0,
+        "dbtp": -2.1,
+        "head_ms": 14,
+        "tail_ms": 618,
+        "kb": 455
+      }
+    },
+    {
+      "file": "cues/music-tallas-calm-1.mp3",
+      "sources": [
+        {
+          "source": "https://freesound.org/s/369296/",
+          "title": "Whistling_Tunes.wav",
+          "author": "georgisound",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/411879/",
+          "title": "Cheery Whistling.mp3",
+          "author": "Yin_Yang_Jake007",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/699254/",
+          "title": "THE WHISTLE.wav",
+          "author": "beautifuldaymonster1968",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://github.com/sfzinstruments/karoryfer.black-and-green-guitars/tree/b3b3249d37dc977a1a297bd2dc053e6d9b6b805c",
+          "title": "Black And Green Guitars",
+          "author": "Karoryfer Lecolds, recorded by Brian Wood",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://github.com/sgossner/VCSL/tree/c1ea7bcc3c7309650ab0da9d15c9cd1fbc4a4c7e",
+          "title": "Versilian Community Sample Library",
+          "author": "Versilian Studios (Sam Gossner) and contributors",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://github.com/sgossner/VSCO-2-CE/tree/440300901dfe9275fd84e0b7763af1f8443ae62e",
+          "title": "VSCO 2 Community Edition",
+          "author": "Versilian Studios (Sam Gossner) and Simon Dalzell",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "scripts/audio/",
+          "title": "Made in code for this game",
+          "author": "Rome USA project",
+          "license": "CC0 1.0"
+        }
+      ],
+      "license": "CC0 1.0",
+      "changes": "Original score in scripts/audio/land_tallas.py. Single recorded notes brought in tune, joined, mixed and given an echo. The vibrato and the soft tone of trumpet and harmonica are added by our script. The whistle is made of single notes of three people whistling, joined into our tune. The wind and the guitar amplifier are made in code.",
+      "measured": {
+        "seconds": 58.33,
+        "lufs": -18.0,
+        "dbtp": -1.9,
+        "head_ms": 42,
+        "tail_ms": 781,
+        "kb": 456
+      }
+    },
+    {
+      "file": "cues/music-tallas-travel-1.mp3",
+      "sources": [
+        {
+          "source": "https://freesound.org/s/369296/",
+          "title": "Whistling_Tunes.wav",
+          "author": "georgisound",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/411879/",
+          "title": "Cheery Whistling.mp3",
+          "author": "Yin_Yang_Jake007",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/699254/",
+          "title": "THE WHISTLE.wav",
+          "author": "beautifuldaymonster1968",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://github.com/sfzinstruments/karoryfer.black-and-green-guitars/tree/b3b3249d37dc977a1a297bd2dc053e6d9b6b805c",
+          "title": "Black And Green Guitars",
+          "author": "Karoryfer Lecolds, recorded by Brian Wood",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://github.com/sgossner/VCSL/tree/c1ea7bcc3c7309650ab0da9d15c9cd1fbc4a4c7e",
+          "title": "Versilian Community Sample Library",
+          "author": "Versilian Studios (Sam Gossner) and contributors",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://github.com/sgossner/VSCO-2-CE/tree/440300901dfe9275fd84e0b7763af1f8443ae62e",
+          "title": "VSCO 2 Community Edition",
+          "author": "Versilian Studios (Sam Gossner) and Simon Dalzell",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "scripts/audio/",
+          "title": "Made in code for this game",
+          "author": "Rome USA project",
+          "license": "CC0 1.0"
+        }
+      ],
+      "license": "CC0 1.0",
+      "changes": "Original score in scripts/audio/land_tallas.py, a companion to the calm piece. Single recorded notes brought in tune, joined, mixed and given an echo. The vibrato and the soft tone of trumpet and harmonica are added by our script. The whistle is made of single notes of three people whistling, joined into our tune. The wind and the guitar amplifier are made in code.",
+      "measured": {
+        "seconds": 58.41,
+        "lufs": -18.1,
+        "dbtp": -2.0,
+        "head_ms": 44,
+        "tail_ms": 824,
+        "kb": 457
       }
     },
     {
