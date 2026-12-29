@@ -1,17 +1,18 @@
 # Roadmap
 
-Build order: (1) battle sandbox, (2) data pipeline, (3) campaign loop, (4) battles on campaign terrain, (5) AI factions and balance. (6) Sound runs beside the others from Dec 22, 2026. Eric approves changes to phase goals; the Lead turns the active phase into issues.
+Build order: (1) battle sandbox, (2) data pipeline, (3) campaign loop, (4) battles on campaign terrain, (5) AI factions and balance. (6) Sound runs beside the others from Dec 22, 2026. (7) The civil war (Eric, Dec 28) is finished before the last two spirals of (5). Eric approves changes to phase goals; the Lead turns the active phase into issues.
 
-## Progress by phase (Dec 27, 2026)
+## Progress by phase (Dec 28, 2026)
 
 | Phase | Done | Basis |
 |---|---|---|
 | 1. Battle sandbox | 100% | Done. Eric signed it off on Dec 22, 2026. 62 of 62 items. |
 | 2. Data pipeline | 100% | Done. Eric closed it on Dec 22, 2026. All spirals approved by Eric: 0 to 3 on Dec 21, and 4 to 6 (resources, movement and coast, battlefields) on Dec 22, with a hero army that marches on the map (#226). Eric accepted the map as played and closed the speed question on Dec 22, so no survey is needed. Facts were checked the same day. Still unconfirmed: a second source for the peak heights, San Pedro and Hueneme harbors, and the Buena Vista Lake note. |
 | 3. Campaign loop | 71% | Spirals 0, 1, 2, 3 and 5 are approved. The tin road, with an army of Tallas's own (#257, #332), was approved and merged on Dec 25. Also live since that day: firelight, the look of every screen (#329), QC's nine improvements (#319, #330), settling any land battle, with wars between the other factions (#326, #333), and horse that counts for less at a gate (#337). Spiral 4 counts once its weak spots are gone: three of 48 pairs of armies are still settled wrongly. Spiral 5 (ships, #316) counts since Dec 27: trade ships (#345), founding towns at harbors (#356), supply for island towns, a landing at Cuyler Harbor, ships by harbor, and captured squadrons (#399). Star flags for generals in a city and a window with all armies are live (#341, #350). **Added by Eric on the way, and not counted in the figure:** cities that build and grow (#352: #362, #364) and foundries and forges with better arms (#359, #366), all live since Dec 26; four elite units, one for each faction (#359, #386), live too; a battle of 5,000 against 5,000 (#369, #372) with broad orders to three generals (#398); sieges (#373), as a test battle (#395) and in the campaign (#399), see "Sieges" below; and roads you can pave (#399). Also live since Dec 26: the main menu at the root of the site (#374) and Eric's paintings (#375). Spiral 6 is the look of every screen; the heirs and the opening moved to Phase 5 (Eric, Dec 26). The desktop battle layout is live (#63, #399). It counts once Eric has said whether the map's panels get the same look. Each approved spiral counts one seventh. |
-| 4. Battles on campaign terrain | 60% | Three of five steps are approved and live: the battle rules for slope, high ground and passes (#330), and real ground, with water, fords, a compass and settling that knows the ground (#335, Dec 25), and setting up your army before a battle (#347, #348, Dec 25). Still to come: holding a pass from the campaign map, and map size with army size. The grand battle (#372) has a field of 1,080 m, as a test only; the campaign keeps its cap of 20 units until Eric says otherwise. Each step counts one fifth. The Lead chose the five steps on Dec 25; Eric can change them. |
-| 5. AI factions and balance | 29% | Started Dec 25 (Eric). Spiral 0, factions with a war aim (#342), is approved and live (#357, Dec 25). So is spiral 4, victory and defeat (#344, #381, Dec 26). **Added by Eric on the way, and not counted in the figure:** diplomacy (#378), with peace, declared war, truces, coin, passage for ships and envoys who come to you live (#384, #387), and metal in treaties too (#399); naval battles (#379), with a first test battle live (#385) and the second step ready to play (#396); and the campaign news as one log (#382), live since Dec 27 (#389). The computer's factions building and growing cities comes later (#353). Each approved spiral counts one seventh. The spirals are the Lead's draft; Eric can change them. |
+| 4. Battles on campaign terrain | 60% | Three of five steps are approved and live: the battle rules for slope, high ground and passes (#330), and real ground, with water, fords, a compass and settling that knows the ground (#335, Dec 25), and setting up your army before a battle (#347, #348, Dec 25). Still to come: holding a pass from the campaign map (a narrow test pass with ledges for archers is live, #410), and map size with army size. The grand battle (#372) has a field of 1,080 m, as a test only; the campaign keeps its cap of 20 units until Eric says otherwise. Each step counts one fifth. The Lead chose the five steps on Dec 25; Eric can change them. |
+| 5. AI factions and balance | 29% | Started Dec 25 (Eric). Spiral 0, factions with a war aim (#342), is approved and live (#357, Dec 25). So is spiral 4, victory and defeat (#344, #381, Dec 26). **Added by Eric on the way, and not counted in the figure:** diplomacy (#378), with peace, declared war, truces, coin, passage for ships and envoys who come to you live (#384, #387), and metal in treaties too (#399); naval battles (#379), live as a test battle and in the campaign (#396, #411, #412, #413); and the campaign news as one log (#382), live since Dec 27 (#389). The computer's factions building and growing cities comes later (#353). **The heirs and the opening moved to Phase 7** (Eric, Dec 28). Each approved spiral counts one seventh. The spirals are the Lead's draft; Eric can change them. |
 | 6. Sound | 33% | Spiral 0 done (Dec 22): the clash, marching and murmur play in the live battle (#245), and Eric has picked the officer's voice (#269). Spiral 1 (battle effects, #338) is approved and live (Dec 25). Sound for the campaign map (#340, #355) and its background music (#360) are live since Dec 25. That is the first part of spiral 4, which counts when it is whole. Each approved spiral counts one sixth. |
+| 7. The civil war | 0% | Added by Eric on Dec 28, 2026 (#327). The first step is being prepared. Each approved spiral counts one fifth. |
 
 The status page (`docs/status/roadmap.html`) shows the same figures. The Lead updates both at the end of each cycle.
 
@@ -408,10 +409,10 @@ Invented factions with Eric's backstories, campaign AI (including fleets), long-
 | 0. A war aim (#342) | Each faction wants one place, gathers its armies, attacks when it expects to win, and gives up when it cannot | Does an enemy come at you as if he meant it? Too hard or too easy? | Campaign, QA |
 | 1. Battle AI | Uses its formations (#277) and does not throw a small army away (#266): both live. Open: light horse that reforms faster than heavy (#278) | Does the computer fight like somebody who wants to win? | Sim, QA |
 | 2. War at sea | Fleets that carry armies, guard mouths and go for ports | Do you have to watch your coast? | Campaign, QA |
-| 3. Four characters, the heirs and the opening (#327; joined by Eric, Dec 26) | Each faction wants different things and fights in its own way, from Eric's story. The choice of heir, the opening, and start positions from the story | Can you tell who you are up against? Does the first hour pull you in? | Campaign, Interface, Art, Lore Keeper; waits for Eric's story |
+| 3. Four characters | Tallas, Almadena and Morivik each want different things and fight in their own way. The heirs and the opening moved to Phase 7 (Eric, Dec 28) | Can you tell who you are up against? | Campaign, Lore Keeper. Can go on beside Phase 7 |
 | 4. Victory and defeat (#344; approved Dec 26, #381) | How a campaign is won and lost, with a screen for each. **Decided:** see "Victory and defeat" below | Did the end feel earned? Did you know how close you were? | Campaign, Interface, QA |
-| 5. The long game | Ten years and more: how hard it is, and a player who runs away with it | Is year eight still worth playing? | Campaign, Interface, QA |
-| 6. Balance | All four factions, all rosters, economy and traits, measured over many campaigns | Is every faction worth picking? | QA, Designer |
+| 5. The long game (after Phase 7) | Ten years and more: how hard it is, and a player who runs away with it | Is year eight still worth playing? | Campaign, Interface, QA |
+| 6. Balance (after Phase 7) | All four factions, all rosters, economy and traits, measured over many campaigns | Is every faction worth picking? | QA, Designer |
 
 **What holds:** the computer pays the same costs and follows the same rules as the player. Today it knows where every army stands, which the player does not; whether it may is Eric's call.
 
@@ -439,8 +440,8 @@ Up to 20 squadrons a side, steered by drawing a course, with wind that matters a
 | Step | Builds | Where it is |
 |---|---|---|
 | 1. A test battle | Open water, wind, courses and rams | Live at `/naval` (#385) |
-| 2. The whole fight | Boarding you can see on the decks, hooks and ropes that can be cut, fleets of any mix, masts and sails that move with the wind, fire, arrows and machines, tired rowers, flight, and a computer that fights back | Under review by Eric (#396) |
-| 3. In the campaign | Two fleets that meet can be fought at sea | Later |
+| 2. The whole fight | Boarding you can see on the decks, hooks and ropes that can be cut, fleets of any mix, masts and sails that move with the wind, fire, arrows and machines, tired rowers, flight, and a computer that fights back | Live (#396) |
+| 3. In the campaign | Two fleets that meet can be fought at sea, and a settled battle goes about like a fought one | Live (#411, #412, #413) |
 | 4. Coasts and harbors | The coast, narrows and harbors of the real map | Later |
 
 Story direction (Eric, Dec 4): family succession inside the Valley, with the other three factions backing rival heirs. Eric picked the frame "The Fallen Empire" on Dec 10, and Basin's own goal is a sea port at the Columbia mouth. The heirs, leaders and history on his Notion pages are still Claude drafts. The Lore Keeper starts when Eric writes his own draft in `lore/`.
@@ -472,6 +473,28 @@ Story direction (Eric, Dec 4): family succession inside the Valley, with the oth
 - **How sound is checked:** tests measure how loud a sound is where the player hears it, not only that it plays. Three faults got past the first kind of check on the first day.
 
 **Known risks:** no agent can hear, so only Eric can judge the result; his review time is shared with Phases 2 and 3; free voices may sound flat in a shout; an iPhone needs a tap before it plays sound and may mute it with the silent switch.
+
+## Phase 7: The civil war
+
+**Added by Eric on Dec 28, 2026 (#327),** under the Lead of Phases 4 and 5. The story of chapter one is Eric's version, in `lore/2026-12-28-chapter-one.md`. How to build it is in `docs/chapter-one-plan.md`.
+
+Emperor Aurelan Veyra is dead. The player picks one of his three children, fights and bargains with the other two, and takes Gabriel. One sibling then goes into exile and leads a whole faction to war.
+
+**Spirals.** Each ends with one preview and two or three questions, and the next starts after Eric answers. Each approved spiral counts one fifth.
+
+| Spiral | Builds | Eric checks | Agents |
+|---|---|---|---|
+| 0. A divided Aquilar | First a change that nobody sees: who owns something and which people it belongs to become two things. Then seven sides, start positions and wars for each heir, a council that holds Gabriel and sends nobody out, banners you can tell apart | Do the three starts feel different? Is it a fair fight on turn one? | Lead, Campaign, Render, Interface |
+| 1. The siblings | Envoys between heirs, terms on the field, promises, grudges shown by behavior, alliances | Did you see it coming when a sibling turned cold? | Campaign, Interface |
+| 2. The council and Gabriel | Standing with the council, the vote, taking the city by force, Boran, the unpaid legion at Donner | Is talking your way in as good a game as storming it? | Campaign, Interface |
+| 3. The hearth | The opening scenes, the letter, the walkout, the exile at the head of an outside faction | Does the first hour pull you in? Did the walkout feel earned? | Interface, Art, Campaign, Lore Keeper |
+| 4. Holding the empire | What happens to conquered land, the cracks of ruling alone, the beaten exile, the end of the campaign | Did the father turn out to be right? | Campaign, Interface, QA |
+
+**It is finished before Phase 5, spirals 5 and 6,** because a divided Aquilar changes the start positions that the long game and balance are measured on.
+
+**Alliances (Eric, Dec 28):** an ally joins your war, but for now only between the heirs and their backers. This adds to #378.
+
+**Open for Eric:** the parts of the story marked "proposed", the six questions at its end, and whether a beaten sibling counts as the one faction that has to be eliminated for a win. The Lead suggests that it does not. Nobody builds on a proposed part. Spirals 2 to 4 need his answers, spiral 0 does not.
 
 ## Later
 
