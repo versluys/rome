@@ -45,13 +45,10 @@ SPEC = {
 }
 LIMIT_MB = 2.5
 
-# The soundtrack of the lands (#403, lands.py). It has an allowance of its own beside LIMIT_MB, because the game loads a
-# piece only when its land is in view. No piece is shorter than 40 s or longer than 48, as with the two above.
-LANDS = {f"music.{land}.{mood}": {"files": (1, 1), "seconds": (40, 48), "lufs": -18, "phone": 40, "kbps": 64 if mood == "calm" else 80}
+# The soundtrack of the lands (#403): land_almadena.py, land_tallas.py and land_morivik.py, as Eric picked them on Dec 28, 2026. It has an allowance
+# of its own beside LIMIT_MB, because the game loads a piece only when its land is in view. Each piece is about a minute long and plays whole.
+LANDS = {f"music.{land}.{mood}": {"files": (1, 1), "seconds": (55, 62), "lufs": -18, "phone": 40, "kbps": 64}
          for land in ("almadena", "tallas", "morivik") for mood in ("calm", "travel")}
-for land in ("almadena", "morivik"):          # Eric picked these on Dec 28, 2026 (land_almadena.py, land_morivik.py): a minute long, and they play whole
-    for mood in ("calm", "travel"):
-        LANDS[f"music.{land}.{mood}"] |= {"seconds": (55, 62), "kbps": 64}
 LANDS_MB = 3.1       # 2.5 while every piece was 40 to 48 s long
 
 

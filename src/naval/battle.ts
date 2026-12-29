@@ -7,7 +7,7 @@ import { captain } from './captain';
 import { flames } from './fire';
 import { missiles } from './missiles';
 import { along, away, chase, clamp, favor, follow, onMap, pace as able, passed, round, row, rows, sails, topSpeed, toward } from './sailing';
-import { ARROWS, ASTERN, BACK_PACE, BACKS, BITE, BOLT, BOW_ON, BROKEN, BUMP, CRAFT, DUSK, FAST, FIGHT, FLEES, GAP, HABIT, HAUL, OARS_LEAST, PER_SQUAD, QUIET, ROOM, SCRAPE, SEA, SINKS, SMASH, STUCK, TOGETHER, WARY } from './ships';
+import { ARROWS, ASTERN, BACK_PACE, BACKS, BITE, BOLT, BOW_ON, BROKEN, BUMP, CRAFT, DUSK, FAST, FIGHT, FLEES, GAP, HABIT, HAUL, OARS_LEAST, PER_SQUAD, QUIET, ROOM, SCRAPE, SEA, SINKS, SMASH, SPENT_CREWS, STUCK, TOGETHER, WARY } from './ships';
 import type { Crossing, Foretold, How, Mark, Navy, Point, SeaEvent, SeaOrder, SeaSetup, Side, Squad, Strike, Vessel, Wind } from './types';
 
 export const DT = 1 / 30;
@@ -108,13 +108,19 @@ export class SeaBattle {
     if (this.winner !== null) return;
     // A ship without oars, or one that flees, no longer counts: it cannot win this for anybody.
     const [a, b] = [0, 1].map(side => this.ships.filter(s => s.side === side && fit(s) && rows(s) && !this.squads[s.squad]!.flees).length) as [number, number];
-    const beaten = (mine: number, theirs: number, side: Side): boolean => !mine || (mine <= FLEES * this.ships.filter(s => s.side === side).length && theirs >= 2 * mine), lost = [beaten(a, b, 0), beaten(b, a, 1)];
+    const beaten = (mine: number, theirs: number, side: Side): boolean => !mine || (mine <= FLEES * this.ships.filter(s => s.side === side).length && theirs >= 2 * mine);
+    const lost = [beaten(a, b, 0) || this.spent(0), beaten(b, a, 1) || this.spent(1)];
     const left = this.ships.reduce((n, s) => n + Math.ceil(s.hull) + s.men + (s.taken === null ? 1000 : 0) + (s.gone ? 0 : 1000), 0);
     if (left !== this.left) { this.left = left; this.since = this.tick; }
     const part = (this.tick - this.since) * DT >= QUIET || this.tick * DT >= DUSK;
     if (!lost[0] && !lost[1] && !part) return;
     this.winner = lost[0] === lost[1] ? -1 : lost[0] ? 1 : 0;
     this.news.push({ kind: 'over', tick: this.tick, winner: this.winner });
+  }
+  /** Whether a fleet that lives by boarding has too few marines left for it, and fewer than the enemy. */
+  private spent(side: Side): boolean {
+    const left = this.ships.filter(s => fit(s) && !this.squads[s.squad]!.flees), men = (of: Side): number => left.filter(s => s.side === of).reduce((n, s) => n + s.men, 0), own = men(side);
+    return left.every(s => s.side !== side || HABIT[s.navy] === 'board') && own < men(side === 0 ? 1 : 0) && own < SPENT_CREWS * this.ships.filter(s => s.side === side).reduce((n, s) => n + CRAFT[s.navy].men, 0);
   }
   /** What has happened since this was last asked. */
   events(): readonly SeaEvent[] { const e = this.news; this.news = []; return e; }
