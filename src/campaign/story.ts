@@ -32,8 +32,8 @@ export const HEIR_STARTS: Readonly<Record<HeirId, HeirStart>> = {
 };
 export const HEIRS = Object.keys(HEIR_NAMES) as HeirId[];
 /** The council's city, by the id of its region, and the men on its walls: more than any seat has, because nobody else of its own will come. */
-export const COUNCIL = { seat: 'gabriel', guard: ['inf', 'archer', 'inf', 'archer', 'inf', 'inf'] } as const;
-const isHeir = (f: SideId): f is HeirId => Object.hasOwn(HEIR_STARTS, f);
+export const COUNCIL = { seat: 'gabriel', guard: ['inf', 'archer', 'inf', 'archer', 'inf', 'inf', 'inf', 'archer'] } as const;
+export const isHeir = (f: SideId): f is HeirId => Object.hasOwn(HEIR_STARTS, f);
 
 /** The units a side starts with, and that its steward keeps up. */
 export const listOf = (f: SideId): readonly Unit[] => (isHeir(f) ? HEIR_STARTS[f].army : START_LIST[peopleOf(f)].units);
@@ -54,8 +54,18 @@ export function storyRelations(start: CampaignState): CampaignState {
   return s;
 }
 
-/** So many turns the factions leave Aquilar to its heirs, or an heir with four regions would have two neighbors three times his size on him at once. */
-export const STORY_QUIET = 4;
-/** Whether a faction's steward does not yet look for land in Aquilar: in the first year of the story, as long as no heir has fallen. */
-export const holdsBack = (s: CampaignState, f: SideId, on: SideId): boolean =>
-  !!s.sides && s.turn <= STORY_QUIET && peopleOf(f) === f && peopleOf(on) !== on && !HEIRS.some(h => s.out?.[h] !== undefined);
+/** How full an heir's stores are at the start, in a hundred. He has the men of a war and the farms of four or five regions: from half a store Cassor's would go hungry in the second turn. */
+export const STORY_GRAIN_PERCENT = 100;
+
+/**
+ * What the computer's stewards do not look for yet in the story. In the first year the three factions take nothing in Aquilar, or an heir
+ * with four regions would have two neighbors three times his size on him at once, and no heir goes for another's seat. For two years
+ * nobody goes for the council's city: whoever wants it early has to be the player. An heir who has fallen ends the first year's rules.
+ */
+export const STORY_QUIET = { year: 4, council: 8 } as const;
+export function holdsBack(s: CampaignState, f: SideId, on: SideId, place: string): boolean {
+  if (!s.sides) return false;
+  if (on === 'council') return s.turn <= STORY_QUIET.council;
+  if (!isHeir(on) || s.turn > STORY_QUIET.year || HEIRS.some(h => s.out?.[h] !== undefined)) return false;
+  return !isHeir(f) || STORY_SEATS[on] === place;
+}

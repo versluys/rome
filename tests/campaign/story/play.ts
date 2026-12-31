@@ -14,7 +14,7 @@ import { count, realWorld } from '../world';
 export type Kind = 'idle' | 'average';
 export type By = Partial<Record<SideId, number>>;
 export interface Row {
-  heir: HeirId; kind: Kind; seed: number;
+  heir: Who; kind: Kind; seed: number;
   /** Regions of each side, and men in its armies, at the start of every turn. */
   land: By[]; men: By[];
   /** The turn in which each side fell. */
@@ -29,10 +29,12 @@ export interface Row {
 let api: ReturnType<typeof createCampaign> | undefined;
 const GABRIEL = land.placeById.get('capital:gabriel')!;
 
-export function play(heir: HeirId, kind: Kind, seed: number, turns = 40): Row {
-  const engine = (api ??= createCampaign(realWorld())), size = listOf(heir).length;
-  let s = engine.newGame({ seed, faction: 'valley', heir, story: true });
-  const row: Row = { heir, kind, seed, land: [], men: [], out: {}, attacks: [], gabriel: [], ms: [] };
+/** `aquilar`: the campaign without the story, played by the same rules, to compare with. */
+export type Who = HeirId | 'aquilar';
+export function play(who: Who, kind: Kind, seed: number, turns = 40): Row {
+  const engine = (api ??= createCampaign(realWorld())), heir: SideId = who === 'aquilar' ? 'valley' : who, size = listOf(heir).length;
+  let s = engine.newGame(who === 'aquilar' ? { seed, faction: 'valley', heir: 'livara', peace: true } : { seed, faction: 'valley', heir: who, story: true });
+  const row: Row = { heir: who, kind, seed, land: [], men: [], out: {}, attacks: [], gabriel: [], ms: [] };
   const look = (): void => {
     const n: By = {}, men: By = {}; for (const f of sidesOf(s)) { n[f] = 0; men[f] = 0; }
     for (const f of Object.values(s.regions)) n[f]!++; for (const a of s.armies) men[a.faction]! += menOf(a);
@@ -55,7 +57,7 @@ export function play(heir: HeirId, kind: Kind, seed: number, turns = 40): Row {
   /** Feeds and pays his men, keeps an army and a half, drives enemies off his land, takes back what he lost, and goes for whatever city near him looks weak. In the second year he goes to war with the council. */
   const act = (): void => {
     const realm = engine.realm(s), mine = () => s.armies.filter(a => a.faction === heir), cities = land.places.filter(p => p.kind === 'capital' && holderOf(s, p) === heir);
-    if (s.turn > 4 && s.out?.council === undefined && stanceOf(s, heir, 'council') !== 'war') go({ kind: 'declare', on: 'council' });
+    if (s.turn > 4 && who !== 'aquilar' && s.out?.council === undefined && stanceOf(s, heir, 'council') !== 'war') go({ kind: 'declare', on: 'council' });
     go({ kind: 'tax', level: realm.treasury.coin < 600 ? 'high' : realm.treasury.coin > 2500 ? 'low' : 'normal' });
     if (realm.missing) go({ kind: 'buyGrain', grain: Math.max(1, Math.min(2 * realm.missing, realm.room, Math.floor(realm.treasury.coin / 3))) });
     for (const p of cities) {

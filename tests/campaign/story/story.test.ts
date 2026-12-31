@@ -4,7 +4,7 @@ import { createCampaign } from '../../../src/campaign';
 import { judge } from '../../../src/campaign/ending';
 import { land } from '../tin';
 import { postsOf } from '../../../src/campaign/sides';
-import { COUNCIL, HEIRS, HEIR_STARTS, STORY_SIDES } from '../../../src/campaign/story';
+import { COUNCIL, holdsBack, HEIRS, HEIR_STARTS, STORY_SIDES } from '../../../src/campaign/story';
 import { stanceOf } from '../../../src/campaign/peace';
 import { FACTIONS, sidesOf, type CampaignState, type HeirId, type SideId } from '../../../src/shared/campaign';
 import { realWorld } from '../world';
@@ -54,6 +54,15 @@ describe('a divided Aquilar', () => {
     const base = begin('tavian'), mine = Object.keys(base.regions).filter((_, i) => i < 40), rich: CampaignState = { ...base, regions: { ...base.regions, ...Object.fromEntries(mine.map(r => [r, 'tavian' as SideId])) } };
     const won = (out: Partial<Record<SideId, number>>): boolean => !!judge(land, rich, { ...rich, out }, { add: () => undefined } as never).victory;
     expect(won({ livara: 1 })).toBe(false); expect(won({ council: 1 })).toBe(false); expect(won({ basin: 1 })).toBe(true);
+  });
+
+  it('spares the heirs\' seats and all of Aquilar for a year, and the council for two', () => {
+    const at = (turn: number, out?: CampaignState['out']): CampaignState => ({ ...begin('tavian'), turn, ...(out && { out }) });
+    expect(holdsBack(at(4), 'southland', 'tavian', 'capital:merced')).toBe(true); expect(holdsBack(at(5), 'southland', 'tavian', 'capital:merced')).toBe(false);
+    expect(holdsBack(at(2), 'cassor', 'tavian', 'capital:yuba')).toBe(true); expect(holdsBack(at(2), 'cassor', 'tavian', 'capital:merced')).toBe(false);
+    expect(holdsBack(at(2, { livara: 2 }), 'southland', 'tavian', 'capital:merced')).toBe(false);
+    expect(holdsBack(at(8), 'cassor', 'council', 'capital:gabriel')).toBe(true); expect(holdsBack(at(9), 'cassor', 'council', 'capital:gabriel')).toBe(false);
+    expect(holdsBack(api.newGame({ seed: 1, faction: 'basin' }), 'southland', 'valley', 'capital:gabriel')).toBe(false);
   });
 
   it('asks for an heir, and leaves a game without the story as it was', () => {

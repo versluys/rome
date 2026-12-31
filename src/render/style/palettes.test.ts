@@ -5,7 +5,8 @@
 // under 10 is easy to confuse at a glance, over 20 reads clearly.
 import { describe, expect, it } from 'vitest';
 import { deltaE, grassColor, simulate, type Vision } from './colorblind';
-import { ARMY_FACTION, FACTION_COLORS, FACTION_IDS, FACTION_PALETTES, hex, ROUT } from './palettes';
+import type { SideId } from '../../shared/campaign';
+import { ARMY_FACTION, colorsOf, dyed, dyeOf, FACTION_COLORS, FACTION_IDS, FACTION_PALETTES, hex, ROUT, toHex } from './palettes';
 import { STYLES, STYLE_IDS } from './styles';
 import type { Role } from './types';
 
@@ -78,5 +79,28 @@ describe('faction colors, option A (#121)', () => {
       for (const f of FACTION_IDS) expect(deltaE(rout, simulate(hex(FACTION_PALETTES[f][id].banner.field), v)), `${f} ${id} ${v}`).toBeGreaterThanOrEqual(MIN);
       expect(deltaE(rout, simulate(grassColor(STYLES[id]), v)), `grass ${id} ${v}`).toBeGreaterThanOrEqual(MIN);
     }
+  });
+});
+
+// The sides of a divided Aquilar (#419). Whoever marches keeps to the rule above. The council never does: its purple is 19 from the
+// black of Tallas for a color-blind player, and only ever seen on the garrison of Gabriel.
+describe('the banners of the heirs (#419)', () => {
+  const lead = (s: SideId): string => colorsOf(s).lead, far = (a: string, b: string): number => Math.min(...CHECKED.map(v => deltaE(simulate(hex(a), v), simulate(hex(b), v))));
+  const heirs = ['tavian', 'livara', 'cassor'] as const, others = ['cascadia', 'southland', 'basin'] as const;
+
+  it('keeps every heir at least 20 from the others, the factions, the grass and routing cloth', () => {
+    for (const [i, h] of heirs.entries()) {
+      for (const o of [...heirs.slice(i + 1), ...others]) expect(far(lead(h), lead(o)), `${h} ${o}`).toBeGreaterThanOrEqual(MIN);
+      expect(far(lead(h), ROUT.cloth), `${h} rout`).toBeGreaterThanOrEqual(MIN);
+      expect(far(lead(h), toHex(grassColor(STYLES.sandbox))), `${h} grass`).toBeGreaterThanOrEqual(MIN);
+    }
+    for (const o of [...heirs, ...others]) expect(far(lead('council'), lead(o)), `council ${o}`).toBeGreaterThanOrEqual(18);
+  });
+
+  it('dyes the blue of the republic and nothing else, and leaves Tavian as he is', () => {
+    expect(dyeOf('tavian')).toBeNull(); expect(dyeOf('basin')).toBeNull();
+    const [r, g, b] = hex('#2650c8'), skin = [0.86, 0.68, 0.52, 1], out = [...dyed([r, g, b, 1, ...skin], dyeOf('cassor')!)];
+    hex(lead('cassor')).forEach((v, i) => expect(out[i]).toBeCloseTo(v, 3));
+    skin.forEach((v, i) => expect(out[4 + i]).toBeCloseTo(v, 5));
   });
 });

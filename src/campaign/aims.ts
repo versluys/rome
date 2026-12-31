@@ -58,7 +58,7 @@ function mayWant(l: Land, s: CampaignState, f: SideId, p: Place): boolean {
   const g = holderOf(s, p);
   if (g === f || [g, startedWith(s, p)].some(x => allies(l, s, f, x) || deals(l, s, f, x)) || bound(s, f, g)) return false;
   if (startedWith(s, p) === f || s.out?.[g] !== undefined) return true; // what stands alone (#344) anybody may take
-  if (holdsBack(s, f, g)) return false;
+  if (holdsBack(s, f, g, p.id)) return false;
   const began = l.places.filter(x => x.kind === 'capital' && startedWith(s, x) === g).length, now = Object.values(s.regions).filter(x => x === g).length;
   if (now * 100 < began * STEWARD_SPARES) return false;
   return !sidesOf(s).some(x => { const other = x !== f && x !== s.player ? s.aims?.[x] : undefined, q = other && l.placeById.get(other.place); return !!q && startedWith(s, q) !== x && holderOf(s, q) === g; });

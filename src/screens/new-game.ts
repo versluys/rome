@@ -76,7 +76,8 @@ export function newGamePage(start: (faction: FactionCode, heir?: HeirId) => Prom
   };
 }
 
-/** The civil war: pick an heir. His brother and sister, the council and the other peoples are the computer's. */
+/** The painting of Aquilar is of Livara. Her brothers have none yet, so they show their cloth.
+ * The civil war: pick an heir. His brother and sister, the council and the other peoples are the computer's. */
 export function storyPage(start: (heir: HeirId) => Promise<void>): Page {
   let heir: HeirId | undefined;
   const say = h('p', { role: 'status' }), wrong = trouble(), begin = button('Begin', () => void go(), 'main');
@@ -88,7 +89,7 @@ export function storyPage(start: (heir: HeirId) => Promise<void>): Page {
   }
   const cards = HEIRS.map(id => h('label', { class: 'faction', style: `--lead:var(--${id}-lead);--trim:var(--${id}-trim)` },
     h('input', { type: 'radio', name: 'heir', value: id, onchange: () => { heir = id; draw(); } }),
-    h('img', { class: 'pic', src: FACES[id] ?? aquilar, alt: '' }), h('i', { class: 'swatch' }), h('span', { class: 'facts' },
+    id === 'livara' ? h('img', { class: 'pic', src: aquilar, alt: '' }) : h('span', { class: 'pic cloth' }), h('i', { class: 'swatch' }), h('span', { class: 'facts' },
       h('strong', { text: HEIR_NAMES[id] }), h('span', { class: 'quiet', text: HEIR_FACTS[id].home }),
       h('span', {}, h('b', { text: 'Strong: ' }), HEIR_FACTS[id].strong), h('span', {}, h('b', { text: 'Weak: ' }), HEIR_FACTS[id].weak))));
   draw();

@@ -34,6 +34,21 @@ The state, the orders and the engine's surface are the contract in `src/shared/c
 - **Names (Eric, #321).** An army is called after whoever leads it, its general or its captain (`src/campaign/commanders.ts`). On the map, in panels and on buttons that is the name alone, "General Aurelio". In sentences it is "the army of General Aurelio", and for another faction's "the Tallas army of General Theron". A general takes the next name of its faction's list and keeps it for life. The lists are the Lead's draft in `src/data/officers.ts`, for Eric to edit. An older save gets its names when it is opened; its scouting parties keep theirs.
 - **The ground the player sees on turn 1** is noted as seen. See "The ground he knows".
 
+### A divided Aquilar
+
+#419, Phase 7. The civil war of the story (`lore/2026-12-28-chapter-one.md`) as a start of its own: `story` in the order for a new game, with an heir. The rules are in `src/campaign/story.ts`. Until it can be played to its end it is offered only at `/?story` (Eric, Dec 31). A game without it is not changed by any of this. **Every number here is the Lead's first guess.**
+
+- **Seven sides.** Tallas, Almadena and Morivik as always. Tavian, Livara, Cassor and the council in place of Aquilar, with the regions in `docs/chapter-one-plan.md`. The player leads one heir, and the computer the other six sides.
+- **Seats** are Yuba, Tejon and Moraga, and Gabriel for the council. A seat does not move to Gabriel when an heir takes it.
+- **Armies.** Tavian has the whole list at 60 of 100 men. Livara has 7 units, full and in armor from a forge. Cassor has 12 full units and 4 Span Galleys. The second army is as in any start.
+- **Grain.** An heir's stores are full at the start, where a faction's are half full.
+- **War and peace.** The heirs are at war with each other and with the two factions that do not back them. They have a truce of 20 turns with their backer: Tallas for Tavian, Almadena for Livara, Morivik for Cassor. Everybody is at peace with the council.
+- **The council** has 8 units in Gabriel. It sends nobody out, recruits no army and wants nothing.
+- **What the computer leaves alone at first.** For a year the three factions take nothing in Aquilar and no heir goes for another's seat, unless an heir has fallen. For two years nobody goes for Gabriel. The player may do all of it.
+- **Winning.** As always, but a beaten heir is not the faction that has to be eliminated (Eric, Dec 31), and neither is the council. An heir has no goal of his own.
+
+**Measured** with `npx tsx tests/campaign/story/run.ts`. In 120 campaigns of 6 turns nobody fell in the first year. The armies of heirs the computer leads last for seven years without copper or iron of their own: Livara's 656 men are 410 to 736 by then, Cassor's 996 are 701 to 740. The simple scripted player keeps about as much land as he began with, as he does with a whole Aquilar, so it does not show whether an heir can win.
+
 ### No scouting party
 
 Until Dec 24, 2026 a small Morivik army stood near the player's capital, so that he could see a chase at once. It was a stand-in until recruiting, and Eric took it out. A campaign saved before that keeps it: its steward knows it by its name ("scouting party") and leaves it where it is.
