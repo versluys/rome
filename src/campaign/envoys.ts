@@ -2,18 +2,18 @@
 // also through closed land. An army at war with them sends them home, unless it belongs to those they are sent to.
 import { FACTION_NAMES, peopleOf, sidesOf, seasonOf, type CampaignState, type Envoy, type EnvoyView, type MetalView, type MouthView, type PlaceId, type Reason, type RelationView, type Term, type SideId } from '../shared/campaign';
 import { findPath, reach, turnStops, type Path } from '../shared/march';
-import { nearWin, withAim } from './aims';
+import { nearWin, targetsOf, withAim } from './aims';
 import { sells } from './caravans';
 import { apart, type Land, type Place } from './land';
 import type { News } from './news';
 import { trades } from './partners';
-import { atPeace, bound, mayDeclare, relationOf, stanceOf, warsOf } from './peace';
-import { garrisonOf, holderOf } from './places';
+import { allied, atPeace, bound, mayDeclare, relationOf, stanceOf, warsOf } from './peace';
+import { holderOf } from './places';
 import { roll } from './rng';
-import { TREATY } from './rules';
-import { strength } from './settle';
+import { THRONE, TREATY } from './rules';
 import { eyes } from './sight';
-import { agree, digsAny, offerWords, pactWords, sound, termOf, unitOf, wantsMouth, worthOf } from './terms';
+import { agree, digsAny, forceOf, offerWords, pactWords, sound, termOf, unitOf, wantsMouth, worthOf } from './terms';
+import { mayCall, mayYield } from './throne';
 import { beforePaying, noLoad } from './trade';
 import { holds, passes } from './water';
 import { startedWith, purseOf } from './sides';
@@ -101,7 +101,6 @@ export function travel(l: Land, start: CampaignState, news: News): CampaignState
 
 // ---- What they think of it ----
 
-const forceOf = (l: Land, s: CampaignState, f: SideId): number => strength([...s.armies.filter(a => a.faction === f).flatMap(a => a.units), ...l.places.filter(p => holderOf(s, p) === f).flatMap(p => garrisonOf(s, p.id))]);
 /** Cities `f` had at the start that `by` holds now. */
 const taken = (l: Land, s: CampaignState, f: SideId, by: SideId): number => l.places.filter(p => p.kind === 'capital' && startedWith(s, p) === f && holderOf(s, p) === by).length;
 
@@ -112,6 +111,10 @@ export function mood(l: Land, s: CampaignState, f: SideId): Reason[] {
   if (nearWin(l, s)) say(-20, 'You are close to winning.');
   const word = (s.broken ?? []).filter(b => b.by === me && s.turn - b.turn < TREATY.remembers).at(-1);
   if (word) say(-6, `You broke your word to ${word.to === f ? 'them' : FACTION_NAMES[word.to]}.`);
+  const alone = s.slighted?.[f];
+  if (alone !== undefined && s.turn - alone < TREATY.remembers) say(THRONE.slight, 'You stayed away when they asked for help.');
+  const set = s.goaded?.[f];
+  if (set !== undefined && s.turn - set < TREATY.remembers) say(THRONE.goaded, 'You set your ally on them.');
   if (war) {
     const long = stanceOf(s, f, me) === 'war' ? s.turn - r!.since : 0;
     if (his * 100 >= theirs * TREATY.stronger) say(3, 'You are stronger than they are.');
@@ -120,7 +123,7 @@ export function mood(l: Land, s: CampaignState, f: SideId): Reason[] {
     if (won) say(1, `They hold ${won === 1 ? 'a city' : `${won} cities`} of yours.`);
     say(long >= TREATY.long ? 2 : long < TREATY.fresh ? -2 : 0, long >= TREATY.long ? 'They are tired of this war.' : 'The war has only just begun.');
     say(-1, 'They hope to gain from this war.');
-  } else say(1, 'They have no war with you.');
+  } else say(1, allied(s, f, me) ? 'They are your ally.' : 'They have no war with you.');
   // Whoever has peace on his other borders has his armies free for this one.
   const calm = sidesOf(s).filter(x => x !== me && x !== f && s.out?.[x] === undefined && stanceOf(s, me, x) === 'truce');
   if (calm.length) say(-calm.length, `Your truce with ${calm.map(x => FACTION_NAMES[x]).join(' and ')} leaves your armies free for them.`);
@@ -139,9 +142,10 @@ export function canOffer(l: Land, s: CampaignState, id: number, terms: readonly 
 }
 
 /** Every reason for and against these terms. Without a truce in them it does not matter how they think of one: only his word counts, and that he is close to winning. */
-function weigh(l: Land, s: CampaignState, f: SideId, terms: readonly Term[]): Reason[] {
-  const t = termOf(terms, 'truce'), longer = t ? Math.floor(Math.max(0, t.turns - TREATY.usual) / 4) : 0, all = mood(l, s, f);
-  return [...(t ? all : all.filter(x => x.leans <= -6)), ...(longer ? [{ leans: -longer, text: 'That is too long for them.' }] : []), ...worthOf(l, s, f, terms)].sort((a, b) => Math.abs(b.leans) - Math.abs(a.leans));
+export function weigh(l: Land, s: CampaignState, f: SideId, terms: readonly Term[]): Reason[] {
+  // An heir who is to give up the throne looks at all of it, as for a truce.
+  const t = termOf(terms, 'truce'), yields = termOf(terms, 'throne')?.by === f, longer = t ? Math.floor(Math.max(0, t.turns - TREATY.usual) / 4) : 0, all = mood(l, s, f);
+  return [...(t || yields ? all : all.filter(x => x.leans <= -6)), ...(longer ? [{ leans: -longer, text: 'That is too long for them.' }] : []), ...worthOf(l, s, f, terms)].sort((a, b) => Math.abs(b.leans) - Math.abs(a.leans));
 }
 const sum = (all: readonly Reason[]): number => all.reduce((n, x) => n + x.leans, 0);
 
@@ -180,6 +184,12 @@ export function offer(l: Land, s: CampaignState, id: number, terms: readonly Ter
 function wish(l: Land, s: CampaignState, f: SideId): readonly Term[] | undefined {
   const me = s.player, war = stanceOf(s, f, me) === 'war', wars = warsOf(s, f).filter(x => x !== me).length, unit = unitOf(l, s, f), purse = Math.floor((purseOf(s, f).coin * TREATY.purse) / 100), round = (n: number): number => Math.floor(n / 50) * 50;
   const truce: Term = { t: 'truce', turns: TREATY.usual }, likes = sum(mood(l, s, f)), worse = taken(l, s, f, me) > 0 || forceOf(l, s, me) * 100 >= forceOf(l, s, f) * TREATY.stronger;
+  if (mayYield(s, f, me) === true) {
+    // An heir who sees no way to win offers the claim. One who is far ahead would rather buy the player's.
+    const gives: Term[] = [{ t: 'throne', by: f }], ahead = forceOf(l, s, f) * 100 >= forceOf(l, s, me) * THRONE.strong;
+    if (sum(weigh(l, s, f, gives)) > 0) return gives;
+    if (ahead && round(purse) >= THRONE.asks) return [{ t: 'throne', by: me }, { t: 'coin', by: f, coin: round(purse) }];
+  }
   if (war) {
     if (likes <= 0 || !(worse || wars)) return undefined;
     const coin = worse ? round(Math.min(purse, (likes - 1) * unit)) : 0;
@@ -188,7 +198,7 @@ function wish(l: Land, s: CampaignState, f: SideId): readonly Term[] | undefined
   const mouth = l.water.passages.find(p => holds(s, p.port) === me && wantsMouth(l, s, f, p) && !passes(s, p.port, f)), each = round(Math.min(purse, Math.floor((4 * unit) / TREATY.usual)));
   if (mouth && each >= 50) return [{ t: 'passage', by: me, harbor: mouth.port.id, turns: TREATY.usual }, { t: 'coin', by: f, coin: each, turns: TREATY.usual }];
   if (trades(l, s, f, me) && !sells(l, s, me, f) && each >= 50) return [{ t: 'metal', by: me, turns: TREATY.usual }, { t: 'coin', by: f, coin: each, turns: TREATY.usual }];
-  if (stanceOf(s, f, me) === 'truce' || likes <= 0) return undefined;
+  if (stanceOf(s, f, me) === 'truce' || allied(s, f, me) || likes <= 0) return undefined;
   return wars || trades(l, s, f, me) ? [truce] : undefined;
 }
 
@@ -231,6 +241,19 @@ export function answer(l: Land, s: CampaignState, id: number, yes: boolean, news
 
 // ---- What the player sees ----
 
+/** What an ally has been asked for and what has come of it, and which cities the player can ask for. */
+function oath(l: Land, s: CampaignState, f: SideId): RelationView['ally'] {
+  if (!allied(s, f, s.player)) return undefined;
+  const they = s.yielded![f] === s.player, y = they ? f : s.player, c = s.called?.[y], p = c && l.placeById.get(c.place), aim = they ? s.aims?.[f] : undefined, on = aim?.place === p?.id ? aim : undefined, name = p && p.name;
+  const words = !they ? `They asked you to come to ${name}. ${c?.came ? 'You came.' : `They wait ${Math.max(1, THRONE.waits - (s.turn - (c?.since ?? 0)))} more turns for you.`}` : on?.stage === 'attack' ? `Their army marches on ${name}.` : on ? (s.turn - on.since > 2 ? `Their armies have gathered to take ${name}, and wait until they expect to win.` : `Their armies gather to take ${name}.`) : c?.since === s.turn ? `Their generals look at ${name} when the turn ends.` : seasonOf(s.turn) === 'winter' ? `They wait for spring to go for ${name}.` : `Their generals do not expect to win at ${name} yet. They wait.`;
+  const g = p && holderOf(s, p), first = !they || !g || !atPeace(s, f, g) || relationOf(s, f, g)?.war !== undefined ? '' : bound(s, f, g) ? ` They will break their word to ${FACTION_NAMES[g]} for it.` : ` They will declare war on ${FACTION_NAMES[g]} first.`;
+  return {
+    yields: they ? 'they' : 'you',
+    ...(c && p && { call: { place: p.id, name: p.name, hex: p.hex, holder: holderOf(s, p), words: words + first } }),
+    ...(they && { targets: targetsOf(l, s, f).filter(x => mayCall(l, s, f, s.player, x.p) === true).map(({ p: x, hard }) => { const h = holderOf(s, x); return { place: x.id, name: x.name, holder: h, ...(hard && { hard: true as const }), ...(atPeace(s, f, h) && { costs: bound(s, f, h) ? 'word' as const : 'war' as const }) }; }) }),
+  };
+}
+
 /** What runs between them, what could be offered, and what an envoy of theirs has brought. */
 function more(l: Land, s: CampaignState, f: SideId): Pick<RelationView, 'pacts' | 'mouths' | 'metal' | 'brings'> {
   const me = s.player, pacts = (s.pacts ?? []).filter(p => p.until >= s.turn && ((p.by === me && p.to === f) || (p.by === f && p.to === me))).sort((a, b) => a.until - b.until);
@@ -251,7 +274,7 @@ export function relations(l: Land, s: CampaignState): RelationView[] {
   if (!s.relations) return [];
   return sidesOf(s).filter(f => f !== s.player && s.out?.[f] === undefined).map(faction => {
     const r = relationOf(s, s.player, faction)!, stance = stanceOf(s, s.player, faction);
-    return { faction, stance, ...(stance === 'truce' && { turns: r.until! - s.turn + 1 }), ...(stance !== 'war' && r.war !== undefined && { war: true as const }), wars: warsOf(s, faction).filter(f => f !== s.player), mood: mood(l, s, faction), bound: bound(s, s.player, faction), mayDeclare: mayDeclare(l, s, faction), ...more(l, s, faction) };
+    return { faction, stance, ...(stance === 'truce' && { turns: r.until! - s.turn + 1 }), ...(stance !== 'war' && r.war !== undefined && { war: true as const }), wars: warsOf(s, faction).filter(f => f !== s.player), mood: mood(l, s, faction), bound: bound(s, s.player, faction), mayDeclare: mayDeclare(l, s, faction), ...more(l, s, faction), ...((x => x && { ally: x })(oath(l, s, faction))), ...((mayYield(s, faction, s.player) === true || mayYield(s, s.player, faction) === true) && { throne: true as const }) };
   });
 }
 

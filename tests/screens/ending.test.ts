@@ -31,6 +31,12 @@ describe('the panel in his realm', () => {
     expect(section(fresh('basin'))).toContain('Or your own goal');
     for (const f of ['valley', 'southland', 'cascadia'] as const) expect(section(fresh(f))).not.toContain('Or your own goal');
   });
+  it('counts the regions of an ally who gave up the throne, and says when he gave up his own', () => {
+    const s = api.newGame({ seed: 7, faction: 'valley', heir: 'tavian', story: true }), n = (f: string): number => Object.values(s.regions).filter(x => x === f).length;
+    expect(section(s)).toContain(`${n('tavian')} of ${WIN.regions}`); expect(section(s)).not.toContain('your allies');
+    expect(section({ ...s, yielded: { livara: 'tavian' } })).toContain(`${n('tavian') + n('livara')} of ${WIN.regions}, ${n('livara')} of them your allies'`);
+    expect(section({ ...s, yielded: { tavian: 'livara' } })).toContain('You gave up the throne for Livara. You cannot win until you claim it again.');
+  });
   it('warns him when only his last army is left', () => {
     const s = fresh('valley'), bare: CampaignState = { ...s, regions: Object.fromEntries(Object.entries(s.regions).map(([r, f]) => [r, f === 'valley' ? 'basin' : f])) };
     expect(section(bare)).toContain('With your last army the campaign is lost.');

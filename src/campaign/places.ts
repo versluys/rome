@@ -8,7 +8,7 @@ import type { Land, Place } from './land';
 import { list, type News } from './news';
 import { trades } from './partners';
 import { atPeace } from './peace';
-import { eyes, sizeOf } from './sight';
+import { eyes, sharers, sizeOf } from './sight';
 import { startedWith } from './sides';
 
 export const holderOf = (s: CampaignState, p: Place): SideId => (p.kind === 'capital' ? s.regions[p.key] : s.towns[p.key]) ?? startedWith(s, p);
@@ -82,10 +82,10 @@ export function take(l: Land, s: CampaignState, p: Place, a: CampaignArmy, news:
 
 /** Every capital, and every town the player has found, as he knows it. */
 export function places(l: Land, s: CampaignState): Map<PlaceId, PlaceView> {
-  const { known } = ground(l, s), see = eyes(l, s), out = new Map<PlaceId, PlaceView>();
+  const { known } = ground(l, s), see = eyes(l, s), who = sharers(s), out = new Map<PlaceId, PlaceView>();
   for (const p of l.places) {
     if (p.kind === 'town' && !known.has(p.hex)) continue;
-    const faction = holderOf(s, p), units = garrisonOf(s, p.id), detail = faction === s.player || s.battle?.place === p.id ? 'full' : see(p.hex);
+    const faction = holderOf(s, p), units = garrisonOf(s, p.id), detail = who.has(faction) || s.battle?.place === p.id ? 'full' : see(p.hex);
     out.set(p.id, {
       id: p.id, kind: p.kind, name: p.name, hex: p.hex, region: p.region, faction, ...(p.size && { size: p.size }), ...(walled(s, p) && { walled: true as const }), ...(p.founded && { founded: true as const }),
       ...(detail && { garrison: { detail, size: units.length ? sizeOf({ units }) : 'nobody', ...(detail === 'full' && { units }) } }),

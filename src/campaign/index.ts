@@ -36,6 +36,7 @@
 //   ending.ts    who is out, and how the campaign is won or lost
 //   generals.ts  a new general every year or two
 //   heirs.ts     an heir who leads an army, and gets away when it is lost
+//   throne.ts    an heir who gives up the throne, and what an ally is asked for
 //   forces.ts    all he has under arms, for the armies window
 //   stewards.ts  who moves the other factions' armies
 //   aims.ts      what a faction nobody plays is at war for, and who goes
@@ -67,6 +68,7 @@ import { chain } from './chain';
 import { isOut, judge, standing } from './ending';
 import { answer, canOffer, envoyViews, offer, recall, relations, route, send } from './envoys';
 import { atPeace, declare, mayDeclare, stanceOf } from './peace';
+import { call } from './throne';
 import { equip } from './kit';
 import { logged, refused } from './log';
 import { readLand, type Land } from './land';
@@ -193,6 +195,7 @@ export const createCampaign: CreateCampaign = world => {
     }
     if (o.kind === 'trade') { const done = openTo(s, o.to, o.open, news); return typeof done === 'string' ? no(done) : yes(done); }
     if (o.kind === 'declare') { const ok = mayDeclare(land(s), s, o.on); return ok === true ? yes(declare(s, s.player, o.on, news)) : no(ok); }
+    if (o.kind === 'call') { const done = call(land(s), s, o.ally, o.place, news); return typeof done === 'string' ? no(done) : yes(done); }
     if (o.kind === 'envoy') { const done = send(land(s), s, o.from, o.to, news); return typeof done === 'string' ? no(done) : yes(done); }
     if (o.kind === 'recall') { const done = recall(land(s), s, o.envoy); return typeof done === 'string' ? no(done) : yes(done); }
     if (o.kind === 'answer') { const done = answer(land(s), s, o.envoy, o.yes, news); return typeof done === 'string' ? no(done) : yes(done); }

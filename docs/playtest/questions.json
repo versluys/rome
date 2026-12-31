@@ -3570,6 +3570,67 @@
           ]
         }
       ]
+    },
+    "430": {
+      "changed": [
+        "Under Treaties an heir can now give up the throne to another heir, for something in return or for nothing. Whoever gives it up becomes an ally. The claim can be taken back, but that is war and a broken word.",
+        "You name the city your ally should take. It can be anybody's: your ally declares war for it, and breaks its own word if it has to. Your word stays whole, but the victim remembers who sent them.",
+        "Intel can be part of a treaty with anybody. While it runs you see what they see. Open the game with /?story at the end of the address and press New game."
+      ],
+      "watch": [
+        "Send an envoy to a sibling you have beaten in the field, choose They yield under Throne, and see what they ask for it.",
+        "Send your ally against somebody you have a truce with, and read what that side thinks of you afterward."
+      ],
+      "questions": [
+        {
+          "id": "price",
+          "type": "choice",
+          "ref": "watch.0",
+          "text": "How hard was it to get a sibling to give up the throne?",
+          "options": [
+            "Too easy",
+            "About right",
+            "Too hard",
+            "I never got one to agree"
+          ]
+        },
+        {
+          "id": "target",
+          "type": "choice",
+          "ref": "changed.1",
+          "text": "Did your ally do enough with the city you named?",
+          "options": [
+            "Yes",
+            "It waited too long",
+            "It marched too early",
+            "I could not tell what it was doing"
+          ]
+        },
+        {
+          "id": "treason",
+          "type": "choice",
+          "ref": "watch.1",
+          "text": "What should it cost you to send an ally against somebody you have a truce with?",
+          "options": [
+            "They like you less, as now",
+            "Nothing",
+            "It breaks your word too",
+            "They declare war on you"
+          ]
+        },
+        {
+          "id": "intel",
+          "type": "choice",
+          "ref": "changed.2",
+          "text": "Was the intel worth what you paid for it?",
+          "options": [
+            "Yes",
+            "No, it showed too little",
+            "No, it cost too much",
+            "I did not try it"
+          ]
+        }
+      ]
     }
   }
 }

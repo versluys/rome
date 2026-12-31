@@ -31,7 +31,7 @@ const GABRIEL = land.placeById.get('capital:gabriel')!;
 
 /** `aquilar`: the campaign without the story, played by the same rules, to compare with. */
 export type Who = HeirId | 'aquilar';
-export function play(who: Who, kind: Kind, seed: number, turns = 40): Row {
+export function play(who: Who, kind: Kind, seed: number, turns = 40, watch?: (s: CampaignState, engine: ReturnType<typeof createCampaign>) => CampaignState): Row {
   const engine = (api ??= createCampaign(realWorld())), heir: SideId = who === 'aquilar' ? 'valley' : who, size = listOf(heir).length;
   let s = engine.newGame(who === 'aquilar' ? { seed, faction: 'valley', heir: 'livara', peace: true } : { seed, faction: 'valley', heir: who, story: true });
   const row: Row = { heir: who, kind, seed, land: [], men: [], out: {}, attacks: [], gabriel: [], ms: [] };
@@ -86,6 +86,7 @@ export function play(who: Who, kind: Kind, seed: number, turns = 40): Row {
   };
   look();
   for (let t = 0; t < turns; t++) {
+    if (watch) s = watch(s, engine);
     if (kind === 'average') act();
     if (s.out?.[heir] !== undefined) break;
     go({ kind: 'endTurn' });

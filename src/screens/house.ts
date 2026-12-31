@@ -232,8 +232,8 @@ export class House {
     void this.ui.ask({ title: 'Break your word?', body, buttons: [{ value: 'yes', label: 'Break your word', look: 'danger' }] }).then(x => (x === 'yes' ? this.order(o) : this.draw(`trade:${o.to}`)));
   }
   private async war(r: RelationView): Promise<void> {
-    const name = FACTION_NAMES[r.faction], body = ['It begins next turn.', ...(r.bound ? [`You break your word: the truce still holds for ${many(r.turns ?? 1, 'turn')}. Everybody will remember it for three years.`] : [])];
-    if (await this.ui.ask({ title: `Declare war on ${name}?`, body, buttons: [{ value: 'yes', label: r.bound ? 'Break the truce' : 'Declare war', look: 'danger' }] }) === 'yes') this.order({ kind: 'declare', on: r.faction }, r.faction);
+    const name = FACTION_NAMES[r.faction], mine = r.ally?.yields === 'you', body = r.ally ? [`This is war with ${name}, from next turn on.`, `You break your word: you are allies. Everybody will remember it for three years.${mine ? '' : ` ${name} will claim the throne again.`}`] : ['It begins next turn.', ...(r.bound ? [`You break your word: the truce still holds for ${many(r.turns ?? 1, 'turn')}. Everybody will remember it for three years.`] : [])];
+    if (await this.ui.ask({ title: mine ? 'Claim the throne again?' : r.ally ? 'End the alliance?' : `Declare war on ${name}?`, body, buttons: [{ value: 'yes', label: mine ? 'Claim the throne' : r.ally ? 'End the alliance' : r.bound ? 'Break the truce' : 'Declare war', look: 'danger' }] }) === 'yes') this.order({ kind: 'declare', on: r.faction }, r.faction);
   }
 
   private armiesPage(view: CampaignView): Page {
