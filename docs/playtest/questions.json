@@ -3631,6 +3631,40 @@
           ]
         }
       ]
+    },
+    "431": {
+      "changed": [
+        "An heir who gave up the throne can claim it again by taking Gabriel. That is war with the sibling it was given up for, from the next turn on, and a broken word. The button under Treaties still does the same.",
+        "The game warns you first: on the card of your sibling, when you declare war on whoever holds Gabriel, and in red on the map before you march in."
+      ],
+      "watch": [
+        "Start with /?story at the end of the address, give up the throne to a sibling under Treaties, then declare war on the Council and take Gabriel."
+      ],
+      "questions": [
+        {
+          "id": "gabriel",
+          "type": "choice",
+          "ref": "changed.0",
+          "text": "How did it feel to claim the throne by taking Gabriel?",
+          "options": [
+            "Like a real betrayal",
+            "Fine, but nothing special",
+            "It took me by surprise",
+            "I did not get that far"
+          ]
+        },
+        {
+          "id": "ready",
+          "type": "choice",
+          "ref": "watch.0",
+          "text": "Should your sibling get a turn to react before the war begins?",
+          "options": [
+            "Yes, as now",
+            "No, war should begin at once",
+            "They should get more time"
+          ]
+        }
+      ]
     }
   }
 }
