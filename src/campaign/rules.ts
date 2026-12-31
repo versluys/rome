@@ -2,7 +2,7 @@
 // (allowance, costs, snow loss) are not here: they come from data/hex/movement-10mi.json.
 import { ARMIES, FACTION_LISTS } from '../data/units';
 import type { ArmySpec, UnitClass } from '../shared/battle';
-import type { Building, Built, Good, TaxLevel } from '../shared/campaign';
+import type { Building, Built, Good, TaxLevel, SideId } from '../shared/campaign';
 import type { FactionCode, Ore, SettlementSize, Yield } from '../shared/hexmap';
 
 /** Of the men who fled the field, how many in a hundred come back to the army. First guess. */

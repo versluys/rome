@@ -2,7 +2,7 @@
 // is left to build in it, and who lies before his own cities. What can be built, how long it takes and why not are the engine's
 // answers (`camps`), and so is what a battle there begins with (`PendingBattle.siege`). Strings and orders only, no 3D and no page.
 import type { SiegeSpec } from '../../shared/battle';
-import type { CampaignApi, CampaignOrder, CampaignState, CampOffer, PlaceId, SiegeEngine } from '../../shared/campaign';
+import { type CampaignApi, type CampaignOrder, type CampaignState, type CampOffer, type PlaceId, type SiegeEngine, peopleOf } from '../../shared/campaign';
 import { FACTION_NAMES } from '../../shared/campaign';
 import { joinTips, tipAttr } from '../../ui/tip';
 import type { PanelAct, PanelFact, PanelState } from '../map/army/panel';
@@ -52,7 +52,7 @@ export const threats = (seen: readonly SeenArmy[], p: SeenPlace): PanelFact[] =>
   return { text: !w ? `${who} camps before the gate` : `${FACTION_NAMES[a.faction]}: ${w.builds === 'ram' ? 'a ram' : 'a sappers’ roof'}, ${w.turns ? turns(w.turns) : 'ready'}`, bad: true, tip: joinTips(`${who} is camped before ${p.name}${w ? ` and ${w.turns ? 'builds what it will break in with' : 'can break in now'}` : ''}.`, STARVES, 'Attack the army in its camp, and what it built is lost. Or put more men into the city.') };
 }));
 /** What the map draws. */
-export const campsOf = (seen: readonly SeenArmy[]): readonly MapCamp[] => seen.flatMap((a): MapCamp[] => (a.camp ? [{ id: a.id, hex: a.hex, by: a.faction, place: a.camp.place, ...(a.camp.works && { works: a.camp.works }) }] : [])).sort((a, b) => a.id - b.id);
+export const campsOf = (seen: readonly SeenArmy[]): readonly MapCamp[] => seen.flatMap((a): MapCamp[] => (a.camp ? [{ id: a.id, hex: a.hex, by: peopleOf(a.faction), place: a.camp.place, ...(a.camp.works && { works: a.camp.works }) }] : [])).sort((a, b) => a.id - b.id);
 
 // ---- how he breaks in ----
 

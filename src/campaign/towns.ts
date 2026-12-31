@@ -11,6 +11,7 @@ import { pick } from './ranks';
 import { FOUND } from './rules';
 import { eyes } from './sight';
 import type { Port } from './water';
+import { purseOf } from './sides';
 
 const [LEAST, MOST] = FOUND.men;
 const turns = (n: number): string => (n === 1 ? '1 turn' : `${n} turns`);
@@ -33,7 +34,7 @@ function noSite(l: Land, s: CampaignState, a: CampaignArmy): string | Port {
   if (buildingAt(s, p)) return 'A town is being built there already.';
   return foe ? `The ${foe.name} stands there too.` : p;
 }
-const poor = (s: CampaignState, a: CampaignArmy): string | undefined => { const { coin } = s.economy!.treasury[a.faction]; return coin < FOUND.coin ? `A town costs ${FOUND.coin} coin, and you have ${coin}.` : undefined; };
+const poor = (s: CampaignState, a: CampaignArmy): string | undefined => { const { coin } = purseOf(s, a.faction); return coin < FOUND.coin ? `A town costs ${FOUND.coin} coin, and you have ${coin}.` : undefined; };
 /** Which units of an army may settle, and why it can found no town with them. No type has more than MOST men, so with LEAST men in all some of the units always do. */
 function settlers(s: CampaignState, a: CampaignArmy): { units: readonly number[]; ok: true | string } {
   const able = a.units.filter(u => !isGeneral(u)), n = menOf({ units: able });

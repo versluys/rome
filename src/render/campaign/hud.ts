@@ -3,15 +3,14 @@
 // screens, firelight (#397): the stone, the slabs and the states of a button are in src/ui/fire.css, which both read, and
 // here a panel only says what is its own. The march panel and the End turn box are the map's (../map/army/panel.ts).
 import type { SiegeSpec } from '../../shared/battle';
-import type { FactionCode } from '../../shared/hexmap';
-import { FACTION_NAMES, type AccountLine, type CampaignEvent, type CampaignState, type RealmView, type SeaSettleOffer, type SettleOffer, seasonOf, yearOf } from '../../shared/campaign';
+import { FACTION_NAMES, type AccountLine, type CampaignEvent, type CampaignState, type RealmView, type SeaSettleOffer, type SettleOffer, seasonOf, yearOf, type SideId } from '../../shared/campaign';
 import { h } from '../../ui/aar/dom';
 import { joinTips, mark, term } from '../../ui/tip';
 import type { GroundWords } from '../land/words';
 import { END_TURN, nextTip } from '../map/army/panel';
 import { SEASON_WORDS } from '../map/army/words';
 import { moveTip } from '../map/ui';
-import { FACTION_COLORS } from '../style/palettes';
+import { colorsOf } from '../style/palettes';
 import { ELITE_MARK, ELITE_TIP } from '../hud/elite-mark';
 import { kitCounts } from '../hud/kit-marks';
 import { battleHelp, battleTitle, loss, NO_RETREAT, partsOf, SETTLE_LOSS, settleTip, settleWords, standsAt, type Meeting } from './fight';
@@ -268,7 +267,7 @@ export class CampaignHud {
     if (this.treaties) { this.treaties.replaceChildren('Treaties', ...(callers ? [h('b', { class: 'callers', text: String(callers) })] : [])); this.treaties.setAttribute('aria-label', callers ? `Treaties, ${callers === 1 ? 'an envoy waits' : `${callers} envoys wait`} for your answer` : 'Treaties'); }
     this.purse.replaceChildren(...purseLines(realm).map(l => h('span', { class: l.low ? 'low' : '' }, h('b', { text: l.now }), ` ${l.name} `, h('i', { text: l.change }))));
     this.purse.dataset.tip = purseTip(realm);
-    this.who.style.setProperty('--fc', FACTION_COLORS[s.player].trim);
+    this.who.style.setProperty('--fc', colorsOf(s.player).trim);
     this.who.replaceChildren(h('strong', { text: FACTION_NAMES[s.player] }), ...(this.i.small ? [] : [`${SEASON_WORDS[seasonOf(s.turn)]}, year ${yearOf(s.turn)}`])) // on a phone the season stands beside End turn only;
   }
 
@@ -350,9 +349,9 @@ export class CampaignHud {
     return this.face({ title: seaTitle(m.where), help: seaHelp(m, offer), sea: true, ...(m.no && { no: m.no }), ...(offer && { settle: joinTips(seaSettleTip(offer), SEA_LOSS), words: seaSettleWords(offer, m.me) }) },
       h('div', { class: 'sides' }, side(0), side(1)), risk && h('p', { class: 'loss', text: risk }));
   }
-  private side(f: FactionCode, ...inside: (Node | string)[]): HTMLElement {
+  private side(f: SideId, ...inside: (Node | string)[]): HTMLElement {
     const el = h('div', { class: 'side' }, h('i', { 'aria-hidden': 'true' }), h('div', {}, ...inside));
-    el.style.setProperty('--lead', FACTION_COLORS[f].lead); el.style.setProperty('--trim', FACTION_COLORS[f].trim);
+    el.style.setProperty('--lead', colorsOf(f).lead); el.style.setProperty('--trim', colorsOf(f).trim);
     return el;
   }
   /** The card itself. `settle`: the tooltip of its button, which is there only with an offer. `words`: what that brings. `no`: why it cannot be fought. */

@@ -26,6 +26,8 @@ export interface MapView {
   /** Where a point is on the screen: from -1 to 1 across (left to right) and down, more outside of it. Null behind the camera. */
   screen(x: number, z: number): readonly [number, number] | null;
   cover(x: number, z: number): Cover;
+  /** The people he leads, also as an heir (#418). */
+  readonly people: FactionCode;
   /** Whose homeland a point is in, whoever holds it now. Null at sea and beyond the regions. */
   land(x: number, z: number): FactionCode | null;
   /** Km to the nearest broad river, and to the nearest city or town he has found. Infinity when there is none near. */

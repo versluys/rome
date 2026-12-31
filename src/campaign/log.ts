@@ -1,8 +1,7 @@
 // The news of the whole campaign (Eric, Dec 26, #382): every line the player was told, kept in the state so that every save has it.
 // It is made from the events he hears, after the fog of war has been over them, so nothing gets in that he did not know.
 // Nothing the game tells him is left out (Eric, Dec 27, #389: "Keep it all in there"): his own marches and orders, the line of a new season, and why an order was refused.
-import type { CampaignEvent, CampaignOrder, CampaignState, LogLine, SeaOrder } from '../shared/campaign';
-import type { FactionCode } from '../shared/hexmap';
+import type { CampaignEvent, CampaignOrder, CampaignState, LogLine, SeaOrder, SideId } from '../shared/campaign';
 import type { Land } from './land';
 import { holderOf } from './places';
 import { LOG_MOST } from './rules';
@@ -14,7 +13,7 @@ const ABOUT: Readonly<Record<CampaignEvent['kind'], LogLine['about']>> = {
   marched: 'move', spotted: 'move', sailed: 'move', ranks: 'move',
   treaty: 'treaty', caravan: 'trade', trained: 'realm', works: 'realm', town: 'realm', ships: 'realm', hungry: 'realm', snow: 'realm', road: 'realm', renamed: 'realm', camp: 'war',
 };
-function aboutOf(e: CampaignEvent, by: FactionCode, me: FactionCode): LogLine['about'] {
+function aboutOf(e: CampaignEvent, by: SideId, me: SideId): LogLine['about'] {
   // A general falls in a battle, or comes of age in a city.
   if (e.kind === 'general' && e.place) return 'realm';
   // Men who join or leave the ranks in a city, and not an army that is split or joined.
@@ -25,7 +24,7 @@ function aboutOf(e: CampaignEvent, by: FactionCode, me: FactionCode): LogLine['a
 }
 
 /** Whom a line is about: whoever the event names, whoever holds the place now, or whose army or fleet it is. Else the player. */
-function by(l: Land, was: CampaignState, s: CampaignState, e: CampaignEvent): FactionCode {
+function by(l: Land, was: CampaignState, s: CampaignState, e: CampaignEvent): SideId {
   if (e.faction) return e.faction;
   const army = e.army === undefined ? undefined : (s.armies.find(a => a.id === e.army) ?? was.armies.find(a => a.id === e.army))?.faction;
   if (army && e.kind !== 'taken') return army;

@@ -1,12 +1,11 @@
 // The panels over the map (#306): which one is open, and what happens after an order. An order goes to the engine
 // at once, and the page is drawn anew in place from what the engine says then.
 import type { Kit } from '../shared/battle';
-import { BUILDINGS, FACTION_NAMES, type Building, type CampaignEvent, type CampaignUnit, type CampaignView, type ForceView, type HouseOrder, type PlaceId, type RelationView, type RoadView } from '../shared/campaign';
+import { BUILDINGS, FACTION_NAMES, type Building, type CampaignEvent, type CampaignUnit, type CampaignView, type ForceView, type HouseOrder, type PlaceId, type RelationView, type RoadView, type SideId, sidesOf } from '../shared/campaign';
 import { armiesPage } from './armies';
 import { arsenalPage, type Step } from './arsenal';
 import { chroniclePage, LINES, type About } from './chronicle';
 import { cityPage } from './city';
-import type { FactionCode } from '../shared/hexmap';
 import { eliteOf, nearest } from './elites';
 import type { Question } from './dialog';
 import { holding, holdings, many, num } from './household';
@@ -66,9 +65,9 @@ export class House {
   /** What they answered to the offer he made just now. */
   private answer: CampaignEvent | null = null;
   /** What he picked to read of the news. */
-  private reading: { readonly about: About | null; readonly by: FactionCode | null; readonly shown: number } = { about: null, by: null, shown: LINES };
+  private reading: { readonly about: About | null; readonly by: SideId | null; readonly shown: number } = { about: null, by: null, shown: LINES };
   /** The offers he is putting together. */
-  private drafts = new Map<FactionCode, Draft>();
+  private drafts = new Map<SideId, Draft>();
   /** What is unfolded in that window, and the empty town he picked. Kept while he looks at a city. */
   private unfolded: ReadonlySet<string> = new Set();
   private empty: PlaceId | null = null;
@@ -212,7 +211,7 @@ export class House {
 
   private newsPage(view: CampaignView): Page {
     return chroniclePage({
-      ...this.reading, log: view.state().log ?? [], pick: (about, by) => { this.reading = { about, by, shown: LINES }; this.draw(); }, more: () => { this.reading = { ...this.reading, shown: this.reading.shown + LINES }; this.draw(); },
+      ...this.reading, log: view.state().log ?? [], sides: sidesOf(view.state()), pick: (about, by) => { this.reading = { about, by, shown: LINES }; this.draw(); }, more: () => { this.reading = { ...this.reading, shown: this.reading.shown + LINES }; this.draw(); },
       ...(view.showHex && { show: (hex: string) => { this.clear(); this.ui.leave(); view.showHex!(hex); } }),
     });
   }

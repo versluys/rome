@@ -1,7 +1,6 @@
 // What is in an offer (#378): coin, passage for ships and a truce, what each is worth to them, how it is said, and what
 // happens when both agree. What they think of the player himself is in envoys.ts.
-import { FACTION_NAMES, FACTIONS, type CampaignState, type Pact, type Reason, type Term } from '../shared/campaign';
-import type { FactionCode } from '../shared/hexmap';
+import { FACTION_NAMES, sidesOf, type CampaignState, type Pact, type Reason, type Term, type SideId } from '../shared/campaign';
 import { goalOf } from './aims';
 import { books, change, held, pay } from './economy';
 import { hasForge, needsBronze, promised, sells } from './caravans';
@@ -13,6 +12,7 @@ import { relationOf, stanceOf, truce, withRelation } from './peace';
 import { holderOf } from './places';
 import { TREATY } from './rules';
 import { holds, passes, type Passage } from './water';
+import { startedWith, purseOf } from './sides';
 
 type Of<K extends Term['t']> = Extract<Term, { t: K }>;
 export const termOf = <K extends Term['t']>(terms: readonly Term[], t: K): Of<K> | undefined => terms.find((x): x is Of<K> => x.t === t);
@@ -45,7 +45,7 @@ export function pactWords(l: Land, s: CampaignState, p: Pact): string {
 // ---- Whether it can be offered ----
 
 /** Why these terms between the player and `f` make no offer. */
-export function sound(l: Land, s: CampaignState, f: FactionCode, terms: readonly Term[]): true | string {
+export function sound(l: Land, s: CampaignState, f: SideId, terms: readonly Term[]): true | string {
   const me = s.player, name = FACTION_NAMES[f], long = (n: number): boolean => Number.isInteger(n) && n >= TREATY.least && n <= TREATY.most;
   if (!terms.length) return 'There is nothing in this offer.';
   if (terms.some((x, i) => terms.findIndex(y => y.t === x.t && ('by' in y ? y.by : '') === ('by' in x ? x.by : '') && ('not' in y ? y.not : '') === ('not' in x ? x.not : '')) !== i)) return 'The same thing is in this offer twice.';
@@ -60,13 +60,13 @@ export function sound(l: Land, s: CampaignState, f: FactionCode, terms: readonly
     if (x.t === 'coin') {
       if (!Number.isInteger(x.coin) || x.coin < 1) return 'Say how much coin.';
       if (x.turns !== undefined && !long(x.turns)) return `Coin every turn is for ${TREATY.least} to ${TREATY.most} turns.`;
-      if (x.by === me && s.economy!.treasury[me].coin < x.coin) return `You do not have ${coinWords(x.coin)}.`;
+      if (x.by === me && purseOf(s, me).coin < x.coin) return `You do not have ${coinWords(x.coin)}.`;
       continue;
     }
     if (x.t === 'metal') {
       const to = x.by === me ? f : me, them = x.not ? FACTION_NAMES[x.not] : to === me ? 'you' : name, now = promised(s, x.by, x.not ?? to, !!x.not);
       if (!long(x.turns)) return `Metal is for ${TREATY.least} to ${TREATY.most} turns.`;
-      if (x.not && (x.not === me || x.not === f || !FACTIONS.includes(x.not))) return 'Pick one of the other factions.';
+      if (x.not && (x.not === me || x.not === f || !sidesOf(s).includes(x.not))) return 'Pick one of the other factions.';
       if (x.not && s.out?.[x.not] !== undefined) return `${FACTION_NAMES[x.not]} is eliminated. Nobody there trades any more.`;
       if (!digsAny(l, s, x.by)) return `${x.by === me ? 'You have' : `${name} has`} no mines to sell metal from.`;
       if (now && now.to === to && now.until >= s.turn + x.turns - 1) return `${x.by === me ? 'You' : name} promised to sell ${them} ${x.not ? 'none' : 'metal'} for longer than that already.`;
@@ -88,17 +88,17 @@ export function sound(l: Land, s: CampaignState, f: FactionCode, terms: readonly
 // ---- What it is worth to them ----
 
 /** Coin that moves a faction by one: a share of what it takes in, so a rich one is not bought for little. */
-export const unitOf = (l: Land, s: CampaignState, f: FactionCode): number => Math.max(TREATY.unit, Math.floor(books(l, s, f).coin / 4));
+export const unitOf = (l: Land, s: CampaignState, f: SideId): number => Math.max(TREATY.unit, Math.floor(books(l, s, f).coin / 4));
 /** It has a mine of any metal. */
-export const digsAny = (l: Land, s: CampaignState, f: FactionCode): boolean => held(l, s, f).some(p => [...METALS, 'iron' as const].some(m => mined(l, s, p, m) > 0));
+export const digsAny = (l: Land, s: CampaignState, f: SideId): boolean => held(l, s, f).some(p => [...METALS, 'iron' as const].some(m => mined(l, s, p, m) > 0));
 /** It sends for metal of some kind. */
-const uses = (l: Land, s: CampaignState, f: FactionCode): boolean => needsBronze(l, s, f) || hasForge(l, s, f);
+const uses = (l: Land, s: CampaignState, f: SideId): boolean => needsBronze(l, s, f) || hasForge(l, s, f);
 const distrusts = (s: CampaignState): boolean => (s.broken ?? []).some(b => b.by === s.player && s.turn - b.turn < TREATY.remembers);
 /** A harbor of its own lies behind the mouth, so its ships gain by it. */
-export const wantsMouth = (l: Land, s: CampaignState, f: FactionCode, p: Passage): boolean => holds(s, p.port) !== f && l.water.ports.some(x => p.inside.has(x.hex) && holds(s, x) === f);
+export const wantsMouth = (l: Land, s: CampaignState, f: SideId, p: Passage): boolean => holds(s, p.port) !== f && l.water.ports.some(x => p.inside.has(x.hex) && holds(s, x) === f);
 
 /** What the terms alone, without the truce, weigh for `f`. Coin counts only up to a point: not everything can be bought. */
-export function worthOf(l: Land, s: CampaignState, f: FactionCode, terms: readonly Term[]): Reason[] {
+export function worthOf(l: Land, s: CampaignState, f: SideId, terms: readonly Term[]): Reason[] {
   const out: Reason[] = [], unit = unitOf(l, s, f), coin = termOf(terms, 'coin');
   if (coin) {
     const all = coin.turns ? Math.floor((coin.coin * coin.turns * 4) / 5) : coin.coin;
@@ -109,20 +109,20 @@ export function worthOf(l: Land, s: CampaignState, f: FactionCode, terms: readon
   for (const x of terms) if (x.t === 'passage') {
     const p = mouthOf(l, x.harbor)!;
     // For whoever wants the mouth itself, as Tallas wants the Columbia, they ask twice as much.
-    if (x.by === f) out.push({ leans: -(goalOf(l, s.player) === p.port ? 5 + Math.ceil(x.turns / 2) : 3 + Math.ceil(x.turns / 4)), text: `They do not like to open ${p.name}.` });
+    if (x.by === f) out.push({ leans: -(goalOf(l, s, s.player) === p.port ? 5 + Math.ceil(x.turns / 2) : 3 + Math.ceil(x.turns / 4)), text: `They do not like to open ${p.name}.` });
     else out.push({ leans: wantsMouth(l, s, f, p) ? 3 + Math.ceil(x.turns / 4) : 1, text: `Their ships could pass ${p.name}.` });
   }
   for (const x of terms) if (x.t === 'metal') {
     const long = Math.ceil(x.turns / 4), me = s.player, third = x.not && FACTION_NAMES[x.not];
     if (!x.not && x.by === me) {
       if (sells(l, s, me, f)) { if (uses(l, s, f)) out.push({ leans: 1, text: 'They could count on your metal.' }); }
-      else if (uses(l, s, f)) out.push({ leans: (trades(l, f, me) ? 3 : 2) + long, text: 'They need metal, and you sell them none now.' });
+      else if (uses(l, s, f)) out.push({ leans: (trades(l, s, f, me) ? 3 : 2) + long, text: 'They need metal, and you sell them none now.' });
     } else if (!x.not) {
-      const lost = l.places.filter(p => p.home === f && holderOf(s, p) === me).length;
+      const lost = l.places.filter(p => startedWith(s, p) === f && holderOf(s, p) === me).length;
       out.push(sells(l, s, f, me) ? { leans: -1, text: 'They do not like to be bound to one buyer.' } : { leans: -(3 + Math.min(4, lost)), text: 'You hold places of theirs, and they would arm you.' });
     } else if (x.by === me) {
       if (uses(l, s, x.not) && sells(l, s, me, x.not)) out.push(stanceOf(s, f, x.not) === 'war' ? { leans: 2 + long, text: `Your metal would no longer arm ${third}.` } : { leans: 1, text: `${third} would have less metal.` });
-    } else if (trades(l, x.not, f) || trades(l, f, x.not)) out.push({ leans: -20, text: `They live by their trade with ${third}.` });
+    } else if (trades(l, s, x.not, f) || trades(l, s, f, x.not)) out.push({ leans: -20, text: `They live by their trade with ${third}.` });
     else out.push(stanceOf(s, f, x.not) === 'war' ? { leans: -1, text: `They would lose what ${third} pays them.` } : { leans: -(2 + long), text: `They do not want to wrong ${third}.` });
   }
   return out;
@@ -131,10 +131,10 @@ export function worthOf(l: Land, s: CampaignState, f: FactionCode, terms: readon
 // ---- When both agree ----
 
 /** Both have said yes. Coin that is paid at once changes hands, and what runs for some turns is written down. */
-export function agree(l: Land, start: CampaignState, f: FactionCode, terms: readonly Term[]): CampaignState {
+export function agree(l: Land, start: CampaignState, f: SideId, terms: readonly Term[]): CampaignState {
   const me = start.player;
   let s = start;
-  const other = (by: FactionCode): FactionCode => (by === me ? f : me), add = (p: Pact): void => { s = { ...s, pacts: [...(s.pacts ?? []).filter(x => !((p.harbor ?? p.metal) && x.harbor === p.harbor && x.metal === p.metal && x.not === p.not && x.by === p.by && x.to === p.to)), p] }; };
+  const other = (by: SideId): SideId => (by === me ? f : me), add = (p: Pact): void => { s = { ...s, pacts: [...(s.pacts ?? []).filter(x => !((p.harbor ?? p.metal) && x.harbor === p.harbor && x.metal === p.metal && x.not === p.not && x.by === p.by && x.to === p.to)), p] }; };
   for (const x of terms) {
     if (x.t === 'truce') s = truce(s, me, f, x.turns);
     else if (x.t === 'coin' && !x.turns) s = pay(pay(s, x.by, -x.coin, 0), other(x.by), x.coin, 0);
@@ -159,7 +159,7 @@ export function payDues(start: CampaignState, turn: number, news: News): Campaig
   let s = start;
   for (const p of start.pacts ?? []) {
     if (!p.coin || p.until < turn) continue;
-    if (s.economy!.treasury[p.by].coin >= p.coin) { s = pay(pay(s, p.by, -p.coin, 0), p.to, p.coin, 0); continue; }
+    if (purseOf(s, p.by).coin >= p.coin) { s = pay(pay(s, p.by, -p.coin, 0), p.to, p.coin, 0); continue; }
     const mine = p.by === s.player, f = mine ? p.to : p.by;
     s = breakWord(s, p, turn);
     news.add({ kind: 'treaty', treaty: 'unpaid', faction: p.by, on: p.to, text: mine ? `You cannot pay ${FACTION_NAMES[f]} the ${coinWords(p.coin)} you promised. You have broken your word, and the treaty is over.` : `${FACTION_NAMES[f]} cannot pay you the ${coinWords(p.coin)} it promised. The treaty is over.` });

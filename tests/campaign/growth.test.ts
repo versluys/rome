@@ -29,7 +29,7 @@ const ready = (s: CampaignState, ...ps: Place[]): CampaignState => econ(ps.reduc
 const game = (f: FactionCode = 'valley', ...ps: Place[]): Game => new Game(api, ready(start(f), ...ps));
 const grow = (p: Place) => ({ kind: 'grow', place: p.id }) as const, drop = (p: Place) => ({ kind: 'abandon', place: p.id }) as const;
 const view = (g: Game, p: Place): GrowthView => api.city(g.s, p.id)!.growth!, city = (g: Game, p: Place): CityView => api.city(g.s, p.id)!;
-const coin = (g: Game): number => g.s.economy!.treasury[g.s.player].coin, good = (g: Game, p: Place): number => g.s.economy!.good?.[p.region] ?? 0;
+const coin = (g: Game): number => g.s.economy!.treasury[g.s.player]!.coin, good = (g: Game, p: Place): number => g.s.economy!.good?.[p.region] ?? 0;
 const wait = (g: Game, n: number): Game => { for (let i = 0; i < n; i++) { g.s = rich(g.s, coin(g)); g.do(end); } return g; };
 const now = (s: CampaignState, p: Place): Place => land.of(s).placeById.get(p.id)!;
 const sized = (s: CampaignState, p: Place, size: SettlementSize): CampaignState => econ(s, { sizes: { ...s.economy!.sizes, [p.id]: size } });

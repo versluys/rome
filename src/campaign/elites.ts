@@ -5,8 +5,7 @@
 //   - A city has room for one, and for one more with each general inside.
 //   - Every order that puts an army or a garrison together asks `misled`. What nobody ordered is never undone: a general who falls, or
 //     a beaten army that runs into a city, may leave more than there is room for. They stay, and no order may make it worse.
-import type { CampaignArmy, CampaignState, CampaignUnit } from '../shared/campaign';
-import type { FactionCode } from '../shared/hexmap';
+import { peopleOf, type CampaignArmy, type CampaignState, type CampaignUnit, type SideId } from '../shared/campaign';
 import { aboard, inOrder, isGeneral, typeOf, withArmy } from './armies';
 import { held } from './economy';
 import type { Land, Place } from './land';
@@ -16,7 +15,7 @@ import { ARMY_UNITS, ELITE_CITY, ELITES, HORSE_ARCHERS } from './rules';
 type Units = readonly CampaignUnit[];
 export const isElite = (u: { readonly t: string }): boolean => !!typeOf(u.t).elite;
 /** The elite a faction can train, or nothing while its rule for the battle is missing. */
-export const eliteOf = (f: FactionCode): string | undefined => (typeOf(ELITES[f]).mis?.riding && !HORSE_ARCHERS ? undefined : ELITES[f]);
+export const eliteOf = (f: SideId): string | undefined => { const t = ELITES[peopleOf(f)]; return typeOf(t).mis?.riding && !HORSE_ARCHERS ? undefined : t; };
 /** "the Long Bolts", "the Mourned". */
 export const theElite = (t: string): string => { const { label } = typeOf(t); return `the ${label.replace(/^The /, '')}`; };
 const upper = (x: string): string => x.charAt(0).toUpperCase() + x.slice(1), elites = (us: Units): number => us.filter(isElite).length, generals = (us: Units): number => us.filter(isGeneral).length;
@@ -42,7 +41,7 @@ export function waiting(s: CampaignState, p: Place, t: string): string | undefin
 export function ledOnly(us: Units): CampaignUnit[] { let room = generals(us); return us.filter(u => !isElite(u) || room-- > 0); }
 
 /** Every elite a faction has or trains, wherever it is. */
-export const elitesOf = (l: Land, s: CampaignState, f: FactionCode): number =>
+export const elitesOf = (l: Land, s: CampaignState, f: SideId): number =>
   [...[...s.armies, ...aboard(s)].filter(a => a.faction === f).map(a => a.units), ...held(l, s, f).map(p => garrisonOf(s, p.id))].reduce((n, us) => n + elites(us), 0) + s.economy!.training.filter(t => isElite(t) && holderOf(s, l.placeById.get(t.place)!) === f).length;
 
 /** An army of the holder of a place in its hex that has room for these units, elites counted: the general who fetches them. */

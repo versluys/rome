@@ -2,7 +2,7 @@
 // asks this for everything that has to do with ships: a fleet is picked, sent and shown in the same way as an army.
 // Where a fleet can go, the way it takes and why it cannot come from the engine (`api.sea`, and the refusals of `apply`).
 // What is seen of other fleets comes through sea.ts, and nothing here reads the state's own list for them.
-import { MARCH_UNIT, type CampaignApi, type CampaignEvent, type CampaignState, type HarborView, type PassageView, type SeaApi, type SeaOrder, type ShipView, type SiteView } from '../../shared/campaign';
+import { MARCH_UNIT, type CampaignApi, type CampaignEvent, type CampaignState, type HarborView, type PassageView, type SeaApi, type SeaOrder, type ShipView, type SiteView, peopleOf } from '../../shared/campaign';
 import { neighbours, SEASONS } from '../../shared/march';
 import { joinTips } from '../../ui/tip';
 import type { ArmiesInput, ArmyGround } from '../map/army';
@@ -15,7 +15,7 @@ import type { Row } from '../map/holdings';
 import type { FigureMaker } from '../map/layers/armies';
 import { HarborMarks } from '../map/layers/harbor-marks';
 import type { MarchLayer } from '../map/layers/march';
-import { FACTION_COLORS } from '../map/layers/regions';
+import { mapColorOf } from '../map/layers/regions';
 import { stormWords, type AimWords } from './aim';
 import { meeting } from './fight';
 import { harborSite, landFacts } from './found';
@@ -115,16 +115,16 @@ export class Fleets {
   private mark(s: CampaignState): void {
     const { ports } = this.d.water, gate = new Map(this.passages.map(p => [p.hex, p]));
     const spot = (id: string, hex: string): { x: number; z: number } => { const p = ports.find(q => q.id === id) ?? ports.find(q => q.hex === hex), [x, z] = this.d.ground.net.centre(hex); return p ? { x: p.x + p.dx, z: p.z + p.dz } : { x, z }; };
-    const known = [...this.harbors.values()].map(h => { const p = gate.get(h.hex); gate.delete(h.hex); return { id: h.id, hex: h.hex, ...spot(h.id, h.hex), color: FACTION_COLORS[h.faction], mine: h.faction === s.player, ...(h.building?.length && { busy: true }), ...(p && { gate: gateName(p) }) }; });
+    const known = [...this.harbors.values()].map(h => { const p = gate.get(h.hex); gate.delete(h.hex); return { id: h.id, hex: h.hex, ...spot(h.id, h.hex), color: mapColorOf(h.faction), mine: h.faction === s.player, ...(h.building?.length && { busy: true }), ...(p && { gate: gateName(p) }) }; });
     // Where the mouths are, and who holds them, everybody knows, like the borders.
-    this.marks.set([...known, ...[...gate.values()].map(p => ({ id: `gate:${p.id}`, hex: p.hex, ...spot('', p.hex), color: FACTION_COLORS[p.holder], mine: p.holder === s.player, gate: gateName(p) }))]);
+    this.marks.set([...known, ...[...gate.values()].map(p => ({ id: `gate:${p.id}`, hex: p.hex, ...spot('', p.hex), color: mapColorOf(p.holder), mine: p.holder === s.player, gate: gateName(p) }))]);
   }
   private place(f: SeenFleet): Sailor {
     let u = this.units.find(x => x.fleet.id === f.id);
     if (!u) {
       u = { fleet: f, pos: this.net.stand(f.hex), facing: EASE, ease: EASE, beam: BEAM, route: null, s: 0, speed: 0, sail: null, fate: null, get hex() { return this.fleet.hex; }, get walking() { return !!this.sail || !!this.fate; } };
       this.units.push(u);
-      this.d.panel.addTag(`f${f.id}`, '', FACTION_COLORS[f.faction]);
+      this.d.panel.addTag(`f${f.id}`, '', mapColorOf(f.faction));
       this.dress(u, f);
       this.d.changed();
     } else {
@@ -144,7 +144,7 @@ export class Fleets {
     u.fig?.dispose();
     this.d.changed();
   }
-  private dress(u: Sailor, f: SeenFleet): void { const fig = this.make?.(f.faction, { type: kindOf(f) }); if (fig) { u.fig = fig; fig.wear = wearOn(f); fig.setVisible(this.d.stage.visible); fig.selected = u === this.sel; } else delete u.fig; }
+  private dress(u: Sailor, f: SeenFleet): void { const fig = this.make?.(peopleOf(f.faction), { type: kindOf(f) }); if (fig) { u.fig = fig; fig.wear = wearOn(f); fig.setVisible(this.d.stage.visible); fig.selected = u === this.sel; } else delete u.fig; }
   /** The figures have been loaded. */
   drawWith(make: FigureMaker): void { this.make = make; for (const u of this.units) this.dress(u, u.fleet); }
 

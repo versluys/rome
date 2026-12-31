@@ -25,7 +25,7 @@ const FRESNO = named('Fresno'), YUBA = named('Yuba'), GABRIEL = named('Gabriel')
 const city = (g: Game, p: Place): Required<CityView> => api.city(g.s, p.id)! as Required<CityView>;
 const view = (g: Game, p: Place, b: Building): BuildingView => city(g, p).buildings.find(x => x.building === b)!;
 const erect = (p: Place, building: Building) => ({ kind: 'erect', place: p.id, building }) as const, drop = (p: Place) => ({ kind: 'abandon', place: p.id }) as const;
-const coin = (g: Game): number => g.s.economy!.treasury[g.s.player].coin;
+const coin = (g: Game): number => g.s.economy!.treasury[g.s.player]!.coin;
 const wait = (g: Game, n: number): Game => { for (let i = 0; i < n; i++) { g.s = rich(g.s, coin(g)); g.do(end); } return g; };
 const withBuilt = (s: CampaignState, p: Place, b: Built): CampaignState => ({ ...s, economy: { ...s.economy!, built: { ...s.economy!.built, [p.id]: b } } });
 /** The hex next to a place an army can stand in, with nothing in it. */
@@ -267,7 +267,7 @@ describe('a place that is taken', () => {
     const t = take(busy(start('valley'), YUBA), 'basin', YUBA);
     expect(standing(t.s, YUBA)).toEqual({ barracks: 1, stables: 1 });
     expect(workAt(t.s, YUBA)).toBeUndefined();
-    expect(t.s.economy!.treasury.valley.coin).toBe(start('valley').economy!.treasury.valley.coin);
+    expect(t.s.economy!.treasury.valley!.coin).toBe(start('valley').economy!.treasury.valley!.coin);
     // The taker is not told that something was going up.
     expect(lines(t)).toEqual(['The sack of Yuba destroys its range and leaves its barracks and stables a level lower. Empire lost buildings too.']);
   });

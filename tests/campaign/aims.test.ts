@@ -58,10 +58,10 @@ describe('choosing', () => {
     }
   });
   it('Tallas alone has a goal of its own, the harbor in a mouth whose water reaches its land, and wants it more than anything else that was never its own', () => {
-    const goal = goalOf(land, 'basin')!, mouth = land.water.passages.find(p => p.port === goal)!, s = fresh('southland');
+    const goal = goalOf(land, fresh('southland'), 'basin')!, mouth = land.water.passages.find(p => p.port === goal)!, s = fresh('southland');
     expect(mouth.port.home).not.toBe('basin');
     expect([...mouth.inside].some(h => land.placeById.get(`capital:${land.regionOf.get(h)}`)?.home === 'basin')).toBe(true);
-    for (const f of FACTIONS) if (f !== 'basin') expect(goalOf(land, f)).toBeUndefined();
+    for (const f of FACTIONS) if (f !== 'basin') expect(goalOf(land, s, f)).toBeUndefined();
     const best = land.places.filter(p => p.home !== 'basin' && !p.seat).sort((a, b) => worth(land, s, 'basin', b) - worth(land, s, 'basin', a));
     // The capital of the region comes with the harbor's town, so both count for the goal.
     expect(best.slice(0, 2).map(p => p.region)).toEqual([goal.region, goal.region]);
@@ -69,7 +69,7 @@ describe('choosing', () => {
   });
   it('the goal is not forced: with Morivik strong around the mouth, Tallas wants something else', () => {
     looks(100);
-    const s = fresh('southland'), region = goalOf(land, 'basin')!.region, host = land.placeById.get(`capital:${region}`)!;
+    const s = fresh('southland'), region = goalOf(land, s, 'basin')!.region, host = land.placeById.get(`capital:${region}`)!;
     const g = new Game(real, { ...s, nextId: 9000, armies: s.armies.map(a => (a.id === s.armies.find(x => x.faction === 'cascadia')!.id ? { ...a, hex: host.hex, units: foot(8000, 20, 80, 'heavy') } : a)) });
     expect(g.do(end).s.aims?.basin).toBeDefined();
     expect(land.placeById.get(g.s.aims!.basin!.place)!.region).not.toBe(region);
@@ -304,9 +304,9 @@ describe('raising men for it', () => {
         // Out of reach of its armies by strength, so that it goes on gathering: only the raising is looked at.
         g.s = with_ ? { ...g.s, aims: { [f]: { place: far.id, since: g.s.turn, stage: 'gather', muster: land.posts[f][0]!.hex, armies: [s0.armies.find(a => a.faction === f)!.id] } } } : (({ aims: _, ...rest }) => rest)(g.s);
         g.do(end);
-        expect(g.s.economy!.treasury[f].coin).toBeGreaterThanOrEqual(0);
+        expect(g.s.economy!.treasury[f]!.coin).toBeGreaterThanOrEqual(0);
       }
-      return { units: field(g.s, f), coin: g.s.economy!.treasury[f].coin };
+      return { units: field(g.s, f), coin: g.s.economy!.treasury[f]!.coin };
     };
     for (const f of ['basin', 'cascadia'] as const) { const plain = after(f, false), war = after(f, true); expect(war.units, f).toBeGreaterThan(plain.units); expect(war.coin, f).toBeLessThan(plain.coin); }
     STEWARD_SMITHS.on = true;

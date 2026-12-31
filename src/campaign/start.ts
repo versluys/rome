@@ -1,8 +1,7 @@
 // A new campaign: who holds what, a main army for each faction at its seat, a smaller one at the border, and the
 // garrisons of the capitals.
 import type { ArmySlot } from '../shared/battle';
-import { FACTION_NAMES, FACTIONS, HEIR_NAMES, type CampaignArmy, type CampaignState, type CampaignUnit, type NewCampaign, type PlaceId } from '../shared/campaign';
-import type { FactionCode } from '../shared/hexmap';
+import { FACTION_NAMES, FACTIONS, HEIR_NAMES, type CampaignArmy, type CampaignState, type CampaignUnit, type NewCampaign, type PlaceId, type SideId, peopleOf } from '../shared/campaign';
 import { inOrder, isGeneral, typeOf } from './armies';
 import { withEconomy } from './economy';
 import { explore } from './ground';
@@ -19,10 +18,10 @@ export function newGame(land: Land, o: NewCampaign): CampaignState {
   if (o.faction === 'valley' && !(o.heir && Object.hasOwn(HEIR_NAMES, o.heir))) throw new Error(`${FACTION_NAMES.valley} needs an heir: ${Object.values(HEIR_NAMES).join(', ')}.`);
   if (o.faction !== 'valley' && o.heir) throw new Error(`Only ${FACTION_NAMES.valley} picks an heir.`);
 
-  const regions: Record<string, FactionCode> = {}, towns: Record<string, FactionCode> = {}, garrisons: Record<PlaceId, CampaignUnit[]> = {}, armies: CampaignArmy[] = [];
+  const regions: Record<string, SideId> = {}, towns: Record<string, SideId> = {}, garrisons: Record<PlaceId, CampaignUnit[]> = {}, armies: CampaignArmy[] = [];
   for (const p of land.places) (p.kind === 'capital' ? regions : towns)[p.key] = p.home;
-  const rested = (f: FactionCode): number => (f === o.faction ? land.full : 0); // the others march when the turn ends
-  const list = (f: FactionCode) => START_LIST[f].units, fresh = (id: number, u: { readonly t: string; readonly n: string }): CampaignUnit => ({ id, t: u.t, name: isGeneral(u) ? GENERAL_NAME : u.n, men: typeOf(u.t).men });
+  const rested = (f: SideId): number => (f === o.faction ? land.full : 0); // the others march when the turn ends
+  const list = (f: SideId) => START_LIST[peopleOf(f)].units, fresh = (id: number, u: { readonly t: string; readonly n: string }): CampaignUnit => ({ id, t: u.t, name: isGeneral(u) ? GENERAL_NAME : u.n, men: typeOf(u.t).men });
 
   // The main armies take the first ids, their units the ones after. Then the second armies, then the garrisons.
   const seats = FACTIONS.flatMap(faction => land.posts[faction].slice(0, 1).filter(p => p.seat).map(({ hex }) => ({ faction, hex })));

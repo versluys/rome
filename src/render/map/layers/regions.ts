@@ -1,6 +1,7 @@
 // Region borders (issue #189): smooth lines that follow the hexes only roughly (Eric, Dec 21), laid on
 // the relief. Between factions the line is solid with each side in its holder's color, and a blade of
 // light stands on it. These are the game's provinces, not modern state lines, which the map never draws.
+import { peopleOf, type SideId } from '../../../shared/campaign';
 import { Mesh } from '@babylonjs/core/Meshes/mesh';
 import { VertexData } from '@babylonjs/core/Meshes/mesh.vertexData';
 import { StandardMaterial } from '@babylonjs/core/Materials/standardMaterial';
@@ -15,6 +16,8 @@ import { GROUP, skipBuildings, type MapContext, type MapLayer } from './layer';
 export const FACTION_NAMES: Record<FactionCode, string> = { valley: 'Aquilar', southland: 'Almadena', cascadia: 'Morivik', basin: 'Tallas' };
 /** Draft map colors, after the leading or trim color of each army (ROADMAP, colors option A). */
 export const FACTION_COLORS: Record<FactionCode, string> = { valley: '#c4473c', southland: '#f2c53d', cascadia: '#4f9a5c', basin: '#35b3b0' };
+/** The map color of a side. Heirs have that of their people until they have banners of their own (#419). */
+export const mapColorOf = (side: SideId): string => FACTION_COLORS[peopleOf(side)];
 
 const REGION_HALF_KM = 0.4, FACTION_HALF_KM = 0.6, LIFT_KM = 0.3;
 /** Pieces this long (km), under the ground's 500 m vertex spacing, so a border hugs steep ground. */

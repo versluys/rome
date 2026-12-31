@@ -24,7 +24,7 @@ const game = (faction: FactionCode): Game => {
   s = eco(fed(s), { treasury: Object.fromEntries(Object.entries(fed(s).economy!.treasury).map(([f, t]) => [f, { ...t, coin: 3000 }])) as unknown as Economy['treasury'], stores: { 'capital:r-southland': { tin: 20 }, 'capital:r-basin': { copper: 30 } } });
   return new Game(api, s);
 };
-const on = (g: Game) => g.s.economy!.caravans ?? [], coin = (g: Game, f: FactionCode) => g.s.economy!.treasury[f].coin, tin = (g: Game, id: string) => g.s.economy!.stores?.[id]?.tin ?? 0;
+const on = (g: Game) => g.s.economy!.caravans ?? [], coin = (g: Game, f: FactionCode) => g.s.economy!.treasury[f]!.coin, tin = (g: Game, id: string) => g.s.economy!.stores?.[id]?.tin ?? 0;
 const said = (g: Game) => g.events.filter(e => e.kind === 'caravan').map(e => e.text);
 const end = { kind: 'endTurn' } as const;
 /** Only Tallas's caravans, not what Almadena sends for. */

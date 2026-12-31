@@ -22,7 +22,7 @@ const LONG = 43; // seconds of music, 3 of a call, 20 of a loop
 const bytes = (p: string): ArrayBuffer => new ArrayBuffer(p.startsWith('music.') ? LONG * 10 : p.startsWith('map.') ? 200 : 30);
 const books = (o: Partial<Books> = {}): Books => ({ seed: 1, turn: 2, player: 'basin', regions: {}, towns: {}, won: 0, lost: 0, ...o }) as Books;
 type View = { -readonly [K in keyof MapView]: MapView[K] };
-const world = (): View => ({ camera: { tx: 0, tz: 0, dist: 420 }, screen: () => [0, 0], cover: () => 'forest', land: () => 'valley', river: () => Infinity, town: () => Infinity, season: () => 'spring', moving: () => [], showing: false, film: 0 });
+const world = (): View => ({ camera: { tx: 0, tz: 0, dist: 420 }, screen: () => [0, 0], cover: () => 'forest', land: () => 'valley', people: 'valley', river: () => Infinity, town: () => Infinity, season: () => 'spring', moving: () => [], showing: false, film: 0 });
 
 let warn: ReturnType<typeof vi.spyOn>;
 beforeEach(() => { warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined); });

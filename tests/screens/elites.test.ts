@@ -9,7 +9,7 @@ import { loreOf, metalOf } from '../../src/screens/elites';
 import { House } from '../../src/screens/house';
 import { unitLabel } from '../../src/screens/household';
 import { pageNodes, type Page } from '../../src/screens/page';
-import type { Built, CampaignState, CampaignUnit, CampaignView, CityView, Goods, HouseOrder } from '../../src/shared/campaign';
+import { type Built, type CampaignState, type CampaignUnit, type CampaignView, type CityView, type Goods, type HouseOrder, peopleOf } from '../../src/shared/campaign';
 import type { FactionCode } from '../../src/shared/hexmap';
 import { realWorld } from '../campaign/world';
 import { FakeEl, fakePage, settle, whole } from './fake-page';
@@ -67,7 +67,7 @@ describe('the elite in a city', () => {
     for (const t of Object.values(TYPES)) expect(!!loreOf(t.key)).toBe('elite' in t);
   });
   it('shows the one thing that is missing, and leads to it', async () => {
-    const dry = table('southland', { goods: { iron: 1 } }), way = async (g: ReturnType<typeof table>, why: RegExp): Promise<void> => { g.house.open(g.seat.id); expect(g.key('elite:way')!.textContent).toMatch(why); expect(g.key('elite:way')!.textContent).toBe(String(offerOf(g, g.state().player).ok)); await g.press('elite:way'); };
+    const dry = table('southland', { goods: { iron: 1 } }), way = async (g: ReturnType<typeof table>, why: RegExp): Promise<void> => { g.house.open(g.seat.id); expect(g.key('elite:way')!.textContent).toMatch(why); expect(g.key('elite:way')!.textContent).toBe(String(offerOf(g, peopleOf(g.state().player)).ok)); await g.press('elite:way'); };
     await way(table('valley', { built: { ...SMITHY, forge: 1 } }), /^It takes a forge of level 2, and \w+ has level 1\.$/);
     const forge = table('valley', { built: { barracks: 2 } });
     await way(forge, /^It takes a forge of level 2, and \w+ has none\.$/);

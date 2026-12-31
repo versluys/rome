@@ -1,8 +1,8 @@
 // The land the campaign is played on, read once from the hex files: the marching map every rule shares
 // (src/shared/march.ts), and what places are called.
-import type { CampaignState, CampaignWorld, PlaceId } from '../shared/campaign';
+import { peopleOf, type CampaignState, type CampaignWorld, type PlaceId, type SideId } from '../shared/campaign';
 import { FACTIONS, MARCH_UNIT } from '../shared/campaign';
-import type { CapitalRecord, FactionCode, Ore, OreSite, SettlementSize, Yield } from '../shared/hexmap';
+import type { FactionCode, CapitalRecord, Ore, OreSite, SettlementSize, Yield } from '../shared/hexmap';
 import { marchHexes, marchMap, neighbours, stepKey, type MarchMap } from '../shared/march';
 import { FOUND, SIGHT_LAND } from './rules';
 import { readWaters, type Port, type Waters } from './water';
@@ -116,9 +116,9 @@ export const sitesOf = (l: Land): Port[] => l.water.ports.filter(p => !p.town &&
  * The town at a harbor, once it stands. It has the harbor's name without "Bay" or the like. Not when "Grays" would be left, which
  * is no name, nor when a place is called that already, so that no two have one name.
  */
-export function townAt(l: Land, p: Port, by: FactionCode = p.home): Place {
+export function townAt(l: Land, p: Port, by: SideId = p.home): Place {
   const taken = (n: string): boolean => l.places.some(x => x.name === n), short = p.name.replace(/ (Harbor|Bay|Mouth|Inlet)$/, ''), name = [...(/^\S+s$/.test(short) ? [] : [short]), p.name].find(n => !taken(n)) ?? `${p.name} Harbor`;
-  return { id: `town:${p.id}`, kind: 'town', key: p.id, name, hex: p.hex, region: p.region, home: by, size: FOUND.size, seat: false, founded: true };
+  return { id: `town:${p.id}`, kind: 'town', key: p.id, name, hex: p.hex, region: p.region, home: peopleOf(by), size: FOUND.size, seat: false, founded: true };
 }
 /** The harbors with other places for their towns. */
 function withTowns(w: Waters, town: (p: Port) => Place | undefined): Waters {
@@ -150,7 +150,7 @@ function renamed(l: Land, ids: readonly string[]): Land {
   return { ...withPlaces(l, now), name: (hex, town) => { const [at, x] = l.name(hex, town), p = l.placeAt.get(hex); return [at, p?.kind === 'town' && town ? x : words.get(x) ?? x]; } };
 }
 /** `l` is the land of the files. Nothing that only the ground decides changes. */
-function grown(l: Land, up: readonly { readonly port: Port; readonly by: FactionCode }[]): Land {
+function grown(l: Land, up: readonly { readonly port: Port; readonly by: SideId }[]): Land {
   const added = up.map(x => townAt(l, x.port, x.by)), at = new Map(added.map(p => [p.hex, p])), places = [...l.places, ...added];
   // The harbor stays the harbor of the people it was: they build its ships.
   return {

@@ -25,8 +25,8 @@
 // The briefing card and the after-battle survey (src/ui/aar/) belong to the sandbox: they ask about a
 // build, not about a campaign, so a campaign battle does not open them.
 import { createCampaign } from '../../campaign';
-import type { CampaignApi, CampaignEvent, CampaignHost, CampaignState, CampaignView, CampaignWorld, ForceView, HouseOrder, NewCampaign, OpenCampaign } from '../../shared/campaign';
-import type { FactionCode, RegionsFile } from '../../shared/hexmap';
+import { type CampaignApi, type CampaignEvent, type CampaignHost, type CampaignState, type CampaignView, type CampaignWorld, type ForceView, type HouseOrder, type NewCampaign, type OpenCampaign, type SideId, peopleOf } from '../../shared/campaign';
+import type { RegionsFile, FactionCode } from '../../shared/hexmap';
 import type { SeaBattleResult } from '../../shared/naval';
 import { h } from '../../ui/aar/dom';
 import type { BattleView } from '../index';
@@ -62,7 +62,9 @@ function worldOf(f: MapFiles): CampaignWorld {
   return { grid: f.networkGrid, terrain: f.networkTerrain, regions: f.network.regions, roads: f.network.roads, rivers: f.network.riverHexes, movement, settlements, resources, ...(tags && { tags }), ...(fields && { fields }) };
 }
 /** The regions file with the owners of the campaign in it, and with what the regions are called in it. */
-const heldBy = (f: RegionsFile, owner: Readonly<Record<string, FactionCode>>, names: ReadonlyMap<string, string>): RegionsFile => ({ ...f, regions: f.regions.map(r => ({ ...r, faction: owner[r.id] ?? r.faction, name: names.get(r.id) ?? r.name })) });
+/** The map draws towns by the people of whoever holds them. */
+const peopleIn = (owner: Readonly<Record<string, SideId>>): Readonly<Record<string, FactionCode>> => Object.fromEntries(Object.entries(owner).map(([id, f]) => [id, peopleOf(f)]));
+const heldBy = (f: RegionsFile, owner: Readonly<Record<string, SideId>>, names: ReadonlyMap<string, string>): RegionsFile => ({ ...f, regions: f.regions.map(r => ({ ...r, faction: owner[r.id] ? peopleOf(owner[r.id]!) : r.faction, name: names.get(r.id) ?? r.name })) });
 
 export const openCampaign: OpenCampaign = async (root, start, host) => {
   const files = await loadMapFiles().catch((e: unknown) => { console.warn(e); throw new Error('The map files could not be loaded. Check the signal and try again.'); });
@@ -181,13 +183,13 @@ class OpenGame implements CampaignView, Table {
   // ---- the map ----
 
   private async openTheMap(): Promise<void> {
-    const s = this.state(), mine = look(this.api, s).find(a => a.mine), seat = this.files.network.regions.regions.find(r => r.seat && r.faction === s.player);
+    const s = this.state(), mine = look(this.api, s).find(a => a.mine), own = s.seats?.[s.player], seat = this.files.network.regions.regions.find(r => (own ? own === `capital:${r.id}` : r.seat && r.faction === peopleOf(s.player)));
     this.founded = newTowns(this.api, s);
     const now = this.cities = citiesOf(this.api, s, this.first), late = new Set(this.late);
     // What changed out of his sight before a battle is on the map as it was, and changes when he comes there.
     if (late.size) this.cities = [...now.filter(c => !late.has(c.id)), ...[...late].flatMap(id => this.was.get(id) ?? [])];
     const map = await openMap({
-      host: this.root, files: this.files, regions: heldBy(this.files.network.regions, this.regions, this.names(s)), towns: this.towns, founded: this.founded, cities: this.cities, roads: this.roads = roadsOf(this.api, s), camps: this.camps = campsOf(look(this.api, s)),
+      host: this.root, files: this.files, regions: heldBy(this.files.network.regions, this.regions, this.names(s)), towns: peopleIn(this.towns), founded: this.founded, cities: this.cities, roads: this.roads = roadsOf(this.api, s), camps: this.camps = campsOf(look(this.api, s)),
       armies: i => {
         const treaties = this.host.treaties && this.books.diplomacy && (() => { if (!this.turns.waiting) { this.hud?.stay(); this.host.treaties!(); } });
         const armies = this.armies = new CampaignArmies(i, this.api, {
@@ -274,7 +276,7 @@ class OpenGame implements CampaignView, Table {
     clearTimeout(this.redraw);
     this.redraw = window.setTimeout(() => this.drawHolders());
   }
-  private drawHolders(): void { clearTimeout(this.redraw); this.redraw = 0; this.map?.setHolders(heldBy(this.files.network.regions, this.regions, this.names(this.state())), this.towns); this.showTowns(this.founded.map(t => { const by = t.turns === undefined ? this.towns[t.id] : undefined; return by && by !== t.by ? { ...t, by } : t; })); }
+  private drawHolders(): void { clearTimeout(this.redraw); this.redraw = 0; this.map?.setHolders(heldBy(this.files.network.regions, this.regions, this.names(this.state())), peopleIn(this.towns)); this.showTowns(this.founded.map(t => { const now = t.turns === undefined ? this.towns[t.id] : undefined, by = now && peopleOf(now); return by && by !== t.by ? { ...t, by } : t; })); }
   private shutMap(): void {
     clearTimeout(this.redraw); this.redraw = 0;
     const c = this.map?.camera;
@@ -305,7 +307,7 @@ class OpenGame implements CampaignView, Table {
     // Nor has he had time for the report of a battle at sea, which lies over the water and is in no line.
     this.unread = waits(after) ? [...this.unread, ...this.told.filter(lasts), ...events.filter(e => e.sea?.sides.some(x => x.faction === after.player))] : [];
     if (this.closed || !this.map) return;
-    const same = (a: Readonly<Record<string, FactionCode>>, b: Readonly<Record<string, FactionCode>>): boolean => a === b || Object.keys(b).every(k => a[k] === b[k]);
+    const same = (a: Readonly<Record<string, SideId>>, b: Readonly<Record<string, SideId>>): boolean => a === b || Object.keys(b).every(k => a[k] === b[k]);
     const late = this.redraw !== 0 || !same(this.regions, after.regions) || !same(this.towns, after.towns);
     this.regions = after.regions; this.towns = after.towns;
     if (late) this.drawHolders();

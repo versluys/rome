@@ -1,10 +1,10 @@
 // How a campaign ends (#344): how near he is, on the page of his realm, and the page that tells him it is won or lost.
+import type { FactionCode } from '../shared/hexmap';
 import almadena from '../../assets/paintings/almadena.webp';
 import aquilar from '../../assets/paintings/aquilar.webp';
 import morivik from '../../assets/paintings/morivik.webp';
 import tallas from '../../assets/paintings/tallas.webp';
-import { FACTION_NAMES, type CampaignState, type Standing } from '../shared/campaign';
-import type { FactionCode } from '../shared/hexmap';
+import { FACTION_NAMES, type CampaignState, type Standing, type SideId, peopleOf } from '../shared/campaign';
 import { h } from '../ui/aar/dom';
 import { heading, num } from './household';
 import { button, explained, type Page } from './page';
@@ -19,8 +19,8 @@ const need = (what: string, how: string, done: boolean, share?: number): HTMLEle
   share !== undefined && h('span', { class: 'bar', 'aria-hidden': 'true' }, h('i', { style: `width:${Math.round(Math.min(1, share) * 100)}%` })));
 
 /** What it takes to win, and how far he is. */
-export function endSection(x: Standing, player: FactionCode): HTMLElement {
-  const { seat, regions, goal } = x, out = x.rivals.filter(r => r.out !== undefined), held = (by: FactionCode): string => (by === player ? 'Yours' : `Held by ${FACTION_NAMES[by]}`);
+export function endSection(x: Standing, player: SideId): HTMLElement {
+  const { seat, regions, goal } = x, out = x.rivals.filter(r => r.out !== undefined), held = (by: SideId): string => (by === player ? 'Yours' : `Held by ${FACTION_NAMES[by]}`);
   const land = (n: number): HTMLElement => need('Regions', `${num(regions.now)} of ${num(n)}`, regions.now >= n, regions.now / n), own = (): HTMLElement => need(`${seat.name}, your seat`, held(seat.holder), seat.holder === player);
   const tip = [
     `Regions\tWin with ${num(regions.need)} of the ${num(regions.of)}, your own seat among them, once another faction is eliminated.`,
@@ -47,7 +47,7 @@ export function endPage(how: 'won' | 'lost', s: CampaignState, x: Standing | und
   return {
     title: won ? 'Victory' : 'Defeat', backLabel: won ? 'Play on' : 'Look at the map', cls: 'theend',
     body: [h('div', { class: 'endcard', style: `--lead:var(--${s.player}-lead);--trim:var(--${s.player}-trim)` },
-      h('img', { class: 'pic', src: PICTURES[s.player], alt: '' }),
+      h('img', { class: 'pic', src: PICTURES[peopleOf(s.player)], alt: '' }),
       h('section', { class: 'panel' }, h('h2', { text: won ? `${me} has won` : `${me} has fallen` }), h('p', { text: line }),
         h('ul', { class: 'facts' }, fact('When', seasonText(turn ?? s.turn)), won && fact('Regions', num(x?.regions.now ?? 0)), fact('Battles won', num(s.won)), fact('Battles lost', num(s.lost)), out.length > 0 && fact('Eliminated', listed(out))),
         h('div', { class: 'stack' }, won ? button('Play on', on.map, 'main') : button('Load an earlier save', on.load, 'main'), won ? null : button('Look at the map', on.map), button('Back to title', on.title))))],

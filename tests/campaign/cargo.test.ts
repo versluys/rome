@@ -90,11 +90,11 @@ describe('a voyage', () => {
     expect(view()).toMatchObject({ mine: true, afloat: true, ship: ['40,0'], turns: 1 });
     expect(view().way).toHaveLength(45 - 25);
     expect(told(g)).not.toContain('A caravan brings 4 tin to cu.');
-    const had = g.s.economy!.treasury.southland.coin;
+    const had = g.s.economy!.treasury.southland!.coin;
     g.do(end);
     expect(on(g).some(c => c.id === id)).toBe(false);
     expect(told(g)).toContain('A caravan brings 4 tin to cu.');
-    expect(g.s.economy!.treasury.southland.coin).toBeGreaterThanOrEqual(had + LOAD[1] * BATCH_COIN);
+    expect(g.s.economy!.treasury.southland!.coin).toBeGreaterThanOrEqual(had + LOAD[1] * BATCH_COIN);
   });
   it('a loaded save plays on the same', () => {
     const a = game('basin'), b = game('basin');
@@ -102,12 +102,12 @@ describe('a voyage', () => {
     expect(api.hash(a.s)).toBe(api.hash(b.s));
   });
   it('finds another way when its harbor is lost, or turns back and the buyer has his coin again', () => {
-    const g = game('basin').do(end).do(end), c = on(g)[0]!, before = g.s.economy!.treasury.basin.coin;
+    const g = game('basin').do(end).do(end), c = on(g)[0]!, before = g.s.economy!.treasury.basin!.coin;
     g.s = { ...g.s, regions: { ...g.s.regions, 'r-basin': 'valley' } };
     g.do(end);
     expect(on(g).some(x => x.id === c.id)).toBe(false);
     expect(told(g)[0]).toBe(`The ship with 4 tin finds no open way off the r-southland region and turns back. You have your ${c.paid} coin again.`.replace('r-southland', 'Seat southland'));
-    expect(g.s.economy!.treasury.basin.coin).toBeGreaterThanOrEqual(before + c.paid!);
+    expect(g.s.economy!.treasury.basin!.coin).toBeGreaterThanOrEqual(before + c.paid!);
   });
 });
 

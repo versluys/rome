@@ -1,8 +1,8 @@
 // Paved roads (#306; Eric, Dec 21: "dirt to paved" as a campaign action). Every road of the map begins as dirt. Whoever holds both
 // capitals at its ends can have it paved. What a step on it costs is in src/shared/march.ts, and `Land.of` gives every state the map
 // with its own paved roads in it, so marches, plans, caravans and envoys need to ask nobody. Here are the order, the work, and what the panel shows.
-import { FACTION_NAMES, type CampaignState, type PlaceId, type RoadView } from '../shared/campaign';
-import type { FactionCode, Season } from '../shared/hexmap';
+import { FACTION_NAMES, type CampaignState, type PlaceId, type RoadView, type SideId, peopleOf } from '../shared/campaign';
+import type { Season } from '../shared/hexmap';
 import { stepCost, stepKey, type MarchMap } from '../shared/march';
 import { pay } from './economy';
 import type { Land, Place, Road } from './land';
@@ -10,27 +10,28 @@ import type { News } from './news';
 import { holderOf } from './places';
 import { besieged } from './recruit';
 import { PAVE, STEWARD_COIN, STEWARD_PAVES } from './rules';
+import { purseOf } from './sides';
 
 export const priceOfRoad = (r: Road): { readonly coin: number; readonly turns: number } => ({ coin: r.miles * PAVE.coin, turns: Math.max(PAVE.least, Math.ceil(r.miles / PAVE.miles)) });
 const endsOf = (l: Land, r: Road): readonly [Place, Place] => r.ends.map(x => l.placeById.get(`capital:${x}`)!) as [Place, Place];
 const nameOf = (l: Land, r: Road): string => endsOf(l, r).map(p => p.name).join(' to ');
 /** Work that has begun and is not done. */
 const workOn = (s: CampaignState, r: Road) => { const w = s.paving?.[r.id]; return w && w.ready > s.turn ? w : undefined; };
-function withPaving(s: CampaignState, id: string, by?: { readonly by: FactionCode; readonly ready: number }): CampaignState {
+function withPaving(s: CampaignState, id: string, by?: { readonly by: SideId; readonly ready: number }): CampaignState {
   const { paving, ...rest } = s, { [id]: _, ...others } = paving ?? {}, next = by ? { ...others, [id]: by } : others;
   return Object.keys(next).length ? { ...rest, paving: next } : rest;
 }
 
 /** Whether a faction can have a road paved now, or why not. */
-function canPave(l: Land, s: CampaignState, r: Road, f: FactionCode): true | string {
-  const ends = endsOf(l, r), theirs = ends.find(p => holderOf(s, p) !== f), shut = ends.find(p => besieged(s, p)), { coin } = priceOfRoad(r), has = s.economy!.treasury[f].coin;
+function canPave(l: Land, s: CampaignState, r: Road, f: SideId): true | string {
+  const ends = endsOf(l, r), theirs = ends.find(p => holderOf(s, p) !== f), shut = ends.find(p => besieged(s, p)), { coin } = priceOfRoad(r), has = purseOf(s, f).coin;
   if (l.paved.has(r.id)) return `The road from ${nameOf(l, r)} is paved.`;
   if (workOn(s, r)) return 'It is being paved now.';
   if (theirs) return `Both ends have to be yours, and ${FACTION_NAMES[holderOf(s, theirs)]} holds ${theirs.name}.`;
   if (shut) return `An enemy army stands at the gate of ${shut.name}.`;
   return has >= coin || `It costs ${coin} coin, and you have ${has}.`;
 }
-const begin = (s: CampaignState, r: Road, f: FactionCode): CampaignState => { const { coin, turns } = priceOfRoad(r); return withPaving(pay(s, f, -coin), r.id, { by: f, ready: s.turn + turns }); };
+const begin = (s: CampaignState, r: Road, f: SideId): CampaignState => { const { coin, turns } = priceOfRoad(r); return withPaving(pay(s, f, -coin), r.id, { by: f, ready: s.turn + turns }); };
 
 /** The order `pave`, for the player. Words when refused. */
 export function pave(l: Land, s: CampaignState, id: string, stop: boolean): CampaignState | string {
@@ -70,12 +71,12 @@ export function broken(l: Land, start: CampaignState, news: News): CampaignState
 
 const percent = (cost: number, l: Land): number => Math.round((cost * 100) / l.map.rules.allowance);
 /** From end to end along the road, in a hundred of a turn's march: as it is, and paved. Infinity while snow closes it. */
-export function alongRoad(l: Land, r: Road, season: Season, faction: FactionCode): readonly [number, number] {
+export function alongRoad(l: Land, r: Road, season: Season, faction: SideId): readonly [number, number] {
   const steps = r.hexes.slice(1).map((h, i) => [r.hexes[i]!, h] as const), smooth: MarchMap = { ...l.map, road: new Map(steps.map(([a, b]) => [stepKey(a, b), 'paved'])) };
-  return [l.map, smooth].map(m => percent(steps.reduce((n, [a, b]) => n + stepCost(m, a, b, { season, faction }), 0), l)) as [number, number];
+  return [l.map, smooth].map(m => percent(steps.reduce((n, [a, b]) => n + stepCost(m, a, b, { season, faction: peopleOf(faction) }), 0), l)) as [number, number];
 }
 /** Of a road whose pass closes in winter he is told about spring. */
-function saves(l: Land, r: Road, f: FactionCode): string {
+function saves(l: Land, r: Road, f: SideId): string {
   const snow = r.hexes.some(h => l.map.snow.has(h)), [warm, cold] = (['summer', snow ? 'spring' : 'winter'] as const).map(x => { const [now, then] = alongRoad(l, r, x, f); return [`${then}%`, `in ${x}, not ${now}%`] as const; });
   return `From end to end an army uses ${warm![0]} of a turn's march ${warm![1]}, and ${cold!.join(' ')}. Caravans on it cost less in step.`;
 }
@@ -91,7 +92,7 @@ export function roadsFrom(l: Land, s: CampaignState, p: Place): readonly RoadVie
 // ---- The other factions ----
 
 /** The roads of the shortest way between two capitals over roads both ends of which he holds. None when they are not joined. */
-function between(l: Land, s: CampaignState, f: FactionCode, from: Place, to: Place): Road[] {
+function between(l: Land, s: CampaignState, f: SideId, from: Place, to: Place): Road[] {
   const own = l.roads.filter(r => endsOf(l, r).every(p => holderOf(s, p) === f)), far = new Map<string, number>([[from.region, 0]]), by = new Map<string, Road>(), done = new Set<string>();
   for (;;) {
     const next = [...far].filter(([x]) => !done.has(x)).reduce<readonly [string, number] | undefined>((a, b) => (a && (a[1] < b[1] || (a[1] === b[1] && a[0] < b[0])) ? a : b), undefined);
@@ -104,8 +105,8 @@ function between(l: Land, s: CampaignState, f: FactionCode, from: Place, to: Pla
   return out;
 }
 /** A steward paves the way between his seat and his border post, one road at a time, from the seat on, and only with coin he has too much of. `bread`: two turns of the grain he lacks, in coin. */
-export function pavesOn(l: Land, s: CampaignState, f: FactionCode, bread: number): CampaignState {
-  const [seat, post] = l.posts[f], left = s.economy!.treasury[f].coin - bread - STEWARD_COIN.plenty;
+export function pavesOn(l: Land, s: CampaignState, f: SideId, bread: number): CampaignState {
+  const [seat, post] = l.posts[peopleOf(f)], left = purseOf(s, f).coin - bread - STEWARD_COIN.plenty;
   if (!STEWARD_PAVES.on || left <= 0 || !seat || !post || Object.values(s.paving ?? {}).some(w => w.by === f && w.ready > s.turn)) return s;
   const r = between(l, s, f, seat, post).find(x => !l.paved.has(x.id));
   return r && priceOfRoad(r).coin <= left && canPave(l, s, r, f) === true ? begin(s, r, f) : s;

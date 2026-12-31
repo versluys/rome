@@ -4,8 +4,8 @@
 //     So no tin comes to Tallas by water while others hold the Columbia (Eric, Dec 22).
 //   - A new one goes round water that an enemy fleet guards. One on its way does not know, and is taken.
 //   - No ship leaves harbor when winter would find it out at sea.
-import { MARCH_UNIT, type CampaignFleet, type CampaignState, type Caravan } from '../shared/campaign';
-import type { FactionCode, Season } from '../shared/hexmap';
+import { MARCH_UNIT, type CampaignFleet, type CampaignState, type Caravan, type SideId, peopleOf } from '../shared/campaign';
+import type { Season } from '../shared/hexmap';
 import { findPath, neighbours, reach, SEASONS, stepCost, type March, type MarchMap } from '../shared/march';
 import { guarded } from './fleets';
 import type { Land } from './land';
@@ -16,13 +16,13 @@ import { chart, holds, mayEnter, price, type Port, type Sailor } from './water';
 import { exposed } from './weather';
 
 type Pair = Pick<Caravan, 'from' | 'to'>;
-const theirs = (c: Pair, f: FactionCode): boolean => f === c.from || f === c.to;
-const skipper = (faction: FactionCode, season: Season): Sailor => ({ faction, speed: TRADE_SHIP.pace, season });
+const theirs = (c: Pair, f: SideId): boolean => f === c.from || f === c.to;
+const skipper = (faction: SideId, season: Season): Sailor => ({ faction, speed: TRADE_SHIP.pace, season });
 
 // ---- Where a ship may go ----
 
 /** The harbors metal is loaded in, or landed in: those the faction holds. */
-const portsOf = (l: Land, s: CampaignState, f: FactionCode): Port[] => l.water.ports.filter(p => holds(s, p) === f);
+const portsOf = (l: Land, s: CampaignState, f: SideId): Port[] => l.water.ports.filter(p => holds(s, p) === f);
 /** Whether a ship of these two may go into a hex: into a mouth only when one of them holds it. */
 const leave = (l: Land, s: CampaignState, c: Pair, hex: string): boolean => mayEnter(l.water, s, c.from, hex) || mayEnter(l.water, s, c.to, hex);
 
@@ -130,7 +130,7 @@ export const isAfloat = (c: Pick<Caravan, 'ship'>): boolean => c.ship?.length ==
 
 /** What each step of the way costs in a season, in points, loading and unloading among them, and which are by sea. Infinite where nothing gets through. */
 function steps(l: Land, c: Going, season: Season): { readonly cost: number; readonly sea: boolean }[] {
-  const who = { season, faction: c.from }, board = l.water.rules.board.harbor, sailor = skipper(c.from, season), land = c.ship?.at(-1);
+  const who = { season, faction: peopleOf(c.from) }, board = l.water.rules.board.harbor, sailor = skipper(c.from, season), land = c.ship?.at(-1);
   let at = c.hex, aboard = isAfloat(c);
   return c.way.map(to => {
     const loads = !aboard && c.ship?.length === 2 && at === c.ship[0], sea = aboard || loads, step = sea ? l.water.steps.get(at)?.find(x => x.to === to) : undefined, lands = sea && to === land;

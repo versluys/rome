@@ -8,6 +8,7 @@ import { fieldsBronze } from './metal';
 import { holderOf } from './places';
 import { GRANARY_MORE, MARKET_PERCENT, SEAT_STARTS, STARTS, YARD_MORE } from './rules';
 import type { Port } from './water';
+import { startedWith } from './sides';
 
 export type Level = 0 | 1 | 2;
 const NONE: Built = {}, begun = new WeakMap<Place, Built>();
@@ -56,7 +57,7 @@ export const walled = (s: CampaignState, p: Place): boolean => levelOf(s, p, 'wa
 /** A save from before there were walls has no list of new names. The seats that lost nothing have the wall of the start there, also those that built something since. */
 export function knowWalls(l: Land, s: CampaignState): CampaignState {
   if (s.renamed) return s;
-  const next = !s.economy?.built ? s : l.places.reduce((x, p) => { const had = x.economy!.built![p.id]; return had && !had.wall && startOf(p).wall && holderOf(x, p) === p.home ? withBuilt(x, p, { ...had, wall: 1 }) : x; }, s);
+  const next = !s.economy?.built ? s : l.places.reduce((x, p) => { const had = x.economy!.built![p.id]; return had && !had.wall && startOf(p).wall && holderOf(x, p) === startedWith(x, p) ? withBuilt(x, p, { ...had, wall: 1 }) : x; }, s);
   return { ...next, renamed: [] };
 }
 

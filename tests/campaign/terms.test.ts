@@ -1,4 +1,5 @@
 // What is in a treaty besides a truce (#378): coin, passage for ships, the price they name, and envoys who come to the player.
+import type { SideId } from '../../src/shared/campaign';
 import { describe, expect, it } from 'vitest';
 import { createCampaign } from '../../src/campaign';
 import { nearWin } from '../../src/campaign/aims';
@@ -12,16 +13,16 @@ import { fed, Game, realWorld, reload, warlike } from './world';
 
 const real = createCampaign(realWorld()), COLUMBIA = 'columbia-mouth', mouth = land.water.passages.find(p => p.port.id === COLUMBIA)!;
 const fresh = (faction: FactionCode = 'basin'): Game => new Game(real, real.newGame({ seed: 7, faction, peace: true, ...(faction === 'valley' && { heir: 'livara' as const }) }));
-const rel = (s: CampaignState, a: FactionCode, b: FactionCode, r: Relation): CampaignState => ({ ...s, relations: { ...s.relations, [a < b ? `${a}|${b}` : `${b}|${a}`]: r } });
-const rich = (s: CampaignState, f: FactionCode, coin: number): CampaignState => ({ ...s, economy: { ...s.economy!, treasury: { ...s.economy!.treasury, [f]: { ...s.economy!.treasury[f], coin } } } });
-const coin = (g: Game, f: FactionCode): number => g.s.economy!.treasury[f].coin;
-const seat = (f: FactionCode) => land.places.find(p => p.seat && p.home === f)!;
+const rel = (s: CampaignState, a: SideId, b: SideId, r: Relation): CampaignState => ({ ...s, relations: { ...s.relations, [a < b ? `${a}|${b}` : `${b}|${a}`]: r } });
+const rich = (s: CampaignState, f: SideId, coin: number): CampaignState => ({ ...s, economy: { ...s.economy!, treasury: { ...s.economy!.treasury, [f]: { ...s.economy!.treasury[f], coin } } } });
+const coin = (g: Game, f: SideId): number => g.s.economy!.treasury[f]!.coin;
+const seat = (f: SideId) => land.places.find(p => p.seat && p.home === f)!;
 const told = (g: Game) => g.events.filter(e => e.kind === 'treaty');
-const view = (g: Game, f: FactionCode) => g.api.diplomacy!.relations(g.s).find(r => r.faction === f)!;
+const view = (g: Game, f: SideId) => g.api.diplomacy!.relations(g.s).find(r => r.faction === f)!;
 /** An envoy of the player who stands in the seat of that faction. */
-const there = (g: Game, f: FactionCode): number => { const id = g.s.nextId; g.s = { ...g.s, nextId: id + 1, envoys: [...(g.s.envoys ?? []), { id, faction: g.s.player, name: `envoy to ${f}`, hex: seat(f).hex, goal: seat(f).id, to: f, way: [] }] }; return id; };
+const there = (g: Game, f: SideId): number => { const id = g.s.nextId; g.s = { ...g.s, nextId: id + 1, envoys: [...(g.s.envoys ?? []), { id, faction: g.s.player, name: `envoy to ${f}`, hex: seat(f).hex, goal: seat(f).id, to: f, way: [] }] }; return id; };
 /** One of theirs who waits in the player's seat with these terms. */
-const comes = (g: Game, f: FactionCode, brings: readonly Term[]): number => { const id = g.s.nextId, at = seat(g.s.player), e: Envoy = { id, faction: f, name: 'envoy', hex: at.hex, goal: at.id, to: g.s.player, way: [], brings, there: g.s.turn }; g.s = { ...g.s, nextId: id + 1, envoys: [...(g.s.envoys ?? []), e] }; return id; };
+const comes = (g: Game, f: SideId, brings: readonly Term[]): number => { const id = g.s.nextId, at = seat(g.s.player), e: Envoy = { id, faction: f, name: 'envoy', hex: at.hex, goal: at.id, to: g.s.player, way: [], brings, there: g.s.turn }; g.s = { ...g.s, nextId: id + 1, envoys: [...(g.s.envoys ?? []), e] }; return id; };
 const pass = (turns = 8): Term => ({ t: 'passage', by: 'cascadia', harbor: COLUMBIA, turns });
 
 describe('coin in an offer', () => {

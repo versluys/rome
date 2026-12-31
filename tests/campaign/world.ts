@@ -1,4 +1,5 @@
 // Worlds for the campaign tests: small made-up ones where every cost is plain, and the real map.
+import { type SideId, sidesOf } from '../../src/shared/campaign';
 import { readFileSync } from 'node:fs';
 import { FACTIONS, type CampaignApi, type CampaignArmy, type CampaignEvent, type CampaignOrder, type CampaignState, type CampaignWorld, type Economy, type SeaOrder } from '../../src/shared/campaign';
 import type { FactionCode, Harbor, HexMovement, MovementRules, SnowPass, TownRecord, WaterKind } from '../../src/shared/hexmap';
@@ -9,9 +10,9 @@ import { INTERIM_RULES } from '../../src/shared/march';
 export interface Small {
   hexes: string[];
   /** Where each faction's capital stands. Each capital has a region of its own hex, the first one all the rest. */
-  seats: Partial<Record<FactionCode, string>>;
+  seats: Partial<Record<SideId, string>>;
   /** More regions, each with a capital of its own. Its other hexes are cut out of the first faction's land. Its id is `r-<name>`. */
-  more?: { name: string; faction: FactionCode; hex: string; hexes?: string[]; size?: number }[];
+  more?: { name: string; faction: SideId; hex: string; hexes?: string[]; size?: number }[];
   /** In the first faction's region, or in the one named. */
   towns?: { id: string; name: string; hex: string; region?: string }[];
   parts?: Record<string, HexMovement['parts']>;
@@ -31,8 +32,8 @@ export interface Small {
 export const row = (n: number, r = 0): string[] => Array.from({ length: n }, (_, q) => `${q},${r}`);
 
 export function small(o: Small): CampaignWorld {
-  const seats = Object.entries(o.seats) as [FactionCode, string][], more = o.more ?? [], taken = new Set([...seats.map(s => s[1]), ...more.flatMap(m => [m.hex, ...(m.hexes ?? [])])]), high = new Set(o.high ?? []);
-  const region = ([faction, hex]: [FactionCode, string], i: number) => ({ id: `r-${faction}`, name: `Seat ${faction}`, faction, seat: true, hex, hexes: i ? [hex] : [hex, ...o.hexes.filter(h => !taken.has(h))], neighbours: [] });
+  const seats = Object.entries(o.seats) as [SideId, string][], more = o.more ?? [], taken = new Set([...seats.map(s => s[1]), ...more.flatMap(m => [m.hex, ...(m.hexes ?? [])])]), high = new Set(o.high ?? []);
+  const region = ([faction, hex]: [SideId, string], i: number) => ({ id: `r-${faction}`, name: `Seat ${faction}`, faction, seat: true, hex, hexes: i ? [hex] : [hex, ...o.hexes.filter(h => !taken.has(h))], neighbours: [] });
   const world = {
     grid: { hexes: [...new Set([...o.hexes, ...Object.keys(o.water ?? {})])].map(id => ({ id })) },
     terrain: { hexes: o.hexes.map(id => ({ id, terrain: { plains: 1 }, ...(high.has(id) && { impassable: true }) })) },
@@ -55,7 +56,7 @@ export const realWorld = (): CampaignWorld => (real ??= {
 });
 
 export const reload = (s: CampaignState): CampaignState => JSON.parse(JSON.stringify(s)) as CampaignState;
-export const armyOf = (s: CampaignState, f: FactionCode): CampaignArmy => s.armies.find(a => a.faction === f)!;
+export const armyOf = (s: CampaignState, f: SideId): CampaignArmy => s.armies.find(a => a.faction === f)!;
 export const count = (a: CampaignArmy): number => a.units.reduce((n, u) => n + u.men, 0);
 /** Only the first army of each faction, for a scene of its own: no second armies and no garrisons. */
 export const mainOnly = (s: CampaignState): CampaignState => ({ ...s, armies: s.armies.filter(a => armyOf(s, a.faction) === a), garrisons: {} });
@@ -104,7 +105,7 @@ export class Game {
     const cut = (i: 0 | 1) => sides[i].units.map(u => { const left = Math.floor(u.men! * keep[i]), fled = Math.floor(u.men! * flee[i]); return { left, fled, killed: u.men! - left - fled }; });
     return this.do({ kind: 'battle', winner, units: [cut(0), cut(1)] });
   }
-  army(f: FactionCode): CampaignArmy { return armyOf(this.s, f); }
+  army(f: SideId): CampaignArmy { return armyOf(this.s, f); }
   get text(): string { return this.events.map(e => e.text).join(' '); }
 }
 
@@ -153,5 +154,5 @@ export function check(s: CampaignState): void {
   if (s.founded && !sites.length) throw new Error('an empty list of founded towns');
   if (sites.some(([id, x]) => (s.towns[id] === undefined) !== (x.ready > s.turn))) throw new Error('a town that stands too early or too late');
   if (s.armies.some(a => a.stand === false)) throw new Error('an order to stand that is none');
-  if (!FACTIONS.includes(s.player)) throw new Error('no player');
+  if (!sidesOf(s).includes(s.player)) throw new Error('no player');
 }

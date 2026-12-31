@@ -54,7 +54,7 @@ describe('the desert', () => {
     }
   });
   it('prints what the runs showed', () => {
-    for (const k of Object.keys(cuts) as (keyof typeof cuts)[]) console.log(`${k}: ${played[k].map(({ g, tally }) => `lances ${sum(tally.trained)} (${tally.trained.join('')}), tin ${sum(tally.tin)}, coin ${sum(tally.paid)}, ${g.s.economy!.treasury.basin.coin} left`).join(' | ')}; ${each(k).toFixed(1)} coin a tin`);
+    for (const k of Object.keys(cuts) as (keyof typeof cuts)[]) console.log(`${k}: ${played[k].map(({ g, tally }) => `lances ${sum(tally.trained)} (${tally.trained.join('')}), tin ${sum(tally.tin)}, coin ${sum(tally.paid)}, ${g.s.economy!.treasury.basin!.coin} left`).join(' | ')}; ${each(k).toFixed(1)} coin a tin`);
   });
   it('no tin for Tallas goes by water, and no metal through the land of others: every step of a caravan without a ship is on a road in the land of its buyer or its seller', () => {
     const on = new Set(realWorld().roads.roads.flatMap(r => r.hexes));
@@ -142,10 +142,10 @@ describe('the books', () => {
       let metal = 0;
       for (let i = 0; i < 14; i++) {
         if (i % 3 === 0) g.s = eco(g.s, { stores: Object.fromEntries(Object.entries(g.s.economy!.stores!).map(([k, v]) => [k, { ...v, bronze: undefined }]).map(([k, v]) => [k, JSON.parse(JSON.stringify(v))]).filter(([, v]) => Object.keys(v as object).length)) as Economy['stores'] });
-        const r = api.realm(g.s), before = g.s.economy!.treasury[faction].coin;
+        const r = api.realm(g.s), before = g.s.economy!.treasury[faction]!.coin;
         metal += r.coin.filter(l => /Metal/.test(l.label)).length;
         g.do(end);
-        expect(g.s.economy!.treasury[faction].coin).toBe(before + sum(r.coin.map(l => l.amount)));
+        expect(g.s.economy!.treasury[faction]!.coin).toBe(before + sum(r.coin.map(l => l.amount)));
       }
       expect(metal).toBeGreaterThan(3);
     }
@@ -191,7 +191,7 @@ describe('the other factions (#246)', () => {
   type Row = Record<FactionCode, { coin: number; men: number; regions: number }>;
   const at = (engine: CampaignApi, player: FactionCode, seed: number): Row => {
     const { s } = run(engine, { seed, player, turns: 40, wear: 5 }).g;
-    return Object.fromEntries(FACTIONS.map(f => [f, { coin: s.economy!.treasury[f].coin, men: unitsOf(s, f).reduce((n, u) => n + u.men, 0), regions: Object.values(s.regions).filter(x => x === f).length }])) as Row;
+    return Object.fromEntries(FACTIONS.map(f => [f, { coin: s.economy!.treasury[f]!.coin, men: unitsOf(s, f).reduce((n, u) => n + u.men, 0), regions: Object.values(s.regions).filter(x => x === f).length }])) as Row;
   };
   it('nobody collapses with the rules on, and freight alone does not hold Tallas back', () => {
     for (const player of ['valley', 'cascadia'] as const) for (const seed of [1, 2]) {

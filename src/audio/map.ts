@@ -47,7 +47,7 @@ export function startMapSound(view: MapView, start: Books, bar?: HTMLElement): M
     seat = theDesk().sit({
       name: 'map', uses: c => ofMap(c) || c === FEET, loops: MAP_LOOPS, music: ALL_TUNES, cap, lazy: true, ...(bar && { bar }),
       test: e => { e.play(ORDER, { gain: gainFor(ORDER, SAID[ORDER]!), pan: 0 }); },
-      ready: e => { listener = new MapListener(e, view, books, heard); music = new MapMusic(e, view, played, start.player); if (covered) listener.quiet(true); },
+      ready: e => { listener = new MapListener(e, view, books, heard); music = new MapMusic(e, view, played, view.people); if (covered) listener.quiet(true); },
     });
     timer = setInterval(() => safe(() => {
       const now = performance.now(), dt = Math.min(LONG, (now - last) / 1000); last = now;

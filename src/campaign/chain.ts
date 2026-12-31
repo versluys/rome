@@ -3,8 +3,7 @@
 // the turn. A gap is only named when it matters to his army, and what would mend it is something he can do now.
 //   What others hold comes from the land he has seen, the holders of regions, and roads as he knows them. Never from their stores,
 //   their buildings or an army he does not see. The price of a load is the one the page of partners names too.
-import { FACTION_NAMES, FACTIONS, type CampaignState, type Good, type PlaceId, type SupplyGap, type SupplyGood, type SupplyMine, type SupplyView, type SupplyWorks, type TradeRoad } from '../shared/campaign';
-import type { FactionCode } from '../shared/hexmap';
+import { FACTION_NAMES, sidesOf, type CampaignState, type Good, type PlaceId, type SupplyGap, type SupplyGood, type SupplyMine, type SupplyView, type SupplyWorks, type TradeRoad, type SideId } from '../shared/campaign';
 import { aboard, costOf, isGeneral, men, menOf, typeOf } from './armies';
 import { levelOf, workAt } from './built';
 import { nextLevel } from './buildings';
@@ -21,6 +20,7 @@ import { garrisonOf, holderOf } from './places';
 import { besieged, canTrain, roster } from './recruit';
 import { KIT_AIM, KIT_COIN, METAL_RESERVE, MINE_METAL, WARES } from './rules';
 import { partners, viewCaravans, waysBetween } from './trade';
+import { startedWith, purseOf } from './sides';
 
 /** At most so many gaps: the panel is there to say what to do next. */
 const MOST = 6;
@@ -88,7 +88,7 @@ function gapsOf(l: Land, s: CampaignState, places: readonly Place[], mines: read
   const build = (b: 'foundry' | 'forge', of: readonly Dug[], raise = false, not: readonly Place[] = []): Pick<SupplyGap, 'mend' | 'place' | 'hex'> => {
     const draws = (p: Place): boolean => drawsOn(l, s, p).some(x => of.some(m => mined(l, s, x, m) > 0));
     const spots = (raise ? capitals.filter(p => levelOf(s, p, b) === 1) : [...capitals.filter(draws), ...capitals.filter(p => !draws(p))]).filter(p => !not.includes(p)).flatMap(p => { const n = nextLevel(l, s, p, b); return n ? [{ p, ...n }] : []; });
-    const best = spots.sort((x, y) => (raise ? 0 : Number(draws(y.p)) - Number(draws(x.p))) || Number(y.p.seat) - Number(x.p.seat) || (y.p.size ?? 0) - (x.p.size ?? 0) || (x.p.id < y.p.id ? -1 : 1)), has = s.economy!.treasury[f].coin;
+    const best = spots.sort((x, y) => (raise ? 0 : Number(draws(y.p)) - Number(draws(x.p))) || Number(y.p.seat) - Number(x.p.seat) || (y.p.size ?? 0) - (x.p.size ?? 0) || (x.p.id < y.p.id ? -1 : 1)), has = purseOf(s, f).coin;
     const go = best.find(x => x.ok === true), poor = best.find(x => x.ok !== true && x.ok.startsWith('It costs')), some = go ?? poor ?? best[0];
     if (!some) return { mend: `Take a capital with room for a ${b}.` };
     return {
@@ -100,7 +100,7 @@ function gapsOf(l: Land, s: CampaignState, places: readonly Place[], mines: read
   /** What he has to take for a mine. */
   const keeper = (m: Pit): Place => (m.town && holderOf(s, m.town) !== f && holderOf(s, m.capital) === f ? m.town : m.capital);
   /** Mines his faction had at the start, and others have now. */
-  const robbed = (metal: Dug): Pit[] => pitsOf(l).filter(m => m.metal === metal && m.capital.home === f && holderOf(s, takenTo(s, m)) !== f);
+  const robbed = (metal: Dug): Pit[] => pitsOf(l).filter(m => m.metal === metal && startedWith(s, m.capital) === f && holderOf(s, takenTo(s, m)) !== f);
   /** Why he has none of a metal. */
   const none = (metal: Dug): string => { const n = robbed(metal).length; return n ? `You lost your ${n > 1 ? `${metal} mines` : `only ${metal} mine`}` : `You mine no ${metal}`; };
   /** The nearest mine of a metal in the hands of others that he knows of. */
@@ -113,7 +113,7 @@ function gapsOf(l: Land, s: CampaignState, places: readonly Place[], mines: read
   // ---- Where metal comes from ----
 
   /** The ways over which a faction's tin or copper comes to him, the ones that are cut too. */
-  const waysFrom = (x: FactionCode, metal: Dug): readonly TradeRoad[] => (metal === 'iron' ? [] : metal === 'tin' ? waysBetween(l, s, x, f) : waysBetween(l, s, f, x));
+  const waysFrom = (x: SideId, metal: Dug): readonly TradeRoad[] => (metal === 'iron' ? [] : metal === 'tin' ? waysBetween(l, s, x, f) : waysBetween(l, s, f, x));
   /** How to open a road that is cut: whoever is not one of the two holds land on it, or an army stands there. */
   const reopen = (r: TradeRoad): Pick<SupplyGap, 'mend' | 'place' | 'hex'> => {
     const regions = [...new Set(r.hexes.map(h => l.regionOf.get(h)!))].filter(x => !r.between.includes(s.regions[x]!)), p = l.placeById.get(`capital:${regions[0] ?? ''}`);
@@ -124,16 +124,16 @@ function gapsOf(l: Land, s: CampaignState, places: readonly Place[], mines: read
   /** In how many regions a third party closes a road. */
   const lost = (r: TradeRoad): number => new Set(r.hexes.map(h => l.regionOf.get(h)!).filter(x => !r.between.includes(s.regions[x]!))).size;
   /** Where others mine what they could sell him. What they have in store or built he cannot know, so it is not asked. */
-  const digs = (x: FactionCode, metal: Dug): Place[] => l.places.filter(p => p.home === x && holderOf(s, p) === x && mined(l, s, p, metal) >= (metal !== 'iron' && fieldsBronze(x) ? MINE_METAL[metal].major : 1));
+  const digs = (x: SideId, metal: Dug): Place[] => l.places.filter(p => startedWith(s, p) === x && holderOf(s, p) === x && mined(l, s, p, metal) >= (metal !== 'iron' && fieldsBronze(x) ? MINE_METAL[metal].major : 1));
   /** Those of his that stand still for want of a metal, with none of it on the road to them. */
   const still = (metal: Dug): Place[] => standing(metal === 'iron' ? 'forge' : 'foundry').map(w => at(w.place)).filter(p => shops.get(p.id)?.some(x => x.building === (metal === 'iron' ? 'forge' : 'foundry') && x.lacks?.includes(metal)) && !caravansOf(s).some(c => c.to === f && c.load[metal] && drawsOn(l, s, p).some(x => x.id === c.goal)));
   const loads = nextLoads(l, s);
   /** What to do for a smith that stands still while somebody could send him metal: every word as the end of the turn does it. */
-  const remedy = (metal: Dug, dead: readonly Place[], own: readonly SupplyMine[], sellers: readonly FactionCode[]): Pick<SupplyGap, 'mend' | 'place' | 'hex'> => {
+  const remedy = (metal: Dug, dead: readonly Place[], own: readonly SupplyMine[], sellers: readonly SideId[]): Pick<SupplyGap, 'mend' | 'place' | 'hex'> => {
     const lost = own.length ? undefined : robbed(metal)[0], to = lost && keeper(lost), spot = to ?? dead[0]!, where = { place: spot.id, hex: spot.hex }, again = to ? `Retake ${to.name}` : '';
     const next = loads.find(x => (metal === 'iron') === (x.deal.ware !== 'copper' && x.deal.ware !== 'tin')), d = next?.deal, from = d && (d.from === f ? d.start.name : FACTION_NAMES[d.from]);
     if (next?.goes) return { mend: `${again && `${again}. `}The next load, ${loadText({ [d!.ware]: d!.batches * WARES[d!.ware].batch })} from ${from} for ${d!.price} coin, sets out when you end the turn.`, ...where };
-    if (d) return { mend: `${again ? `${again}, or save up` : 'Save up'}: the next load costs ${d.price} coin, and your cities leave ${METAL_RESERVE} in the treasury. You have ${s.economy!.treasury[f].coin}.`, ...where };
+    if (d) return { mend: `${again ? `${again}, or save up` : 'Save up'}: the next load costs ${d.price} coin, and your cities leave ${METAL_RESERVE} in the treasury. You have ${purseOf(s, f).coin}.`, ...where };
     // Copper and tin go only to a foundry that has the other metal from a mine of his.
     if (metal !== 'iron' && !goalsFor(l, s, f, metal).length) return to ? { mend: `${again}.`, ...where } : seize(metal);
     const deals = partners(l, s).flatMap(x => (sellers.includes(x.faction) && x.prices[metal] ? [{ x: x.faction, coin: x.prices[metal]! }] : [])).sort((a, b) => a.coin - b.coin), best = deals[0];
@@ -149,7 +149,7 @@ function gapsOf(l: Land, s: CampaignState, places: readonly Place[], mines: read
   };
   const source = (metal: Dug): void => {
     const own = mines.filter(m => m.metal === metal && m.by === f), had = goalsFor(l, s, f, metal), first = capitals.filter(p => p.seat), goals = had.length ? had : first.length ? first : capitals.slice(0, 1);
-    const makers = FACTIONS.filter(x => x !== f && digs(x, metal).length), willing = buysMetal(s, f) ? makers.filter(x => sells(l, s, x, f)) : [];
+    const makers = sidesOf(s).filter(x => x !== f && digs(x, metal).length), willing = buysMetal(s, f) ? makers.filter(x => sells(l, s, x, f)) : [];
     // One's own mines are thread enough when there are two of them, and nobody need be asked how the others' roads are.
     const dead = still(metal);
     if (own.length > 1 && !dead.length) return;
@@ -165,7 +165,7 @@ function gapsOf(l: Land, s: CampaignState, places: readonly Place[], mines: read
       return add('oneMine', { kind: 'thread', good: metal, text: `All your ${metal} comes from one mine in ${p.name}, ${it.gives} a turn.`, mend: inside ? `Keep men in ${p.name}: ${men(inside)} ${inside === 1 ? 'guards' : 'guard'} it now.` : `Put men into ${p.name}: nobody guards it now.`, place: p.id, hex: p.hex });
     }
     if (!open_.length) {
-      const shut = willing.flatMap(x => waysFrom(x, metal)).filter(r => r.cut), cut = shut.sort((a, b) => lost(a) - lost(b))[0], angry = makers.find(x => buysMetal(s, f) && !willing.includes(x) && !s.economy!.shut?.[x]?.includes(f)), taken = angry && l.places.find(p => p.home === angry && holderOf(s, p) === f && (p.kind === 'capital' || p.seat)) || undefined;
+      const shut = willing.flatMap(x => waysFrom(x, metal)).filter(r => r.cut), cut = shut.sort((a, b) => lost(a) - lost(b))[0], angry = makers.find(x => buysMetal(s, f) && !willing.includes(x) && !s.economy!.shut?.[x]?.includes(f)), taken = angry && l.places.find(p => startedWith(s, p) === angry && holderOf(s, p) === f && (p.kind === 'capital' || p.seat)) || undefined;
       const robbed_ = robbed(metal)[0], back = robbed_ && keeper(robbed_);
       if (!buysMetal(s, f) && makers.length) return add('source', { kind: 'source', good: metal, text: `${none(metal)}, and your cities buy none.`, mend: 'Let your cities buy metal again.' });
       // A smithy on an island that no caravan reaches gets nothing from anybody, however well they sell.
@@ -193,7 +193,7 @@ function gapsOf(l: Land, s: CampaignState, places: readonly Place[], mines: read
   if (forges.length) source('iron');
   else if (iron.mined) add('forge', { kind: 'works', good: 'iron', text: `You dig ${iron.mined} iron a turn and have no forge to make arms of it.`, ...build('forge', ['iron']) });
   else {
-    const seller = buysMetal(s, f) ? FACTIONS.find(x => x !== f && sells(l, s, x, f) && open(l, s, { from: x, to: f }, digs(x, 'iron'), capitals)) : undefined;
+    const seller = buysMetal(s, f) ? sidesOf(s).find(x => x !== f && sells(l, s, x, f) && open(l, s, { from: x, to: f }, digs(x, 'iron'), capitals)) : undefined;
     add('forge', seller ? { kind: 'works', good: 'arms', text: `You have no forge, and could have iron from ${FACTION_NAMES[seller]}.`, ...build('forge', ['iron']) } : { kind: 'source', good: 'iron', text: 'You mine no iron, and nobody brings you any for a forge.', ...seize('iron') });
   }
   // Only the first forge can be raised: whoever has a second level already lacks men before he lacks pieces.

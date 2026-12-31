@@ -1,4 +1,5 @@
 // A town on an island (#316): the whole way there by the orders a player has, and what no road brings: metal, and an enemy.
+import type { SideId } from '../../src/shared/campaign';
 import { describe, expect, it } from 'vitest';
 import { createCampaign } from '../../src/campaign';
 import { nextLoads, offers } from '../../src/campaign/caravans';
@@ -52,7 +53,7 @@ describe('a town on an island', () => {
   it('has his own iron before any he would pay others for, also when theirs costs less', () => {
     const g = fresh(), PELICAN = 'town:pelican';
     g.s = { ...g.s, economy: { ...g.s.economy!, built: { ...g.s.economy!.built, [PELICAN]: { forge: 1 } } } };
-    const all = offers(land.of(g.s), g.s, 'southland', 'iron', 4).filter(d => d.goal.id === PELICAN), each = (from: FactionCode): number => { const d = all.find(x => x.from === from)!; return d.price / d.batches; };
+    const all = offers(land.of(g.s), g.s, 'southland', 'iron', 4).filter(d => d.goal.id === PELICAN), each = (from: SideId): number => { const d = all.find(x => x.from === from)!; return d.price / d.batches; };
     expect(each('cascadia')).toBeLessThan(each('southland')); // Morivik's is cheaper, and his own lies in full stores
     expect(nextLoads(land.of(g.s), g.s).find(x => x.deal.ware === 'iron')!.deal).toMatchObject({ from: 'southland', goal: { id: PELICAN } });
   });
@@ -98,7 +99,7 @@ describe('storming a harbor that nobody can walk to', () => {
       towns: { ...g.s.towns, [SITE]: 'southland' }, founded: { [SITE]: { by: 'southland', ready: 1 } }, economy: { ...g.s.economy!, sizes: { ...g.s.economy!.sizes, [TOWN]: 2 } }, nextId: g.s.nextId + 1, ...(men && { garrisons: { ...g.s.garrisons, [TOWN]: [{ id: g.s.nextId, t: 'heavy', name: 'Guard', men }] } }) };
     return { g, army, fleet };
   }
-  const holder = (g: Game): FactionCode => api.places(g.s).get(TOWN)!.faction, ship = (g: Game, id: number) => g.s.fleets!.find(f => f.id === id)!;
+  const holder = (g: Game): SideId => api.places(g.s).get(TOWN)!.faction, ship = (g: Game, id: number) => g.s.fleets!.find(f => f.id === id)!;
 
   it('takes it when it wins, and stands ashore', () => {
     const { g, army, fleet } = before(80);

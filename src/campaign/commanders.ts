@@ -1,7 +1,7 @@
 // Who leads each army, and what the army is called after them (Eric, #321: "Campaign map armies should be labeled as
 // the general or captains name"). Looked at after every order, so a name is right as soon as the leader changes.
 import { GENERALS, MORE_CAPTAINS, OFFICERS } from '../data/officers';
-import { FACTION_NAMES, type CampaignArmy, type CampaignState, type CampaignUnit } from '../shared/campaign';
+import { FACTION_NAMES, type CampaignArmy, type CampaignState, type CampaignUnit, type SideId, peopleOf } from '../shared/campaign';
 import type { FactionCode } from '../shared/hexmap';
 import { aboard, isGeneral } from './armies';
 import type { Land } from './land';
@@ -15,12 +15,12 @@ const nth = (list: readonly string[], i: number): string => { const n = Math.flo
 
 type Led = Pick<CampaignArmy, 'id' | 'faction' | 'units' | 'captain'>;
 /** Who leads: the general, or the captain of an army without one (Eric, Dec 24). An army that has not been given one yet, such as a garrison, takes a name by its number. */
-export const leaderOf = (a: Led): string => a.units.find(isGeneral)?.name ?? a.captain ?? nth(CAPTAINS[a.faction], a.id % CAPTAINS[a.faction].length);
+export const leaderOf = (a: Led): string => a.units.find(isGeneral)?.name ?? a.captain ?? nth(CAPTAINS[peopleOf(a.faction)], a.id % CAPTAINS[peopleOf(a.faction)].length);
 /** The officers of an army for a battle: its captain first when it has no general, then the others in their order. */
 export function officersOf(a: Led): readonly string[] {
-  const all = OFFICERS[a.faction];
+  const all = OFFICERS[peopleOf(a.faction)];
   if (a.units.some(isGeneral)) return all;
-  const captain = leaderOf(a), n = CAPTAINS[a.faction].indexOf(captain);
+  const captain = leaderOf(a), n = CAPTAINS[peopleOf(a.faction)].indexOf(captain);
   return [captain, ...all.filter((_, i) => i !== n)];
 }
 /** "army of Captain Serrano", and for another faction's "Tallas army of General Theron", so the news says whose it is. "The" goes before it. */
@@ -32,7 +32,7 @@ const nameOf = (s: CampaignState, a: CampaignArmy): string => `${a.faction === s
  */
 export function led(s: CampaignState): CampaignState {
   const used = new Set([...s.armies, ...aboard(s)].map(a => a.captain).filter(Boolean));
-  const tried: Partial<Record<FactionCode, number>> = {}; // where to go on looking for a free name
+  const tried: Partial<Record<SideId, number>> = {}; // where to go on looking for a free name
   let changed = false;
   const lead = (a: CampaignArmy): CampaignArmy => {
     const general = a.units.some(isGeneral);
@@ -40,9 +40,9 @@ export function led(s: CampaignState): CampaignState {
     if (general && a.captain) { const { captain: _, ...rest } = a; next = rest; }
     if (!general && !a.captain) {
       let i = tried[a.faction] ?? 0;
-      while (used.has(nth(CAPTAINS[a.faction], i))) i++;
+      while (used.has(nth(CAPTAINS[peopleOf(a.faction)], i))) i++;
       tried[a.faction] = i + 1;
-      const captain = nth(CAPTAINS[a.faction], i);
+      const captain = nth(CAPTAINS[peopleOf(a.faction)], i);
       used.add(captain);
       next = { ...a, captain };
     }
@@ -56,15 +56,15 @@ export function led(s: CampaignState): CampaignState {
 }
 
 /** The next general of a faction: the name, and the state that knows it is taken. */
-export function nextGeneral(s: CampaignState, f: FactionCode): { name: string; state: CampaignState } {
-  const n = s.namedGenerals?.[f] ?? 0;
+export function nextGeneral(s: CampaignState, side: SideId): { name: string; state: CampaignState } {
+  const f = peopleOf(side), n = s.namedGenerals?.[f] ?? 0; // counted by people, so two sides of one people have no general of the same name
   return { name: `${GENERAL_NAME} ${nth(GENERALS[f], n)}`, state: { ...s, namedGenerals: { ...s.namedGenerals, [f]: n + 1 } } };
 }
 /** Generals without a name, as in a new campaign or a save from before #321, take the next of their faction: first those in the field, then those at sea and in the places. */
 export function named(l: Land, given: CampaignState): CampaignState {
   const nameless = (u: CampaignUnit): boolean => u.name === GENERAL_NAME && isGeneral(u);
   let s = given;
-  const call = (f: FactionCode, us: readonly CampaignUnit[]): readonly CampaignUnit[] => (us.some(nameless) ? us.map(u => {
+  const call = (f: SideId, us: readonly CampaignUnit[]): readonly CampaignUnit[] => (us.some(nameless) ? us.map(u => {
     if (!nameless(u)) return u;
     const { name, state } = nextGeneral(s, f);
     s = state;

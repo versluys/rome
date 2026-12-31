@@ -3,7 +3,7 @@
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { FACTION_NAMES, FACTIONS, seasonOf, yearOf, type CampaignApi, type CampaignOrder, type CampaignState, type CampaignWorld, type CreateCampaign, type NewCampaign } from '../../src/shared/campaign';
+import { FACTION_NAMES, FACTIONS, seasonOf, yearOf, type CampaignApi, type CampaignOrder, type CampaignState, type CampaignWorld, type CreateCampaign, type NewCampaign, peopleOf } from '../../src/shared/campaign';
 
 const DIR = 'src/campaign';
 const TURNS = 20;
@@ -95,7 +95,7 @@ const stub = (fault?: 'random' | 'hidden' | 'fraction'): CreateCampaign => () =>
     leader: () => 'General',
     realm: () => ({ treasury: { coin: 0, grain: 0 }, tax: 'normal', taxes: { low: { coin: 0, men: 0 }, normal: { coin: 0, men: 0 }, high: { coin: 0, men: 0 } }, coin: [], grain: [], starving: 0, missing: 0, room: 0, price: { coin: 1, grain: 1 } }),
     city: () => null,
-    summary: s => ({ faction: s.player, turn: s.turn, regions: 0, won: s.won, lost: s.lost }),
+    summary: s => ({ faction: peopleOf(s.player), turn: s.turn, regions: 0, won: s.won, lost: s.lost }),
     hash: s => JSON.stringify(s),
   };
   return api;

@@ -10,7 +10,7 @@ import { asOne, holderOf } from '../../../src/campaign/places';
 import { strength } from '../../../src/campaign/settle';
 import { garrisonSize } from '../../../src/campaign/start';
 import { BUILD, GROW_FULL, SETTLE_WORTH } from '../../../src/campaign/rules';
-import { FACTIONS, type Building, type CampaignArmy, type CampaignOrder, type CampaignState, type CampaignUnit, type Goods } from '../../../src/shared/campaign';
+import { FACTIONS, type Building, type CampaignArmy, type CampaignOrder, type CampaignState, type CampaignUnit, type Goods, peopleOf } from '../../../src/shared/campaign';
 import type { FactionCode } from '../../../src/shared/hexmap';
 import { land } from '../tin';
 import { realWorld } from '../world';
@@ -55,7 +55,7 @@ export function play(plan: Plan, player: FactionCode, seed: number, turns = 40, 
   const engine = (api ??= createCampaign(realWorld()));
   let s = engine.newGame({ seed, faction: player, ...(player === 'valley' && { heir: 'tavian' as const }) });
   const row: Row = { plan, player, seed, land: [], coin: [], army: [], chest: [], built: {}, grew: [], sizes: [], spent: 0, took: 0, lost: 0, fought: 0, hungry: 0, ms: 0, worst: 0, marches: { valley: 0, basin: 0, southland: 0, cascadia: 0 }, armed: { valley: [], basin: [], southland: [], cascadia: [] }, field: { valley: [], basin: [], southland: [], cascadia: [] }, met: [], fitted: 0, bought: {}, idle: {} };
-  const purse = (): number => s.economy!.treasury[player].coin, inside = (p: Place): readonly CampaignUnit[] => s.garrisons?.[p.id] ?? [];
+  const purse = (): number => s.economy!.treasury[player]!.coin, inside = (p: Place): readonly CampaignUnit[] => s.garrisons?.[p.id] ?? [];
   const mine = (): CampaignArmy[] => s.armies.filter(a => a.faction === player), held = (): Place[] => land.of(s).places.filter(p => holderOf(s, p) === player), capitals = (): Place[] => held().filter(p => p.kind === 'capital');
   const look = (): void => { watch?.(s); row.land.push(capitals().length); row.coin.push(engine.realm(s).taxes.normal.coin); row.army.push(Math.round(worth([...mine().flatMap(a => a.units), ...held().flatMap(inside)]))); row.chest.push(purse());
     for (const f of FACTIONS) {
@@ -74,7 +74,7 @@ export function play(plan: Plan, player: FactionCode, seed: number, turns = 40, 
     if (s.battle) {
       row.fought++;
       const f = fighters(land.of(s), s)!, k = asOne(f[0]).faction === player ? 0 : 1, part = (i: number, n: number): number => { const us = asOne(f[i]!).units.filter(u => !isGeneral(u)); return Math.round((100 * us.filter(u => (u.kit?.arms ? 1 : 0) + (u.kit?.armor ? 1 : 0) === n).length) / Math.max(1, us.length)); }, { order } = engine.settling!(s)!;
-      row.met.push([s.turn, asOne(f[1 - k]!).faction, k === 0, part(k, 2), part(k, 1), part(1 - k, 2), part(1 - k, 1), order.winner === k]);
+      row.met.push([s.turn, peopleOf(asOne(f[1 - k]!).faction), k === 0, part(k, 2), part(k, 1), part(1 - k, 2), part(1 - k, 1), order.winner === k]);
       go(order);
     }
     if (s.seaBattle) go({ kind: 'seaBattle' });
@@ -118,7 +118,7 @@ export function play(plan: Plan, player: FactionCode, seed: number, turns = 40, 
   /** The regions he raises men in only as far as enough are left for growing. */
   let spared = new Set<string>(), fund = 0;
   const growCities = (): void => {
-    fund = Math.max(0, Math.min(purse() - KEEP, fund + Math.floor(SAVED * engine.realm(s).taxes[s.economy!.taxes[player]].coin)));
+    fund = Math.max(0, Math.min(purse() - KEEP, fund + Math.floor(SAVED * engine.realm(s).taxes[s.economy!.taxes[player]!].coin)));
     // He saves for the best that could grow now, and does not spend on a worse one meanwhile.
     for (const w of plots()) { if (!w.ok || w.rank > LATE) continue; if (w.coin > fund || !go({ kind: 'grow', place: w.place })) break; fund -= w.coin; row.spent += w.coin; }
     spared = new Set(plots().filter(w => w.place.startsWith('capital:')).slice(0, NEXT).map(w => w.region));
@@ -150,7 +150,7 @@ export function play(plan: Plan, player: FactionCode, seed: number, turns = 40, 
       const all = [...mine().flatMap(a => a.units), ...held().flatMap(inside)].filter(u => !isGeneral(u)).map(u => u.t).concat(s.economy!.training.filter(t => holderOf(s, land.placeById.get(t.place)!) === player).map(t => t.t)), r = engine.realm(s);
       const net = r.grain.filter(x => x.label !== 'Missing' && x.label !== 'Does not fit').reduce((k, x) => k + x.amount, 0) - s.economy!.training.reduce((k, t) => k + (holderOf(s, land.placeById.get(t.place)!) === player ? costOf(t.t).grain : 0), 0);
       if (purse() < KEEP + fund + 150 || Math.max(0, 10 - net) * 3 > 0.35 * r.taxes.normal.coin) return;
-      const lack = (['foot', 'horse', 'shot'] as const).map(k => ({ k, n: SHARE[k] * (all.length + 1) - 100 * all.filter(t => kindOf(t) === k).length })).sort((a, b) => b.n - a.n), tax = s.economy!.taxes[player], leaves = (p: Place): number => (spared.has(p.region) ? s.economy!.men[p.region]! - (mostMen(land.of(s), p.region, 'normal') * GROW_FULL[tax]) / 100 : Infinity);
+      const lack = (['foot', 'horse', 'shot'] as const).map(k => ({ k, n: SHARE[k] * (all.length + 1) - 100 * all.filter(t => kindOf(t) === k).length })).sort((a, b) => b.n - a.n), tax = s.economy!.taxes[player]!, leaves = (p: Place): number => (spared.has(p.region) ? s.economy!.men[p.region]! - (mostMen(land.of(s), p.region, 'normal') * GROW_FULL[tax]) / 100 : Infinity);
       const offers = capitals().flatMap(p => engine.city(s, p.id)!.offers.filter(o => o.ok === true && o.men <= leaves(p)).map(o => ({ p, o })));
       const value = (o: { t: string; coin: number; men: number }): number => worth([{ id: 0, t: o.t, name: '', men: typeOf(o.t).men }]) / (o.coin + 2 * o.men);
       const pick = lack.flatMap(({ k }) => offers.filter(x => kindOf(x.o.t) === k && purse() - x.o.coin >= KEEP + fund).sort((a, b) => value(b.o) - value(a.o) || front(a.p) - front(b.p))).at(0);

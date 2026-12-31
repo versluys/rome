@@ -9,7 +9,7 @@ import { lies, storeOf } from '../../src/campaign/metal';
 import { bestFoot, roster } from '../../src/campaign/recruit';
 import { roll } from '../../src/campaign/rng';
 import { ELITE_CITY, ELITES, HORSE_ARCHERS, TRAIN_TURNS } from '../../src/campaign/rules';
-import { FACTIONS, type Built, type CampaignOrder, type CampaignState, type CampaignUnit, type Goods } from '../../src/shared/campaign';
+import { FACTIONS, type Built, type CampaignOrder, type CampaignState, type CampaignUnit, type Goods, peopleOf } from '../../src/shared/campaign';
 import type { FactionCode } from '../../src/shared/hexmap';
 import { neighbours } from '../../src/shared/march';
 import { armyOf, fed, Game, mainOnly, put, realWorld, reload, row, small, warlike } from './world';
@@ -26,7 +26,7 @@ function camp(f: FactionCode, ts: readonly string[], inside: readonly string[] =
   g.s = { ...g.s, armies: g.s.armies.filter(a => a.faction !== f || (a.id === id && a.units.length)) };
   return g;
 }
-const inside = (g: Game): readonly CampaignUnit[] => g.s.garrisons?.[seat(g.s.player).id] ?? [], elite = (us: readonly CampaignUnit[]): number[] => us.filter(isElite).map(u => u.id), train = (f: FactionCode) => ({ kind: 'recruit', place: seat(f).id, t: ELITES[f] }) as const;
+const inside = (g: Game): readonly CampaignUnit[] => g.s.garrisons?.[seat(peopleOf(g.s.player)).id] ?? [], elite = (us: readonly CampaignUnit[]): number[] => us.filter(isElite).map(u => u.id), train = (f: FactionCode) => ({ kind: 'recruit', place: seat(f).id, t: ELITES[f] }) as const;
 
 describe('training an elite', () => {
   it('each faction has its own, the one that shoots while it rides too', () => {
@@ -45,9 +45,9 @@ describe('training an elite', () => {
       expect(offer).not.toHaveProperty('lacks'); expect(offer).not.toHaveProperty('kits');
       g.do(train(f));
       for (const x of ['bronze', 'arms', 'armor'] as const) expect(lies(land, g.s, p, x), `${f} ${x}`).toBe(lies(land, was, p, x) - (c[x] ?? 0));
-      expect(g.s.economy!.treasury[f].coin).toBe(9000 - c.coin);
+      expect(g.s.economy!.treasury[f]!.coin).toBe(9000 - c.coin);
       const back = new Game(api, g.s).do({ kind: 'cancel', training: g.s.economy!.training[0]!.id });
-      expect(back.s.economy!.stores).toEqual(was.economy!.stores); expect(back.s.economy!.treasury[f].coin).toBe(9000);
+      expect(back.s.economy!.stores).toEqual(was.economy!.stores); expect(back.s.economy!.treasury[f]!.coin).toBe(9000);
       expect(g.no(train(f))).toBe(`${p.name} trains one elite unit at a time.`);
       for (let i = 0; i < 4; i++) { expect(elite(inside(g))).toEqual([]); g.do(end); }
       expect(elite(inside(g))).toHaveLength(1);

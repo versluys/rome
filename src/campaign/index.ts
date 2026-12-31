@@ -3,6 +3,7 @@
 //   rules.ts     the numbers and the lists each faction starts with
 //   land.ts      the hex files, read once: the marching map, the places and what they are called
 //   start.ts     a new campaign
+//   sides.ts     who owns and which people it is of: who held what at the start, seats, what a side has (#418)
 //   places.ts    capitals and towns: who holds them, garrisons, taking one
 //   towns.ts     founding a town, the building site, and when it stands
 //   blocks.ts    the ground enemies hold against a march
@@ -47,7 +48,7 @@
 //   sight.ts     the fog of war: what the player sees, and what a faction knows
 //   ground.ts    the ground he sees and has seen
 //   news.ts      what he is told, cut to what he saw
-import { FACTION_NAMES, type CampaignArmy, type CampaignOrder, type CampaignState, type CreateCampaign, type OrderResult, type SeaOrder } from '../shared/campaign';
+import { FACTION_NAMES, type CampaignArmy, type CampaignOrder, type CampaignState, type CreateCampaign, type OrderResult, type SeaOrder, peopleOf } from '../shared/campaign';
 import { armyById, enemies, farBigger, fitMen, strongest, withArmy } from './armies';
 import { leaderOf, led, named } from './commanders';
 import { forces } from './forces';
@@ -249,7 +250,7 @@ export const createCampaign: CreateCampaign = world => {
     leader: leaderOf,
     realm(given) { const s = withEconomy(land(given), fitMen(given)); return { ...realm(land(s), s), idle: idlePlaces(land(s), s) }; },
     city: (s, place) => city(land(s), withEconomy(land(s), fitMen(s)), place),
-    summary: s => ({ faction: s.player, ...(s.heir && { heir: s.heir }), turn: s.turn, regions: Object.values(s.regions).filter(f => f === s.player).length, won: s.won, lost: s.lost, ...((s.victory || isOut(s, s.player)) && { ended: isOut(s, s.player) ? 'lost' as const : 'won' as const }) }),
+    summary: s => ({ faction: peopleOf(s.player), ...(s.heir && { heir: s.heir }), turn: s.turn, regions: Object.values(s.regions).filter(f => f === s.player).length, won: s.won, lost: s.lost, ...((s.victory || isOut(s, s.player)) && { ended: isOut(s, s.player) ? 'lost' as const : 'won' as const }) }),
     forces: s => forces(land(s), fitMen(s)),
     standing: s => standing(land(s), s),
     sites: s => sites(land(s), withEconomy(land(s), fitMen(s)), ground(land(s), s).known),

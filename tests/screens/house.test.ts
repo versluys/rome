@@ -1,5 +1,6 @@
 // The panels of a city and of the realm (#306), on the real engine: what they show, that an order reaches it and
 // the page follows, refusals, and that nothing explains itself on the page.
+import type { SideId } from '../../src/shared/campaign';
 import { readFileSync } from 'node:fs';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { TYPES } from '../../src/data/units';
@@ -39,7 +40,7 @@ function table(faction: FactionCode, change: (s: CampaignState) => CampaignState
   return { game, view, house, given, asked, keys, t, press, text, state: () => s, set: (n: CampaignState) => { s = n; }, turn: () => { const r = api.apply(s, { kind: 'endTurn' }); if (!r.ok) throw new Error(r.reason); s = r.state; } };
 }
 const SEAT = 'capital:gabriel', TOWN = 'town:sutter', SMALL = 'town:orleans';
-const purse = (s: CampaignState, f: FactionCode, coin: number, grain: number): CampaignState => ({ ...s, economy: { ...s.economy!, treasury: { ...s.economy!.treasury, [f]: { coin, grain } } } });
+const purse = (s: CampaignState, f: SideId, coin: number, grain: number): CampaignState => ({ ...s, economy: { ...s.economy!, treasury: { ...s.economy!.treasury, [f]: { coin, grain } } } });
 
 const econ = (s: CampaignState, c: Partial<NonNullable<CampaignState['economy']>>): CampaignState => ({ ...s, economy: { ...s.economy!, ...c } });
 const tax = (s: CampaignState, level: TaxLevel): CampaignState => econ(s, { taxes: { ...s.economy!.taxes, [s.player]: level } });
@@ -206,7 +207,7 @@ describe('the roads of a capital (#306)', () => {
     }
   });
   it('has one paved, and gives it up in the same turn for all of the coin and later only after a yes', async () => {
-    const g = table('basin', rich), id = api.city(g.state(), CITY)!.roads![0]!.id, coin = () => g.state().economy!.treasury.basin.coin;
+    const g = table('basin', rich), id = api.city(g.state(), CITY)!.roads![0]!.id, coin = () => g.state().economy!.treasury.basin!.coin;
     g.house.open(CITY);
     await g.press(`roads:pave:${id}`);
     expect(g.given).toEqual([{ kind: 'pave', road: id }]);

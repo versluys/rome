@@ -1,8 +1,7 @@
 // The window with the whole supply chain of the realm (#359; Eric, Dec 25: "view the entire known supply chain and where I have
 // capabilities and gaps"). The picture of it is rivers.ts. Under it stand the gaps, the worst first, then what he has, step by step,
 // and what he knows of others. Every number and every sentence about a gap is the engine's.
-import { FACTION_NAMES, type ForceView, type Good, type PlaceId, type PlaceView, type SupplyGap, type SupplyMine, type SupplyView, type SupplyWorks } from '../shared/campaign';
-import type { FactionCode } from '../shared/hexmap';
+import { FACTION_NAMES, type ForceView, type Good, type PlaceId, type PlaceView, type SupplyGap, type SupplyMine, type SupplyView, type SupplyWorks, type SideId } from '../shared/campaign';
 import { h } from '../ui/aar/dom';
 import { leadOf, metalOf, portrait, theElite, wreath, type nearest } from './elites';
 import { BUILDING_ICON, KIT_ICON, MINE } from './building-icons';
@@ -12,10 +11,13 @@ import { adds, chainPicture, pile, placeOf, totals, type Step } from './rivers';
 import { cap, goodsOf, goodsWords, listed } from './smiths';
 import type { TradeBook } from './trade';
 
+/** In what order the others stand in the window. Sides that are not among the four peoples come after them. */
+const ORDER: readonly SideId[] = ['valley', 'basin', 'southland', 'cascadia'];
+
 export type { Step } from './rivers';
 
 export interface ArsenalInput {
-  readonly player: FactionCode;
+  readonly player: SideId;
   readonly places: ReadonlyMap<PlaceId, PlaceView>;
   /** Missing while the map does not tell of it. */
   readonly chain?: SupplyView;
@@ -126,14 +128,14 @@ export function arsenalPage(i: ArsenalInput): Page {
 
   // ---- the others ----
   const same = partners.length > 1 && partners.every(p => p.why && p.why === partners[0]!.why) ? partners[0]!.why : undefined;
-  const other = (f: FactionCode): HTMLElement | false => {
+  const other = (f: SideId): HTMLElement | false => {
     const p = partners.find(x => x.faction === f), seen = foreign.filter(m => m.by === f), sells = goodsOf(p?.prices);
     if ((!p || same) && !seen.length) return false;
     return h('li', {}, h('i', { class: 'swatch', 'aria-hidden': 'true', style: `--lead:var(--${f}-lead);--trim:var(--${f}-trim)` }), h('div', {}, h('b', { class: 'who', text: FACTION_NAMES[f] }),
       p && !same && h('p', { class: sells.length ? '' : 'quiet', text: sells.length ? `Sells you ${sells.map(g => `${g} for ${num(p.prices[g]!)} coin a load`).join(', ')}.` : p.why ?? 'Sells you nothing now.' }),
       seen.length > 0 && h('p', { class: 'seen' }, ...seen.map(m => { const on = i.shows(m.hex), says = `${m.name}, ${m.major ? 'large' : 'small'} ${m.metal} mine`; if (!on) return h('span', { class: `chip ${m.metal}` }, h('span', { class: 'pic', 'aria-hidden': 'true', style: MINE }), m.name, h('small', { text: ` ${m.metal}` })); const b = keyed(button('', () => i.show(m.hex, `seen:${m.site}`), `chip ${m.metal}`), `seen:${m.site}`); b.setAttribute('aria-label', `${says}. Show it on the map`); b.append(h('span', { class: 'pic', 'aria-hidden': 'true', style: MINE }), m.name, h('small', { text: ` ${m.metal}` })); return b; }))));
   };
-  const rivals = (['valley', 'basin', 'southland', 'cascadia'] as const).filter(f => f !== i.player).map(other).filter((x): x is HTMLElement => !!x);
+  const rivals = [...new Set([...ORDER, ...partners.map(p => p.faction), ...foreign.map(m => m.by)])].filter(f => f !== i.player).map(other).filter((x): x is HTMLElement => !!x);
   const others = (rivals.length > 0 || same) && h('section', { class: 'panel others' }, explained(h('div', { class: 'headline' }, h2.others, i.trade && keyed(button('Trade', () => i.realm('others:trade', 'trade'), 'way'), 'others:trade')), 'Mines stand here once somebody of yours has seen the land. What lies in the stores of others nobody can tell.'), same && h('p', { class: 'why', text: same }), rivals.length > 0 && h('ul', {}, ...rivals));
 
   // On a phone the list lies below the picture, so what matters most stands in the picture too. A press tells what mends it.

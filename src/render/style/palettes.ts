@@ -19,6 +19,7 @@
 // `palettes.test.ts` checks every lead color against the grass of every style and against each
 // other, under normal vision, deuteranopia and protanopia. `npx tsx src/render/style/preview/report.ts`
 // prints the full table.
+import { peopleOf, type SideId } from '../../shared/campaign';
 import type { FactionId, FactionPalette, Rgb, Role, StyleId } from './types';
 
 export const hex = (h: string): Rgb => [parseInt(h.slice(1, 3), 16) / 255, parseInt(h.slice(3, 5), 16) / 255, parseInt(h.slice(5, 7), 16) / 255];
@@ -37,6 +38,9 @@ export const FACTION_COLORS: Readonly<Record<FactionId, { readonly name: string;
   southland: { name: 'Southland', lead: '#f5f0dc', trim: '#f2c230', field: '#f5f0dc', ink: '#d9a20e' },
   basin: { name: 'Basin', lead: '#24242a', trim: '#2aa39a', field: '#24242a', ink: '#3fc2b6' },
 };
+
+/** The colors of a side. Heirs wear those of their people until they have banners of their own (#419). */
+export const colorsOf = (side: SideId): (typeof FACTION_COLORS)[FactionId] => FACTION_COLORS[peopleOf(side)];
 
 /** The faction each sandbox army fights for: River Republic is the Valley's, Highland Clans Cascadia's (#104). */
 export const ARMY_FACTION: readonly [FactionId, FactionId] = ['valley', 'cascadia'];

@@ -3,47 +3,47 @@
 //
 // At peace an army may not enter the land of the other. One that stands there when peace comes may only leave, and does
 // so by itself. And nobody can declare war while an army of his is in that land: so nobody waits in safety before a wall.
-import { FACTION_NAMES, FACTIONS, type CampaignArmy, type CampaignState, type Relation, type Stance } from '../shared/campaign';
-import type { FactionCode } from '../shared/hexmap';
+import { FACTION_NAMES, sidesOf, type CampaignArmy, type CampaignState, type Relation, type Stance, type SideId } from '../shared/campaign';
 import type { MarchMap } from '../shared/march';
 import type { Land } from './land';
 import type { News } from './news';
+import { startedWith } from './sides';
 
-const key = (a: FactionCode, b: FactionCode): string => (a < b ? `${a}|${b}` : `${b}|${a}`);
+const key = (a: SideId, b: SideId): string => (a < b ? `${a}|${b}` : `${b}|${a}`);
 const PEACE: Relation = { stance: 'peace', since: 1 };
-export const relationOf = (s: CampaignState, a: FactionCode, b: FactionCode): Relation | undefined => s.relations && (s.relations[key(a, b)] ?? PEACE);
-export const withRelation = (s: CampaignState, a: FactionCode, b: FactionCode, r: Relation): CampaignState => ({ ...s, relations: { ...s.relations, [key(a, b)]: r } });
+export const relationOf = (s: CampaignState, a: SideId, b: SideId): Relation | undefined => s.relations && (s.relations[key(a, b)] ?? PEACE);
+export const withRelation = (s: CampaignState, a: SideId, b: SideId, r: Relation): CampaignState => ({ ...s, relations: { ...s.relations, [key(a, b)]: r } });
 
 /** How they stand this turn. */
-export function stanceOf(s: CampaignState, a: FactionCode, b: FactionCode): Stance {
+export function stanceOf(s: CampaignState, a: SideId, b: SideId): Stance {
   const r = relationOf(s, a, b);
   if (!r || s.out?.[a] !== undefined || s.out?.[b] !== undefined || (r.war !== undefined && r.war <= s.turn)) return 'war';
   return r.stance === 'truce' && r.until! < s.turn ? 'peace' : r.stance;
 }
 /** Two factions that do not fight, by peace or by a truce. */
-export const atPeace = (s: CampaignState, a: FactionCode, b: FactionCode): boolean => a !== b && stanceOf(s, a, b) !== 'war';
+export const atPeace = (s: CampaignState, a: SideId, b: SideId): boolean => a !== b && stanceOf(s, a, b) !== 'war';
 /** `by` has given `to` his word: by a truce, or by something he promised in a treaty that still runs. War would break it. */
-export const bound = (s: CampaignState, by: FactionCode, to: FactionCode): boolean => stanceOf(s, by, to) === 'truce' || (stanceOf(s, by, to) === 'peace' && !!s.pacts?.some(p => p.by === by && p.to === to && p.until >= s.turn));
+export const bound = (s: CampaignState, by: SideId, to: SideId): boolean => stanceOf(s, by, to) === 'truce' || (stanceOf(s, by, to) === 'peace' && !!s.pacts?.some(p => p.by === by && p.to === to && p.until >= s.turn));
 /** Those a faction is at war with. */
-export const warsOf = (s: CampaignState, f: FactionCode): FactionCode[] => (s.out?.[f] !== undefined ? [] : FACTIONS.filter(x => x !== f && s.out?.[x] === undefined && stanceOf(s, f, x) === 'war'));
+export const warsOf = (s: CampaignState, f: SideId): SideId[] => (s.out?.[f] !== undefined ? [] : sidesOf(s).filter(x => x !== f && s.out?.[x] === undefined && stanceOf(s, f, x) === 'war'));
 
 // ---- Borders ----
 
 /** Whose land a hex is in, when an army of `f` may not enter it because the two are at peace. */
-export function closedBy(l: Land, s: CampaignState, f: FactionCode, hex: string): FactionCode | undefined {
+export function closedBy(l: Land, s: CampaignState, f: SideId, hex: string): SideId | undefined {
   const r = s.relations && l.regionOf.get(hex), g = r ? s.regions[r] : undefined;
   return g && atPeace(s, f, g) ? g : undefined;
 }
 /** It stands in land that is closed to it, and in no place of its own faction. */
 export function trespasses(l: Land, s: CampaignState, a: CampaignArmy): boolean {
   const p = l.placeAt.get(a.hex);
-  return !!closedBy(l, s, a.faction, a.hex) && !(p?.kind === 'town' && (s.towns[p.key] ?? p.home) === a.faction);
+  return !!closedBy(l, s, a.faction, a.hex) && !(p?.kind === 'town' && (s.towns[p.key] ?? startedWith(s, p)) === a.faction);
 }
 
 const maps = new WeakMap<MarchMap, WeakMap<object, Map<string, MarchMap>>>();
 /** The map an army marches by: without the land that is closed to it. The region it stands in stays open, so that it can leave. */
-export function openMap(l: Land, s: CampaignState, a: { readonly faction: FactionCode; readonly hex: string }): MarchMap {
-  const shut = s.relations ? FACTIONS.filter(f => atPeace(s, a.faction, f)) : [];
+export function openMap(l: Land, s: CampaignState, a: { readonly faction: SideId; readonly hex: string }): MarchMap {
+  const shut = s.relations ? sidesOf(s).filter(f => atPeace(s, a.faction, f)) : [];
   if (!shut.length) return l.map;
   const here = closedBy(l, s, a.faction, a.hex) ? l.regionOf.get(a.hex)! : '', id = `${shut.join()}|${here}`;
   let byRegions = maps.get(l.map);
@@ -61,14 +61,14 @@ export function openMap(l: Land, s: CampaignState, a: { readonly faction: Factio
 // ---- Declaring war ----
 
 /** War from the next turn on. Whoever still has a truce breaks his word. */
-export function declare(s: CampaignState, by: FactionCode, on: FactionCode, news: News, where?: string): CampaignState {
+export function declare(s: CampaignState, by: SideId, on: SideId, news: News, where?: string): CampaignState {
   const broken = bound(s, by, on), r = relationOf(s, by, on)!, me = s.player, who = by === me ? 'You declare' : `${FACTION_NAMES[by]} declares`, whom = on === me ? 'you' : FACTION_NAMES[on];
   news.add({ kind: 'treaty', treaty: broken ? 'broken' : 'declared', faction: by, on, ...(where && { hex: where }), text: `${who} war on ${whom}. It begins next turn.${broken ? ` ${by === me ? 'You break your' : 'It breaks its'} word: ${stanceOf(s, by, on) === 'truce' ? 'the truce' : 'a treaty'} still held.` : ''}` });
   return { ...withRelation(s, by, on, { ...r, war: s.turn + 1 }), ...(broken && { broken: [...(s.broken ?? []), { by, to: on, turn: s.turn }] }) };
 }
 
 /** Why the player cannot declare war on a faction. */
-export function mayDeclare(l: Land, s: CampaignState, on: FactionCode): true | string {
+export function mayDeclare(l: Land, s: CampaignState, on: SideId): true | string {
   const me = s.player, name = FACTION_NAMES[on];
   if (on === me) return 'You cannot declare war on yourself.';
   if (s.out?.[on] !== undefined) return `${name} is eliminated. Its cities stand alone, and you may take them.`;
@@ -83,7 +83,7 @@ export function turnOf(s: CampaignState, news: News): CampaignState {
   if (!s.relations) return s;
   let out = s;
   for (const [k, r] of Object.entries(s.relations)) {
-    const [a, b] = k.split('|') as [FactionCode, FactionCode];
+    const [a, b] = k.split('|') as [SideId, SideId];
     const other = a === s.player ? b : b === s.player ? a : null, tells = other && s.out?.[other] === undefined;
     if (r.war !== undefined && r.war <= s.turn) {
       out = withRelation(out, a, b, { stance: 'war', since: r.war });
@@ -98,4 +98,4 @@ export function turnOf(s: CampaignState, news: News): CampaignState {
 }
 
 /** Ends a war, or binds two at peace, for so many turns with this one. A war that was declared does not come. */
-export const truce = (s: CampaignState, a: FactionCode, b: FactionCode, turns: number): CampaignState => withRelation(s, a, b, { stance: 'truce', since: s.turn, until: s.turn + turns - 1 });
+export const truce = (s: CampaignState, a: SideId, b: SideId, turns: number): CampaignState => withRelation(s, a, b, { stance: 'truce', since: s.turn, until: s.turn + turns - 1 });

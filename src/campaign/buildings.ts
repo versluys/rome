@@ -1,8 +1,7 @@
 // Buildings (#352; Eric, Dec 25: "in RTW the cities would build features like barracks, foundries, etc to improve the capabilities").
 // They decide who trains what. Here are that rule, the orders `erect` and `abandon`, what the panel shows, and how a steward
 // repairs. What stands, and what a capture does to it, is in built.ts.
-import { BUILDINGS, type Building, type BuildingView, type CampaignOrder, type CampaignState, type CityView, type PlaceId, type RecruitOffer, type Work } from '../shared/campaign';
-import type { FactionCode } from '../shared/hexmap';
+import { BUILDINGS, type Building, type BuildingView, type CampaignOrder, type CampaignState, type CityView, type PlaceId, type RecruitOffer, type Work, type SideId } from '../shared/campaign';
 import { isGeneral, typeOf } from './armies';
 import { growingAt, levelOf, levels, many, portsAt, standing, startOf, withWork, workAt, type Level } from './built';
 import { marketCoin, pay } from './economy';
@@ -14,22 +13,23 @@ import { holderOf, ownPlace } from './places';
 import { bestFoot, besieged, NEAR, roster } from './recruit';
 import { forgeMakes } from './metal';
 import { BATCH, BUILD, FOUNDRY_BATCHES, GRANARY_MORE, ROOM, SLOTS, STEWARD_COIN, TOWN_LEVEL, YARD_MORE } from './rules';
+import { purseOf } from './sides';
 
 type Erect = Extract<CampaignOrder, { kind: 'erect' | 'abandon' }>;
 
 // ---- Who trains what ----
 
 /** The building that trains a type for a faction, and the level it takes. */
-export function needs(f: FactionCode, t: string): readonly [Building, 1 | 2] {
+export function needs(f: SideId, t: string): readonly [Building, 1 | 2] {
   if (isElite({ t })) return ['forge', 2];
   const { cls, weight } = typeOf(t), light = weight !== 'heavy' || !roster(f).some(x => typeOf(x).cls === 'cav' && typeOf(x).weight !== 'heavy'); // a faction with no light horse has its heavy horse from level 1 on
   return cls === 'cav' ? ['stables', light ? 1 : 2] : cls === 'inf' ? ['barracks', t === bestFoot(f) ? 2 : 1] : ['range', 1];
 }
-const trainsAt = (f: FactionCode, b: Building, level: Level): string[] => roster(f).filter(t => { const [x, n] = needs(f, t); return x === b && n <= level; });
+const trainsAt = (f: SideId, b: Building, level: Level): string[] => roster(f).filter(t => { const [x, n] = needs(f, t); return x === b && n <= level; });
 /** How many a place trains at a time: by its size, and one in a small place that has a building to train in. */
 export const slotsOf = (s: CampaignState, p: Place): number => { const n = p.size ? SLOTS[p.kind][p.size] : 0; return n || (p.size && (['barracks', 'range', 'stables'] as const).some(b => levelOf(s, p, b)) ? 1 : 0); };
 /** True when what stands in the place can train the type, whatever else is missing. */
-export function teaches(s: CampaignState, p: Place, f: FactionCode, t: string): true | string {
+export function teaches(s: CampaignState, p: Place, f: SideId, t: string): true | string {
   if (isGeneral({ t })) return p.kind === 'capital' || 'Only a capital finds men for the guard.';
   const [b, level] = needs(f, t), now = levelOf(s, p, b);
   if (now >= level) return true;
@@ -39,7 +39,7 @@ export function teaches(s: CampaignState, p: Place, f: FactionCode, t: string): 
 }
 
 /** The building level a type still takes in this place, or nothing when it stands. */
-export function lacking(s: CampaignState, p: Place, f: FactionCode, t: string): RecruitOffer['lacks'] {
+export function lacking(s: CampaignState, p: Place, f: SideId, t: string): RecruitOffer['lacks'] {
   const [building, level] = needs(f, t);
   return levelOf(s, p, building) >= level ? undefined : { building, level, here: p.kind === 'capital' || level <= TOWN_LEVEL };
 }
@@ -52,7 +52,7 @@ export const roomOf = (p: Place): number => (p.size ? ROOM[p.kind][p.size] : 0);
 const used = (s: CampaignState, p: Place): number => { const w = workAt(s, p); return levels(standing(s, p)) - levelOf(s, p, 'wall') + (w && w.building !== 'wall' ? 1 : 0); };
 
 /** The highest level that would do something for this holder in a place like this. */
-function mostAt(l: Land, p: Place, f: FactionCode, b: Building): Level {
+function mostAt(l: Land, p: Place, f: SideId, b: Building): Level {
   if (!p.size || (b === 'shipyard' && !portsAt(l, p).length) || (b === 'wall' && p.kind === 'town')) return 0;
   const most = Math.min(BUILD[b].length, p.kind === 'town' ? TOWN_LEVEL : 2) as 1 | 2;
   if (b !== 'barracks' && b !== 'range' && b !== 'stables') return most;
@@ -62,7 +62,7 @@ function mostAt(l: Land, p: Place, f: FactionCode, b: Building): Level {
 const nextOf = (l: Land, s: CampaignState, p: Place, b: Building): 1 | 2 | null => { const now = levelOf(s, p, b); return now < mostAt(l, p, holderOf(s, p), b) ? ((now + 1) as 1 | 2) : null; };
 /** Whether the holder can begin the next level now, or why not. */
 function canErect(s: CampaignState, p: Place, b: Building, level: 1 | 2): true | string {
-  const w = workAt(s, p), { coin } = priceOf(b, level), has = s.economy!.treasury[holderOf(s, p)].coin;
+  const w = workAt(s, p), { coin } = priceOf(b, level), has = purseOf(s, holderOf(s, p)).coin;
   if (growingAt(s, p)) return `${p.name} is growing, and nothing else goes up there meanwhile.`;
   if (w) return w.building === b ? 'It is going up now.' : `${p.name} builds one thing at a time, and is at work on its ${w.building}.`;
   if (b !== 'wall' && used(s, p) >= roomOf(p)) return `${p.name} has no room for more.`;
@@ -138,7 +138,7 @@ export const idlePlaces = (l: Land, s: CampaignState): PlaceId[] => l.places.fil
 // ---- The other factions ----
 
 /** A steward begins a level where he can, if it leaves him so much coin. Null when it cannot be. */
-export const raises = (l: Land, s: CampaignState, p: Place, b: Building, level: 1 | 2, least: number): CampaignState | null => (nextOf(l, s, p, b) === level && canErect(s, p, b, level) === true && s.economy!.treasury[holderOf(s, p)].coin - priceOf(b, level).coin >= least ? begin(s, p, b, level) : null);
+export const raises = (l: Land, s: CampaignState, p: Place, b: Building, level: 1 | 2, least: number): CampaignState | null => (nextOf(l, s, p, b) === level && canErect(s, p, b, level) === true && purseOf(s, holderOf(s, p)).coin - priceOf(b, level).coin >= least ? begin(s, p, b, level) : null);
 
 /**
  * A steward gives a capital back what it began the campaign with, and builds nothing else. One work a turn for each faction, in

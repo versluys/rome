@@ -1,8 +1,8 @@
 // How a city grows (#352, second part; Eric, Dec 25: "how do cities grow and improve?"). When a region has had some good turns in
 // a row, a place in it can grow by one size for coin. What a size brings is not decided here: `Land.of` gives every place the size
 // it has now, and whoever reads a size there gets the new one. The rule is the same for every faction, but only the player gives the order yet.
-import { FACTIONS, type CampaignState, type GrowthView, type PlaceId, type TaxLevel, type Want } from '../shared/campaign';
-import type { FactionCode, SettlementSize } from '../shared/hexmap';
+import { sidesOf, type CampaignState, type GrowthView, type PlaceId, type TaxLevel, type Want, type SideId } from '../shared/campaign';
+import type { SettlementSize } from '../shared/hexmap';
 import { enemies } from './armies';
 import { roomOf, slotsOf } from './buildings';
 import { growingAt, levelOf, withGood, withGrowing, withSize, workAt } from './built';
@@ -11,6 +11,7 @@ import { apart, resized, type Land, type Place } from './land';
 import type { News } from './news';
 import { friends, holderOf, ownPlace } from './places';
 import { GROW, GROW_FULL, GROW_TURNS, SIGHT_LAND } from './rules';
+import { purseOf, taxOf } from './sides';
 
 const stepTo = (p: Place, size: SettlementSize | undefined): { size: SettlementSize; coin: number; turns: number } | null => { const x = size && GROW[p.kind][size]; return x ? { size, coin: x[0], turns: x[1] } : null; };
 /** The next size and its price, or null when a place like this grows no more. */
@@ -29,7 +30,7 @@ const foeAt = (l: Land, s: CampaignState, p: Place): CampaignState['armies'][num
 function wantsOf(l: Land, s: CampaignState, p: Place): Want[] {
   const f = holderOf(s, p), { short } = books(l, s, f), foe = foeAt(l, s, p), out: Want[] = [];
   if (!abroad(s, p)) {
-    const now = s.economy!.men[p.region] ?? 0, tax = s.economy!.taxes[f], need = enough(l, p.region, tax), less = enough(l, p.region, 'low'), most = mostMen(l, p.region, tax);
+    const now = s.economy!.men[p.region] ?? 0, tax = taxOf(s, f), need = enough(l, p.region, tax), less = enough(l, p.region, 'low'), most = mostMen(l, p.region, tax);
     out.push({ want: 'men', ok: now >= need || `The region has ${now} men to recruit, and it takes ${need}.${most < need ? ` At ${tax} taxes it holds no more than ${most}.` : less < need ? ` At low taxes ${less} are enough.` : ''}` });
   }
   out.push({ want: 'bread', ok: !short || `Your people are ${short} grain short this turn.` });
@@ -40,7 +41,7 @@ const goodOf = (s: CampaignState, p: Place): GrowthView['good'] => (abroad(s, p)
 
 /** Whether the holder can let a place grow now, or why not. */
 export function mayGrow(l: Land, s: CampaignState, p: Place, wants?: readonly Want[]): true | string {
-  const next = nextOf(p), w = workAt(s, p), has = s.economy!.treasury[holderOf(s, p)].coin, good = goodOf(s, p);
+  const next = nextOf(p), w = workAt(s, p), has = purseOf(s, holderOf(s, p)).coin, good = goodOf(s, p);
   if (!next) return p.kind === 'town' ? `${p.name} is a town, and grows no larger.` : `${p.name} is as large as a city gets.`;
   if (growingAt(s, p)) return `${p.name} is growing now.`;
   if (w) return `${p.name} is at work on its ${w.building}. It can grow after that.`;
@@ -68,10 +69,10 @@ export const stopGrowing = (s: CampaignState, p: Place): CampaignState => { cons
 
 /** `s` is the turn that ends, as its books will be closed: it counts for every region or starts the count again, and a place with an enemy in its region does not grow in it. */
 export function prosper(l: Land, start: CampaignState): CampaignState {
-  const fed = new Map<FactionCode, boolean>(FACTIONS.map(f => [f, !books(l, start, f).short]));
+  const fed = new Map<SideId, boolean>(sidesOf(start).map(f => [f, !books(l, start, f).short]));
   let s = start;
   for (const r of l.regionIds) {
-    const p = l.placeById.get(`capital:${r}`)!, good = fed.get(holderOf(start, p)) && (start.economy!.men[r] ?? 0) >= enough(l, r, start.economy!.taxes[holderOf(start, p)]) && !foeAt(l, start, p);
+    const p = l.placeById.get(`capital:${r}`)!, good = fed.get(holderOf(start, p)) && (start.economy!.men[r] ?? 0) >= enough(l, r, taxOf(start, holderOf(start, p))) && !foeAt(l, start, p);
     s = withGood(s, r, good ? Math.min(GROW_TURNS, (start.economy!.good?.[r] ?? 0) + 1) : 0);
   }
   for (const p of start.economy!.growing ? l.places : []) { const g = growingAt(start, p); if (g && !justBegun(start, p) && foeAt(l, start, p)) s = withGrowing(s, p, { ...g, ready: g.ready + 1 }); }
@@ -92,7 +93,7 @@ export function growUp(l: Land, start: CampaignState, news: News): { l: Land; s:
 const sum = (ns: readonly { readonly amount: number }[]): number => ns.reduce((n, x) => n + x.amount, 0);
 /** What a place will be good for at a size, asked of the functions that give it. */
 function does(l: Land, s: CampaignState, p: Place, size: SettlementSize): string[] {
-  const to = resized(l, { [p.id]: size }), big = to.placeById.get(p.id)!, f = holderOf(s, p), tax = s.economy!.taxes[f], out: string[] = [];
+  const to = resized(l, { [p.id]: size }), big = to.placeById.get(p.id)!, f = holderOf(s, p), tax = taxOf(s, f), out: string[] = [];
   const coin = sum(placeCoin(to, s, big)) - sum(placeCoin(l, s, p)), men = abroad(s, p) ? 0 : mostMen(to, p.region, tax) - mostMen(l, p.region, tax), room = roomOf(big) - roomOf(p), grain = granary(to, s, f) - granary(l, s, f), slots = slotsOf(s, big);
   if (coin) out.push(`Brings ${coin} more coin a turn.`);
   if (men) out.push(`The region holds ${men} more men.`);

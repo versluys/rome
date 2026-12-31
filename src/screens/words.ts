@@ -1,5 +1,5 @@
 // What the screens say about a campaign, a save or a player. Plain functions, no page.
-import { FACTION_NAMES, HEIR_NAMES, seasonOf, yearOf, type CampaignState, type CampaignSummary, type PlayerStatus, type SaveMeta } from '../shared/campaign';
+import { FACTION_NAMES, HEIR_NAMES, seasonOf, yearOf, type CampaignState, type CampaignSummary, type PlayerStatus, type SaveMeta, peopleOf } from '../shared/campaign';
 import type { FactionCode } from '../shared/hexmap';
 import { isStart } from '../saves/wire';
 
@@ -36,7 +36,7 @@ export const STATUS_TEXT: Readonly<Record<PlayerStatus, string>> = { waiting: 'W
  * whole map. tests/screens/words.test.ts proves the two agree.
  */
 export const summaryOf = (s: CampaignState): CampaignSummary => ({
-  faction: s.player, ...(s.heir && { heir: s.heir }), turn: s.turn,
+  faction: peopleOf(s.player), ...(s.heir && { heir: s.heir }), turn: s.turn,
   regions: Object.values(s.regions).filter(f => f === s.player).length, won: s.won, lost: s.lost,
   ...((s.victory || s.out?.[s.player] !== undefined) && { ended: s.victory ? 'won' as const : 'lost' as const }),
 });
