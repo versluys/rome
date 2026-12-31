@@ -13,7 +13,7 @@ import { roll } from './rng';
 import { TREATY } from './rules';
 import { strength } from './settle';
 import { eyes } from './sight';
-import { agree, digsAny, offerWords, pactWords, sound, termOf, termWords, unitOf, wantsMouth, worthOf } from './terms';
+import { agree, digsAny, offerWords, pactWords, sound, termOf, unitOf, wantsMouth, worthOf } from './terms';
 import { beforePaying, noLoad } from './trade';
 import { holds, passes } from './water';
 import { startedWith, purseOf } from './sides';
@@ -243,7 +243,7 @@ function more(l: Land, s: CampaignState, f: SideId): Pick<RelationView, 'pacts' 
     ...(pacts.length && { pacts: pacts.map(p => { const turns = p.until - s.turn + 1; const note = p.metal && !p.not && p.by === f ? noLoad(l, s, f) : undefined; return { mine: p.by === me, turns, words: pactWords(l, s, p), ...(note && { note }) }; }) }),
     ...(mouths.length && { mouths }),
     ...(metal.length && { metal }),
-    ...(e && { brings: { envoy: e.id, at: e.goal, hex: e.hex, words: e.brings!.map(x => termWords(l, s, x)), turns: Math.max(1, TREATY.waits - (s.turn - e.there!)), may: mayAgree(l, s, e) } }),
+    ...(e && { brings: { envoy: e.id, at: e.goal, hex: e.hex, words: [offerWords(l, s, e.brings!)], turns: Math.max(1, TREATY.waits - (s.turn - e.there!)), may: mayAgree(l, s, e) } }),
   };
 }
 

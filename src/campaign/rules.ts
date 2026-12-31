@@ -10,6 +10,8 @@ export const FLED_BACK_PERCENT = 50;
 
 /** What a general is called before the name (`GENERALS` in src/data/officers.ts). A save from before #321 has the word alone. */
 export const GENERAL_NAME = 'General';
+/** Men of the guard an heir still has after getting away from a lost battle (#427). First guess. */
+export const HEIR_GUARD = 4;
 
 /**
  * The most units in one army, the computer's too (Eric, Dec 24: 20 for now, to be looked at again in the last phase).

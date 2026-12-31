@@ -29,7 +29,7 @@ describe('a new campaign on the real map', () => {
       expect(a.name).toBe(`${a.faction === 'valley' ? '' : `${FACTION_NAMES[a.faction]} `}army of ${a.units[0]!.name}`);
       expect(a.units.map(u => u.t).sort()).toEqual(list.map(u => u.t).sort());
       expect(TYPES[a.units[0]!.t as keyof typeof TYPES].cls).toBe('cap');
-      expect(a.units[0]!.name).toBe(`General ${GENERALS[peopleOf(a.faction)][0]!}`);
+      expect(a.units[0]!.name).toBe(`General ${a.faction === 'valley' ? 'Livara' : GENERALS[peopleOf(a.faction)][0]!}`); // the heir in person (#427)
       for (const u of a.units) expect(u.men).toBe(TYPES[u.t as keyof typeof TYPES].men);
     }
     expect(JSON.stringify(s)).not.toMatch(/Cassian|Brannoc/);

@@ -38,7 +38,7 @@ describe('metal in a treaty', () => {
   });
   it('is written down when both agree, read in the window, and comes through a save', () => {
     const g = fresh();
-    expect(offer(g, 'southland', [truce, metal('southland')])).toBe('Almadena agrees. A truce of 8 turns and they sell you metal for 8 turns.');
+    expect(offer(g, 'southland', [truce, metal('southland')])).toBe('Almadena agrees. For 8 turns: a truce and they sell you metal.');
     expect(promised(g.s, 'southland', 'basin')).toMatchObject({ until: g.s.turn + 7 });
     const now = g.api.diplomacy!.relations(reload(g.s)).find(r => r.faction === 'southland')!;
     expect(now.pacts).toEqual([{ mine: false, turns: 8, words: 'They sell you metal' }]);

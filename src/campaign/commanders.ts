@@ -1,7 +1,7 @@
 // Who leads each army, and what the army is called after them (Eric, #321: "Campaign map armies should be labeled as
 // the general or captains name"). Looked at after every order, so a name is right as soon as the leader changes.
 import { GENERALS, MORE_CAPTAINS, OFFICERS } from '../data/officers';
-import { FACTION_NAMES, type CampaignArmy, type CampaignState, type CampaignUnit, type SideId, peopleOf } from '../shared/campaign';
+import { FACTION_NAMES, HEIR_NAMES, type HeirId, type CampaignArmy, type CampaignState, type CampaignUnit, type SideId, peopleOf } from '../shared/campaign';
 import type { FactionCode } from '../shared/hexmap';
 import { aboard, isGeneral } from './armies';
 import type { Land } from './land';
@@ -23,8 +23,13 @@ export function officersOf(a: Led): readonly string[] {
   const captain = leaderOf(a), n = CAPTAINS[peopleOf(a.faction)].indexOf(captain);
   return [captain, ...all.filter((_, i) => i !== n)];
 }
-/** "army of Captain Serrano", and for another faction's "Tallas army of General Theron", so the news says whose it is. "The" goes before it. */
-const nameOf = (s: CampaignState, a: CampaignArmy): string => `${a.faction === s.player ? '' : `${FACTION_NAMES[a.faction]} `}army of ${leaderOf(a)}`;
+/** The heir who leads this side in person: in the civil war each of the three, and in any other campaign the one the player picked. */
+export const heirOf = (s: Pick<CampaignState, 'player' | 'heir'>, f: SideId): HeirId | undefined => (Object.hasOwn(HEIR_NAMES, f) ? (f as HeirId) : f === s.player ? s.heir : undefined);
+export const heirName = (h: HeirId): string => `${GENERAL_NAME} ${HEIR_NAMES[h]}`;
+/** This unit is the heir with the guard (#427). A save from before has none. */
+export const isHeirself = (s: Pick<CampaignState, 'player' | 'heir'>, f: SideId, u: CampaignUnit): boolean => { const h = heirOf(s, f); return !!h && isGeneral(u) && u.name === heirName(h); };
+/** "army of Captain Serrano", and for another faction's "Tallas army of General Theron", so the news says whose it is. An heir's own needs no more than the name. "The" goes before it. */
+const nameOf = (s: CampaignState, a: CampaignArmy): string => `${a.faction === s.player || a.units.some(u => isHeirself(s, a.faction, u) && u.name === leaderOf(a)) ? '' : `${FACTION_NAMES[a.faction]} `}army of ${leaderOf(a)}`;
 
 /**
  * Every army without a general has a captain of its own, one that a general has joined has none, and every army has
