@@ -47,7 +47,7 @@ export function endPage(how: 'won' | 'lost', s: CampaignState, x: Standing | und
   return {
     title: won ? 'Victory' : 'Defeat', backLabel: won ? 'Play on' : 'Look at the map', cls: 'theend',
     body: [h('div', { class: 'endcard', style: `--lead:var(--${s.player}-lead);--trim:var(--${s.player}-trim)` },
-      s.player === 'tavian' || s.player === 'cassor' ? h('span', { class: 'pic cloth' }) : h('img', { class: 'pic', src: PICTURES[peopleOf(s.player)], alt: '' }), // Aquilar's painting is of Livara
+      s.player === 'tavian' || s.player === 'cassor' ? h('span', { class: 'pic cloth' }) : h('img', { class: 'pic', src: PICTURES[peopleOf(s.player)], alt: '' }), // the republic's painting is of their sister
       h('section', { class: 'panel' }, h('h2', { text: won ? `${me} has won` : `${me} has fallen` }), h('p', { text: line }),
         h('ul', { class: 'facts' }, fact('When', seasonText(turn ?? s.turn)), won && fact('Regions', num(x?.regions.now ?? 0)), fact('Battles won', num(s.won)), fact('Battles lost', num(s.lost)), out.length > 0 && fact('Eliminated', listed(out))),
         h('div', { class: 'stack' }, won ? button('Play on', on.map, 'main') : button('Load an earlier save', on.load, 'main'), won ? null : button('Look at the map', on.map), button('Back to title', on.title))))],

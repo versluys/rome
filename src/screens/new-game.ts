@@ -14,9 +14,9 @@ import { FACTION_FACTS } from './words';
 export const storyAsked = (search: string): boolean => new URLSearchParams(search).has('story');
 /** The start of each heir in the civil war: where, whom to thank, and what is strong and weak in it. */
 export const HEIR_FACTS: Readonly<Record<HeirId, { readonly home: string; readonly strong: string; readonly weak: string }>> = {
-  tavian: { home: 'The north, from Yuba. Tallas backs him.', strong: 'the largest number of units', weak: 'they are not at full strength' },
-  livara: { home: 'The south, from Tejon. Almadena backs her.', strong: 'full units in better armor', weak: 'few of them, and no copper or iron' },
-  cassor: { home: 'The coast, from Moraga. Morivik backs him.', strong: 'the largest army, and ships', weak: 'land in two parts, and no copper or iron' },
+  tavian: { home: `The north, from Yuba. ${FACTION_NAMES.basin} backs him.`, strong: 'the largest number of units', weak: 'they are not at full strength' },
+  livara: { home: `The south, from Tejon. ${FACTION_NAMES.southland} backs her.`, strong: 'full units in better armor', weak: 'few of them, and no copper or iron' },
+  cassor: { home: `The coast, from Moraga. ${FACTION_NAMES.cascadia} backs him.`, strong: 'the largest army, and ships', weak: 'land in two parts, and no copper or iron' },
 };
 
 export interface Picked { readonly faction?: FactionCode; readonly heir?: HeirId }
@@ -28,7 +28,7 @@ const TO_WIN = [
   'How near you are stands under Victory, on the page of your realm. After a win you may play on.',
 ].join('\n');
 const STORY_WIN = [
-  'Regions\tHold half of all regions, your own seat among them, once Tallas, Almadena or Morivik is eliminated. A beaten heir does not count for this.',
+  `Regions\tHold half of all regions, your own seat among them, once ${FACTION_NAMES.basin}, ${FACTION_NAMES.southland} or ${FACTION_NAMES.cascadia} is eliminated. A beaten heir does not count for this.`,
   'Losing\tYou lose when you hold no capital and have no army left.',
   'The council\tIt holds Gabriel and sends nobody out. Everybody begins at peace with it.',
 ].join('\n');
@@ -94,7 +94,7 @@ export function storyPage(start: (heir: HeirId) => Promise<void>): Page {
       h('span', {}, h('b', { text: 'Strong: ' }), HEIR_FACTS[id].strong), h('span', {}, h('b', { text: 'Weak: ' }), HEIR_FACTS[id].weak))));
   draw();
   return {
-    title: 'A divided Aquilar', backLabel: 'Back to title', tools: [explained(h('span', { text: 'How to win' }), STORY_WIN, 'towin')],
+    title: `A divided ${FACTION_NAMES.valley}`, backLabel: 'Back to title', tools: [explained(h('span', { text: 'How to win' }), STORY_WIN, 'towin')],
     body: [h('fieldset', { class: 'factions' }, h('legend', { text: 'Which heir do you lead?' }), ...cards)],
     foot: h('footer', { class: 'foot' }, wrong, say, begin),
   };
