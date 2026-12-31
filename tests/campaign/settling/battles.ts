@@ -9,7 +9,7 @@ import { TYPES } from '../../../src/data/units';
 import { resultOf } from '../../../src/render/campaign/outcome';
 import type { Ground, Kit, UnitType } from '../../../src/shared/battle';
 import { FACTION_NAMES, type CampaignState } from '../../../src/shared/campaign';
-import type { FactionCode } from '../../../src/shared/hexmap';
+import { NARROW_PASSES, type FactionCode } from '../../../src/shared/hexmap';
 import { SIM } from '../../../src/sim';
 import { row, small } from '../world';
 
@@ -126,7 +126,8 @@ export function met(c: Case): CampaignState {
   let id = 1000;
   const gate = c.how === 'gate', at = gate ? '8,0' : '20,0', units = (us: Army) => us.map(u => { id++; return { id, t: u.t, name: isCap(u) ? `General ${id}` : `Unit ${id}`, men: u.men, ...(u.kit && { kit: u.kit }) }; });
   const armies = [{ id: 1, faction: 'basin' as const, name: '', hex: gate ? '7,0' : '19,0', left: 0, units: units(c.a) }, { id: 2, faction: 'cascadia' as const, name: '', hex: at, left: 0, units: units(c.d), ...(c.how === 'stand' && { stand: true }) }];
-  return api.open!({ ...fresh, armies, garrisons: {}, nextId: 5000, battle: { attacker: 1, defender: 2, hex: at, seed: c.seed, ...(gate && { place: HOOD }), ...(c.shut && { siege: { gate: c.gate ?? SIEGE.gate, ...(c.shut !== 'axes' && { [c.shut]: true }) } }) } });
+  const s = api.open!({ ...fresh, armies, garrisons: {}, nextId: 5000, battle: { attacker: 1, defender: 2, hex: at, seed: c.seed, ...(gate && { place: HOOD }), ...(c.shut && { siege: { gate: c.gate ?? SIEGE.gate, ...(c.shut !== 'axes' && { [c.shut]: true }) } }) } });
+  return c.how === 'narrows' ? { ...s, battle: { ...s.battle!, hex: Object.keys(NARROW_PASSES)[0]! } } : s;
 }
 /** `ground`: real ground to fight it on, else the open field. */
 export function fight(c: Case, ground?: Ground): Fought {

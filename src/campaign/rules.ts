@@ -33,6 +33,8 @@ export const SLIP_LEAST = 8, SLIP_MOST = 10;
 
 /** The chances of the two sides are as their strengths multiplied by themselves so many times over: at 10, a side a tenth stronger wins 72 in 100. */
 export const SETTLE_POWER = 10;
+/** The same in a narrow pass (#229). Numbers decide less there, since only a few men meet in the gap at a time: 199 battles fit 5 (4 to 6.5), and 10 far worse. */
+export const SETTLE_NARROWS_POWER = 5;
 /**
  * What a man of each type is worth in a battle of whole armies, for 100 of his `val` in src/data/units.ts. That value comes
  * from single units, and among many heavy horse is worth more and light foot less. A type that is not here counts as 100.
@@ -57,10 +59,10 @@ export const SETTLE_SHOOTERS = { each: 2, rest: 58 } as const;
 export const SETTLE_GATE_HORSE = 58;
 /** An army with a general is worth so much, for 100 without one. His guard is not counted besides. */
 export const SETTLE_GENERAL = 114;
-type By<T> = Readonly<Record<'open' | 'stand' | 'gate', T>>;
+type By<T> = Readonly<Record<'open' | 'stand' | 'gate' | 'narrows', T>>;
 type Gate = readonly [men: number, worth: number];
-/** Defenders are worth so much, for 100 of the attackers: in the open, and when they make a stand. */
-export const SETTLE_HOLDS: Readonly<Record<'open' | 'stand', number>> = { open: 99, stand: 115 };
+/** Defenders are worth so much, for 100 of the attackers: in the open, when they make a stand, and in a narrow pass (tests/campaign/settling/narrows.ts). */
+export const SETTLE_HOLDS: Readonly<Record<'open' | 'stand' | 'narrows', number>> = { open: 99, stand: 115, narrows: 185 };
 /**
  * And behind the open gate of a city, where they make a stand too: with so many men on the field, both sides counted, they are worth so much, with a
  * straight line between, and the same beyond either end. Only so many can fight in it at once, so in a very large battle it is worth more. The first
@@ -89,9 +91,9 @@ type Pair = readonly [number, number];
  * What the winner pays, in a hundred of as many of his own men as are worth what the beaten side is worth: when the
  * attackers win, and when the defenders do. The middle 80 of 100 battles.
  */
-export const SETTLE_PRICE: By<readonly [Pair, Pair]> = { open: [[21, 60], [20, 58]], stand: [[33, 70], [23, 66]], gate: [[32, 85], [18, 60]] };
+export const SETTLE_PRICE: By<readonly [Pair, Pair]> = { open: [[21, 60], [20, 58]], stand: [[33, 70], [23, 66]], gate: [[32, 85], [18, 60]], narrows: [[47, 122], [22, 43]] };
 /** Of the beaten, so many in a hundred are killed, again when the attackers win and when the defenders do. The others run. The middle 80 of 100 battles. */
-export const SETTLE_KILLED: By<readonly [Pair, Pair]> = { open: [[35, 69], [31, 70]], stand: [[56, 83], [40, 66]], gate: [[52, 70], [36, 61]] };
+export const SETTLE_KILLED: By<readonly [Pair, Pair]> = { open: [[35, 69], [31, 70]], stand: [[56, 83], [40, 66]], gate: [[52, 70], [36, 61]], narrows: [[56, 81], [43, 67]] };
 /** Who does the dying, man for man, foot being 4: among the winners archers hardly fight, among the beaten they are ridden down. */
 export const SETTLE_BLEEDS: Readonly<Record<'winner' | 'beaten', Readonly<Record<UnitClass, number>>>> = { winner: { inf: 4, cav: 5, cap: 3, skirm: 3, archer: 1 }, beaten: { inf: 4, cav: 4, cap: 3, skirm: 3, archer: 2 } };
 /** Of a hundred beaten generals so many fall when the guard is at full strength, and so many more for each man it lacks. A general who wins lives: 7 of 1318 fell. */
@@ -521,3 +523,11 @@ export const SIEGE = { gate: 600, turns: { ram: 1, roof: 1 }, /** Of a hundred m
 export const SETTLE_SHUT: Readonly<Record<'ram' | 'roof' | 'axes', { readonly holds: number; readonly price: readonly [Pair, Pair] }>> = {
   ram: { holds: 133, price: [[42, 92], [15, 53]] }, roof: { holds: 152, price: [[55, 108], [15, 42]] }, axes: { holds: 154, price: [[57, 99], [7, 39]] },
 };
+
+/**
+ * Who holds a narrow pass, in metres from the middle of the field (#229): the first foot in the gap, the step to the next and how many stand in it, how far
+ * to the side the ledges are and where on them the missile troops stand, the nearest to the enemy last. Everybody else waits `behind`.
+ */
+export const PASS_POSTS = { gap: 168, step: 14, foot: 4, side: 40, ledges: [132, 150, 114, 96], behind: 240 } as const;
+/** On a ledge lie this many times the usual arrows and javelins, as in the battle Eric played (#410). With the usual ones they run out just when the attackers are stuck. */
+export const PASS_SUPPLY = 4;

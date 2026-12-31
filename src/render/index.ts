@@ -127,7 +127,7 @@ export async function startBattleView(setup: BattleSetup = sandboxSetup()): Prom
   const minimap = new Minimap(state, sel, () => camera.footprint());
   let deep: (x: number, z: number) => boolean = () => false, warn = 0;
   const closed = (x: number, z: number) => (ground ? closedAt(SIM.tooSteep, deep, x, z) : null);
-  const readGround = (): void => { deep = ground ? deepIn(ground) : () => false; minimap.setPaint(ground && landPaint(ground, SIM.tooSteep, deep, SIM.HALF), ground && ground.site.box.facing); };
+  const readGround = (): void => { deep = ground ? deepIn(ground) : () => false; minimap.setPaint(ground && landPaint(ground, SIM.tooSteep, deep, SIM.HALF), ground && !ground.site.made ? ground.site.box.facing : null); };
   readGround();
 
   // ---------- input: two profiles and the keyboard, all mapping to the same actions ----------
@@ -314,7 +314,7 @@ function dressForCampaign({ me, names, campaign }: BattleSetup): void {
   for (const el of root.querySelectorAll<HTMLElement>('[data-sandbox]')) el.style.display = 'none';
   $('loading').firstChild!.textContent = 'Taking the field';
   box.querySelector('h1')!.replaceChildren(title, ' ', mark(help, 'About this battle'));
-  box.querySelector('.sub')!.replaceWith(h('div', { class: 'vs' }, ...sides.map((s, k) => h('div', { class: `b${k}` }, ...s.who.flatMap(w => [h('b', { text: w.name }), h('br'), w.men, h('br')]), s.stand))), ...(warning ? [h('p', { class: 'loss', text: warning })] : []));
+  box.querySelector('.sub')!.replaceWith(h('div', { class: 'vs' }, ...sides.map((s, k) => h('div', { class: k === me ? 'b0' : 'b1' }, ...s.who.flatMap(w => [h('b', { text: w.name }), h('br'), w.men, h('br')]), s.stand))), ...(warning ? [h('p', { class: 'loss', text: warning })] : []));
   root.querySelector('.legend .foe')!.textContent = names[me === 0 ? 1 : 0];
   $('restart').textContent = 'Menu';
   $('bAgain').textContent = 'Back to the map';
