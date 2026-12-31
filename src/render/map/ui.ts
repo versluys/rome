@@ -1,6 +1,6 @@
 // The map's page furniture: the size toggle, the counts panel and the hex info card. What a line means and
 // how the map is handled is in tooltips (#300): a mark on the bar and one on the card. It reuses index.html's .panel and button styles and hides the battle's DOM while open.
-import type { HexCounts, HexRecord, HexTerrain, LakeRecord, RegionRecord, TerrainClass } from '../../shared/hexmap';
+import { NARROW_PASSES, type HexCounts, type HexRecord, type HexTerrain, type LakeRecord, type RegionRecord, type TerrainClass } from '../../shared/hexmap';
 import { FACTION_NAMES as SIDE_NAMES } from '../../shared/campaign';
 import { mapColorOf, sideOf } from './layers/regions';
 import { TERRAIN_COLORS, TERRAIN_LABELS } from './layers/relief';
@@ -132,6 +132,8 @@ function placeRows(id: string, p: HexPlace): Line[] {
 
 /** Rows for checking the map's data, not for playing on it. */
 const REVIEW_ROWS = ['Region size', 'Near', 'Near water', 'Surface'];
+/** What a narrow pass is, for a tooltip (#229). */
+const NARROW = 'Rock closes in on both sides. An army that is attacked here holds the gap until half of its men are dead, so a few can hold many. It still runs from an army far bigger, unless you order it to hold.';
 /** The hex card in a campaign. */
 export function placeCard(h: HexRecord, t: HexTerrain | undefined, lake: LakeRecord | undefined, p: HexPlace | undefined, pinned: boolean): string {
   const r = p?.region, town = p?.holdings?.find(([k]) => k === 'Town')?.[1], ground = t ? (Object.entries(t.terrain) as [TerrainClass, number][]).filter(([, f]) => f >= 0.15).sort((a, b) => b[1] - a[1]).slice(0, 2).map(([c]) => (TERRAIN_LABELS[c] ?? c).toLowerCase()) : [];
@@ -139,7 +141,7 @@ export function placeCard(h: HexRecord, t: HexTerrain | undefined, lake: LakeRec
   return cardHtml(esc(title), '', [
     ...(p ? placeRows(h.id, { ...p, holdings: p.holdings?.filter(([k]) => k !== 'Town'), more: pinned ? p.more : undefined }).filter(l => !REVIEW_ROWS.includes(l.k)) : []),
     ...(ground.length ? [row('Ground', ground.join(', '))] : []),
-    ...(t?.impassable ? [{ k: 'Movement', v: 'Too high to cross', cls: 'wall' as const }] : t?.passes?.length ? [{ k: 'Pass', v: t.passes.join(', '), cls: 'pass' as const }] : []),
+    ...(t?.impassable ? [{ k: 'Movement', v: 'Too high to cross', cls: 'wall' as const }] : t?.passes?.length ? [{ k: 'Pass', v: `${t.passes.join(', ')}${h.id in NARROW_PASSES ? ', narrow' : ''}`, cls: 'pass' as const, ...(h.id in NARROW_PASSES && { tip: NARROW }) }] : []),
     ...(lake && r ? [row('Lake', lake.name ?? 'Unnamed lake')] : []),
   ], pinned);
 }

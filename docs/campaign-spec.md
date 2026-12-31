@@ -825,6 +825,11 @@ From issue #229 (Phase 4). `battleSite` in `src/campaign/fields.ts` says where t
 - **A real battlefield in the hex** (eleven hexes have one) is where the battle is fought.
 - **Any other hex** has one to three kinds of country, the likeliest first. The battle is fought on one of the average maps of one of them (Eric, Dec 10: a fixed set of average maps, a few for each hex). Six ways in ten lead to the first kind. A mountain pass is always fought in a pass.
 - **The step decides, not chance.** The same attack, from the same hex into the same hex, always meets the same ground. From another side it may be another.
+- **Two passes are narrow: Sonora and Tioga** (Eric, Dec 31, after all passes inside the map were measured). `NARROW_PASSES` in `src/shared/hexmap.ts` names the one hex of each that carries its name. Every battle in it, from whichever side the attacker comes, is fought on the made-up ground of #410: a gap 25 m wide in a wall of rock, with a ledge on each side. Every other pass keeps the average maps of a pass.
+  - **Whoever is attacked holds the gap** and makes a stand there without an order, as in a city. In the first test battles the computer otherwise left the gap and did worse than in the open.
+  - **Where his men stand** (`holdNarrows`, `PASS_POSTS`): up to four units of foot in the gap, the strongest in front, up to eight of missile troops on the ledges, everybody else behind.
+  - **On the ledges they have four times their missiles** (`PASS_SUPPLY`), as in the sandbox battle of #410.
+  - **No compass,** because the ground is no real place. The attacker is in the south on the card.
 - **At a capital or town** the battle keeps the level field with the wall.
 - **Settling** takes the ground into account (Eric, Dec 25): see `SETTLE_GROUND` under "Settling a battle".
 - **The map of the battle** has the first army's front at the top, not north. On real ground a compass rose shows where north is (Eric, Dec 25), and the card says where each side stands by the same compass. The open field has no compass, because it is no place in the world. The card then has the attacker in the south.
@@ -1078,11 +1083,12 @@ Eric, Dec 24, wanted to settle hopeless battles without playing them. Since #326
   - **Shooters without cover.** Archers and skirmishers beyond two for every other man count for 58 in a hundred (`SETTLE_SHOOTERS`). An army of nothing but archers is weak.
   - **A general** makes an army count 14 in a hundred more (`SETTLE_GENERAL`). His guard is not counted besides, unless it is all there is.
   - **A stand** counts 15 in a hundred more (`SETTLE_HOLDS`).
+  - **A narrow pass** (#229) counts 85 in a hundred more for whoever holds it, the stand included: see "Settling: a narrow pass".
   - **An open gate** (`SETTLE_GATE`) counts 17 in a hundred more, up to 1,000 men on the field, both sides counted. With more it rises, to 32 with 2,400. Only so many can fight in it at once, and the rest stand and wait: see "Settling: how many men meet at a gate". In a city they make a stand too, so the wall itself hardly changes who wins: the computer's attackers know how to storm a gate. It makes them pay more.
   - **A shut gate** (#373) counts 33 in a hundred more against a ram, 52 against sappers and 54 against axes alone, however many men meet there, and what the winner pays is measured for each (`SETTLE_SHUT`): see "Settling: a shut gate". In everything else it counts as any gate.
   - **Horse at a gate** counts for 58 in a hundred of what it is worth elsewhere, on both sides (`SETTLE_GATE_HORSE`). There is no room to charge.
   - **The ground** (`SETTLE_GROUND`; Eric, Dec 25). On each piece of real ground the defenders count for a little more or less, from 97 to 103 for 100 on the open field. That moves an even battle by at most 7 in a hundred. A gate keeps the level field. The generals of the other factions do not look at the ground when they weigh a battle.
-- **The odds** of the two sides are as their strengths, multiplied by themselves 10 times over (`SETTLE_POWER`). With equal strengths each wins about half the battles. A side a tenth stronger wins 72 in a hundred, one half as strong again 98.
+- **The odds** of the two sides are as their strengths, multiplied by themselves 10 times over (`SETTLE_POWER`). With equal strengths each wins about half the battles. A side a tenth stronger wins 72 in a hundred, one half as strong again 98. In a narrow pass it is 5 times (`SETTLE_NARROWS_POWER`).
 - **What he is told** is `odds`, in whole tens: of a hundred battles like this one, so many are won by the attackers. At a gate, open or shut, the card says "either side can win" for 20 to 80, and the number stands in the tooltip: for two given armies it can be far off there. The luck itself is drawn by the exact chance.
 - **0 and 100 are only for a battle that one side cannot win:** one side has 2.5 times the strength of the other or more (`SETTLE_SURE`). In the measured battles nobody lost with more than 2.1 times. Below 2.5 he is told 10 to 90, though at twice the strength the weaker side really wins about 1 battle in a hundred. This takes the place of the older rule for hopeless battles, which asked for three times the men and 3.5 times their worth.
 - **What the winner pays** is a share of as many of his own men as are worth what the beaten side is worth (`SETTLE_PRICE`). So the same enemy costs him the same, however many more he brings, and a hopeless battle costs him by the same rule as a close one. He never loses more than 72 in a hundred.
@@ -1987,6 +1993,23 @@ Dec 26. The Sim measured armies that are equal but for their arms (`docs/sim-spe
 - **Almadena's armies out of late campaigns are settled too well,** with kits (39 in 100, where they win 8) and without. In two lots of 240 battles without kits they won 37 and 31 where the rule says 51 and 53. In 90 battles between starting armies made even they won 52 where it says 47. At least part of it is the fighting: a few strong units do badly against many small ones ("Settling: worn armies"). Nothing is changed for it. Whoever leads such an army had better not settle.
 - **Worn armies are settled too low, for every faction.** The side that is much fresher (its units 30 points fuller) won 34 in 100 of these 480 battles where the rule says 52. So in the field each man a unit lacks counts for 10 in place of 7 since then ("Settling: worn armies").
 - **To check again:** `npx tsx tests/campaign/settling/kits.ts <folder> [battles] [seconds]`.
+
+### Settling: a narrow pass
+
+Dec 31, for #229: `npx tsx tests/campaign/settling/narrows.ts <folder> 200` fights 200 battles in the narrow pass, and 50 of the same armies each on a standard pass and on the open field, all with a stand. The Sim plays both sides.
+
+| Attackers, times as strong | Defenders win in the narrow pass | On a standard pass | On the open field |
+|---|---|---|---|
+| 0.9 to 1.2 | 81 of 85 | 14 of 19 | 14 of 19 |
+| 1.2 to 1.5 | 41 of 49 | 4 of 13 | 3 of 13 |
+| 1.5 to 1.9 | 20 of 37 | 0 of 9 | 1 of 9 |
+| 1.9 to 2.6 | 10 of 28 | 0 of 9 | 1 of 9 |
+
+- **Two numbers, not one.** Only a few men meet in the gap at a time, so being stronger helps less than elsewhere. With the usual power of 10 the best worth is 171 for 100, but the weaker side then wins far too seldom. Both fitted together give a worth of 185 and a power of 5 (4 to 6.5), which is what the rules have (`SETTLE_HOLDS`, `SETTLE_NARROWS_POWER`). On the standard pass and the open field 10 still fits.
+- **The price is high for an attacker.** When he wins, he pays 47 to 122 in a hundred of as many men as the beaten side is worth (33 to 69 on a standard pass). The defenders pay 22 to 43.
+- **Length:** half of the battles are over within 333 s, nine in ten within 598 s, the longest took 1,025 s. One of 200 ended without a winner.
+- **Who is in it matters more than the rule knows.** Fitted on their own, defenders with three or more units of missile troops were worth 186, with none 146, and eight armies without foot 112 (all with a power of 10). The rule has one number for all.
+- **How often it matters:** the computer seldom goes there by itself. In 12 campaigns of 40 turns no army ended a turn in either hex. But when Aquilar declares war on Almadena in the first turn and leaves its small second army in one of them, the attack came between turn 6 and turn 10 in all 8 campaigns. The bigger main army was attacked later, from turn 14 on, or once not within 24 turns.
 
 ### Settling: a shut gate
 

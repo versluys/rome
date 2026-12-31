@@ -45,7 +45,7 @@ export function meeting(api: Pick<CampaignApi, 'sight' | 'places' | 'battleSite'
   if (!s.battle) return null;
   const { attacker, defender, place: at } = s.battle, seen = look(api, s), a = seen.find(x => x.id === attacker), army = seen.find(x => x.id === defender);
   const place = at === undefined ? undefined : lookPlaces(api, s).get(at), d = place ? inCity(army, seen, place) : army, site = api.battleSite?.(s);
-  return a && d ? { armies: [a, d], me: d.mine ? 1 : 0, ...(place && { place }), ...((place || s.armies.some(x => x.id === defender && x.stand)) && { stand: true }), ...(site && { facing: site.box.facing }) } : null;
+  return a && d ? { armies: [a, d], me: d.mine ? 1 : 0, ...(place && { place }), ...((place || site?.made || s.armies.some(x => x.id === defender && x.stand)) && { stand: true }), ...(site && !site.made && { facing: site.box.facing }) } : null;
 }
 
 /** "Battle at Yuba", "Battle in the Yuba region". */

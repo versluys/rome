@@ -5,6 +5,7 @@
 //   3. That one sets out when it expects to win, by the rule that settles battles, and goes on while it still does. It asks again before each march.
 //   4. The aim ends with the place taken, and is dropped when it is hopeless, takes too long, or the seat is in danger.
 // treasurer.ts raises the men, stewards.ts moves the armies. Nothing here is ever told to the player.
+import { NARROW_PASSES } from '../shared/hexmap';
 import { FACTION_NAMES, peopleOf, sidesOf, seasonOf, type CampaignArmy, type CampaignState, type CampaignUnit, type WarAim, type SideId } from '../shared/campaign';
 import { findPath, reach } from '../shared/march';
 import { inOrder, isGeneral, strongest, whoMarches, withArmy, withoutArmy } from './armies';
@@ -29,7 +30,7 @@ type Units = readonly CampaignUnit[];
 /** Of a hundred battles so many are won by the attackers, by the rule that settles them. Nobody there is no battle. */
 export const odds = (a: Units, foe: Units, how: Circumstance): number => (foe.length ? chances(a, foe, how).chance / 100 : 100);
 /** How a battle with an army is fought: at the gate of its city, against a stand it was ordered to make, or in the open. */
-export const howWith = (l: Land, s: CampaignState, x: CampaignArmy): Circumstance => { const p = cityOf(l, s, x); return p ? gateOf(s, p) : x.stand ? 'stand' : 'open'; };
+export const howWith = (l: Land, s: CampaignState, x: CampaignArmy): Circumstance => { const p = cityOf(l, s, x); return p ? gateOf(s, p) : x.hex in NARROW_PASSES ? 'narrows' : x.stand ? 'stand' : 'open'; };
 /** The scouts of a campaign saved before Dec 24, 2026 wait where they are to be chased. */
 export const scouts = (a: CampaignArmy): boolean => a.name.endsWith(SCOUTS_NAME);
 /** The armies of a faction that take orders, by id. */

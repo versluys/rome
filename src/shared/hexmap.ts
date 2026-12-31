@@ -564,6 +564,12 @@ export interface BattlefieldRecord {
   changes: string[];
 }
 
+/**
+ * The two narrow passes (Eric, Dec 31, #229): the hex where each is narrowest on the real ground, both about 50 m. A battle in the open there is fought on
+ * the ground of the Narrow Pass (src/render/land/made.ts), from whatever side the attacker comes. Every other pass is a standard one.
+ */
+export const NARROW_PASSES: Readonly<Record<string, string>> = { '-10,16': 'Sonora', '-8,18': 'Tioga' };
+
 /** A square to fight in, cut from one of the fields. The same shape as `BattlefieldRecord.box`. */
 export interface BattleSquare { field: string; box: BattlefieldRecord['box'] }
 

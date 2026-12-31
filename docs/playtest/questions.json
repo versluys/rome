@@ -44,6 +44,53 @@
     }
   ],
   "builds": {
+    "428": {
+      "changed": [
+        "Sonora and Tioga are now narrow passes. A battle there is fought at a gap between cliffs, with a ledge on each side for archers and javelins.",
+        "Whoever is attacked there holds the gap and does not run. The men on the ledges have four times their missiles.",
+        "All other passes are as before."
+      ],
+      "watch": [
+        "Play Aquilar, declare war on Almadena, and put an army on Tioga or Sonora. End turns until they come for it.",
+        "See how long a small army holds against a much bigger one."
+      ],
+      "questions": [
+        {
+          "id": "hold",
+          "type": "choice",
+          "ref": "changed.1",
+          "text": "How strong is a small army in the gap?",
+          "options": [
+            "Too weak",
+            "Right",
+            "Too strong",
+            "I had no battle there"
+          ]
+        },
+        {
+          "id": "setup",
+          "type": "choice",
+          "ref": "changed.0",
+          "text": "Did your men stand where you wanted them when the battle began?",
+          "options": [
+            "Yes",
+            "I moved a few",
+            "No"
+          ]
+        },
+        {
+          "id": "worth",
+          "type": "choice",
+          "ref": "watch.0",
+          "text": "Is holding one of these passes worth an army?",
+          "options": [
+            "Yes",
+            "Only at times",
+            "No"
+          ]
+        }
+      ]
+    },
     "384": {
       "changed": [
         "A new campaign begins at peace. War has to be declared, and it begins with the next turn. At peace your armies may not enter their land.",
