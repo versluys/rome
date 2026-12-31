@@ -233,6 +233,9 @@ export class House {
   }
   private async war(r: RelationView): Promise<void> {
     const name = FACTION_NAMES[r.faction], mine = r.ally?.yields === 'you', body = r.ally ? [`This is war with ${name}, from next turn on.`, `You break your word: you are allies. Everybody will remember it for three years.${mine ? '' : ` ${name} will claim the throne again.`}`] : ['It begins next turn.', ...(r.bound ? [`You break your word: the truce still holds for ${many(r.turns ?? 1, 'turn')}. Everybody will remember it for three years.`] : [])];
+    // Whoever gave up the throne and goes to war with the holder of the city that makes it his again hears what taking it means.
+    const sworn = this.ui.view()?.books.diplomacy?.relations().find(x => x.ally?.claim?.holder === r.faction);
+    if (sworn) body.push(`If you take ${sworn.ally!.claim!.name}, you claim the throne again. That is war with ${FACTION_NAMES[sworn.faction]} too, and a broken word.`);
     if (await this.ui.ask({ title: mine ? 'Claim the throne again?' : r.ally ? 'End the alliance?' : `Declare war on ${name}?`, body, buttons: [{ value: 'yes', label: mine ? 'Claim the throne' : r.ally ? 'End the alliance' : r.bound ? 'Break the truce' : 'Declare war', look: 'danger' }] }) === 'yes') this.order({ kind: 'declare', on: r.faction }, r.faction);
   }
 

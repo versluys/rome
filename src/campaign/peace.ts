@@ -70,10 +70,10 @@ export function openMap(l: Land, s: CampaignState, a: { readonly faction: SideId
 
 // ---- Declaring war ----
 
-/** War from the next turn on. Whoever still has a truce breaks his word. */
-export function declare(s: CampaignState, by: SideId, on: SideId, news: News, where?: string): CampaignState {
+/** War from the next turn on. Whoever still has a truce breaks his word. `at`: the city by which he claimed the throne again, instead of saying so (#427). */
+export function declare(s: CampaignState, by: SideId, on: SideId, news: News, at?: { readonly name: string; readonly hex: string }): CampaignState {
   const broken = bound(s, by, on), oath = allied(s, by, on), again = oath ? (s.yielded![by] === on ? by : on) : undefined, r = relationOf(s, by, on)!, me = s.player, who = by === me ? 'You declare' : `${FACTION_NAMES[by]} declares`, whom = on === me ? 'you' : FACTION_NAMES[on];
-  news.add({ kind: 'treaty', treaty: broken ? 'broken' : 'declared', faction: by, on, ...(where && { hex: where }), text: `${who} war on ${whom}. It begins next turn.${broken ? ` ${by === me ? 'You break your' : 'It breaks its'} word: ${oath ? 'the two were allies.' : `${stanceOf(s, by, on) === 'truce' ? 'the truce' : 'a treaty'} still held.`}` : ''}${again ? ` ${again === me ? 'You claim' : `${FACTION_NAMES[again]} claims`} the throne again.` : ''}` });
+  news.add({ kind: 'treaty', treaty: broken ? 'broken' : 'declared', faction: by, on, ...(at && { hex: at.hex }), text: `${at ? `Whoever takes ${at.name} claims the throne. ` : ''}${who} war on ${whom}. It begins next turn.${broken ? ` ${by === me ? 'You break your' : 'It breaks its'} word: ${oath ? 'the two were allies.' : `${stanceOf(s, by, on) === 'truce' ? 'the truce' : 'a treaty'} still held.`}` : ''}${again ? ` ${again === me ? 'You claim' : `${FACTION_NAMES[again]} claims`} the throne again.` : ''}` });
   return { ...withRelation(parted(s, by, on), by, on, { ...r, war: s.turn + 1 }), ...(broken && { broken: [...(s.broken ?? []), { by, to: on, turn: s.turn }] }) };
 }
 

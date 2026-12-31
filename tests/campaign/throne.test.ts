@@ -7,6 +7,7 @@ import { readLand } from '../../src/campaign/land';
 import { News } from '../../src/campaign/news';
 import { allied, bound, closedBy, relationOf, stanceOf, truce, withRelation } from '../../src/campaign/peace';
 import { THRONE, TREATY, WIN } from '../../src/campaign/rules';
+import { take } from '../../src/campaign/places';
 import { agree, offerWords, sound, worthOf } from '../../src/campaign/terms';
 import { keepOaths, mayCall, withCall } from '../../src/campaign/throne';
 import type { CampaignState, HeirId, SideId, Term } from '../../src/shared/campaign';
@@ -152,6 +153,28 @@ describe('going back on it', () => {
   it('cannot be done while an army of his stands in their land', () => {
     const s = joined(), me = s.armies.find(a => a.faction === 'tavian')!, there: CampaignState = { ...s, armies: s.armies.map(a => (a.id === me.id ? { ...a, hex: city(s, 'capital:fresno').hex } : a)) };
     expect(no(there, { kind: 'declare', on: 'livara' })).toMatch(/still stands in the land of Livara\. It has to leave first\.$/);
+  });
+  it('is also done by taking Gabriel, with no word said before', () => {
+    const start = joined('tavian'), me = start.armies.find(a => a.faction === 'tavian')!, gabriel = city(start, 'capital:gabriel');
+    const s: CampaignState = withRelation({ ...start, garrisons: { ...start.garrisons, [gabriel.id]: [] } }, 'tavian', 'council', { stance: 'war', since: 1 });
+    expect(standing(at(s), s)).toMatchObject({ yielded: 'livara', claim: { place: gabriel.id, name: 'Gabriel', holder: 'council' } }); expect(view(s, 'livara').ally!.claim).toMatchObject({ holder: 'council' });
+    const other = told(n => take(at(s), s, city(s, 'capital:carmel'), me, n), s); expect(other.s.yielded).toEqual({ tavian: 'livara' }); // any other city changes nothing
+    const r = told(n => take(at(s), s, gabriel, me, n), s), x = r.s;
+    expect(r.text.at(-1)).toBe('Whoever takes Gabriel claims the throne. You declare war on Livara. It begins next turn. You break your word: the two were allies. You claim the throne again.');
+    expect([x.regions.gabriel, x.yielded, x.broken, relationOf(x, 'tavian', 'livara')!.war]).toEqual(['tavian', undefined, [{ by: 'tavian', to: 'livara', turn: 1 }], 2]);
+    expect(standing(at(x), x).claim).toBeUndefined(); expect(stanceOf({ ...x, turn: 2 }, 'tavian', 'livara')).toBe('war');
+  });
+  it('and by Gabriel only for the player who gave it up himself', () => {
+    const s = joined(), gabriel = city(s, 'capital:gabriel'), by = (f: SideId) => told(n => take(at(s), s, gabriel, s.armies.find(a => a.faction === f)!, n), s).s;
+    expect(by('tavian').yielded).toEqual({ livara: 'tavian' }); expect(by('livara').yielded).toEqual({ livara: 'tavian' }); expect(by('livara').broken).toBeUndefined();
+    const plain = story(), held: CampaignState = { ...plain, regions: { ...plain.regions, gabriel: 'tavian' } }, gave = joined('tavian', held); // who holds it already and gives up the throne keeps the city, and has the other way left
+    expect(gave.yielded).toEqual({ tavian: 'livara' }); expect(standing(at(gave), gave).claim).toBeUndefined();
+  });
+  it('and the win can come with it', () => {
+    const s = joined('tavian'), rest = Object.keys(s.regions).filter(r => r !== 'gabriel' && s.regions[r] !== 'tavian'), n = Object.values(s.regions).filter(f => f === 'tavian').length;
+    const near = withRelation({ ...s, garrisons: { ...s.garrisons, 'capital:gabriel': [] }, out: { basin: 1 }, regions: { ...s.regions, ...Object.fromEntries(rest.slice(0, WIN.regions - 1 - n).map(r => [r, 'tavian'])) } } as CampaignState, 'tavian', 'council', { stance: 'war', since: 1 });
+    const x = told(n => judge(at(near), near, take(at(near), near, city(near, 'capital:gabriel'), near.armies.find(a => a.faction === 'tavian')!, n), n), near).s;
+    expect(x.victory).toEqual({ how: 'regions', turn: 1 });
   });
   it('changes nothing in a campaign without the story', () => {
     const s = api.newGame({ seed: 3, faction: 'basin', peace: true }), r = api.apply(s, { kind: 'endTurn' });

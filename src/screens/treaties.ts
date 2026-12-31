@@ -55,7 +55,7 @@ const TIP = [
   'Passage\tWhoever holds the mouth of a river or a bay decides whose ships pass. When the time is over, ships inside have two turns to leave.',
   'Metal\tA promise to sell is no delivery. Your cities still send for a load when they run short, pay for it, and take the cheapest. Who promises to sell you metal does so even while you hold places of theirs. Who promises to sell a third none keeps metal from him. You can go back on your promise under Trade, and everybody remembers it for three years.',
   'Intel\tThey show you what they see: their own armies and garrisons, and everybody near their land, armies and fleets. It ends with the treaty, or at once with a war.',
-  'Throne\tOnly between heirs. Whoever gives it up becomes the ally of the other. Allies may cross each other\'s land. Yours joins your wars, and you name the city it goes for, but its own generals decide when they are strong enough. It can be anybody\'s city: your ally declares war for it, and breaks its own word if it has to. Your word stays whole, but those you set it on hold it against you for three years. Its regions count for your victory. If you give up yours you cannot win until you claim it again. That is war, and a broken word.',
+  'Throne\tOnly between heirs. Whoever gives it up becomes the ally of the other. Allies may cross each other\'s land. Yours joins your wars, and you name the city it goes for, but its own generals decide when they are strong enough. It can be anybody\'s city: your ally declares war for it, and breaks its own word if it has to. Your word stays whole, but those you set it on hold it against you for three years. Its regions count for your victory. If you give up yours you cannot win until you claim it again. You do that under Treaties, or by taking the city of the council. That is war, and a broken word.',
   'Refused\tWhen coin would change their mind they name a price. Take it, or make one more offer. After that your envoy goes home.',
   'Envoy\tTakes your offer to one of their cities. An army of somebody you are at war with, that he meets on the way, sends him home.',
 ].join('\n');
@@ -116,7 +116,7 @@ export function treatiesPage(i: TreatiesInput): Page {
   /** What an ally does for him, and which city he can name to it. */
   const oath = (r: RelationView, a: NonNullable<RelationView['ally']>): (Node | false)[] => {
     const f = r.faction, c = a.call, on = c && i.show && keyed(button('Show on the map', () => i.show!(c.hex)), `target:${f}`);
-    if (a.yields === 'you') return [line('You gave up the throne for them. You cannot win until you claim it again.'), !!c && line(c.words), !!on && h('div', { class: 'acts' }, on)];
+    if (a.yields === 'you') return [line(`You gave up the throne for them. You cannot win until you claim it again, here${a.claim ? ` or by taking ${a.claim.name}` : ''}.`), !!c && line(c.words), !!on && h('div', { class: 'acts' }, on)];
     const stop = c && keyed(button('Name no city', () => i.order({ kind: 'call', ally: f, place: null })), `uncall:${f}`);
     const pick = (t: NonNullable<typeof a.targets>[number]): HTMLElement => { const b = keyed(button(t.name, () => i.order({ kind: 'call', ally: f, place: t.place }), c?.place === t.place ? 'on' : ''), `call:${t.place}`); if (t.hard) b.append(h('small', { text: 'too strong now' })); b.setAttribute('aria-pressed', String(c?.place === t.place)); return b; };
     // By who holds them: those it is at war with first, then who would be a new enemy, then those it has given its word.

@@ -21,7 +21,7 @@ import { FogLayer } from '../map/layers/fog';
 import { HeldLayer } from '../map/layers/held';
 import { MarchLayer } from '../map/layers/march';
 import { mapColorOf } from '../map/layers/regions';
-import { aimAt, aimWords, cityWords, placeAim, placeWords, type Aim, type AimWords, type PlaceAim } from './aim';
+import { aimAt, aimWords, cityWords, claimFacts, placeAim, placeWords, type Aim, type AimWords, type PlaceAim } from './aim';
 import { Caravans, type Carter } from './caravans';
 import { EnvoyMarks } from './envoy-marks';
 import { sizeWords } from './cities';
@@ -924,22 +924,24 @@ export class CampaignArmies implements MapArmies {
   }
   /** What is said of a march at an army or a place, or null when there is none to be had. */
   private aimed(u: Own, { foe, aim, city, place, siege }: Way): AimWords | null {
-    return foe && aim && aim.kind !== 'no' ? city ? cityWords(u.army, foe, city, this.units.map(x => x.army)) : aimWords(u.army, foe, aim) : place && siege && siege.kind !== 'no' ? placeWords(u.army, place, siege) : null;
+    const at = foe && aim && aim.kind !== 'no' ? city ? cityWords(u.army, foe, city, this.units.map(x => x.army)) : aimWords(u.army, foe, aim) : place && siege && siege.kind !== 'no' ? placeWords(u.army, place, siege) : null, more = at ? claimFacts(this.api, this.on.state(), (city ?? place)?.id) : [];
+    return at && more.length ? { ...at, facts: [...at.facts, ...more] } : at;
   }
   /** Enemies and places of other factions right beside him, that he can march at this turn: one press each. The one whose ground he stands on comes first. */
   private beside(u: Own): { acts: PanelAct[]; facts: PanelFact[]; lines: string[] } {
     const near = new Set(neighbours(u.army.hex)), holder = this.holds.get(u.army.hex), acts: PanelAct[] = [];
-    let bars: PanelFact | undefined, no: string | undefined;
+    let bars: PanelFact | undefined, claims: PanelFact | undefined, no: string | undefined;
     const foes = this.units.filter(x => !this.mine(x) && near.has(x.army.hex)).sort((x, y) => Number(y.army.id === holder) - Number(x.army.id === holder));
     for (const hex of new Set([...foes.map(x => x.army.hex), ...[...near].filter(h => this.theirs(h))])) {
       const way = this.wayTo(u, hex), { plan, foe, place, why } = way, now = !!plan && !way.bar && plan.stops[0] === plan.hexes.length - 1, at = this.aimed(u, way), wall = this.walled(u, hex), here = !!foe && foe.id === holder;
       const brings = wall && readyAt(u.army, wall.id);
       if (wall && !brings) acts.push({ id: SIEGE_ACT, label: `Break into ${wall.name}`, tip: SHUT, small: true, ...(!acts.length && !u.army.camp && { main: true }) });
       else if (now && at) acts.push({ id: `go:${hex}`, label: brings ? `Attack with ${brings === 'ram' ? 'the ram' : 'sappers'}` : at.title, tip: joinTips(...at.facts.map(f => `${f.text}${f.tip ? `\t${f.tip}` : ''}`)), ...(!acts.length && { main: true }) });
+      claims ??= at?.facts.find(f => f.bad);
       if (here) bars = { text: `${upper(called(foe.name))} bars the way on`, tip: `It holds this ground. ${now ? `${way.aim?.kind === 'flees' ? 'Drive it off' : 'Attack it'}, or march` : 'March'} another way.` };
       if ((foe || place) && !now && !wall && (here || !(bars || no))) no = why ?? `Too little movement left for ${foe ? called(foe.name) : place!.name}.`;
     }
-    return { acts: acts.slice(0, this.i.small ? 2 : 3), facts: bars ? [bars] : [], lines: no ? [no] : [] };
+    return { acts: acts.slice(0, this.i.small ? 2 : 3), facts: [bars, claims].filter(f => !!f), lines: no ? [no] : [] };
   }
 
   /** The word on the panel of an army that will not run: it was told to hold, or stands in a city of his (#301). */
@@ -995,7 +997,7 @@ export class CampaignArmies implements MapArmies {
     const to = plan.hexes[plan.hexes.length - 1]!, turns = plan.stops.length, arrive = SEASONS[(s.turn - 1 + turns - 1) % SEASONS.length]!;
     const cost = turns === 1 ? this.api.reach(s, a.id).get(to) : undefined, path: Path = { hexes: [...plan.hexes], costs: [], total: 0 }, d = words.describe(path, turns, who, arrive);
     const at = this.aimed(u, way), holder = this.units.find(x => x.army.id === this.holds.get(to))?.army, moves = plan.stops[0]! > 0;
-    const facts: PanelFact[] = [...leaves(a, this.placeAt.get(to)?.id), ...(at?.facts ?? []).map(f => ({ ...f, more: true as const }))], wall = !!this.look && !!this.walled(u, to);
+    const facts: PanelFact[] = [...leaves(a, this.placeAt.get(to)?.id), ...(at?.facts ?? []).map(f => (f.bad ? f : { ...f, more: true as const }))], wall = !!this.look && !!this.walled(u, to);
     if (wall) facts.push({ text: 'The gate is shut', tip: SHUT });
     if (bar) facts.push({ text: 'Stops beside it', tip: 'It holds the ground there, so the march ends beside it. Attack it from there, or choose another way.' });
     else if (holder && !at) facts.push({ text: `Ground held by ${called(holder.name)}`, tip: 'The march ends here, and only an attack leads on past it.' });

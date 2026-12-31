@@ -404,6 +404,9 @@ export interface SeaFilm {
 /** The player has won. By `regions`: enough of them with his own seat, and another faction out. By `goal`: his faction's own. */
 export interface Victory { readonly how: 'regions' | 'goal'; readonly turn: number }
 
+/** The city by which a player who gave up the throne claims it again, and who holds it now (Eric, Dec 31, #427). Missing while he holds it himself. */
+export interface ClaimView { readonly place: PlaceId; readonly name: string; readonly hex: string; readonly holder: SideId }
+
 /** How near the player is to winning or losing. All of it is common knowledge, so a screen may show every word. */
 export interface Standing {
   /** His own seat, and who holds it now. */
@@ -412,6 +415,8 @@ export interface Standing {
   readonly regions: { readonly now: number; readonly need: number; readonly of: number; /** So many of them are held by heirs who gave up the throne for him (#427). */ readonly allies?: number };
   /** He gave up the throne for this heir, so he cannot win until he takes his claim back (#427). */
   readonly yielded?: SideId;
+  /** Only then: the city that makes the claim his again when he takes it. */
+  readonly claim?: ClaimView;
   /** His faction's own goal: a place to hold together with his seat and so many regions. Missing for a faction that has none yet. */
   readonly goal?: { readonly name: string; readonly hex: string; readonly holder: SideId; readonly need: number };
   /** The others. `out`: the turn in which it was eliminated. */
@@ -1097,6 +1102,8 @@ export interface RelationView {
   /** They are allies (#427). `yields`: who gave up the throne for the other. */
   readonly ally?: {
     readonly yields: 'they' | 'you';
+    /** Where he gave up his own: the city that makes the claim his again. */
+    readonly claim?: ClaimView;
     /** What the one who yielded has been asked to take, and in plain words what has come of it. */
     readonly call?: { readonly place: PlaceId; readonly name: string; readonly hex: string; readonly holder: SideId; readonly words: string };
     /** The cities he can ask them for, the nearest to their main army first. */

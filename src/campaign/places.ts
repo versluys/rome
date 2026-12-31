@@ -7,9 +7,10 @@ import { ground } from './ground';
 import type { Land, Place } from './land';
 import { list, type News } from './news';
 import { trades } from './partners';
-import { atPeace } from './peace';
+import { atPeace, declare } from './peace';
 import { eyes, sharers, sizeOf } from './sight';
 import { startedWith } from './sides';
+import { COUNCIL } from './story';
 
 export const holderOf = (s: CampaignState, p: Place): SideId => (p.kind === 'capital' ? s.regions[p.key] : s.towns[p.key]) ?? startedWith(s, p);
 /** One of the player's own places, or why it is not. */
@@ -57,7 +58,8 @@ export const mayTake = (l: Land, s: CampaignState, by: SideId, p: Place, aim?: s
 
 /**
  * A place with nobody inside changes hands. A capital takes its region with it, and every town there except one
- * with a garrison, or with an army of its holder standing in it.
+ * with a garrison, or with an army of its holder standing in it. A player who gave up the throne claims it again with
+ * Gabriel (Eric, Dec 31, #427), and that is war with the one he gave it up for, as if he had declared it.
  */
 export function take(l: Land, s: CampaignState, p: Place, a: CampaignArmy, news: News): CampaignState {
   const by = a.faction, who = FACTION_NAMES[by], from = holderOf(s, p);
@@ -77,7 +79,8 @@ export function take(l: Land, s: CampaignState, p: Place, a: CampaignArmy, news:
   news.now = next;
   if (!withPlayer(s, by, from) && !fall.some(t => holderOf(s, t) === s.player)) return apart(next);
   const named = (ts: readonly Place[]) => list(ts.filter(t => news.knows(t.hex)).map(t => t.name)), fell = named(fall), out = named(stay);
-  return tell(next, `${who} takes ${p.name}, and the region with it.${fell && ` ${fell} ${fall.length > 1 ? 'fall' : 'falls'} too.`}${out && ` ${out} ${stay.length > 1 ? 'hold' : 'holds'} out.`}`);
+  const done = tell(next, `${who} takes ${p.name}, and the region with it.${fell && ` ${fell} ${fall.length > 1 ? 'fall' : 'falls'} too.`}${out && ` ${out} ${stay.length > 1 ? 'hold' : 'holds'} out.`}`), sworn = by === s.player && p.key === COUNCIL.seat ? done.yielded?.[by] : undefined;
+  return sworn ? declare(done, by, sworn, news, p) : done;
 }
 
 /** Every capital, and every town the player has found, as he knows it. */
