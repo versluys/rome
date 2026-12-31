@@ -2,16 +2,15 @@
 // fleets and harbors: strings and orders only, no 3D and no page, so it is tested by itself.
 // Another faction's fleet comes only from `api.sea.fleets`. The state's own list is read for the player's fleets alone.
 // No rule is worked out here: an order is offered when the engine takes it, which is asked by trying it.
-import { FACTION_NAMES, type CampaignApi, type CampaignState, type HarborView, type PassageView, type SeaApi, type SeaBattleReport, type SeaOrder, type ShipBuild, type ShipView } from '../../shared/campaign';
-import type { FactionCode } from '../../shared/hexmap';
+import { FACTION_NAMES, type CampaignApi, type CampaignState, type HarborView, type PassageView, type SeaApi, type SeaBattleReport, type SeaOrder, type ShipBuild, type ShipView, type SideId } from '../../shared/campaign';
 import { joinTips, tipAttr } from '../../ui/tip';
 import type { PanelAct, PanelFact, PanelState, PanelTab } from '../map/army/panel';
-import { FACTION_COLORS } from '../style/palettes';
+import { colorsOf } from '../style/palettes';
 import { upper } from './roster';
 import { count, called, menOf, unitsOf, type OwnArmy, type SeenUnit } from './seen';
 
 export interface SeenShip { readonly id: number; readonly name: string; readonly t: string; readonly hull: number }
-interface Known { readonly id: number; readonly faction: FactionCode; readonly name: string; readonly hex: string; /** The engine's words for how many. */ readonly size: string }
+interface Known { readonly id: number; readonly faction: SideId; readonly name: string; readonly hex: string; /** The engine's words for how many. */ readonly size: string }
 export interface RoughFleet extends Known { readonly detail: 'rough'; readonly mine: false }
 export interface CountedFleet extends Known { readonly detail: 'full'; readonly mine: false; readonly ships: readonly SeenShip[]; /** It carries an army. Which one is not told. */ readonly carries: boolean }
 export interface OwnFleet extends Known { readonly detail: 'full'; readonly mine: true; readonly ships: readonly SeenShip[]; readonly left: number; readonly goal?: string; readonly army?: { readonly id: number; readonly name: string; readonly units: readonly SeenUnit[] } }
@@ -63,7 +62,7 @@ export const shipTips = (ships: readonly SeenShip[]): string => joinTips(...(['D
 
 export const SHIP_ICON = '<svg viewBox="0 0 32 32"><path d="M3 20H29L25 27H7ZM16 20V4M16 5L25 16H16" stroke-linejoin="round"/></svg>';
 const esc = (t: string): string => t.replace(/[&<>"]/g, c => `&#${c.charCodeAt(0)};`);
-const colors = (f: FactionCode): string => `--lead:${FACTION_COLORS[f].lead};--on:${FACTION_COLORS[f].ink}`;
+const colors = (f: SideId): string => `--lead:${colorsOf(f).lead};--on:${colorsOf(f).ink}`;
 
 /** "Carquinez 2" for the Carquinez Span Galleys 2: the card is narrow, and the whole name is in the tooltip. In a fleet of several kinds the card says the kind instead. */
 const shortShip = (x: SeenShip, t: ShipView | undefined, mixed: boolean): string => (!t ? x.name : mixed ? t.label : x.name.replace(` ${t.label}`, ''));
@@ -208,7 +207,7 @@ export function seaAimWords(own: OwnFleet, foe: SeenFleet, aim: SeaAim): { title
 
 // ---- after a battle ----
 
-export interface SeaReport { readonly title: string; /** How it was fought, when it was not settled. */ readonly how: string; readonly sides: readonly { readonly name: string; readonly faction: FactionCode; readonly won: boolean; readonly ships: string; readonly prizes: string; readonly drowned: string }[] }
+export interface SeaReport { readonly title: string; /** How it was fought, when it was not settled. */ readonly how: string; readonly sides: readonly { readonly name: string; readonly faction: SideId; readonly won: boolean; readonly ships: string; readonly prizes: string; readonly drowned: string }[] }
 /** A sea battle in a few plain words, for the card over the place where it was. */
 export function reportWords(b: SeaBattleReport): SeaReport {
   const side = (i: 0 | 1) => { const x = b.sides[i]; return { name: `${x.name}`, faction: x.faction, won: b.winner === i, ships: x.sunk ? `${x.sunk} of ${squadrons(x.ships)} lost` : `No squadron lost of ${x.ships}`, prizes: x.prizes ? `${squadrons(x.prizes)} captured` : '', drowned: x.drowned ? `${count(x.drowned, 'man', 'men')} drowned` : '' }; };

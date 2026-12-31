@@ -1,8 +1,8 @@
 // The strip under the film of a sea battle (#319): who fights whom, and a small ship for every squadron, which is hurt or
 // crossed out at the moment it happens on the water. So he can follow it on a phone too, and count.
-import type { FactionCode } from '../../shared/hexmap';
+import type { SideId } from '../../shared/campaign';
 import { h } from '../../ui/aar/dom';
-import { FACTION_COLORS } from '../style/palettes';
+import { colorsOf } from '../style/palettes';
 import { damage, SHIP_ICON } from './sea';
 
 export const CAPTION_CSS = `
@@ -22,13 +22,13 @@ export const CAPTION_CSS = `
 @media (max-width:600px){#mapRoot.play .seastrip{left:max(8px,env(safe-area-inset-left));transform:none;grid-template-columns:auto;gap:8px;max-width:calc(100% - 100px);padding:8px 12px}#mapRoot.play .seastrip b{font-size:15px}}
 `;
 
-export interface Caption { readonly name: string; readonly faction: FactionCode }
+export interface Caption { readonly name: string; readonly faction: SideId }
 export class SeaCaption {
   private readonly el: HTMLElement; private readonly pips: HTMLElement[][];
   /** The sides as they are in the window, the left one first. */
   constructor(root: HTMLElement, sides: readonly [Caption, Caption], hulls: readonly [readonly number[], readonly number[]]) {
     this.pips = hulls.map(x => x.map(() => { const i = h('i', {}); i.innerHTML = SHIP_ICON; return i; }));
-    this.el = h('div', { class: 'seastrip panel', role: 'img', 'aria-label': `Sea battle: the ${sides[0].name} and the ${sides[1].name}` }, ...sides.map((s, k) => { const d = h('div', {}, h('b', { text: s.name }), h('span', {}, ...this.pips[k]!)); d.style.setProperty('--fc', FACTION_COLORS[s.faction].lead); d.style.setProperty('--on', FACTION_COLORS[s.faction].ink); return d; }));
+    this.el = h('div', { class: 'seastrip panel', role: 'img', 'aria-label': `Sea battle: the ${sides[0].name} and the ${sides[1].name}` }, ...sides.map((s, k) => { const d = h('div', {}, h('b', { text: s.name }), h('span', {}, ...this.pips[k]!)); d.style.setProperty('--fc', colorsOf(s.faction).lead); d.style.setProperty('--on', colorsOf(s.faction).ink); return d; }));
     root.append(this.el);
     this.set(hulls);
   }

@@ -38,9 +38,9 @@ const end = (g: Game): Game => g.do({ kind: 'endTurn' });
 
 describe('building', () => {
   it('takes coin and men at once, and the ship is afloat in the harbor when its time is up', () => {
-    const g = game(), { coin } = g.s.economy!.treasury.cascadia, men = g.s.economy!.men['r-cascadia']!;
+    const g = game(), { coin } = g.s.economy!.treasury.cascadia!, men = g.s.economy!.men['r-cascadia']!;
     g.do({ kind: 'build', harbor: 'west', t: 'fin' });
-    expect(coin - g.s.economy!.treasury.cascadia.coin).toBe(SHIPS.fin!.coin);
+    expect(coin - g.s.economy!.treasury.cascadia!.coin).toBe(SHIPS.fin!.coin);
     expect(men - g.s.economy!.men['r-cascadia']!).toBe(SHIPS.fin!.men);
     expect(g.s.fleets).toBeUndefined();
     g.do({ kind: 'build', harbor: 'west', t: 'fin' });

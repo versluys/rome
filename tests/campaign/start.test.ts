@@ -4,7 +4,7 @@ import { createCampaign } from '../../src/campaign';
 import { GENERALS } from '../../src/data/officers';
 import { START_LIST } from '../../src/campaign/rules';
 import { FACTION_LISTS, TYPES } from '../../src/data/units';
-import { FACTIONS, FACTION_NAMES } from '../../src/shared/campaign';
+import { FACTIONS, FACTION_NAMES, peopleOf } from '../../src/shared/campaign';
 import { armyOf, check, count, mainOnly, realWorld, reload } from './world';
 
 const world = realWorld(), api = createCampaign(world), s = api.newGame({ seed: 5, faction: 'valley', heir: 'livara' });
@@ -22,14 +22,14 @@ describe('a new campaign on the real map', () => {
     const main = mainOnly(s).armies;
     expect(main.map(a => [a.id, a.faction])).toEqual(FACTIONS.map((f, i) => [i + 1, f]));
     for (const a of main) {
-      const list = START_LIST[a.faction].units;
+      const list = START_LIST[peopleOf(a.faction)].units;
       expect(a.hex).toBe(world.regions.regions.find(r => r.seat && r.faction === a.faction)!.hex);
       // The others march when the turn ends, and have nothing left in the player's own turn.
       expect(a.left).toBe(a.faction === 'valley' ? world.movement.rules.allowance * 100 : 0);
       expect(a.name).toBe(`${a.faction === 'valley' ? '' : `${FACTION_NAMES[a.faction]} `}army of ${a.units[0]!.name}`);
       expect(a.units.map(u => u.t).sort()).toEqual(list.map(u => u.t).sort());
       expect(TYPES[a.units[0]!.t as keyof typeof TYPES].cls).toBe('cap');
-      expect(a.units[0]!.name).toBe(`General ${GENERALS[a.faction][0]!}`);
+      expect(a.units[0]!.name).toBe(`General ${GENERALS[peopleOf(a.faction)][0]!}`);
       for (const u of a.units) expect(u.men).toBe(TYPES[u.t as keyof typeof TYPES].men);
     }
     expect(JSON.stringify(s)).not.toMatch(/Cassian|Brannoc/);
@@ -41,7 +41,7 @@ describe('a new campaign on the real map', () => {
     const second = s.armies.filter(a => a.name.includes('Captain')), at = (hex: string) => world.regions.regions.find(r => r.hex === hex)!;
     expect(second.map(a => a.faction)).toEqual([...FACTIONS]);
     for (const a of second) {
-      const r = at(a.hex), abroad = r.neighbours.filter(n => world.regions.regions.find(x => x.id === n)!.faction !== a.faction).length, main = armyOf(s, a.faction);
+      const r = at(a.hex), abroad = r.neighbours.filter(n => world.regions.regions.find(x => x.id === n)!.faction !== a.faction).length, main = armyOf(s, peopleOf(a.faction));
       expect([r.faction, r.seat]).toEqual([a.faction, undefined]);
       for (const x of world.regions.regions) if (x.faction === a.faction && !x.seat) expect(x.neighbours.filter(n => world.regions.regions.find(y => y.id === n)!.faction !== a.faction).length).toBeLessThanOrEqual(abroad);
       expect(a.units.some(u => TYPES[u.t as keyof typeof TYPES].cls === 'cap')).toBe(false);

@@ -1,8 +1,7 @@
 // Arms and armor for the men (#359): what it takes, who can have it, the order `equip`, and what the panel offers.
 // What a piece is worth where armies are compared is in armies.ts, and the forge that makes it in metal.ts.
 import type { Kit } from '../shared/battle';
-import type { CampaignOrder, CampaignState, CampaignUnit, CityView, Good, Goods, KitOffer } from '../shared/campaign';
-import type { FactionCode } from '../shared/hexmap';
+import type { CampaignOrder, CampaignState, CampaignUnit, CityView, Good, Goods, KitOffer, SideId } from '../shared/campaign';
 import { costOf, isGeneral, men, typeOf, withArmy } from './armies';
 import { levelOf } from './built';
 import { held, pay } from './economy';
@@ -13,6 +12,7 @@ import type { News } from './news';
 import { garrisonOf, holderOf, ownPlace, withGarrison } from './places';
 import { besieged, NEAR, present } from './recruit';
 import { KIT_COIN, KIT_MEN } from './rules';
+import { purseOf } from './sides';
 
 /** What a piece does for the men, until the Sim says it more exactly. */
 const DOES: Readonly<Record<Piece, string>> = { arms: 'Hits harder.', armor: 'Loses fewer men to blows and arrows.' };
@@ -41,7 +41,7 @@ export const lacksOf = (need: number, g: Good, city: string, has: number): strin
 /** Whether a city can hand out so much, or why not: with the coin for fitting, and `besides` for whatever else is paid at once. */
 export function canArm(l: Land, s: CampaignState, p: Place, goods: Goods, besides = 0): true | string {
   for (const x of PIECES) { const need = goods[x] ?? 0, has = need ? lies(l, s, p, x) : 0; if (has < need) return lacksOf(need, x, p.name, has); }
-  const coin = fitting(goods) + besides, has = s.economy!.treasury[holderOf(s, p)].coin;
+  const coin = fitting(goods) + besides, has = purseOf(s, holderOf(s, p)).coin;
   return has >= coin || `It costs ${coin} coin, and you have ${has}.`;
 }
 /** The units have the pieces, and stores and treasury have paid. Ask `canArm` first. An army marches on as before. */
@@ -77,7 +77,7 @@ export function equip(l: Land, s: CampaignState, o: Extract<CampaignOrder, { kin
 }
 
 /** Whether a faction has arms or armor in any store, or a forge to make them. Until then no panel speaks of them. */
-export const knowsKit = (l: Land, s: CampaignState, f: FactionCode): boolean => held(l, s, f).some(p => levelOf(s, p, 'forge') > 0 || PIECES.some(x => storeOf(s, p.id)[x]));
+export const knowsKit = (l: Land, s: CampaignState, f: SideId): boolean => held(l, s, f).some(p => levelOf(s, p, 'forge') > 0 || PIECES.some(x => storeOf(s, p.id)[x]));
 function offer(l: Land, s: CampaignState, p: Place, t: string, n: number, piece: Piece, besides = 0): KitOffer {
   const need = kitFor(t, n, piece);
   return { piece, need, coin: need * KIT_COIN[piece], does: DOES[piece], ok: besieged(s, p) ? NEAR : canArm(l, s, p, { [piece]: need }, besides) };
@@ -96,7 +96,7 @@ export function equipAll(l: Land, s: CampaignState, p: Place): CityView['equipAl
   const all = PIECES.flatMap(piece => {
     const lack = without(s, p, piece), whole = kitOf(lack, [piece]), ok = besieged(s, p) ? NEAR : canArm(l, s, p, whole);
     if (!lack.length) return [];
-    let left = lies(l, s, p, piece), purse = s.economy!.treasury[holderOf(s, p)].coin;
+    let left = lies(l, s, p, piece), purse = purseOf(s, holderOf(s, p)).coin;
     const some = ok === true ? lack : ok === NEAR ? [] : lack.filter(u => { const n = kitFor(u.t, u.men, piece), coin = n * KIT_COIN[piece]; if (n > left || coin > purse) return false; left -= n; purse -= coin; return true; });
     const goods = some.length ? kitOf(some, [piece]) : whole;
     return [[piece, { units: some.map(u => u.id), need: goods[piece]!, coin: fitting(goods), ok }] as const];

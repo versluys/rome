@@ -1,7 +1,7 @@
 // The types of warship, as plain data (#316): change a line here and nothing else. Eric approved the kind of ship each
 // navy has (Aquilar's on Dec 24: option A, Span Galleys). THE NUMBERS OF ALL THREE ARE FIRST GUESSES: the designer's
 // proposals in docs/units/warship-options.md, but for `turns` and `carries`, which are the Campaign agent's.
-import type { CampaignFleet, CampaignState } from '../shared/campaign';
+import type { CampaignFleet, CampaignState, SideId } from '../shared/campaign';
 import type { FactionCode } from '../shared/hexmap';
 import { SEA_PACE } from './rules';
 
@@ -43,7 +43,7 @@ export function shipType(key: string): ShipType {
 /** Ten men eat 1 grain a turn, as on land. */
 export const crewEats = (t: string): number => Math.ceil(shipType(t).men / 10);
 /** What the crews of a faction eat in a turn. */
-export const crews = (s: CampaignState, f: FactionCode): number => (s.fleets ?? []).reduce((n, x) => n + (x.faction === f ? x.ships.reduce((k, y) => k + crewEats(y.t), 0) : 0), 0);
+export const crews = (s: CampaignState, f: SideId): number => (s.fleets ?? []).reduce((n, x) => n + (x.faction === f ? x.ships.reduce((k, y) => k + crewEats(y.t), 0) : 0), 0);
 
 type Sailing = Pick<CampaignFleet, 'ships'>;
 /** A fleet is as fast as its slowest squadron. This is the rating. */

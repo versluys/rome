@@ -1,6 +1,5 @@
 // Capitals and towns: who holds them, who is inside, and what happens when one is taken.
-import { FACTION_NAMES, type CampaignArmy, type CampaignState, type CampaignUnit, type PlaceId, type PlaceView } from '../shared/campaign';
-import type { FactionCode } from '../shared/hexmap';
+import { FACTION_NAMES, type CampaignArmy, type CampaignState, type CampaignUnit, type PlaceId, type PlaceView, type SideId } from '../shared/campaign';
 import { tellSack, walled } from './built';
 import { spoils } from './metal';
 import { fallen } from './economy';
@@ -10,8 +9,9 @@ import { list, type News } from './news';
 import { trades } from './partners';
 import { atPeace } from './peace';
 import { eyes, sizeOf } from './sight';
+import { startedWith } from './sides';
 
-export const holderOf = (s: CampaignState, p: Place): FactionCode => (p.kind === 'capital' ? s.regions[p.key] : s.towns[p.key]) ?? p.home;
+export const holderOf = (s: CampaignState, p: Place): SideId => (p.kind === 'capital' ? s.regions[p.key] : s.towns[p.key]) ?? startedWith(s, p);
 /** One of the player's own places, or why it is not. */
 export const ownPlace = (l: Land, s: CampaignState, id: PlaceId, news: News): Place | string => { const p = l.placeById.get(id); return !p || (p.kind === 'town' && !news.knew(p.hex)) ? 'There is no such place.' : holderOf(s, p) === s.player ? p : `${p.name} is not yours.`; };
 export const garrisonOf = (s: CampaignState, id: PlaceId): readonly CampaignUnit[] => s.garrisons?.[id] ?? [];
@@ -42,18 +42,18 @@ export const asOne = (side: readonly CampaignArmy[]): CampaignArmy => (side.leng
 export const garrisoned = (side: readonly CampaignArmy[]): boolean => side.some(x => !x.id);
 
 /** The player against another faction. */
-export const withPlayer = (s: CampaignState, a: FactionCode, b: FactionCode): boolean => a !== b && (a === s.player || b === s.player);
+export const withPlayer = (s: CampaignState, a: SideId, b: SideId): boolean => a !== b && (a === s.player || b === s.player);
 /** The player at war with another faction. Only then do fleets fight and do armies take caravans: two others leave each other's ships and metal alone. */
-export const fights = (s: CampaignState, a: FactionCode, b: FactionCode): boolean => withPlayer(s, a, b) && !atPeace(s, a, b);
+export const fights = (s: CampaignState, a: SideId, b: SideId): boolean => withPlayer(s, a, b) && !atPeace(s, a, b);
 /** Two factions the player does not run, one of which has its metal from the other. They never go to war, or the tin road would die of it (#326). */
-export const allies = (l: Land, s: CampaignState, a: FactionCode, b: FactionCode): boolean => a !== b && !withPlayer(s, a, b) && s.out?.[a] === undefined && s.out?.[b] === undefined && trades(l, a, b);
+export const allies = (l: Land, s: CampaignState, a: SideId, b: SideId): boolean => a !== b && !withPlayer(s, a, b) && s.out?.[a] === undefined && s.out?.[b] === undefined && trades(l, s, a, b);
 /** Two factions that do not fight: such partners, and all who are at peace or have a truce (#378). */
-export const friends = (l: Land, s: CampaignState, a: FactionCode, b: FactionCode): boolean => atPeace(s, a, b) || allies(l, s, a, b);
+export const friends = (l: Land, s: CampaignState, a: SideId, b: SideId): boolean => atPeace(s, a, b) || allies(l, s, a, b);
 /**
  * Whether a faction's army takes a place it walks into. The player takes every one. The others take what was theirs from
  * the start, and else only the one they set out for (`aim`), so nobody loses a town to an army that was passing.
  */
-export const mayTake = (l: Land, s: CampaignState, by: FactionCode, p: Place, aim?: string): boolean => { const now = holderOf(s, p); return now !== by && !friends(l, s, by, now) && (by === s.player || p.home === by || p.hex === aim); };
+export const mayTake = (l: Land, s: CampaignState, by: SideId, p: Place, aim?: string): boolean => { const now = holderOf(s, p); return now !== by && !friends(l, s, by, now) && (by === s.player || startedWith(s, p) === by || p.hex === aim); };
 
 /**
  * A place with nobody inside changes hands. A capital takes its region with it, and every town there except one

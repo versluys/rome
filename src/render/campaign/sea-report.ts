@@ -4,7 +4,7 @@
 import type { SeaBattleReport } from '../../shared/campaign';
 import { h } from '../../ui/aar/dom';
 import type { MapCamera } from '../map/camera';
-import { FACTION_COLORS } from '../style/palettes';
+import { colorsOf } from '../style/palettes';
 import { upper } from './roster';
 import { reportWords } from './sea';
 
@@ -54,7 +54,7 @@ export class SeaReports {
   clear(): void { for (const c of this.cards) c.el.remove(); this.cards = []; }
   add(b: SeaBattleReport, at: readonly [number, number]): void {
     const w = reportWords(b), el = h('section', { class: 'seafight panel', role: 'status', 'aria-label': 'Sea battle' },
-      h('div', {}, h('h3', { text: upper(w.title) }), w.how && h('small', { text: w.how }), ...w.sides.map(s => { const p = h('p', {}, h('b', { text: s.name }), s.ships, s.prizes && `, ${s.prizes}`, s.drowned && h('span', { class: 'dead', text: `, ${s.drowned}` })); p.style.setProperty('--fc', FACTION_COLORS[s.faction].lead); return p; })),
+      h('div', {}, h('h3', { text: upper(w.title) }), w.how && h('small', { text: w.how }), ...w.sides.map(s => { const p = h('p', {}, h('b', { text: s.name }), s.ships, s.prizes && `, ${s.prizes}`, s.drowned && h('span', { class: 'dead', text: `, ${s.drowned}` })); p.style.setProperty('--fc', colorsOf(s.faction).lead); return p; })),
       h('button', { type: 'button', 'aria-label': 'Close', text: '\u00d7', onclick: () => { el.remove(); this.cards = this.cards.filter(c => c.el !== el); } }));
     this.root.append(el);
     el.style.visibility = 'hidden';

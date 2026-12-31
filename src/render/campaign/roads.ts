@@ -1,6 +1,6 @@
 // The roads that are not dirt any more (#306), for the map: those that are paved, which everybody can see, and those he is having
 // paved. All of it is what the engine says. That another faction paves a road he hears nothing of, so nothing shows it.
-import type { CampaignApi, CampaignEvent, CampaignState, RoadView } from '../../shared/campaign';
+import { type CampaignApi, type CampaignEvent, type CampaignState, type RoadView, peopleOf } from '../../shared/campaign';
 import type { Roads } from '../map';
 import type { RoadLook } from '../map/layers/roads';
 
@@ -25,7 +25,7 @@ function whole(api: Pick<Engine, 'city'>, s: CampaignState, place: string, id: s
 export function roadsOf(api: Engine, s: CampaignState): Roads {
   const paved = api.paved?.(s) ?? new Set<string>(), list: RoadLook[] = [...paved].map(id => ({ id, paved: true as const }));
   for (const [id, { left, total }] of works(api, s)) if (!paved.has(id)) list.push({ id, works: { done: total ? (total - left) / total : 0, turns: left } });
-  return { list: list.sort((a, b) => (a.id < b.id ? -1 : 1)), by: s.player };
+  return { list: list.sort((a, b) => (a.id < b.id ? -1 : 1)), by: peopleOf(s.player) };
 }
 
 /** The road an event tells of, or undefined. `middles`: the hex in the middle of each road, where the news of a paved one is. */

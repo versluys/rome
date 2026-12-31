@@ -23,7 +23,7 @@ const books = (o: Partial<Books> = {}): Books => ({ seed: 1, turn: 2, player: 'b
 type World = { -readonly [K in keyof MapView]: MapView[K] } & { camera: { tx: number; tz: number; dist: number }; list: { kind: Mover; x: number; z: number }[]; lie: Cover };
 /** A plain of one kind, with nothing on it. The screen is as wide as the camera is far. */
 const world = (o: Partial<World> = {}): World => {
-  const w: World = { camera: { tx: 0, tz: 0, dist: 150 }, list: [], lie: 'open', screen: (x, z) => [(2 * (x - w.camera.tx)) / w.camera.dist, (2 * (w.camera.tz - z)) / w.camera.dist], cover: () => w.lie, land: () => 'valley', river: () => Infinity, town: () => Infinity, season: () => 'spring', moving: () => w.list, showing: false, film: 0, ...o };
+  const w: World = { people: 'valley', camera: { tx: 0, tz: 0, dist: 150 }, list: [], lie: 'open', screen: (x, z) => [(2 * (x - w.camera.tx)) / w.camera.dist, (2 * (w.camera.tz - z)) / w.camera.dist], cover: () => w.lie, land: () => 'valley', river: () => Infinity, town: () => Infinity, season: () => 'spring', moving: () => w.list, showing: false, film: 0, ...o };
   return w;
 };
 async function rig(w: World = world(), o: { cues?: Record<string, string[]>; cap?: number; start?: Books; heard?: Heard; seconds?: number } = {}) {

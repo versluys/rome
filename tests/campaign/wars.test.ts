@@ -1,5 +1,6 @@
 // The wars of the factions nobody plays (#326): they fight each other by the same rules as the player, their battles are settled
 // inside the turn, a steward now and then goes for a weak neighbor, and the tin road outlives it.
+import type { SideId } from '../../src/shared/campaign';
 import { readFileSync } from 'node:fs';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { createCampaign } from '../../src/campaign';
@@ -27,8 +28,8 @@ const scene = (player: FactionCode = 'southland', o: Partial<Small> = {}): Game 
   })), s = { ...mainOnly(api.newGame({ seed: 5, faction: player, ...(player === 'valley' && { heir: 'tavian' as const }) })), turn: 1, nextId: 5000, generals: { valley: 999, basin: 999, southland: 999, cascadia: 999 } };
   return new Game(api, fed(s));
 };
-const set = (g: Game, f: FactionCode, c: Partial<CampaignArmy>): Game => { g.s = put(g.s, g.army(f).id, c); return g; };
-const drop = (g: Game, ...fs: FactionCode[]): Game => { g.s = { ...g.s, armies: g.s.armies.filter(a => !fs.includes(a.faction)) }; return g; };
+const set = (g: Game, f: SideId, c: Partial<CampaignArmy>): Game => { g.s = put(g.s, g.army(f).id, c); return g; };
+const drop = (g: Game, ...fs: SideId[]): Game => { g.s = { ...g.s, armies: g.s.armies.filter(a => !fs.includes(a.faction)) }; return g; };
 const inside = (g: Game, place: string, units: CampaignUnit[]): Game => { g.s = { ...g.s, garrisons: { ...g.s.garrisons, [place]: units } }; return g; };
 const GROOM = 'capital:r-Groom', HOOD = 'capital:r-Hood';
 
@@ -131,7 +132,7 @@ describe('a war of their own', () => {
 describe('the tin road', () => {
   const api = createCampaign(realWorld()), fresh = (faction: FactionCode, seed = 1): CampaignState => api.newGame({ seed, faction, ...(faction === 'valley' && { heir: 'tavian' as const }) });
   it('makes friends of Tallas and Almadena, and of no others', () => {
-    const pairs = FACTIONS.flatMap((a, i) => FACTIONS.slice(i + 1).filter(b => trades(land, a, b)).map(b => [a, b]));
+    const pairs = FACTIONS.flatMap((a, i) => FACTIONS.slice(i + 1).filter(b => trades(land, fresh('valley'), a, b)).map(b => [a, b]));
     expect(pairs).toEqual([['basin', 'southland']]);
     expect(friends(land, fresh('valley'), 'basin', 'southland')).toBe(true);
     // The player decides for himself.

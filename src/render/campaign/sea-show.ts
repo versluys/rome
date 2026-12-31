@@ -4,7 +4,7 @@
 // camera goes back out nothing changes places: the other ships come in to her, and she sails to where the fleet lies.
 //
 // Who asks for less motion in his system's settings gets one still view of the whole fight, one of the winner, and the map.
-import type { CampaignEvent, CampaignState } from '../../shared/campaign';
+import { type CampaignEvent, type CampaignState, peopleOf } from '../../shared/campaign';
 import type { ArmiesInput } from '../map/army';
 import type { Pt } from '../map/army/route';
 import { FILM_PX, type Figure, type Stage } from '../map/army/stage';
@@ -94,7 +94,7 @@ export class SeaShow {
     if (!b?.film || !make?.fight) return;
     const fight = seaFight(b.film, b.winner), W = i.root.clientWidth, H = i.root.clientHeight;
     const px = H / (2 * c.minDist * 1.15 * Math.tan(c.cam.fov / 2)), scale = Math.min((W * 0.46) / (fight.half[0] * px), (H * 0.4) / (fight.half[1] * px * Math.cos((65 * Math.PI) / 180)), 5.2);
-    const scene = make.fight(fight, [b.sides[0].faction, b.sides[1].faction], 2.9 * scale * px * Math.min(2, window.devicePixelRatio || 1)).catch(x => { console.warn('map: the battle could not be shown', x); return null; });
+    const scene = make.fight(fight, [peopleOf(b.sides[0].faction), peopleOf(b.sides[1].faction)], 2.9 * scale * px * Math.min(2, window.devicePixelRatio || 1)).catch(x => { console.warn('map: the battle could not be shown', x); return null; });
     const mine = this.next = { event: e, fight, scene, made: null as SeaFight | null, more: true, scale, frames: 0 };
     void scene.then(x => { mine.made = x; });
   }

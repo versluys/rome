@@ -19,7 +19,7 @@ play(level, player as FactionCode, kind as Kind, +seed, +turns, (s, was, o) => {
   if (s.seaBattle) console.log(`  BATTLE AT SEA with the player: ${[[s.seaBattle.attacker], s.seaBattle.defenders].map(side => { const all = s.fleets!.filter(f => side.includes(f.id)); return `${FACTION_NAMES[all[0]!.faction]} ${all.reduce((n, f) => n + f.ships.length, 0)} squadrons`; }).join(' attacks ')}`);
   if (o.kind !== 'endTurn') return;
   for (const f of FACTIONS) {
-    const aim = s.aims?.[f], inside = land.places.filter(p => holderOf(s, p) === f).reduce((n, p) => n + menOf({ units: s.garrisons?.[p.id] ?? [] }), 0), t = s.economy!.treasury[f];
+    const aim = s.aims?.[f], inside = land.places.filter(p => holderOf(s, p) === f).reduce((n, p) => n + menOf({ units: s.garrisons?.[p.id] ?? [] }), 0), t = s.economy!.treasury[f]!;
     console.log(`  ${FACTION_NAMES[f]}${f === s.player ? ' (player)' : ''}: ${Object.values(s.regions).filter(x => x === f).length} regions, ${t.coin} coin, ${t.grain} grain, ${inside} inside, ${s.economy!.training.filter(x => holderOf(s, land.placeById.get(x.place)!) === f).length} training | ${armies(s, f)}${aim ? ` | AIM ${name(aim.place)} of ${FACTION_NAMES[holderOf(s, land.placeById.get(aim.place)!)]} since ${aim.since}, ${aim.stage}, muster ${at(aim.muster)}, armies ${aim.armies.join(' ')}` : ''}`);
   }
 });

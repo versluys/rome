@@ -1,6 +1,5 @@
 // The panel of his whole realm (#306): hunger, his cities, who can train, build and grow, taxes, buying grain, and the accounts.
-import { FACTION_NAMES, TAX_LEVELS, type HouseOrder, type PlaceId, type PlaceView, type RealmView, type Standing, type TaxLevel } from '../shared/campaign';
-import type { FactionCode } from '../shared/hexmap';
+import { FACTION_NAMES, TAX_LEVELS, type HouseOrder, type PlaceId, type PlaceView, type RealmView, type Standing, type TaxLevel, type SideId } from '../shared/campaign';
 import { h } from '../ui/aar/dom';
 import { endSection } from './ending';
 import { accounts, heading, many, num, purse, signed, sum, unitLabel, type Holding } from './household';
@@ -9,7 +8,7 @@ import { button, explained, keyed, type Button, type Page } from './page';
 import { tradeSection, type TradeBook } from './trade';
 
 export interface RealmInput {
-  readonly player: FactionCode;
+  readonly player: SideId;
   readonly realm: RealmView;
   readonly all: readonly Holding[];
   /** Every place he knows, for where a caravan goes. */

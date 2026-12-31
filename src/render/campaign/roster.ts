@@ -5,7 +5,7 @@ import { ELITE_TIP, eliteHtml } from '../hud/elite-mark';
 import { kitHtml, kitTip, signTips } from '../hud/kit-marks';
 import { joinTips, tipAttr } from '../../ui/tip';
 import type { PanelState, PanelTab } from '../map/army/panel';
-import { FACTION_COLORS } from '../style/palettes';
+import { colorsOf } from '../style/palettes';
 import { FACTION_NAMES } from '../../shared/campaign';
 import { count, garrisonAs, menOf, strengthOf, type Force, type SeenArmy, type SeenPlace, type SeenUnit, called } from './seen';
 
@@ -35,7 +35,7 @@ const total = (a: { readonly units: readonly SeenUnit[] }): string => `${count(m
 /** The cards of an army or garrison he can count, or nothing. `pick`: he can pick them. */
 export function rosterHtml(a: Force, pick = false): string | undefined {
   if (a.detail !== 'full') return undefined;
-  const c = FACTION_COLORS[a.faction];
+  const c = colorsOf(a.faction);
   return `<ul ${pick ? 'role="group"' : 'tabindex="0"'} aria-label="Units of the ${esc(a.name)}" style="--lead:${c.lead};--on:${c.ink}">${a.units.map(u => card(u, pick)).join('')}</ul>`;
 }
 

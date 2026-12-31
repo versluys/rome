@@ -2,7 +2,7 @@
 // only reads it (src/audio/map-listener.ts). Everything here is on the map for the player to see: the ground, the
 // places he has found, and the figures that are drawn.
 import { startMapSound, type Cover, type MapSound, type MapView, type Mover } from '../../audio';
-import { seasonOf, type CampaignState, type PlaceView } from '../../shared/campaign';
+import { seasonOf, type CampaignState, type PlaceView, peopleOf } from '../../shared/campaign';
 import type { FactionCode } from '../../shared/hexmap';
 import type { MapCamera } from './camera';
 import type { MapFiles } from './index';
@@ -63,7 +63,7 @@ export function mapView(files: MapFiles, camera: MapCamera, game: Game): MapView
   const spots = new Map<string, readonly number[]>([...files.network.regions.regions.map(r => [`capital:${r.id}`, r.xy] as const), ...(files.settlementsFile?.towns ?? []).map(t => [`town:${t.id}`, t.xy] as const)]);
   let of: CampaignState | null = null, town = nearest([]);
   return {
-    camera, cover: coverOf(files), land: landOf(files), river,
+    camera, cover: coverOf(files), land: landOf(files), river, people: peopleOf(game.state().player),
     town(x, z) {
       const s = game.state();
       if (s !== of) { of = s; town = nearest([...game.places()].flatMap(p => { const at = spots.get(p.id); return at ? [[at[0]! / 1000, at[1]! / 1000] as const] : []; })); }

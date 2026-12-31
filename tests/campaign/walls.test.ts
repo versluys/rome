@@ -28,9 +28,9 @@ describe('a wall of stone', () => {
   });
 
   it('is built in a capital, takes none of its room, and goes no higher', () => {
-    const g = start(), [[coin, time]] = BUILD.wall as [[number, number]], room = api.city(g.s, NEW.id)!.room!, had = g.s.economy!.treasury.basin.coin;
+    const g = start(), [[coin, time]] = BUILD.wall as [[number, number]], room = api.city(g.s, NEW.id)!.room!, had = g.s.economy!.treasury.basin!.coin;
     g.do(WALL);
-    expect(g.s.economy!.treasury.basin.coin).toBe(had - coin);
+    expect(g.s.economy!.treasury.basin!.coin).toBe(had - coin);
     expect(api.city(g.s, NEW.id)!.room).toEqual(room);
     turns(g, time);
     expect(wallsOf(g.s)).toContain(NEW.id);

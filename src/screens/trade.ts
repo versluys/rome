@@ -1,8 +1,7 @@
 // The tin road in the panels (#257): the stores of a city, and trade in the panel of the realm. Every number, state and
 // reason comes from the engine through the map, and the words for roads and loads are those of the map.
 import { roadFacts, roadsOf, roadTitle } from '../render/campaign/tin-road';
-import { FACTION_NAMES, type CampaignView, type CaravanView, type CityView, type Good, type PlaceId, type PlaceView, type TradeApi, type TradeRoad } from '../shared/campaign';
-import type { FactionCode } from '../shared/hexmap';
+import { FACTION_NAMES, type CampaignView, type CaravanView, type CityView, type Good, type PlaceId, type PlaceView, type TradeApi, type TradeRoad, type SideId } from '../shared/campaign';
 import { h } from '../ui/aar/dom';
 import { heading, many, num, signed, type Holding } from './household';
 import { button, explained, keyed } from './page';
@@ -41,12 +40,12 @@ export function storesOf(here: Holding, trade: TradeBook | undefined, arsenal?: 
 // ---- the realm ----
 
 export interface TradeInput {
-  readonly player: FactionCode;
+  readonly player: SideId;
   readonly all: readonly Holding[];
   readonly places: ReadonlyMap<PlaceId, PlaceView>;
   readonly trade: TradeBook;
   /** Sell to this faction or not, and with his own: buy or not. */
-  turn(to: FactionCode, open: boolean): void;
+  turn(to: SideId, open: boolean): void;
   /** To the whole supply chain. Missing while the map does not tell of it. */
   readonly arsenal?: () => void;
 }
@@ -68,7 +67,7 @@ function roadsTip(roads: readonly TradeRoad[], them: string): string {
 
 /** Trade, those a road leads to first. Or nothing for a faction that needs no bronze and that no road leads to. */
 export function tradeSection(i: TradeInput): HTMLElement | false {
-  const { player, all, trade } = i, needs = all.some(x => fields(x.city) || x.city.smiths?.length), roads = trade.roads(), to = (f: FactionCode) => roadsOf(roads, { from: f, to: player }), partners = [...trade.partners()].sort((a, b) => Number(!to(a.faction).length) - Number(!to(b.faction).length)), mine = [...trade.caravans().values()].filter(c => c.mine);
+  const { player, all, trade } = i, needs = all.some(x => fields(x.city) || x.city.smiths?.length), roads = trade.roads(), to = (f: SideId) => roadsOf(roads, { from: f, to: player }), partners = [...trade.partners()].sort((a, b) => Number(!to(a.faction).length) - Number(!to(b.faction).length)), mine = [...trade.caravans().values()].filter(c => c.mine);
   if (!needs && !roads.length && !mine.length && partners.every(p => p.sells)) return false;
 
   const names = new Map([...i.places.values()].map(p => [p.hex, p.name])), total: Partial<Record<Good, { now: number; change: number }>> = {};

@@ -46,7 +46,7 @@ describe('a battle on the page', () => {
   it('fades out when the page draws the battle no longer, is back with the next frame, and leaves nothing to the map', async () => {
     const { b, go } = await open(); await go(5); expect(now().tune).not.toBeNull(); b.frame(0); await go(6, false); expect(now().tune).toBeNull(); expect([...ctx.live].filter(x => x.loop && x.buffer!.duration > 30)).toEqual([]);
     await go(2); expect(now().tune).toBe('battle.aquilar.wait');
-    const { startMapSound } = await import('../../src/audio'), view = { camera: { tx: 0, tz: 0, dist: 150 }, screen: () => [0, 0], cover: () => 'forest', land: () => null, river: () => 0, town: () => Infinity, season: () => 'spring', moving: () => [], showing: false, film: 0 } as unknown as MapView;
+    const { startMapSound } = await import('../../src/audio'), view = { camera: { tx: 0, tz: 0, dist: 150 }, screen: () => [0, 0], cover: () => 'forest', land: () => null, people: 'basin', river: () => 0, town: () => Infinity, season: () => 'spring', moving: () => [], showing: false, film: 0 } as unknown as MapView;
     page.loaded.length = 0; const map = startMapSound(view, { seed: 1, turn: 1, player: 'basin', regions: {}, towns: {}, won: 0, lost: 0 } as unknown as Books); await go(4, false);
     expect(now().of).toBe('map'); expect(page.loaded.filter(p => /^(battle|voice)\./.test(p))).toEqual([]); expect([...ctx.live].filter(x => x.buffer!.duration > 30)).toEqual([]); map.close();
   });

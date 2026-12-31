@@ -4,10 +4,9 @@ import { TYPES } from '../data/units';
 import { hurt } from '../render/campaign/roster';
 import { damage, SHIP_ICON } from '../render/campaign/sea';
 import { EAGLE_D, ICONS } from '../render/hud/icons';
-import { FACTION_COLORS } from '../render/style/palettes';
+import { colorsOf } from '../render/style/palettes';
 import type { UnitClass } from '../shared/battle';
-import type { CampaignUnit, ForceView, PlaceId, PlaceView, Ship } from '../shared/campaign';
-import type { FactionCode } from '../shared/hexmap';
+import type { CampaignUnit, ForceView, PlaceId, PlaceView, Ship, SideId } from '../shared/campaign';
 import { h } from '../ui/aar/dom';
 import { apart } from '../ui/names';
 import { joinTips } from '../ui/tip';
@@ -17,7 +16,7 @@ import { cap, KEEPS, kitMarks, kitWords } from './smiths';
 import { button, explained, keyed, type Button, type Page } from './page';
 
 export interface ArmiesInput {
-  readonly player: FactionCode;
+  readonly player: SideId;
   /** Missing while the map does not tell of them. */
   readonly forces?: readonly ForceView[];
   readonly places: ReadonlyMap<PlaceId, PlaceView>;
@@ -93,7 +92,7 @@ const see = (el: HTMLElement | undefined): void => { el?.scrollIntoView({ block:
 export function armiesPage(i: ArmiesInput): Page {
   const base = { title: 'Your armies', backLabel: 'Back to map', cls: 'house' } as const;
   if (!i.forces) return { ...base, body: [h('section', { class: 'panel' }, h('p', { text: 'The map does not tell of your armies.' }))] };
-  const all = i.forces, armies = all.filter(f => f.kind === 'army'), fleets = all.filter(f => f.kind === 'fleet'), inside = all.filter(f => f.kind === 'garrison'), c = FACTION_COLORS[i.player];
+  const all = i.forces, armies = all.filter(f => f.kind === 'army'), fleets = all.filter(f => f.kind === 'fleet'), inside = all.filter(f => f.kind === 'garrison'), c = colorsOf(i.player);
   /** Few armies leave room for the garrisons under them, beside each other. */
   const few = armies.length < 4, none = (n: number): string => (n ? '' : ' none');
   const cards = new Map<ForceView, HTMLElement>(), keyOf = (f: ForceView): string => `${f.kind}:${f.id ?? f.place}`;

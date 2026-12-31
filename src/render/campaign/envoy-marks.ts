@@ -3,7 +3,7 @@
 import { FACTION_NAMES, type EnvoyView, type PlaceId } from '../../shared/campaign';
 import { h } from '../../ui/aar/dom';
 import type { MapCamera } from '../map/camera';
-import { FACTION_COLORS } from '../style/palettes';
+import { colorsOf } from '../style/palettes';
 
 export const ENVOY_CSS = `
 #mapRoot.play .envoy{position:absolute;left:0;top:0;width:46px;height:46px;min-width:0;min-height:0;margin:-46px 0 0 -23px;padding:4px;border:0;background:none;will-change:transform}
@@ -42,7 +42,7 @@ export class EnvoyMarks {
       const to = this.d.centre(e.hex), text = envoyWords(e, this.d.place);
       let m = this.marks.get(e.id);
       if (!m) {
-        const c = FACTION_COLORS[e.faction], el = h('button', { type: 'button', class: 'envoy', onclick: () => this.d.press() });
+        const c = colorsOf(e.faction), el = h('button', { type: 'button', class: 'envoy', onclick: () => this.d.press() });
         el.innerHTML = SIGN(c.lead, c.trim);
         this.d.root.insertBefore(el, this.d.root.querySelector('.aover'));
         this.marks.set(e.id, m = { view: e, el, from: to, to, t: 1 });

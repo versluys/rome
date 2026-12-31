@@ -1,5 +1,6 @@
 // Founding towns (#316): who may settle, the building site, what destroys it, the town that stands, and saves. The scenes are
 // played on a made-up coast, and then the 13 harbors of the real map.
+import type { SideId } from '../../src/shared/campaign';
 import { describe, expect, it } from 'vitest';
 import { createCampaign } from '../../src/campaign';
 import { offers, waysBySea } from '../../src/campaign/caravans';
@@ -39,12 +40,12 @@ const lead = (g: Game): CampaignArmy => g.army(g.s.player);
 const begin = (g: Game, ...settlers: number[]): Game => g.do({ kind: 'found', army: lead(g).id, settlers });
 /** Turns end until the town stands. */
 const built = (g: Game): Game => { for (let i = 0; i < FOUND.turns; i++) g.do(end); return g; };
-const coin = (g: Game): number => g.s.economy!.treasury[g.s.player].coin;
+const coin = (g: Game): number => g.s.economy!.treasury[g.s.player]!.coin;
 const site = (g: Game): SiteView | undefined => g.api.sites!(g.s).find(x => x.id === KEY);
 const told = (g: Game) => g.events.filter(e => e.kind === 'town');
 /** What another faction is building there. */
-const theirs = (s: CampaignState, by: FactionCode = 'cascadia', ready = 9): CampaignState => ({ ...s, founded: { [KEY]: { by, ready } } });
-const ship = (faction: FactionCode, hex: string, army?: CampaignArmy): CampaignFleet => ({ id: 1500, faction, name: 'Fleet', hex, left: 800, ships: [1501, 1502, 1503].map(id => ({ id, t: 'span', name: `Ship ${id}`, hull: 100 })), ...(army && { army }) });
+const theirs = (s: CampaignState, by: SideId = 'cascadia', ready = 9): CampaignState => ({ ...s, founded: { [KEY]: { by, ready } } });
+const ship = (faction: SideId, hex: string, army?: CampaignArmy): CampaignFleet => ({ id: 1500, faction, name: 'Fleet', hex, left: 800, ships: [1501, 1502, 1503].map(id => ({ id, t: 'span', name: `Ship ${id}`, hull: 100 })), ...(army && { army }) });
 
 describe('founding a town', () => {
   it('takes coin and whole units at once, and the men are gone for good', () => {
@@ -194,7 +195,7 @@ describe('a town that stands', () => {
     expect(api.places(g.s).get(TOWN)!.garrison!.units!.map(u => u.id)).toEqual([902]);
     g.do(end).do({ kind: 'muster', place: TOWN, units: [902] }); expect(g.s.armies.find(x => x.units.some(u => u.id === 902))).toMatchObject({ hex: SITE });
     // Almadena takes the capital from Morivik: the town falls with it only when nobody holds it.
-    const fall = (inside: boolean): FactionCode => { const h = town(), foe = h.army('southland'); h.s = put({ ...h.s, armies: h.s.armies.filter(x => x.faction !== 'valley'), garrisons: inside ? { [TOWN]: [foot(902)] } : {} }, foe.id, { hex: '9,1', left: bare.full }); const l = bare.of(h.s); return walk(l, h.s, h.army('southland'), '8,1', new News(l, h.s))!.towns[KEY]!; };
+    const fall = (inside: boolean): SideId => { const h = town(), foe = h.army('southland'); h.s = put({ ...h.s, armies: h.s.armies.filter(x => x.faction !== 'valley'), garrisons: inside ? { [TOWN]: [foot(902)] } : {} }, foe.id, { hex: '9,1', left: bare.full }); const l = bare.of(h.s); return walk(l, h.s, h.army('southland'), '8,1', new News(l, h.s))!.towns[KEY]!; };
     expect(fall(false)).toBe('southland'); expect(fall(true)).toBe('valley');
   });
   it('is taken by an army that walks in, and taken back', () => {
@@ -229,8 +230,8 @@ describe('others at the harbor', () => {
     g.do(end); expect(g.s.shipyards).toBeUndefined();
   });
   it('two who trade metal leave each other\'s building alone', () => {
-    const real = readLand(realWorld()), s0 = createCampaign(realWorld()).newGame({ seed: 3, faction: 'cascadia' }), by = (f: FactionCode) => s0.armies.find(a => a.faction === f)!, p = sitesOf(real)[0]!;
-    const after = (f: FactionCode) => { const s = { ...s0, founded: { [p.id]: { by: 'southland' as const, ready: 9 } } }; return trample(real, s, by(f), [p.hex], new News(real, s)).founded; };
+    const real = readLand(realWorld()), s0 = createCampaign(realWorld()).newGame({ seed: 3, faction: 'cascadia' }), by = (f: SideId) => s0.armies.find(a => a.faction === f)!, p = sitesOf(real)[0]!;
+    const after = (f: SideId) => { const s = { ...s0, founded: { [p.id]: { by: 'southland' as const, ready: 9 } } }; return trample(real, s, by(f), [p.hex], new News(real, s)).founded; };
     expect(after('basin')).toBeDefined(); expect(after('southland')).toBeDefined(); expect(after('valley')).toBeUndefined(); expect(after('cascadia')).toBeUndefined();
   });
 });
@@ -266,7 +267,7 @@ describe('fog, saves and campaigns beside each other', () => {
 describe('the real map', () => {
   const w = realWorld(), real = createCampaign(w), land = readLand(w), all = sitesOf(land);
   const start = (faction: FactionCode): CampaignState => real.newGame({ seed: 3, faction, ...(faction === 'valley' && { heir: 'tavian' as const }) });
-  const stands = (s: CampaignState, ids: readonly string[], by: FactionCode): CampaignState => ({ ...s, founded: Object.fromEntries(ids.map(id => [id, { by, ready: 1 }])), towns: { ...s.towns, ...Object.fromEntries(ids.map(id => [id, by])) } });
+  const stands = (s: CampaignState, ids: readonly string[], by: SideId): CampaignState => ({ ...s, founded: Object.fromEntries(ids.map(id => [id, { by, ready: 1 }])), towns: { ...s.towns, ...Object.fromEntries(ids.map(id => [id, by])) } });
   it('has 13 harbors for it, each with a name of its own', () => {
     expect(all.map(p => `${p.name}: ${townAt(land, p).name}`)).toEqual(['Bechers Bay: Bechers Bay', 'Bodega Harbor: Bodega', 'Cuyler Harbor: Cuyler', 'Grays Harbor: Grays Harbor', 'Humboldt Bay: Humboldt Bay', 'Monterey: Monterey', 'Multnomah: Multnomah Harbor', 'San Diego Bay: San Diego', 'San Pedro Bay: San Pedro', 'Sinclair Inlet: Sinclair', 'Trinidad: Trinidad', 'Umpqua Mouth: Umpqua Mouth', 'Willapa Bay: Willapa Bay']);
     const names = land.of(stands(start('valley'), all.map(p => p.id), 'valley')).places.map(p => p.name); expect(new Set(names).size).toBe(names.length);
@@ -284,7 +285,7 @@ describe('the real map', () => {
     }
   });
   it('gives Tallas no tin past the desert: every way still goes through Vegas or Inyo, and whoever holds both shuts it (Eric, Dec 22)', () => {
-    const s = start('basin'), ways = (x: CampaignState) => { const l = land.of(x), by = waysBySea(l, x, { from: 'southland', to: 'basin' }), of = (f: FactionCode) => l.places.filter(p => holderOf(x, p) === f); return of('southland').flatMap(q => { const from = by?.overland(q.hex); return of('basin').filter(p => mined(l, x, p, 'copper')).flatMap(p => from?.(p.hex) ?? []); }); };
+    const s = start('basin'), ways = (x: CampaignState) => { const l = land.of(x), by = waysBySea(l, x, { from: 'southland', to: 'basin' }), of = (f: SideId) => l.places.filter(p => holderOf(x, p) === f); return of('southland').flatMap(q => { const from = by?.overland(q.hex); return of('basin').filter(p => mined(l, x, p, 'copper')).flatMap(p => from?.(p.hex) ?? []); }); };
     const sold = (x: CampaignState) => offers(land.of(x), x, 'basin', 'tin', 4).filter(o => o.from !== 'basin').map(o => [o.from, o.price, !!o.passage]);
     expect(ways(s)).toEqual([]);
     const some: string[] = [];

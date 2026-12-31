@@ -9,7 +9,7 @@ vi.mock('../../src/audio/panel', () => ({ SoundPanel: class { constructor() { pa
 vi.mock('../../src/audio/manifest', async real => ({ ...await real<object>(), urlOf: (p: string) => p, loadManifest: async () => { await page.wait; return { listen: [], cues: page.cues }; } }));
 vi.mock('../../src/audio/device', async real => ({ ...await real<object>(), openContext: () => { const c = new FakeContext(2); page.contexts.push(c); return c; }, onGesture: (wake: () => void) => { page.wake = wake; }, followOverSilent: () => undefined }));
 
-const view: MapView = { camera: { tx: 0, tz: 0, dist: 150 }, screen: () => [0, 0], cover: () => 'forest', land: () => 'valley', river: () => 0, town: () => Infinity, season: () => 'spring', moving: () => [{ kind: 'army', x: 0, z: 0 }], showing: false, film: 0 };
+const view: MapView = { camera: { tx: 0, tz: 0, dist: 150 }, screen: () => [0, 0], cover: () => 'forest', land: () => 'valley', people: 'valley', river: () => 0, town: () => Infinity, season: () => 'spring', moving: () => [{ kind: 'army', x: 0, z: 0 }], showing: false, film: 0 };
 const books = { seed: 1, turn: 1, player: 'basin', regions: {}, towns: {}, won: 0, lost: 0 } as unknown as Books;
 const S = { t: 1, time: 1, over: false, started: false, soldiers: [], units: [], dead: [], newStuck: [], proj: [], events: [] };
 const session = { S, paused: true, speed: 1 } as never, camera = { position: { x: 0, y: 50, z: 0 }, getForwardRay: () => ({ direction: { x: 0, y: -1, z: 0 } }), getDirection: () => ({ x: 0, y: -1, z: 0 }) } as never;

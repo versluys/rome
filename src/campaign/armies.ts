@@ -1,8 +1,7 @@
 // Small helpers on the state's armies. Nothing here changes a state: each returns a new one.
 import { TYPES } from '../data/units';
 import type { Kit, UnitCost, UnitType } from '../shared/battle';
-import { seasonOf, type CampaignArmy, type CampaignState, type CampaignUnit } from '../shared/campaign';
-import type { FactionCode } from '../shared/hexmap';
+import { seasonOf, type CampaignArmy, type CampaignState, type CampaignUnit, type SideId, peopleOf } from '../shared/campaign';
 import type { March } from '../shared/march';
 import { FAR_BIGGER, KIT_PLATED, KIT_WORTH } from './rules';
 
@@ -20,7 +19,7 @@ export const isGeneral = (u: { readonly t: string }): boolean => typeOf(u.t).cls
 /** Armies at sea. They are in no hex of the land, so they are not in `armies`. */
 export const aboard = (s: Pick<CampaignState, 'fleets'>): CampaignArmy[] => (s.fleets ?? []).flatMap(f => f.army ?? []);
 export const armyById = (s: CampaignState, id: number): CampaignArmy | undefined => s.armies.find(a => a.id === id);
-export const whoMarches = (s: CampaignState, a: CampaignArmy): March => ({ season: seasonOf(s.turn), faction: a.faction });
+export const whoMarches = (s: CampaignState, a: CampaignArmy): March => ({ season: seasonOf(s.turn), faction: peopleOf(a.faction) });
 export const menOf = (a: { readonly units: readonly CampaignUnit[] }): number => a.units.reduce((n, u) => n + u.men, 0);
 /** What men of a type are worth with what a forge gave them, for 100 without (#359). Everybody who compares armies asks this. */
 export function kitPercent({ t, kit }: { readonly t: string; readonly kit?: Kit }): number {
@@ -36,7 +35,7 @@ export const farBigger = (a: CampaignArmy, b: CampaignArmy): boolean => farMore(
 /** Of several armies in one hex the largest comes out to fight, arms and armor counted, the oldest of equals. They must be in the order of the state. */
 export const strongest = (all: readonly CampaignArmy[]): CampaignArmy | undefined => all.reduce<CampaignArmy | undefined>((x, y) => (x && weightOf(y) <= weightOf(x) ? x : y), undefined);
 /** Until there are treaties, everybody outside a faction is its enemy. */
-export const enemies = (a: FactionCode, b: FactionCode): boolean => a !== b;
+export const enemies = (a: SideId, b: SideId): boolean => a !== b;
 
 export type ArmyChange = { [K in keyof CampaignArmy]?: K extends 'goal' ? string | null : K extends 'joins' | 'boards' ? number | null : K extends 'camp' ? CampaignArmy['camp'] | null : CampaignArmy[K] };
 /**

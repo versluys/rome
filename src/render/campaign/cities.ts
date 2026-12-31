@@ -1,7 +1,7 @@
 // Which capitals and towns the map draws otherwise than their file has them (#352): those that have grown, and of his own also
 // what is going up and what he has built. All of it is what the engine says of a place (`places`) and of a city of his (`city`),
 // so a city he cannot see into shows its size and nothing else. No 3D and no page, so it is tested by itself.
-import type { CampaignApi, CampaignEvent, CampaignState, PlaceId, PlaceView } from '../../shared/campaign';
+import { type CampaignApi, type CampaignEvent, type CampaignState, type PlaceId, type PlaceView, type SideId, peopleOf } from '../../shared/campaign';
 import { BUILDINGS } from '../../shared/campaign';
 import type { FactionCode, SettlementSize } from '../../shared/hexmap';
 import type { City, CityLife, Craft } from '../map/settlements/grown';
@@ -15,19 +15,19 @@ export const SHOW_FIRST = false;
 type Engine = Pick<CampaignApi, 'places' | 'city' | 'newGame'>;
 type Stands = NonNullable<CityLife['stands']>;
 /** How each place is when a campaign begins. */
-export interface First { size(id: PlaceId): SettlementSize | undefined; holder(id: PlaceId): FactionCode | undefined; stands(id: PlaceId): Stands }
+export interface First { size(id: PlaceId): SettlementSize | undefined; holder(id: PlaceId): SideId | undefined; stands(id: PlaceId): Stands }
 
 const standsIn = (api: Pick<Engine, 'city'>, s: CampaignState, id: PlaceId): Stands => Object.fromEntries((api.city(s, id)?.buildings ?? []).flatMap(b => (b.level && b.building !== 'wall' ? [[b.building, b.level]] : []))); // everybody sees a wall, so `places` tells of it
 
 /** The first turn as the engine has it. A fresh campaign is only asked for when something has been built. `sizes`: of the settlement file. */
 export function firstOf(api: Engine, sizes: ReadonlyMap<PlaceId, SettlementSize>): First {
   const fresh = new Map<FactionCode, CampaignState>(), known = new Map<PlaceId, Stands>();
-  let holders: ReadonlyMap<PlaceId, FactionCode> | null = null;
+  let holders: ReadonlyMap<PlaceId, SideId> | null = null;
   const game = (f: FactionCode): CampaignState => { let s = fresh.get(f); if (!s) fresh.set(f, s = api.newGame({ seed: 1, faction: f, ...(f === 'valley' && { heir: 'livara' as const }) })); return s; };
-  const holder = (id: PlaceId): FactionCode | undefined => (holders ??= new Map([...api.places(game('valley')).values()].map(p => [p.id, p.faction]))).get(id);
+  const holder = (id: PlaceId): SideId | undefined => (holders ??= new Map([...api.places(game('valley')).values()].map(p => [p.id, p.faction]))).get(id);
   return {
     size: id => sizes.get(id), holder,
-    stands(id) { let b = known.get(id); if (!b) { const f = holder(id); known.set(id, b = f ? standsIn(api, game(f), id) : {}); } return b; },
+    stands(id) { let b = known.get(id); if (!b) { const f = holder(id); known.set(id, b = f ? standsIn(api, game(peopleOf(f)), id) : {}); } return b; },
   };
 }
 

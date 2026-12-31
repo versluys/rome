@@ -1,7 +1,6 @@
 // What the player is told while an order is carried out. Every event goes through here, so nothing he cannot
 // see gets out: another faction's march is cut to the part he saw, and never says where it is going.
-import { FACTION_NAMES, type CampaignArmy, type CampaignEvent, type CampaignState, type Sighting } from '../shared/campaign';
-import type { FactionCode } from '../shared/hexmap';
+import { FACTION_NAMES, type CampaignArmy, type CampaignEvent, type CampaignState, type Sighting, type SideId } from '../shared/campaign';
 import { ground } from './ground';
 import type { Land, Place } from './land';
 import { eyes, lookFrom, made, posts, sight, sizeOf } from './sight';
@@ -46,8 +45,8 @@ export class News {
   sees(s: CampaignState, hexes: readonly string[]): Sighting['detail'] | null { const see = eyes(this.l, s), all = hexes.map(see); return all.includes(null) ? null : all.includes('rough') ? 'rough' : 'full'; }
 
   /** What others have taken from each other in this order, in the order it fell. */
-  private readonly wins: { readonly place: Place; readonly by: FactionCode; readonly from: FactionCode }[] = [];
-  won(place: Place, by: FactionCode, from: FactionCode): void { this.wins.push({ place, by, from }); }
+  private readonly wins: { readonly place: Place; readonly by: SideId; readonly from: SideId }[] = [];
+  won(place: Place, by: SideId, from: SideId): void { this.wins.push({ place, by, from }); }
   /** One line for each pair of factions, at the end of the order. Who holds a region is common knowledge. A town that fell alone is told of only when he has found it. */
   tidings(): void {
     const told = this.wins.filter(w => w.place.kind === 'capital' || this.knows(w.place.hex)), pairs = [...new Set(told.map(w => `${w.by} ${w.from}`))];

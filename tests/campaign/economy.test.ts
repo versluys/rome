@@ -16,12 +16,12 @@ warlike('never'); // the accounts and the hunger of a realm nobody attacks: a lo
 const world = realWorld(), api = createCampaign(world), land = readLand(world);
 const game = (faction: FactionCode, seed = 1): Game => new Game(api, api.newGame({ seed, faction, ...(faction === 'valley' && { heir: 'tavian' as const }) }));
 const total = (ls: readonly AccountLine[]): number => ls.reduce((n, l) => n + l.amount, 0);
-const chest = (g: Game, f = g.s.player) => g.s.economy!.treasury[f];
+const chest = (g: Game, f = g.s.player) => g.s.economy!.treasury[f]!;
 const units = (s: CampaignState, f: FactionCode) => [...s.armies.filter(a => a.faction === f).flatMap(a => a.units), ...land.places.filter(p => (p.kind === 'capital' ? s.regions[p.key] : s.towns[p.key]) === f).flatMap(p => s.garrisons?.[p.id] ?? [])];
 const heads = (s: CampaignState, f: FactionCode): number => units(s, f).reduce((n, u) => n + u.men, 0);
 const seat = (f: FactionCode): string => land.posts[f][0]!.id;
 const with_ = (s: CampaignState, c: Partial<Economy>): CampaignState => ({ ...s, economy: { ...s.economy!, ...c } });
-const rich = (s: CampaignState, coin: number, grain = s.economy!.treasury[s.player].grain): CampaignState => with_(s, { treasury: { ...s.economy!.treasury, [s.player]: { coin, grain } } });
+const rich = (s: CampaignState, coin: number, grain = s.economy!.treasury[s.player]!.grain): CampaignState => with_(s, { treasury: { ...s.economy!.treasury, [s.player]: { coin, grain } } });
 const best = (c: CityView) => c.offers.find(o => o.turns === 3)!, plain = (c: CityView) => c.offers.find(o => o.turns === 1 && o.ok === true)!;
 
 describe('the accounts', () => {
@@ -317,10 +317,10 @@ describe('a guard that lacks a man', () => {
     expect(only.army('valley')).toMatchObject({ left });
     expect(only.army('valley').units[0]!.men).toBe(full[0]!.men);
     // With others in need too: as many as the region has, and then the army rests.
-    const both = new Game(api, worn(20)), more = api.city(both.s, at.id)!.refill!, had = both.s.economy!.treasury.valley.coin, men = (g: Game): number => g.army('valley').units.reduce((n, u) => n + u.men, 0), was = men(both);
+    const both = new Game(api, worn(20)), more = api.city(both.s, at.id)!.refill!, had = both.s.economy!.treasury.valley!.coin, men = (g: Game): number => g.army('valley').units.reduce((n, u) => n + u.men, 0), was = men(both);
     both.do({ kind: 'refill', place: at.id, units: more.units });
     expect(men(both) - was).toBe(more.men);
-    expect(had - both.s.economy!.treasury.valley.coin).toBe(more.coin);
+    expect(had - both.s.economy!.treasury.valley!.coin).toBe(more.coin);
     expect(more.men).toBeLessThan(21);
     expect(both.army('valley').left).toBe(0);
   });

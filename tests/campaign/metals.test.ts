@@ -1,5 +1,6 @@
 // Foundries, forges and better arms (#359): who begins with what, what smiths make and why they stand still, arming men, what
 // arms are worth where armies are compared, iron and finished pieces on the road, what stewards do, and saves. On the real map.
+import type { SideId } from '../../src/shared/campaign';
 import { describe, expect, it } from 'vitest';
 import { createCampaign } from '../../src/campaign';
 import { costOf, farBigger, strongest, typeOf } from '../../src/campaign/armies';
@@ -21,7 +22,7 @@ const world = realWorld(), api = createCampaign(world), land = readLand(world), 
 const start = (faction: FactionCode, seed = 1): CampaignState => api.newGame({ seed, faction, ...(faction === 'valley' && { heir: 'tavian' as const }) });
 const eco = (s: CampaignState, e: Partial<Economy>): CampaignState => ({ ...s, economy: { ...s.economy!, ...e } });
 const rich = (s: CampaignState, coin = 9000, f = s.player): CampaignState => eco(s, { treasury: { ...s.economy!.treasury, [f]: { coin, grain: 900 } } });
-const named = (name: string): Place => places.find(p => p.name === name)!, seat = (f: FactionCode): Place => places.find(p => p.seat && p.home === f)!;
+const named = (name: string): Place => places.find(p => p.name === name)!, seat = (f: SideId): Place => places.find(p => p.seat && p.home === f)!;
 /** Only these stores in the whole campaign, and these buildings on top of the start. One iron lies far away in the hands of others, as in any campaign since there are forges. */
 const lay = (s: CampaignState, stores: Record<string, Goods>, built: Record<string, Built> = {}): CampaignState => { const far = named(s.player === 'cascadia' ? 'Gabriel' : 'Rainier').id, all = { ...s.economy!.built, ...built }; return eco(s, { stores: { ...stores, [far]: { iron: 1, ...stores[far] } }, ...(Object.keys(all).length && { built: all }) }); };
 const game = (f: FactionCode, stores: Record<string, Goods>, built: Record<string, Built> = {}): Game => new Game(api, lay(rich(start(f)), stores, built));
@@ -162,7 +163,7 @@ describe('arming men', () => {
     expect(g.army('valley').left).toBe(left);
     expect(store(g, FRESNO).arms).toBeUndefined();
     expect(store(g, GABRIEL).arms).toBe(35 - need);
-    expect(g.s.economy!.treasury.valley.coin).toBe(9000 - need * KIT_COIN.arms);
+    expect(g.s.economy!.treasury.valley!.coin).toBe(9000 - need * KIT_COIN.arms);
     // Whoever has a piece pays only for the other, and the pieces are always in one order.
     g.do(arm(FRESNO, [a], { armor: true, arms: true }));
     expect(JSON.stringify(g.army('valley').units[0]!.kit)).toBe('{"arms":true,"armor":true}');
@@ -216,7 +217,7 @@ describe('arming men', () => {
     const t = g.s.economy!.training[0]!;
     expect(t.kit).toEqual({ arms: true });
     expect(store(g, GABRIEL).arms).toBe(12);
-    expect(g.s.economy!.treasury.valley.coin).toBe(9000 - price - 24);
+    expect(g.s.economy!.treasury.valley!.coin).toBe(9000 - price - 24);
     const back = new Game(api, g.s).do({ kind: 'cancel', training: t.id });
     expect(back.s.economy).toEqual(was.economy);
     for (let i = 0; i < 4; i++) g.do(end);
@@ -356,7 +357,7 @@ describe('saves', () => {
 describe('metal with a place', () => {
   it('the line on a place that is taken says what goes with it, for him and against him', () => {
     const SHASTA = places.find(p => p.name === 'Shasta')!, beside = (s: CampaignState): string => neighbours(SHASTA.hex).find(h => land.regionOf.has(h) && !s.armies.some(a => a.hex === h) && Number.isFinite(stepCost(land.map, h, SHASTA.hex, { season: 'spring' })))!;
-    const walk = (player: FactionCode, holder: FactionCode): Game => {
+    const walk = (player: FactionCode, holder: SideId): Game => {
       const s0 = lay(rich(start(player)), { [SHASTA.id]: { iron: 34, arms: 1, armor: 5 } }), { [SHASTA.id]: _, ...garrisons } = s0.garrisons!, by = player === holder ? 'basin' : player;
       const s = { ...s0, garrisons, regions: { ...s0.regions, [SHASTA.region]: holder }, armies: s0.armies.filter(a => a.faction === by).slice(0, 1) }, g = new Game(api, { ...s, armies: s.armies.map(a => ({ ...a, hex: beside(s) })) });
       return player === by ? g.do({ kind: 'march', army: g.s.armies[0]!.id, to: SHASTA.hex }) : g;

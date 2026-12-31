@@ -5,8 +5,7 @@
 //   3. That one sets out when it expects to win, by the rule that settles battles, and goes on while it still does. It asks again before each march.
 //   4. The aim ends with the place taken, and is dropped when it is hopeless, takes too long, or the seat is in danger.
 // treasurer.ts raises the men, stewards.ts moves the armies. Nothing here is ever told to the player.
-import { FACTION_NAMES, FACTIONS, seasonOf, type CampaignArmy, type CampaignState, type CampaignUnit, type WarAim } from '../shared/campaign';
-import type { FactionCode } from '../shared/hexmap';
+import { FACTION_NAMES, sidesOf, seasonOf, type CampaignArmy, type CampaignState, type CampaignUnit, type WarAim, type SideId } from '../shared/campaign';
 import { findPath, reach } from '../shared/march';
 import { inOrder, isGeneral, strongest, whoMarches, withArmy, withoutArmy } from './armies';
 import { sells } from './caravans';
@@ -23,6 +22,7 @@ import { chances, strength, type Circumstance } from './settle';
 import { gateOf, starved } from './sieges';
 import { garrisonSize } from './start';
 import { holds, type Port } from './water';
+import { portStartedWith, seatOf, startedWith, regionStartedWith } from './sides';
 
 type Units = readonly CampaignUnit[];
 /** Of a hundred battles so many are won by the attackers, by the rule that settles them. Nobody there is no battle. */
@@ -32,18 +32,18 @@ export const howWith = (l: Land, s: CampaignState, x: CampaignArmy): Circumstanc
 /** The scouts of a campaign saved before Dec 24, 2026 wait where they are to be chased. */
 export const scouts = (a: CampaignArmy): boolean => a.name.endsWith(SCOUTS_NAME);
 /** The armies of a faction that take orders, by id. */
-export const armiesOf = (s: CampaignState, f: FactionCode): CampaignArmy[] => s.armies.filter(a => a.faction === f && !scouts(a));
+export const armiesOf = (s: CampaignState, f: SideId): CampaignArmy[] => s.armies.filter(a => a.faction === f && !scouts(a));
 /** Those that can go for an aim: all but one that holds on to the faction's goal. */
-const freeOf = (l: Land, s: CampaignState, f: FactionCode): CampaignArmy[] => armiesOf(s, f).filter(a => { const p = l.placeAt.get(a.hex); return !p || !isGoal(l, f, p) || !holdsOn(l, s, a); });
+const freeOf = (l: Land, s: CampaignState, f: SideId): CampaignArmy[] => armiesOf(s, f).filter(a => { const p = l.placeAt.get(a.hex); return !p || !isGoal(l, s, f, p) || !holdsOn(l, s, a); });
 /** Land of a faction: every region it holds, and those that were its own from the start. */
-export const homeOf = (l: Land, s: CampaignState, f: FactionCode, hex: string): boolean => { const r = l.regionOf.get(hex); return !!r && (s.regions[r] === f || l.placeById.get(`capital:${r}`)?.home === f); };
+export const homeOf = (l: Land, s: CampaignState, f: SideId, hex: string): boolean => { const r = l.regionOf.get(hex); return !!r && (s.regions[r] === f || regionStartedWith(l, s, r) === f); };
 /** Armies he has to reckon with near a hex: the player's, and those of others that have come into his land. Two neighbors at their posts do not keep each other there for ever. */
-export const threats = (l: Land, s: CampaignState, f: FactionCode, hex: string): CampaignArmy[] => s.armies.filter(x => x.faction !== f && !friends(l, s, f, x.faction) && apart(x.hex, hex) <= STEWARD_WATCH && (x.faction === s.player || homeOf(l, s, f, x.hex)));
+export const threats = (l: Land, s: CampaignState, f: SideId, hex: string): CampaignArmy[] => s.armies.filter(x => x.faction !== f && !friends(l, s, f, x.faction) && apart(x.hex, hex) <= STEWARD_WATCH && (x.faction === s.player || homeOf(l, s, f, x.hex)));
 
 /** The war aim an army is out for. The player's faction has none, whatever a save says. */
 export const aimOf = (s: CampaignState, a: CampaignArmy): WarAim | undefined => { const aim = a.faction === s.player ? undefined : s.aims?.[a.faction]; return aim?.armies.includes(a.id) ? aim : undefined; };
 /** The state with another aim of a faction, or with none. */
-export function withAim(s: CampaignState, f: FactionCode, aim: WarAim | undefined): CampaignState {
+export function withAim(s: CampaignState, f: SideId, aim: WarAim | undefined): CampaignState {
   const { aims, ...rest } = s, { [f]: _, ...others } = aims ?? {}, next = aim ? { ...others, [f]: aim } : others;
   return Object.keys(next).length ? { ...rest, aims: next } : rest;
 }
@@ -51,34 +51,33 @@ export function withAim(s: CampaignState, f: FactionCode, aim: WarAim | undefine
 // ---- What he may want, and what it is worth ----
 
 /** They have metal from each other. With the player only as long as both still sell: he can end it, and so does a place he has taken. */
-const deals = (l: Land, s: CampaignState, f: FactionCode, g: FactionCode): boolean => trades(l, f, g) && (g !== s.player || (sells(l, s, f, g) && sells(l, s, g, f)));
+const deals = (l: Land, s: CampaignState, f: SideId, g: SideId): boolean => trades(l, s, f, g) && (g !== s.player || (sells(l, s, f, g) && sells(l, s, g, f)));
 /** Whether a steward may want a place: not his partner's, nor what a third has taken from the partner, or Tallas would come by tin mines that way. Not of a faction that has lost much or that another is after. What was his own he may always want. */
-function mayWant(l: Land, s: CampaignState, f: FactionCode, p: Place): boolean {
+function mayWant(l: Land, s: CampaignState, f: SideId, p: Place): boolean {
   const g = holderOf(s, p);
-  if (g === f || [g, p.home].some(x => allies(l, s, f, x) || deals(l, s, f, x)) || bound(s, f, g)) return false;
-  if (p.home === f || s.out?.[g] !== undefined) return true; // what stands alone (#344) anybody may take
-  const began = l.places.filter(x => x.kind === 'capital' && x.home === g).length, now = Object.values(s.regions).filter(x => x === g).length;
+  if (g === f || [g, startedWith(s, p)].some(x => allies(l, s, f, x) || deals(l, s, f, x)) || bound(s, f, g)) return false;
+  if (startedWith(s, p) === f || s.out?.[g] !== undefined) return true; // what stands alone (#344) anybody may take
+  const began = l.places.filter(x => x.kind === 'capital' && startedWith(s, x) === g).length, now = Object.values(s.regions).filter(x => x === g).length;
   if (now * 100 < began * STEWARD_SPARES) return false;
-  return !FACTIONS.some(x => { const other = x !== f && x !== s.player ? s.aims?.[x] : undefined, q = other && l.placeById.get(other.place); return !!q && q.home !== x && holderOf(s, q) === g; });
+  return !sidesOf(s).some(x => { const other = x !== f && x !== s.player ? s.aims?.[x] : undefined, q = other && l.placeById.get(other.place); return !!q && startedWith(s, q) !== x && holderOf(s, q) === g; });
 }
 /** A faction's own goal: the harbor in a mouth that decides who passes, when its own land lies on the water behind it and the mouth was another's from the start. Eric set it for Tallas, and on this map it is true of nobody else. */
-export const goalOf = (l: Land, f: FactionCode): Port | undefined => l.water.passages.find(p => p.port.home !== f && [...p.inside].some(h => { const r = l.regionOf.get(h); return !!r && l.placeById.get(`capital:${r}`)?.home === f; }))?.port;
+export const goalOf = (l: Land, s: CampaignState, f: SideId): Port | undefined => l.water.passages.find(p => portStartedWith(s, p.port) !== f && [...p.inside].some(h => { const r = l.regionOf.get(h); return !!r && regionStartedWith(l, s, r) === f; }))?.port;
 /** The player is close to winning (#344). The others make no new truce with him then, and turn on him together (Eric, Dec 26). */
 export const nearWin = (l: Land, s: CampaignState): boolean => {
-  const n = Object.values(s.regions).filter(f => f === s.player).length, goal = goalOf(l, s.player);
+  const n = Object.values(s.regions).filter(f => f === s.player).length, goal = goalOf(l, s, s.player);
   return n >= WIN.regions - TREATY.near || (!!goal && holds(s, goal) === s.player && n >= WIN.withGoal - 2);
 };
-export const seatOf = (l: Land, f: FactionCode): Place | undefined => l.places.find(p => p.seat && p.home === f);
 /** Whom he takes a harbor from: the town it belongs to, or else the capital of its region. */
 const portIn = (x: Port, p: Place): boolean => (x.town ? x.town.id === p.id : p.kind === 'capital' && p.region === x.region);
 /** The town with the harbor a faction wants most, or the capital of its region. */
-const isGoal = (l: Land, f: FactionCode, p: Place): boolean => { const x = goalOf(l, f); return !!x && (portIn(x, p) || (p.kind === 'capital' && p.region === x.region)); };
+const isGoal = (l: Land, s: CampaignState, f: SideId, p: Place): boolean => { const x = goalOf(l, s, f); return !!x && (portIn(x, p) || (p.kind === 'capital' && p.region === x.region)); };
 /** What a place is worth to a faction, in coin a turn. With a capital come its region and the towns that fall with it. */
-export function worth(l: Land, s: CampaignState, f: FactionCode, p: Place): number {
+export function worth(l: Land, s: CampaignState, f: SideId, p: Place): number {
   const g = holderOf(s, p), fall = p.kind === 'capital' ? l.places.filter(t => t.kind === 'town' && t.region === p.region && holderOf(s, t) === g && !garrisonOf(s, t.id).length && !s.armies.some(a => a.hex === t.hex)) : [];
-  const goal = goalOf(l, f), all = [p, ...fall], ports = l.water.ports.filter(x => holds(s, x) !== f && all.some(y => portIn(x, y)));
+  const goal = goalOf(l, s, f), all = [p, ...fall], ports = l.water.ports.filter(x => holds(s, x) !== f && all.some(y => portIn(x, y)));
   const n = all.reduce((k, x) => k + incomeOf(l, x, 'normal'), 0) + (p.kind === 'capital' ? AIM_WORTH.region : 0) + ports.reduce((k, x) => k + AIM_WORTH.harbor[x.quality] + (x === goal ? AIM_WORTH.goal : 0), 0);
-  return p.home !== f ? n : Math.floor((n * (p.seat ? AIM_WORTH.seat : AIM_WORTH.own)) / 100);
+  return startedWith(s, p) !== f ? n : Math.floor((n * (p.seat ? AIM_WORTH.seat : AIM_WORTH.own)) / 100);
 }
 
 // ---- How strong he is, and they are ----
@@ -99,7 +98,7 @@ export function chanceAt(l: Land, s: CampaignState, units: Units, p: Place): num
   return Math.min(odds(units, behind, gateOf(s, p)), ...near.map(x => odds(units, x.units, howWith(l, s, x))));
 }
 /** The armies that go for a place: those that go already and then the strongest, until they are sure enough. One stays at home if he has more than one. */
-function band(l: Land, s: CampaignState, f: FactionCode, p: Place, had: readonly number[] = []): CampaignArmy[] {
+function band(l: Land, s: CampaignState, f: SideId, p: Place, had: readonly number[] = []): CampaignArmy[] {
   const force = new Map(s.armies.map(a => [a.id, strength(a.units)])), all = freeOf(l, s, f).sort((a, b) => Number(had.includes(b.id)) - Number(had.includes(a.id)) || force.get(b.id)! - force.get(a.id)! || a.id - b.id), out: CampaignArmy[] = [];
   for (const a of all.slice(0, Math.max(1, armiesOf(s, f).length - 1))) {
     if (out.length && chanceAt(l, s, best(unitsOf(out)), p) >= STEWARD_WAR.sure) break;
@@ -112,25 +111,25 @@ function band(l: Land, s: CampaignState, f: FactionCode, p: Place, had: readonly
 // ---- The seat ----
 
 /** Those who are at the seat and stay there: its garrison and the armies that are not out for the aim. */
-const guards = (s: CampaignState, seat: Place, out: readonly number[]): CampaignArmy[] => s.armies.filter(a => a.faction === seat.home && a.hex === seat.hex && !out.includes(a.id));
+const guards = (s: CampaignState, seat: Place, out: readonly number[]): CampaignArmy[] => s.armies.filter(a => a.faction === startedWith(s, seat) && a.hex === seat.hex && !out.includes(a.id));
 /** An enemy is near who would take the seat from those who stayed. */
-function inDanger(l: Land, s: CampaignState, f: FactionCode, out: readonly number[]): boolean {
-  const seat = seatOf(l, f);
+function inDanger(l: Land, s: CampaignState, f: SideId, out: readonly number[]): boolean {
+  const seat = seatOf(l, s, f);
   if (!seat || holderOf(s, seat) !== f) return false;
   const stay = [...unitsOf(guards(s, seat, out)), ...garrisonOf(s, seat.id)];
   return threats(l, s, f, seat.hex).some(x => odds(x.units, stay, gateOf(s, seat)) >= 50);
 }
 /** Somebody guards the seat, or nobody is near who could take it from its garrison. A seat that is lost needs no guard. */
-function guarded(l: Land, s: CampaignState, f: FactionCode, out: readonly number[]): boolean {
-  const seat = seatOf(l, f);
+function guarded(l: Land, s: CampaignState, f: SideId, out: readonly number[]): boolean {
+  const seat = seatOf(l, s, f);
   if (!seat || holderOf(s, seat) !== f || guards(s, seat, out).length) return true;
   return !s.armies.some(x => x.faction !== f && !friends(l, s, f, x.faction) && apart(x.hex, seat.hex) <= AIM_GUARD && odds(x.units, garrisonOf(s, seat.id), gateOf(s, seat)) >= 50);
 }
 
 /** An army in a capital it has won, or in the town of its faction's goal, stays there while an enemy is near who would take it from the garrison, as long as somebody else guards the seat. */
 export function holdsOn(l: Land, s: CampaignState, a: CampaignArmy): boolean {
-  const p = cityOf(l, s, a), seat = seatOf(l, a.faction);
-  if (!p || p.home === a.faction || (p.kind === 'town' && !isGoal(l, a.faction, p)) || !seat || holderOf(s, seat) !== a.faction || !guards(s, seat, [a.id]).length) return false;
+  const p = cityOf(l, s, a), seat = seatOf(l, s, a.faction);
+  if (!p || startedWith(s, p) === a.faction || (p.kind === 'town' && !isGoal(l, s, a.faction, p)) || !seat || holderOf(s, seat) !== a.faction || !guards(s, seat, [a.id]).length) return false;
   return s.armies.some(x => x.faction !== a.faction && !friends(l, s, a.faction, x.faction) && apart(x.hex, p.hex) <= STEWARD_WATCH && odds(x.units, garrisonOf(s, p.id), gateOf(s, p)) >= 50);
 }
 
@@ -149,7 +148,7 @@ function musterFor(l: Land, s: CampaignState, a: CampaignArmy, from: ReadonlyMap
 /** With the land of all others he is at peace with closed to him, and that of its holder open, as it is in the war. */
 const getsThere = (l: Land, s: CampaignState, a: CampaignArmy, p: Place): boolean => { const g = holderOf(s, p); return !s.relations || !!findPath(openMap(l, withRelation(s, a.faction, g, { stance: 'war', since: s.turn }), a), a.hex, p.hex, whoMarches(s, a)); };
 
-function choose(l: Land, start: CampaignState, f: FactionCode): CampaignState {
+function choose(l: Land, start: CampaignState, f: SideId): CampaignState {
   if (seasonOf(start.turn) === 'winter') return start;
   const first = roll(start.rng), s = { ...start, rng: first.rng }, lead = freeOf(l, s, f).reduce<CampaignArmy | undefined>((x, y) => (x && strength(x.units) >= strength(y.units) ? x : y), undefined);
   if (first.value % 100 >= STEWARD_WAR.looks || !lead) return s;
@@ -169,7 +168,7 @@ function choose(l: Land, start: CampaignState, f: FactionCode): CampaignState {
 }
 
 /** The armies that have met become one: the best twenty units, those among them who are inside and not of the garrison. The one with a general, or else the oldest, takes them in. What finds no room stays another army. */
-function join(l: Land, start: CampaignState, f: FactionCode, aim: WarAim): CampaignState {
+function join(l: Land, start: CampaignState, f: SideId, aim: WarAim): CampaignState {
   const at = l.placeAt.get(aim.muster), here = armiesOf(start, f).filter(a => a.hex === aim.muster && aim.armies.includes(a.id)), into = here.find(a => a.units.some(isGeneral)) ?? here[0];
   if (!into) return start;
   let s = start;
@@ -191,7 +190,7 @@ export function worthIt(l: Land, s: CampaignState, a: CampaignArmy, aim: WarAim)
 }
 
 /** What has become of an aim by the start of a turn. */
-function pursue(l: Land, start: CampaignState, f: FactionCode, aim: WarAim, news: News): CampaignState {
+function pursue(l: Land, start: CampaignState, f: SideId, aim: WarAim, news: News): CampaignState {
   const p = l.placeById.get(aim.place), drop = withAim(start, f, undefined);
   if (!p || !mayWant(l, drop, f, p) || start.turn - aim.since >= AIM_TURNS) return drop;
   if (aim.stage === 'attack') {
@@ -218,8 +217,8 @@ function tire(l: Land, start: CampaignState, news: News): CampaignState {
   let s = start;
   if (!s.relations) return s;
   const near = nearWin(l, s);
-  const after = (a: FactionCode, b: FactionCode): boolean => { const x = s.aims?.[a], p = x && l.placeById.get(x.place); return !!p && holderOf(s, p) === b; };
-  for (const a of FACTIONS) for (const b of FACTIONS) {
+  const after = (a: SideId, b: SideId): boolean => { const x = s.aims?.[a], p = x && l.placeById.get(x.place); return !!p && holderOf(s, p) === b; };
+  for (const a of sidesOf(s)) for (const b of sidesOf(s)) {
     if (a >= b || a === s.player || b === s.player || s.out?.[a] !== undefined || s.out?.[b] !== undefined || stanceOf(s, a, b) !== 'war' || (!near && (s.turn - relationOf(s, a, b)!.since < TREATY.ends || after(a, b) || after(b, a)))) continue;
     s = truce(s, a, b, TREATY.usual);
     if (near) for (const [x, y] of [[a, b], [b, a]] as const) if (after(x, y)) s = withAim(s, x, undefined);
@@ -231,7 +230,7 @@ function tire(l: Land, start: CampaignState, news: News): CampaignState {
 /** When a turn begins, before anybody marches: every steward looks at his aim, or for one. */
 export function setAims(l: Land, start: CampaignState, news: News): CampaignState {
   let s = start.aims?.[start.player] ? withAim(start, start.player, undefined) : start;
-  for (const f of FACTIONS) {
+  for (const f of sidesOf(s)) {
     if (f === s.player || s.out?.[f] !== undefined) continue;
     const aim = s.aims?.[f];
     if (aim) s = pursue(l, s, f, aim, news);

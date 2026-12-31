@@ -3,7 +3,7 @@
 // first with the ram, then with the men on deck too. What follows is the same for a battle that was played. A faster and
 // weaker fleet slips away before it starts. The seed comes from the campaign's own random numbers, so the same campaign
 // has the same battle. Whole numbers only.
-import { seasonOf, type CampaignArmy, type CampaignFleet, type CampaignOrder, type CampaignState, type PendingSeaBattle, type SeaBattleReport, type SeaFilm, type SeaSettleOffer, type SeaSide, type SettleLosses, type Ship } from '../shared/campaign';
+import { seasonOf, type CampaignArmy, type CampaignFleet, type CampaignOrder, type CampaignState, type PendingSeaBattle, type SeaBattleReport, type SeaFilm, type SeaSettleOffer, type SeaSide, type SettleLosses, type Ship, peopleOf } from '../shared/campaign';
 import type { SeaBattleResult, SeaBattleSetup, ShipOutcome } from '../shared/naval';
 import type { Side } from '../shared/battle';
 import { men, menOf } from './armies';
@@ -186,7 +186,7 @@ function follow(l: Land, s: CampaignState, b: PendingSeaBattle, ended: Ended, ne
 export function setup(l: Land, s: CampaignState): SeaBattleSetup | null {
   const b = s.seaBattle;
   if (!b) return null;
-  const sides = atOdds(s, b), force = (all: readonly CampaignFleet[]): SeaBattleSetup['sides'][0] => ({ faction: all[0]!.faction, name: all[0]!.name, squadrons: asOne(all).ships.map(({ id, t, name, hull }) => ({ id, t, name, hull, ships: SQUADRON_SHIPS })) });
+  const sides = atOdds(s, b), force = (all: readonly CampaignFleet[]): SeaBattleSetup['sides'][0] => ({ faction: peopleOf(all[0]!.faction), name: all[0]!.name, squadrons: asOne(all).ships.map(({ id, t, name, hull }) => ({ id, t, name, hull, ships: SQUADRON_SHIPS })) });
   return { seed: b.seed, sides: [force(sides[0]), force(sides[1])], player: sides[0][0]!.faction === s.player ? 0 : 1, where: atSea(l, new News(l, s), b.hex) };
 }
 

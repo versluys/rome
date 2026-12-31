@@ -1,7 +1,9 @@
 // How a campaign ends (#344): winning by regions or by the goal, losing, and a faction that is eliminated.
+import type { SideId } from '../../src/shared/campaign';
 import { describe, expect, it } from 'vitest';
 import { createCampaign } from '../../src/campaign';
-import { goalOf, seatOf } from '../../src/campaign/aims';
+import { goalOf } from '../../src/campaign/aims';
+import { seatOf } from '../../src/campaign/sides';
 import { isGeneral } from '../../src/campaign/armies';
 import { isOut } from '../../src/campaign/ending';
 import { garrisonOf, holderOf } from '../../src/campaign/places';
@@ -13,16 +15,16 @@ import { realWorld, reload } from './world';
 
 const api = createCampaign(realWorld());
 const fresh = (faction: FactionCode): CampaignState => api.newGame({ seed: 7, faction, ...(faction === 'valley' && { heir: 'livara' as const }) });
-const seat = (f: FactionCode) => seatOf(land, f)!;
+const seat = (f: SideId) => seatOf(land, fresh('basin'), f)!;
 /** The faction holds exactly `n` regions, its own first. What is over goes to `to`. */
-function holding(s: CampaignState, f: FactionCode, n: number, to: FactionCode): CampaignState {
+function holding(s: CampaignState, f: SideId, n: number, to: SideId): CampaignState {
   const ids = Object.keys(s.regions).sort((a, b) => Number(s.regions[b] === f) - Number(s.regions[a] === f) || (a < b ? -1 : 1)), own = [seat(f).key, ...ids.filter(r => r !== seat(f).key)], keep = FACTIONS.filter(x => x !== f).map(x => seat(x).key);
   const mine = new Set(own.filter(r => !keep.includes(r)).slice(0, n));
   return { ...s, regions: Object.fromEntries(Object.entries(s.regions).map(([r, x]) => [r, mine.has(r) ? f : x === f ? to : x])) };
 }
-const give = (s: CampaignState, region: string, f: FactionCode): CampaignState => ({ ...s, regions: { ...s.regions, [region]: f } });
-const noGenerals = (s: CampaignState, f: FactionCode): CampaignState => ({ ...s, armies: s.armies.map(a => (a.faction === f ? { ...a, units: a.units.filter(u => !isGeneral(u)) } : a)).filter(a => a.units.length) });
-const noArmies = (s: CampaignState, f: FactionCode): CampaignState => ({ ...s, armies: s.armies.filter(a => a.faction !== f) });
+const give = (s: CampaignState, region: string, f: SideId): CampaignState => ({ ...s, regions: { ...s.regions, [region]: f } });
+const noGenerals = (s: CampaignState, f: SideId): CampaignState => ({ ...s, armies: s.armies.map(a => (a.faction === f ? { ...a, units: a.units.filter(u => !isGeneral(u)) } : a)).filter(a => a.units.length) });
+const noArmies = (s: CampaignState, f: SideId): CampaignState => ({ ...s, armies: s.armies.filter(a => a.faction !== f) });
 /** An order that changes nothing of this. */
 function look(s: CampaignState): { s: CampaignState; events: readonly CampaignEvent[]; ends: (string | undefined)[] } {
   const r = api.apply(s, { kind: 'tax', level: s.economy!.taxes[s.player] === 'low' ? 'normal' : 'low' });
@@ -30,7 +32,7 @@ function look(s: CampaignState): { s: CampaignState; events: readonly CampaignEv
   return { s: r.state, events: r.events, ends: r.events.filter(e => e.kind === 'end').map(e => e.end) };
 }
 /** A state in which `f` is out already. */
-const without = (s: CampaignState, f: FactionCode, by: FactionCode): CampaignState => look(noGenerals(give(s, seat(f).key, by), f)).s;
+const without = (s: CampaignState, f: SideId, by: SideId): CampaignState => look(noGenerals(give(s, seat(f).key, by), f)).s;
 
 describe('eliminating a faction', () => {
   it('takes its seat and every general in the field, not one of the two', () => {
@@ -83,7 +85,7 @@ describe('winning', () => {
     expect(api.summary(won).ended).toBe('won');
   });
   it('by the goal is for Tallas: the port, the seat and its regions, with nobody out', () => {
-    const goal = goalOf(land, 'basin')!, port = (s: CampaignState, f: FactionCode): CampaignState => (goal.town ? { ...s, towns: { ...s.towns, [goal.town.key]: f } } : give(s, goal.region, f));
+    const goal = goalOf(land, fresh('basin'), 'basin')!, port = (s: CampaignState, f: SideId): CampaignState => (goal.town ? { ...s, towns: { ...s.towns, [goal.town.key]: f } } : give(s, goal.region, f));
     const s = holding(fresh('basin'), 'basin', WIN.withGoal, 'southland');
     expect(look(port(s, 'cascadia')).s.victory).toBeUndefined();
     expect(look(port(holding(fresh('basin'), 'basin', WIN.withGoal - 1, 'southland'), 'basin')).s.victory).toBeUndefined();
@@ -98,7 +100,7 @@ describe('winning', () => {
 });
 
 describe('losing', () => {
-  const bare = (s: CampaignState, f: FactionCode, to: FactionCode): CampaignState => ({ ...s, regions: Object.fromEntries(Object.entries(s.regions).map(([r, x]) => [r, x === f ? to : x])), towns: Object.fromEntries(Object.entries(s.towns).map(([t, x]) => [t, x === f ? to : x])) });
+  const bare = (s: CampaignState, f: SideId, to: SideId): CampaignState => ({ ...s, regions: Object.fromEntries(Object.entries(s.regions).map(([r, x]) => [r, x === f ? to : x])), towns: Object.fromEntries(Object.entries(s.towns).map(([t, x]) => [t, x === f ? to : x])) });
   it('takes no capital and no army. The seat alone does not do it', () => {
     const s = fresh('valley'), noSeat = look(give(s, seat('valley').key, 'basin'));
     expect(isOut(noSeat.s, 'valley')).toBe(false);

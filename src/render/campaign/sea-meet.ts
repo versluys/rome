@@ -1,8 +1,7 @@
 // The card before a sea battle of the player's (#379): who has met whom, as far as he can see, what settling brings, and whether
 // he can fight it himself. The twin of fight.ts. What he does not see of the enemy is not here either: the setup for the battle knows
 // it all, and only the names, the colors and the place are read from it.
-import { FACTION_NAMES, type CampaignState, type SeaApi, type SeaSettleOffer, type SettleLoss, type ShipView } from '../../shared/campaign';
-import type { FactionCode } from '../../shared/hexmap';
+import { FACTION_NAMES, type CampaignState, type SeaApi, type SeaSettleOffer, type SettleLoss, type ShipView, type SideId, peopleOf } from '../../shared/campaign';
 import { MOST_SQUADRONS } from '../../shared/naval';
 import type { Side } from '../../shared/battle';
 import { h } from '../../ui/aar/dom';
@@ -16,7 +15,7 @@ import { called, count, menOf } from './seen';
 
 type Seas = Pick<SeaApi, 'fleets' | 'battle' | 'ships'>;
 /** One side: the fleets that fight as one, the one that leads first. */
-export interface SeaParty { readonly faction: FactionCode; readonly fleets: readonly SeenFleet[] }
+export interface SeaParty { readonly faction: SideId; readonly fleets: readonly SeenFleet[] }
 export interface SeaMeeting {
   /** Side 0 sailed at the other. */ readonly sides: readonly [SeaParty, SeaParty]; readonly me: Side;
   /** "off the Willapa region". */ readonly where: string;
@@ -73,8 +72,8 @@ export const seaHelp = (m: SeaMeeting, o: SeaSettleOffer | null): string => join
 
 // ---- on the page ----
 
-const mark = (x: SeenShip, f: FactionCode): HTMLElement => {
-  const hurt = x.hull < 100, tip = `${x.name}\t${hurt ? `${x.hull} of 100 left of its hull.` : 'Whole.'}`, el = h('li', { class: hurt ? (x.hull <= 50 ? 'hurt bad' : 'hurt') : '', 'data-tip': tip, 'aria-label': tip.replace('\t', ': ') }, sign(x.t as Navy, f), hurt && h('u', { 'aria-hidden': 'true' }), hurt && h('small', { text: `${x.hull}%` }));
+const mark = (x: SeenShip, f: SideId): HTMLElement => {
+  const hurt = x.hull < 100, tip = `${x.name}\t${hurt ? `${x.hull} of 100 left of its hull.` : 'Whole.'}`, el = h('li', { class: hurt ? (x.hull <= 50 ? 'hurt bad' : 'hurt') : '', 'data-tip': tip, 'aria-label': tip.replace('\t', ': ') }, sign(x.t as Navy, peopleOf(f)), hurt && h('u', { 'aria-hidden': 'true' }), hurt && h('small', { text: `${x.hull}%` }));
   el.style.setProperty('--h', `${x.hull}%`);
   return el;
 };

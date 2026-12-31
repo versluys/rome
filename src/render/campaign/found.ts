@@ -2,7 +2,7 @@
 // this campaign as the map draws them. Whether it can be done, what it costs and how long it takes is all in the engine's
 // `SiteView`, and why not is in the engine's words. Strings and orders only, no 3D and no page, so it is tested by itself.
 import { TYPES } from '../../data/units';
-import { FACTION_NAMES, type CampaignApi, type CampaignEvent, type CampaignOrder, type CampaignState, type SiteView } from '../../shared/campaign';
+import { FACTION_NAMES, type CampaignApi, type CampaignEvent, type CampaignOrder, type CampaignState, type SiteView, peopleOf } from '../../shared/campaign';
 import { joinTips } from '../../ui/tip';
 import type { PanelAct, PanelFact, PanelState } from '../map/army/panel';
 import type { Row } from '../map/holdings';
@@ -19,8 +19,8 @@ export const sitesAt = (api: Pick<CampaignApi, 'sites'>, s: CampaignState): Read
 export function newTowns(api: Pick<CampaignApi, 'sites' | 'places'>, s: CampaignState): NewTown[] {
   if (!s.founded) return [];
   return [
-    ...[...api.places(s).values()].flatMap((p): NewTown[] => (p.founded ? [{ id: p.id.slice(p.id.indexOf(':') + 1), name: p.name, hex: p.hex, region: p.region, by: p.faction, size: p.size ?? 1 }] : [])),
-    ...(api.sites?.(s) ?? []).flatMap((x): NewTown[] => (x.building ? [{ id: x.id, name: x.name, hex: x.hex, region: x.region, by: x.building.by, size: 1, turns: x.building.turns }] : [])),
+    ...[...api.places(s).values()].flatMap((p): NewTown[] => (p.founded ? [{ id: p.id.slice(p.id.indexOf(':') + 1), name: p.name, hex: p.hex, region: p.region, by: peopleOf(p.faction), size: p.size ?? 1 }] : [])),
+    ...(api.sites?.(s) ?? []).flatMap((x): NewTown[] => (x.building ? [{ id: x.id, name: x.name, hex: x.hex, region: x.region, by: peopleOf(x.building.by), size: 1, turns: x.building.turns }] : [])),
   ];
 }
 /** The same while the news of an order is told: only the town that this news is about has changed. One that was burnt down smokes until the next order. */
@@ -89,7 +89,7 @@ export function pickSettlers(units: readonly SeenUnit[], able: readonly number[]
 /** The panel while he picks who stays. `first`: the cards that come first, because they were picked for him. `order`: what the gold button does. Missing while the engine would refuse it. */
 export function foundWords(api: Pick<CampaignApi, 'apply'>, s: CampaignState, site: SiteView, army: OwnArmy, picks: ReadonlySet<number>, touch: boolean, first: readonly number[] = []): { readonly state: PanelState; readonly able: readonly SeenUnit[]; readonly order?: FoundOrder } {
   const o = site.offer!, a = o.armies.find(x => x.army === army.id)!, able = a.ok === true ? army.units.filter(u => a.units.includes(u.id)).sort((x, y) => Number(first.includes(y.id)) - Number(first.includes(x.id))) : [], leave: PanelAct = { id: LEAVE_ACT, label: 'Cancel', small: true };
-  const price: PanelFact[] = [{ text: cost(o), tip: `Paid at once. You have ${s.economy!.treasury[s.player].coin.toLocaleString('en-US')}.` }, { text: `Stands in ${turns(o.turns)}`, tip: GUARD }];
+  const price: PanelFact[] = [{ text: cost(o), tip: `Paid at once. You have ${(s.economy!.treasury[s.player]?.coin ?? 0).toLocaleString('en-US')}.` }, { text: `Stands in ${turns(o.turns)}`, tip: GUARD }];
   if (a.ok !== true) return { able, state: { name: shortName(army), title: `Not yet: ${site.name}`, asks: true, facts: [{ text: `Takes ${range(o)}` }, ...price], lines: [a.ok], blocked: true, acts: [leave] } };
   const mine = able.filter(u => picks.has(u.id)), men = menOf({ units: mine }), [least, most] = o.men, fits = men >= least && men <= most;
   const order: FoundOrder = { kind: 'found', army: army.id, settlers: mine.map(u => u.id) }, r = api.apply(s, order), whole = mine.length === army.units.length;

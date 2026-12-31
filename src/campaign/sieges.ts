@@ -2,8 +2,7 @@
 // is shut. An army camps beside it, builds a ram or a roof for sappers, and has it with it when it attacks that place from there the
 // season after. Without one it has only axes. The battle itself is the Sim's (docs/sim-spec.md). What a siege battle that nobody plays
 // comes to is in settle.ts. A place without such a wall is fought for as ever, with its gate open.
-import { FACTION_NAMES, SIEGE_ENGINES, type CampaignArmy, type CampaignState, type CampaignUnit, type CampOffer, type PendingBattle, type SiegeEngine } from '../shared/campaign';
-import type { FactionCode } from '../shared/hexmap';
+import { FACTION_NAMES, SIEGE_ENGINES, type CampaignArmy, type CampaignState, type CampaignUnit, type CampOffer, type PendingBattle, type SiegeEngine, type SideId } from '../shared/campaign';
 import { neighbours, stepCost } from '../shared/march';
 import { men, menOf, strongest, typeOf, whoMarches, withArmy } from './armies';
 import { walled } from './built';
@@ -99,6 +98,6 @@ export function built(l: Land, s: CampaignState, news: News): void {
 
 /** Somebody holds out behind a wall of stone, and this army has nothing ready to break in with. An empty city is simply taken. */
 export function needsCamp(s: CampaignState, a: CampaignArmy, p: Place): boolean {
-  const holder: FactionCode = holderOf(s, p);
+  const holder: SideId = holderOf(s, p);
   return holder !== a.faction && walled(s, p) && !engineAt(s, a, p) && (garrisonOf(s, p.id).length > 0 || !!strongest(s.armies.filter(x => x.hex === p.hex && x.faction === holder)));
 }

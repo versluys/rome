@@ -3,8 +3,8 @@
 //   - A foundry makes bronze of copper and tin, and a forge arms of iron, and armor of iron and bronze.
 //   - Smiths, and cities that arm men, take from their own stores, and then from the nearest of their faction's cities they are
 //     joined to through land of its own. So nobody has to push metal about, and nothing is left lying where no smith is.
-import type { CampaignState, Good, Goods, PlaceId } from '../shared/campaign';
-import type { FactionCode, OreSite } from '../shared/hexmap';
+import { peopleOf, sidesOf, type CampaignState, type Good, type Goods, type PlaceId, type SideId } from '../shared/campaign';
+import type { OreSite } from '../shared/hexmap';
 import { neighbours, stepCost } from '../shared/march';
 import { costOf, typeOf } from './armies';
 import { knowSmiths, levelOf } from './built';
@@ -33,9 +33,9 @@ export const metalFor = (t: string, n: number): Partial<Record<Metalwork, number
 /** Goods men can be armed with. */
 export type Metalwork = 'bronze' | Piece;
 /** The faction fields units that are armed with bronze. */
-export const fieldsBronze = (f: FactionCode): boolean => START_LIST[f].units.some(u => costOf(u.t).bronze);
+export const fieldsBronze = (f: SideId): boolean => START_LIST[peopleOf(f)].units.some(u => costOf(u.t).bronze);
 /** Bronze its forges never make armor of: what its men need, or its elite alone. */
-export const keptBronze = (f: FactionCode): number => (fieldsBronze(f) ? FORGE_LEAVES : costOf(ELITES[f]).bronze ?? 0);
+export const keptBronze = (f: SideId): number => (fieldsBronze(f) ? FORGE_LEAVES : costOf(ELITES[peopleOf(f)]).bronze ?? 0);
 
 // ---- Mines ----
 
@@ -85,8 +85,8 @@ export function withStores(l: Land, s: CampaignState): CampaignState {
     return !old ? s : first(knowSmiths(l, s), ['iron']);
   }
   let next = first({ ...s, economy: { ...s.economy, stores: {} } }, ['copper', 'tin', 'iron']);
-  for (const f of Object.keys(START_LIST) as FactionCode[]) {
-    const at = [...l.posts[f], ...l.places.filter(p => p.kind === 'capital')].find(p => holderOf(s, p) === f);
+  for (const f of sidesOf(s)) {
+    const at = [...l.posts[peopleOf(f)], ...l.places.filter(p => p.kind === 'capital')].find(p => holderOf(s, p) === f);
     if (at && fieldsBronze(f)) next = stock(next, at.id, { bronze: START_BRONZE });
   }
   return next;
@@ -153,17 +153,17 @@ export const arm = (l: Land, s: CampaignState, p: Place, bronze: number): Campai
 // ---- Smiths ----
 
 /** Pieces a faction makes in a turn in a forge of a level. */
-export const forgeMakes = (f: FactionCode, level: number): number => (level ? (SMITH_WAYS[f]?.makes ?? FORGE_MAKES)[level - 1]! : 0);
+export const forgeMakes = (f: SideId, level: number): number => (level ? (SMITH_WAYS[peopleOf(f)]?.makes ?? FORGE_MAKES)[level - 1]! : 0);
 /** Iron a faction needs for so many pieces, and how many pieces it gets out of so much iron. */
-export const ironFor = (f: FactionCode, pieces: number): number => Math.ceil(pieces / (SMITH_WAYS[f]?.saves ?? 1));
-export const piecesFrom = (f: FactionCode, iron: number): number => iron * (SMITH_WAYS[f]?.saves ?? 1);
+export const ironFor = (f: SideId, pieces: number): number => Math.ceil(pieces / (SMITH_WAYS[peopleOf(f)]?.saves ?? 1));
+export const piecesFrom = (f: SideId, iron: number): number => iron * (SMITH_WAYS[peopleOf(f)]?.saves ?? 1);
 
 /** What a foundry or a forge makes in a turn and what it takes for it. `why`: why it makes nothing, or no armor though it could. `less`: why it makes less than it could. `full`: it makes nothing because its city is full of it. `able`: what a forge can make next turn, or has a full store of. `lacks`: what it stands still for want of. */
 export interface Shop { readonly building: 'foundry' | 'forge'; readonly makes: Goods; readonly uses: Goods; readonly why?: string; readonly less?: string; readonly full?: true; readonly able?: readonly Piece[]; readonly lacks?: readonly Good[] }
 export type Shops = ReadonlyMap<PlaceId, readonly Shop[]>;
 
 /** The end of a turn for mines and smiths, of everybody or of one faction. Mines first, then foundries, then forges, each in the order of the places. `spilt`: what the mines gave and no city had room for. */
-export function workAll(l: Land, s: CampaignState, only?: FactionCode): { readonly s: CampaignState; readonly shops: Shops; readonly spilt: Goods } {
+export function workAll(l: Land, s: CampaignState, only?: SideId): { readonly s: CampaignState; readonly shops: Shops; readonly spilt: Goods } {
   const now = new Map<PlaceId, Shelf>(), shelf = (p: Place): Shelf => { let x = now.get(p.id); if (!x) now.set(p.id, x = { ...storeOf(s, p.id) }); return x; };
   const has = (p: Place, g: Good): number => (now.get(p.id) ?? storeOf(s, p.id))[g] ?? 0, add = (p: Place, g: Good, n: number): void => { if (n) shelf(p)[g] = has(p, g) + n; };
   const counts = (p: Place): boolean => !only || holderOf(s, p) === only, room = (p: Place, g: Good): number => Math.max(0, STORE_MOST - has(p, g));

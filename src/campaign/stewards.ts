@@ -8,8 +8,7 @@
 //   4. With neither it goes where the armies meet for the war aim if it takes part, and else to its post.
 //   5. Two who trade metal never fight (`friends` in places.ts).
 //   6. Men who fled into a capital or were trained there come out again as an army when enough of them are there and nobody stops them.
-import { FACTIONS, type CampaignArmy, type CampaignState } from '../shared/campaign';
-import type { FactionCode } from '../shared/hexmap';
+import { peopleOf, sidesOf, type CampaignArmy, type CampaignState, type SideId } from '../shared/campaign';
 import { reach } from '../shared/march';
 import { aimOf, armiesOf, holdsOn, homeOf, howWith, odds, onward, scouts, threats, withAim, worthIt } from './aims';
 import { inOrder, isGeneral, menOf, strongest, typeOf, whoMarches, withArmy, withoutArmy } from './armies';
@@ -24,6 +23,7 @@ import { ARMY_UNITS, START_LIST, STEWARD_EVEN, STEWARD_SALLY, STEWARD_TURNS } fr
 import type { Circumstance } from './settle';
 import { camp, gateOf, needsCamp } from './sieges';
 import { garrisonSize } from './start';
+import { startedWith } from './sides';
 
 type Men = Pick<CampaignArmy, 'units'>;
 /** He expects to win, by the rule that settles battles, against the player's men as against anybody's. */
@@ -38,13 +38,13 @@ const guards = (s: CampaignState, a: CampaignArmy): CampaignArmy[] => armiesOf(s
  */
 export function postOf(l: Land, s: CampaignState, a: CampaignArmy): Place | undefined {
   const free = guards(s, a), held = (p: Place | undefined) => p && holderOf(s, p) === a.faction;
-  for (const p of l.posts[a.faction]) {
+  for (const p of l.posts[peopleOf(a.faction)]) {
     const x = free.find(y => y.hex === p.hex) ?? free.find(y => y.goal === p.hex) ?? free[0];
     if (!held(p) || !x) continue;
     if (x.id === a.id) return p;
     free.splice(free.indexOf(x), 1);
   }
-  return [l.posts[a.faction][0], ...l.places.filter(p => p.kind === 'capital')].find(held);
+  return [l.posts[peopleOf(a.faction)][0], ...l.places.filter(p => p.kind === 'capital')].find(held);
 }
 
 /** Where a steward sends an army, best first. Empty when it stays where it is. */
@@ -52,13 +52,13 @@ export function orders(l: Land, s: CampaignState, a: CampaignArmy): string[] {
   if (scouts(a)) return a.goal ? [a.goal] : [];
   const aim = aimOf(s, a);
   if (aim?.stage === 'attack') return worthIt(l, s, a, aim) ? onward(l, s, a, aim) : [];
-  const f: FactionCode = a.faction, foes = s.armies.filter(x => x.faction !== f && !friends(l, s, f, x.faction)), post = postOf(l, s, a), back = post && post.hex !== a.hex ? [post.hex] : [];
+  const f: SideId = a.faction, foes = s.armies.filter(x => x.faction !== f && !friends(l, s, f, x.faction)), post = postOf(l, s, a), back = post && post.hex !== a.hex ? [post.hex] : [];
   const best = (hex: string): CampaignArmy | undefined => strongest(foes.filter(y => y.hex === hex));
   // Only an army can march on his post. When he goes for one that is in its city, he has the garrison against him too.
   const strong = (hex: string): boolean => { const x = best(hex); return !!x && !beats(a, asOne(sideOf(l, s, x)), howWith(l, s, x)); };
   if (post && threats(l, s, f, post.hex).some(x => !beats(a, best(x.hex)!, 'open'))) return back;
 
-  const inside = new Set(foes.filter(x => homeOf(l, s, f, x.hex)).map(x => x.hex)), lost = l.places.filter(p => p.home === f && holderOf(s, p) !== f && !friends(l, s, f, holderOf(s, p)) && (p.kind === 'capital' || s.regions[p.region] === f) && beats(a, asArmy(s, p), gateOf(s, p))).map(p => p.hex);
+  const inside = new Set(foes.filter(x => homeOf(l, s, f, x.hex)).map(x => x.hex)), lost = l.places.filter(p => startedWith(s, p) === f && holderOf(s, p) !== f && !friends(l, s, f, holderOf(s, p)) && (p.kind === 'capital' || s.regions[p.region] === f) && beats(a, asArmy(s, p), gateOf(s, p))).map(p => p.hex);
   // Those who are to meet first do not go for the place of the war aim one by one.
   const wait = aim && l.placeById.get(aim.place)?.hex, aims = [...new Set([...inside, ...lost])].filter(h => h !== wait && !strong(h));
   if (aims.length) {
@@ -95,7 +95,7 @@ function besiege(l: Land, s: CampaignState, a: CampaignArmy, p: Place, news: New
 
 /** An army that has taken a capital which was never its faction's leaves a garrison there before it goes, as many units on foot as such a place has at the start. */
 function guard(l: Land, s: CampaignState, a: CampaignArmy): CampaignState {
-  const p = cityOf(l, s, a), n = p && p.home !== a.faction && !garrisonOf(s, p.id).length ? garrisonSize(p) : 0, stay = a.units.filter(u => typeOf(u.t).cls === 'inf' && !isElite(u)).slice(-n);
+  const p = cityOf(l, s, a), n = p && startedWith(s, p) !== a.faction && !garrisonOf(s, p.id).length ? garrisonSize(p) : 0, stay = a.units.filter(u => typeOf(u.t).cls === 'inf' && !isElite(u)).slice(-n);
   if (!p || !n || !stay.length || a.units.length - stay.length < 2) return s;
   return withGarrison(withArmy(s, a.id, { units: a.units.filter(u => !stay.includes(u)) }), p.id, stay);
 }
@@ -103,7 +103,7 @@ function guard(l: Land, s: CampaignState, a: CampaignArmy): CampaignState {
 /** Men over the starting garrison leave a capital as an army. They march next turn. */
 export function comeOut(l: Land, start: CampaignState): CampaignState {
   let s = start;
-  for (const f of FACTIONS) for (const p of l.places) {
+  for (const f of sidesOf(s)) for (const p of l.places) {
     if (f === s.player || s.out?.[f] !== undefined || p.kind !== 'capital' || holderOf(s, p) !== f) continue;
     const inside = garrisonOf(s, p.id), stay = inside.filter(u => !isGeneral(u) && !isElite(u)).slice(0, garrisonSize(p)), out = ledOnly(inside.filter(u => !stay.includes(u))).slice(0, ARMY_UNITS);
     if (!out.length || menOf({ units: out }) < STEWARD_SALLY) continue;
@@ -123,7 +123,7 @@ export function gather(l: Land, start: CampaignState): CampaignState {
       const now = s.armies.find(x => x.id === id);
       if (!now) break; // it went into a younger army with a general, which takes in the rest when its turn comes
       const [into, from] = !now.units.some(isGeneral) && b.units.some(isGeneral) ? [b.id, a.id] : [a.id, b.id], units = [into, from].flatMap(i => s.armies.find(x => x.id === i)?.units ?? []);
-      if (units.length > Math.min(ARMY_UNITS, START_LIST[a.faction].units.length) || misled(units)) continue;
+      if (units.length > Math.min(ARMY_UNITS, START_LIST[peopleOf(a.faction)].units.length) || misled(units)) continue;
       s = withArmy(withoutArmy(s, from), into, { units: inOrder(units) });
     }
   }

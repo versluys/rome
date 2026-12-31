@@ -6,7 +6,7 @@
 // nothing here reads its armies or its garrisons.
 // The state moves on as soon as an order is given, and then it knows all the ground the army will walk over.
 // So while armies walk, what he sees and knows is asked hex by hex of the state before the order (#287).
-import { FACTION_NAMES, yearOf, seasonOf, MARCH_UNIT, type CampaignApi, type CampaignEvent, type CampaignOrder, type CampaignState, type ForceView, type Ground, type PlaceId, type PlannedMarch, type SeaOrder, type SiteView } from '../../shared/campaign';
+import { FACTION_NAMES, yearOf, seasonOf, MARCH_UNIT, type CampaignApi, type CampaignEvent, type CampaignOrder, type CampaignState, type ForceView, type Ground, type PlaceId, type PlannedMarch, type SeaOrder, type SiteView, peopleOf } from '../../shared/campaign';
 import type { HexRecord } from '../../shared/hexmap';
 import { neighbours, SEASONS, stepKey, type Path } from '../../shared/march';
 import { armyGround, type ArmiesInput, type ArmyGround, type MapArmies } from '../map/army';
@@ -20,7 +20,7 @@ import type { Row } from '../map/holdings';
 import { FogLayer } from '../map/layers/fog';
 import { HeldLayer } from '../map/layers/held';
 import { MarchLayer } from '../map/layers/march';
-import { FACTION_COLORS } from '../map/layers/regions';
+import { mapColorOf } from '../map/layers/regions';
 import { aimAt, aimWords, cityWords, placeAim, placeWords, type Aim, type AimWords, type PlaceAim } from './aim';
 import { Caravans, type Carter } from './caravans';
 import { EnvoyMarks } from './envoy-marks';
@@ -208,7 +208,7 @@ export class CampaignArmies implements MapArmies {
   /** Whose each place is, whether anybody guards it, and the flags of the generals inside. */
   private markPlaces(): void {
     this.sizes = new Map([...this.places.keys()].flatMap(id => { const w = sizeWords(this.api, this.base, id); return w ? [[id, w] as const] : []; }));
-    this.i.onPlaces?.(new Map([...this.places].map(([id, p]) => { const generals = generalsIn(p).length; return [id, { faction: p.faction, ...(p.inside !== 'unseen' && { guard: p.inside === 'nobody' ? 'no' as const : 'in' as const }), ...(generals && { generals }), ...(p.walled && { walled: true as const }), ...(p.mine && before(this.units.map(u => u.army), id).length && { sieged: true as const }), ...(this.sizes.get(id)?.ready && { grows: true as const }) }]; })));
+    this.i.onPlaces?.(new Map([...this.places].map(([id, p]) => { const generals = generalsIn(p).length; return [id, { faction: peopleOf(p.faction), ...(p.inside !== 'unseen' && { guard: p.inside === 'nobody' ? 'no' as const : 'in' as const }), ...(generals && { generals }), ...(p.walled && { walled: true as const }), ...(p.mine && before(this.units.map(u => u.army), id).length && { sieged: true as const }), ...(this.sizes.get(id)?.ready && { grows: true as const }) }]; })));
   }
   /** A general of his who goes in, marches out or comes of age has his flag with the news of it, and not only when all have walked. */
   private manned(id: PlaceId): void {
@@ -245,7 +245,7 @@ export class CampaignArmies implements MapArmies {
     if (!u) {
       u = { army, pos: this.ground.stand(army.hex), facing: AT_EASE, route: null, s: 0, speed: 0, walk: null, get hex() { return this.army.hex; }, get walking() { return !!this.walk; } };
       this.units.push(u); this.crowd();
-      this.panel.addTag(id, '', FACTION_COLORS[army.faction]);
+      this.panel.addTag(id, '', mapColorOf(army.faction));
       this.dress(u);
     } else if (u.army.hex !== army.hex) { u.pos = this.ground.stand(army.hex); u.route = null; }
     u.army = army; u.s = 0;
@@ -266,7 +266,7 @@ export class CampaignArmies implements MapArmies {
     u.fig?.dispose();
     this.changed = true;
   }
-  private dress(u: Marcher): void { u.fig = this.make?.(u.army.faction); u.fig?.setVisible(this.stage.visible); if (u.fig) u.fig.selected = u === this.sel; }
+  private dress(u: Marcher): void { u.fig = this.make?.(peopleOf(u.army.faction)); u.fig?.setVisible(this.stage.visible); if (u.fig) u.fig.selected = u === this.sel; }
 
   async load(): Promise<void> {
     try {
@@ -297,7 +297,7 @@ export class CampaignArmies implements MapArmies {
   }
   /** The cards he can pick: the units of his picked army or place, or the squadrons of his picked fleet. */
   private pickable(): readonly { readonly id: number }[] { const own = this.own(), p = this.city ? this.places.get(this.city) : undefined; return own ? own.army.units : p?.mine ? p.units : this.sea?.pickable() ?? []; }
-  private who(a: SeenArmy) { return { season: seasonOf(this.on.state().turn), faction: a.faction }; }
+  private who(a: SeenArmy) { return { season: seasonOf(this.on.state().turn), faction: peopleOf(a.faction) }; }
 
   // ---- showing what happened ----
 
@@ -863,7 +863,7 @@ export class CampaignArmies implements MapArmies {
       this.lit = key;
       this.layer.setReach(this.api.reach(s, a.id).keys());
       this.holds = this.api.holds(s, a.id);
-      const by = new Map(this.units.map(x => [x.army.id, FACTION_COLORS[x.army.faction]]));
+      const by = new Map(this.units.map(x => [x.army.id, mapColorOf(x.army.faction)]));
       this.heldLayer.show(new Map([...this.holds].map(([hex, id]) => [hex, { by: String(id), color: by.get(id) ?? '#ffffff' }])));
     }
     const way = this.look ?? (a.goal && !this.meet ? this.wayTo(u, a.goal) : null);

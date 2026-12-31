@@ -14,7 +14,7 @@ import { holderOf } from '../../../src/campaign/places';
 import { chances } from '../../../src/campaign/settle';
 import { garrisonSize } from '../../../src/campaign/start';
 import { holds } from '../../../src/campaign/water';
-import { FACTIONS } from '../../../src/shared/campaign';
+import { FACTIONS, peopleOf } from '../../../src/shared/campaign';
 import type { CampaignOrder, CampaignState, SeaOrder, WarAim } from '../../../src/shared/campaign';
 import type { FactionCode } from '../../../src/shared/hexmap';
 import { reach } from '../../../src/shared/march';
@@ -57,7 +57,7 @@ export interface Row {
   /** Turns in which a faction the computer runs held its seat with nobody inside, neither an army nor a garrison. */
   bare: number;
   /** The turn in which each other faction was eliminated, and how and when the campaign ended for the player (#344). */
-  out?: Partial<By>; end?: { how: 'regions' | 'goal' | 'lost'; turn: number };
+  out?: CampaignState['out']; end?: { how: 'regions' | 'goal' | 'lost'; turn: number };
   /** In a campaign that begins at peace (#378): every war declared and every truce, by whom and with whom, and for every turn how many pairs were at war. */
   treaties?: { turn: number; by: FactionCode; on: FactionCode; what: 'war' | 'truce' }[]; atWar?: number[];
 }
@@ -94,14 +94,14 @@ export function play(level: string, player: FactionCode, kind: Kind, seed: numbe
     const f = 'southland', n = { copper: 0, tin: 0, iron: 0, bronze: 0, arms: 0, armor: 0 };
     for (const p of land.places) if (holderOf(s, p) === f) for (const g of GOODS) n[g] += storeOf(s, p.id)[g] ?? 0;
     const short = f !== player && navy(s, f) < Math.min(navy(s, player), rules.STEWARD_FLEET * 100), oks = short ? land.water.ports.filter(p => holds(s, p) === f).map(p => canBuild(land, s, p, buildable(p)[0] ?? '')) : [];
-    return { ...n, ships: (s.fleets ?? []).reduce((k, x) => k + (x.faction === f ? x.ships.length : 0), 0) + (s.shipyards ?? []).filter(b => b.faction === f).length, short, aim: !!s.aims?.[f], coin: s.economy!.treasury[f].coin, ...(short && { why: oks.includes(true) ? 'coin or food' : String(oks[0] ?? 'no harbor') }) };
+    return { ...n, ships: (s.fleets ?? []).reduce((k, x) => k + (x.faction === f ? x.ships.length : 0), 0) + (s.shipyards ?? []).filter(b => b.faction === f).length, short, aim: !!s.aims?.[f], coin: s.economy!.treasury[f]!.coin, ...(short && { why: oks.includes(true) ? 'coin or food' : String(oks[0] ?? 'no harbor') }) };
   };
-  const look = (): void => { const n = zero(), seat = zero(); for (const f of Object.values(s.regions)) n[f]++; for (const p of land.places) if (p.seat && holderOf(s, p) === p.home) seat[p.home]++; row.land.push(n); row.seats.push(seat);
-    const men = zero(); for (const a of s.armies) men[a.faction] += menOf(a);
+  const look = (): void => { const n = zero(), seat = zero(); for (const f of Object.values(s.regions)) n[peopleOf(f)]++; for (const p of land.places) if (p.seat && holderOf(s, p) === p.home) seat[p.home]++; row.land.push(n); row.seats.push(seat);
+    const men = zero(); for (const a of s.armies) men[peopleOf(a.faction)] += menOf(a);
     row.force.push(men); row.bronze.push(bronzeOf(land, s, 'basin')); row.mouth.push(holds(s, MOUTH) === 'basin'); row.south.push(south()); };
   const tally = (was: CampaignState): void => {
     const now = new Map(unitsOf(s).map(x => [x.u.id, x.u.men]));
-    for (const { u, f } of unitsOf(was)) { row.men[f] += Math.max(0, u.men - (now.get(u.id) ?? 0)); if (isGeneral(u) && !now.has(u.id)) row.generals[f]++; }
+    for (const { u, f: side } of unitsOf(was)) { const f = peopleOf(side); row.men[f] += Math.max(0, u.men - (now.get(u.id) ?? 0)); if (isGeneral(u) && !now.has(u.id)) row.generals[f]++; }
     for (const p of land.places) if (holderOf(was, p) === player && holderOf(s, p) !== player) row.lost++;
   };
   /** Which aims have begun and ended since the last look. */
@@ -113,7 +113,7 @@ export function play(level: string, player: FactionCode, kind: Kind, seed: numbe
         row.aims.push({ by: f, on: was.on, place: p.name, from: was.aim.since, to: s.turn, marched: was.marched, how: holderOf(s, p) === f ? 'taken' : s.turn - was.aim.since >= LATE ? 'late' : 'dropped' });
         running.delete(f);
       }
-      if (now) running.set(f, { aim: now, on: running.get(f)?.on ?? holderOf(s, land.placeById.get(now.place)!), marched: (running.get(f)?.marched ?? false) || now.stage === 'attack' });
+      if (now) running.set(f, { aim: now, on: running.get(f)?.on ?? peopleOf(holderOf(s, land.placeById.get(now.place)!)), marched: (running.get(f)?.marched ?? false) || now.stage === 'attack' });
     }
   };
   /** Gives an order if it is allowed, and settles what comes of it. */
@@ -124,7 +124,7 @@ export function play(level: string, player: FactionCode, kind: Kind, seed: numbe
     tally(was);
     aims();
     watch?.(s, was, o);
-    if (peace) for (const e of r.events) if (e.kind === 'treaty' && e.on && e.faction && ['declared', 'broken', 'yes'].includes(e.treaty!)) (row.treaties ??= []).push({ turn: was.turn, by: e.faction, on: e.on, what: e.treaty === 'yes' ? 'truce' : 'war' });
+    if (peace) for (const e of r.events) if (e.kind === 'treaty' && e.on && e.faction && ['declared', 'broken', 'yes'].includes(e.treaty!)) (row.treaties ??= []).push({ turn: was.turn, by: peopleOf(e.faction), on: peopleOf(e.on), what: e.treaty === 'yes' ? 'truce' : 'war' });
     // A sea battle may have stopped the turn (#379). What comes after it is the rest of that turn.
     if (o.kind === 'endTurn' || (o.kind === 'seaBattle' && was.seaBattle?.waiting)) {
       if (peace && !s.seaBattle) (row.atWar ??= []).push(FACTIONS.flatMap(a => FACTIONS.filter(b => a < b && s.out?.[a] === undefined && s.out?.[b] === undefined && stanceOf(s, a, b) === 'war')).length);
@@ -138,9 +138,9 @@ export function play(level: string, player: FactionCode, kind: Kind, seed: numbe
       if (a.faction !== player) {
         const place = s.battle.place === undefined ? undefined : land.placeById.get(s.battle.place), foe = engine.battleArmies(s)![1].units.reduce((n, u) => n + (u.men ?? 0), 0);
         row.attacked++;
-        row.hits.push({ turn: s.turn, by: a.faction, men: menOf(a), units: a.units.length, foe, place: !!place, seat: !!place?.seat, won: order.winner === 0 });
+        row.hits.push({ turn: s.turn, by: peopleOf(a.faction), men: menOf(a), units: a.units.length, foe, place: !!place, seat: !!place?.seat, won: order.winner === 0 });
       }
-      if (a.faction === player && s.battle.siege) { const p = land.placeById.get(s.battle.place!)!; (row.storms ??= []).push({ turn: s.turn, on: holderOf(s, p), ram: !!s.battle.siege.ram, seat: !!p.seat, won: order.winner === 0 }); }
+      if (a.faction === player && s.battle.siege) { const p = land.placeById.get(s.battle.place!)!; (row.storms ??= []).push({ turn: s.turn, on: peopleOf(holderOf(s, p)), ram: !!s.battle.siege.ram, seat: !!p.seat, won: order.winner === 0 }); }
       go(order);
     }
     if (s.seaBattle) go({ kind: 'seaBattle' });
@@ -172,7 +172,7 @@ export function play(level: string, player: FactionCode, kind: Kind, seed: numbe
     }
     const field = mine().reduce((n, a) => n + a.units.length, 0) + s.economy!.training.length;
     let room = 2 * size - field;
-    for (const p of [...men].sort((a, b) => (b.size ?? 0) - (a.size ?? 0)).slice(0, 3)) for (const o of engine.city(s, p.id)!.offers) if (room > 0 && s.economy!.treasury[player].coin > 500 && engine.city(s, p.id)!.offers.find(x => x.t === o.t)!.ok === true && go({ kind: 'recruit', place: p.id, t: o.t })) room--;
+    for (const p of [...men].sort((a, b) => (b.size ?? 0) - (a.size ?? 0)).slice(0, 3)) for (const o of engine.city(s, p.id)!.offers) if (room > 0 && s.economy!.treasury[player]!.coin > 500 && engine.city(s, p.id)!.offers.find(x => x.t === o.t)!.ok === true && go({ kind: 'recruit', place: p.id, t: o.t })) room--;
     // Those who stand together become one army, up to about the size of a main army and a half.
     for (const { id } of mine()) { const x = s.armies.find(y => y.id === id); if (!x) continue; for (const y of mine()) if (y.id !== id && y.hex === x.hex && s.armies.find(z => z.id === id)!.units.length + y.units.length <= Math.ceil(1.5 * size)) go({ kind: 'join', army: y.id, into: id }); }
     for (const { id } of mine()) {
@@ -210,7 +210,7 @@ export function play(level: string, player: FactionCode, kind: Kind, seed: numbe
     if (s.out?.[player] !== undefined) break; // lost: no order is taken any more
     go({ kind: 'endTurn' });
     for (const c of caravansOf(s)) if (c.to === 'basin' && c.load.tin) {
-      if (!sent.has(c.id)) { sent.add(c.id); row.tin += c.load.tin; if (c.from !== 'southland') row.stray += c.load.tin; row.loads.push({ id: c.id, turn: s.turn, from: c.from, tin: c.load.tin, sea: false }); }
+      if (!sent.has(c.id)) { sent.add(c.id); row.tin += c.load.tin; if (c.from !== 'southland') row.stray += c.load.tin; row.loads.push({ id: c.id, turn: s.turn, from: peopleOf(c.from), tin: c.load.tin, sea: false }); }
       if (c.ship) row.loads.find(x => x.id === c.id)!.sea = true;
     }
     if (open()) row.open++;

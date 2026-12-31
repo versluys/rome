@@ -3,7 +3,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { chroniclePage, LINES, type ChronicleInput } from '../../src/screens/chronicle';
 import { pageNodes } from '../../src/screens/page';
 import { seasonText } from '../../src/screens/words';
-import type { LogLine } from '../../src/shared/campaign';
+import { type LogLine, FACTIONS } from '../../src/shared/campaign';
 import { fakePage, whole } from './fake-page';
 
 let undo: () => void;
@@ -18,7 +18,7 @@ const LOG: readonly LogLine[] = [
 function open(more: Partial<ChronicleInput> = {}) {
   const picks: unknown[] = [], shown: string[] = [];
   let unfolded = 0;
-  const e = whole(pageNodes(chroniclePage({ log: LOG, about: null, by: null, shown: LINES, pick: (...x) => { picks.push(x); }, more: () => { unfolded++; }, show: x => { shown.push(x); }, ...more }), () => undefined));
+  const e = whole(pageNodes(chroniclePage({ log: LOG, sides: FACTIONS, about: null, by: null, shown: LINES, pick: (...x) => { picks.push(x); }, more: () => { unfolded++; }, show: x => { shown.push(x); }, ...more }), () => undefined));
   const text = e.all().map(x => x.kids.filter(k => typeof k === 'string').join('')).filter(Boolean).join(' | ');
   return { e, text, picks, shown, unfolded: () => unfolded, press: (label: string) => { const b = e.all('button').find(x => x.textContent === label); if (!b) throw new Error(`no button ${label}`); b.fire('click'); } };
 }

@@ -1,4 +1,5 @@
 // Paved roads (#306): what it costs, who may, what is faster afterwards, what ends the work, and saves. On the real map, because the roads are there.
+import type { SideId } from '../../src/shared/campaign';
 import { describe, expect, it } from 'vitest';
 import { createCampaign } from '../../src/campaign';
 import { readLand } from '../../src/campaign/land';
@@ -14,11 +15,11 @@ import { fed, Game, put, realWorld, reload, warlike } from './world';
 const world = realWorld(), api = createCampaign(world), land = readLand(world);
 warlike('never');
 const ROAD = 'payette-portneuf', road = land.roads.find(r => r.id === ROAD)!, price = priceOfRoad(road);
-const rich = (s: CampaignState, f: FactionCode, coin = 5000): CampaignState => ({ ...s, economy: { ...s.economy!, treasury: { ...s.economy!.treasury, [f]: { ...s.economy!.treasury[f], coin } } } });
+const rich = (s: CampaignState, f: SideId, coin = 5000): CampaignState => ({ ...s, economy: { ...s.economy!, treasury: { ...s.economy!.treasury, [f]: { ...s.economy!.treasury[f], coin } } } });
 const start = (faction: FactionCode = 'basin'): Game => new Game(api, rich(api.newGame({ seed: 3, faction, peace: true, ...(faction === 'valley' && { heir: 'tavian' as const }) }), faction));
 const viewOf = (g: Game, place = 'capital:payette', id = ROAD): RoadView => api.city(g.s, place)!.roads!.find(r => r.id === id)!;
 const turns = (g: Game, n: number): Game => { for (let i = 0; i < n; i++) { g.s = fed(g.s); g.do({ kind: 'endTurn' }); if (g.s.battle) throw new Error('a battle nobody asked for'); } return g; };
-const coinOf = (g: Game): number => g.s.economy!.treasury[g.s.player].coin;
+const coinOf = (g: Game): number => g.s.economy!.treasury[g.s.player]!.coin;
 STEWARD_PAVES.on = false;
 
 describe('paving a road', () => {
@@ -100,7 +101,7 @@ describe('what a paved road does', () => {
     expect(cost(l)).toBeLessThan(cost(land) * 0.7);
     const all = { ...g.s, paving: Object.fromEntries(land.roads.map(r => [r.id, { by: 'basin' as const, ready: 1 }])) };
     const fresh = readLand(world).of(all);
-    for (const a of FACTIONS) for (const b of FACTIONS) if (a !== b) expect(trades(fresh, a, b)).toBe(trades(land, a, b));
+    for (const a of FACTIONS) for (const b of FACTIONS) if (a !== b) expect(trades(fresh, g.s, a, b)).toBe(trades(land, g.s, a, b));
   });
 
   it('the map is not built again as long as the same roads are paved', () => {

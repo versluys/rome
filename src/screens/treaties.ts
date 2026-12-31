@@ -1,8 +1,7 @@
 // The window with the other factions (#378): how he stands with each, what they think of a truce, his envoy to them, and
 // the way to war. Every number and reason is the engine's.
-import { FACTION_COLORS } from '../render/style/palettes';
-import { FACTION_NAMES, type CampaignEvent, type CampaignView, type EnvoyView, type HouseOrder, type MetalView, type PlaceId, type PlaceView, type RelationView, type Term } from '../shared/campaign';
-import type { FactionCode } from '../shared/hexmap';
+import { colorsOf } from '../render/style/palettes';
+import { FACTION_NAMES, type CampaignEvent, type CampaignView, type EnvoyView, type HouseOrder, type MetalView, type PlaceId, type PlaceView, type RelationView, type Term, type SideId } from '../shared/campaign';
 import { h } from '../ui/aar/dom';
 import { heading, many, num } from './household';
 import { button, explained, keyed, type Page } from './page';
@@ -10,15 +9,15 @@ import { listed } from './smiths';
 
 export type Treaties = NonNullable<CampaignView['books']['diplomacy']>;
 export interface TreatiesInput {
-  readonly player: FactionCode;
+  readonly player: SideId;
   readonly book: Treaties;
   readonly places: ReadonlyMap<PlaceId, PlaceView>;
   /** What they answered to the last offer. */
   readonly answer: CampaignEvent | null;
   readonly wrong: string;
   /** The offer he is putting together for a faction. */
-  draft(f: FactionCode): Draft;
-  change(f: FactionCode, d: Draft, see: string): void;
+  draft(f: SideId): Draft;
+  change(f: SideId, d: Draft, see: string): void;
   order(o: HouseOrder): void;
   /** Asks first. */
   war(r: RelationView): void;
@@ -35,7 +34,7 @@ export interface Draft { readonly truce: number; readonly coin: number; readonly
 export const EMPTY: Draft = { truce: 8, coin: 0, every: false, open: [], metal: [] };
 export const metalKey = (m: MetalView): string => `${m.mine ? 'mine' : 'theirs'}-${m.not ?? 'open'}`;
 /** What the engine is asked for. */
-export function termsOf(d: Draft, me: FactionCode, r: RelationView): Term[] {
+export function termsOf(d: Draft, me: SideId, r: RelationView): Term[] {
   const open = (r.mouths ?? []).filter(m => d.open.includes(m.harbor));
   return [
     ...(d.truce ? [{ t: 'truce' as const, turns: d.truce }] : []),
@@ -101,7 +100,7 @@ export function treatiesPage(i: TreatiesInput): Page {
   };
 
   const card = (r: RelationView): HTMLElement => {
-    const f = r.faction, own = mine.filter(e => e.to === f), e = own.find(x => !x.home), said = i.answer?.faction === f ? i.answer : null, c = FACTION_COLORS[f];
+    const f = r.faction, own = mine.filter(e => e.to === f), e = own.find(x => !x.home), said = i.answer?.faction === f ? i.answer : null, c = colorsOf(f);
     const war = r.mayDeclare === true && keyed(button('Declare war', () => i.war(r), 'danger'), `war:${f}`);
     return h('section', { class: `panel power ${r.war ? 'war' : r.stance}`, style: `--lead:${c.lead};--trim:${c.trim}` },
       h('div', { class: 'headline' }, h('i', { class: 'swatch', 'aria-hidden': 'true' }), heading(FACTION_NAMES[f], f), h('b', { class: 'stance', text: stanceWords(r) })),

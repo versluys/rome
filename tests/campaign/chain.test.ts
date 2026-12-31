@@ -23,11 +23,11 @@ const built = (s: CampaignState, b: Record<string, Built>): CampaignState => eco
 const mine = (s: CampaignState): Place[] => places.filter(p => holderOf(s, p) === s.player);
 /** Does what a gap advises, as far as it is an order. */
 function follow(g: Game, gap: SupplyGap): boolean {
-  const b = /^(?:Build a|Raise the) (foundry|forge) in .* for (\d+) coin\.$/.exec(gap.mend), arms = /^Give (\d+|a set of|a suit of) (arms|armor) to the (.*) for (\d+) coin\.$/.exec(gap.mend), had = g.s.economy!.treasury[g.s.player].coin;
+  const b = /^(?:Build a|Raise the) (foundry|forge) in .* for (\d+) coin\.$/.exec(gap.mend), arms = /^Give (\d+|a set of|a suit of) (arms|armor) to the (.*) for (\d+) coin\.$/.exec(gap.mend), had = g.s.economy!.treasury[g.s.player]!.coin;
   if (b) g.do({ kind: 'erect', place: gap.place!, building: b[1] as 'forge' });
   else if (arms) { const p = land.placeById.get(gap.place!)!, u = [...(g.s.garrisons?.[p.id] ?? []), ...g.s.armies.filter(a => a.faction === g.s.player && a.hex === p.hex).flatMap(a => a.units)].find(x => x.name === arms[3] && !x.kit?.[gap.good as 'arms'])!; g.do({ kind: 'equip', place: p.id, units: [u.id], kit: { [gap.good]: true } }); }
   else return false;
-  expect(had - g.s.economy!.treasury[g.s.player].coin).toBe(Number(b ? b[2] : arms![4]));
+  expect(had - g.s.economy!.treasury[g.s.player]!.coin).toBe(Number(b ? b[2] : arms![4]));
   return true;
 }
 /** What has to be true of every chain. */

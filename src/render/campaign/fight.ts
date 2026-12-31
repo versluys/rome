@@ -2,7 +2,7 @@
 // his own side whether he attacks or defends, and each side in its faction's name and colors. The defender may
 // be the garrison of a capital or a town (#297), or everybody inside it together, armies and garrison (#301).
 import type { ArmySpec, Side, SiegeSpec } from '../../shared/battle';
-import { FACTION_NAMES, type CampaignApi, type CampaignState, type SettleLoss, type SettleLosses, type SettleOffer } from '../../shared/campaign';
+import { FACTION_NAMES, type CampaignApi, type CampaignState, type SettleLoss, type SettleLosses, type SettleOffer, peopleOf } from '../../shared/campaign';
 import { joinTips } from '../../ui/tip';
 import { compassWord } from '../hud/rose';
 import type { BattleSetup, BattleSideWords, CampaignBattle } from '../setup';
@@ -72,7 +72,7 @@ export function setupOf(api: CampaignApi, s: CampaignState, place: string, on: P
   const { seed, siege } = s.battle, [a, d] = m.armies, side = (k: Side): BattleSideWords => ({ who: partsOf(m.armies[k]).map(f => ({ name: upper(f.name), men: upper(strengthOf(f)) })), stand: `${standsAt(m, k)}${siege ? ` ${k ? 'The gate is shut.' : armedWith(siege)}` : ''}` });
   const armies = specs as readonly [ArmySpec, ArmySpec], walls = api.battleWalls(s), site = api.battleSite?.(s) ?? null;
   return {
-    me: m.me, factions: [a.faction, d.faction], names: [FACTION_NAMES[a.faction], FACTION_NAMES[d.faction]],
+    me: m.me, factions: [peopleOf(a.faction), peopleOf(d.faction)], names: [FACTION_NAMES[a.faction], FACTION_NAMES[d.faction]],
     ...(site && { site }),
     config: () => ({ seed, armies, ...(walls.length && { walls }), ...(siege && { siege }) }),
     campaign: { ...on, title: battleTitle(place), sides: [side(0), side(1)], warning: loss(m), help: battleHelp(m, siege) },

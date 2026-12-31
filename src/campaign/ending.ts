@@ -5,9 +5,8 @@
 //     goal: the place, his seat and WIN.withGoal regions. He may play on.
 //   - The player has lost when he holds no capital and has no army left. Men inside a town of his still count: they can march out.
 // Computer factions do not win.
-import { FACTION_NAMES, FACTIONS, type CampaignState, type Standing } from '../shared/campaign';
-import type { FactionCode } from '../shared/hexmap';
-import { goalOf, seatOf } from './aims';
+import { FACTION_NAMES, sidesOf, type CampaignState, type Standing, type SideId } from '../shared/campaign';
+import { goalOf } from './aims';
 import { aboard, inOrder, isGeneral } from './armies';
 import { withGrowing, withWork } from './built';
 import { change } from './economy';
@@ -16,27 +15,28 @@ import type { News } from './news';
 import { garrisonOf, holderOf, withGarrison } from './places';
 import { WIN } from './rules';
 import { holds } from './water';
+import { seatOf } from './sides';
 
 /** Eliminated, or for the player: lost. */
-export const isOut = (s: CampaignState, f: FactionCode): boolean => s.out?.[f] !== undefined;
-const regionsOf = (s: CampaignState, f: FactionCode): number => Object.values(s.regions).filter(x => x === f).length;
-const hasSeat = (l: Land, s: CampaignState, f: FactionCode): boolean => { const p = seatOf(l, f); return !!p && holderOf(s, p) === f; };
-const armiesOf = (s: CampaignState, f: FactionCode) => [...s.armies, ...aboard(s)].filter(a => a.faction === f);
+export const isOut = (s: CampaignState, f: SideId): boolean => s.out?.[f] !== undefined;
+const regionsOf = (s: CampaignState, f: SideId): number => Object.values(s.regions).filter(x => x === f).length;
+const hasSeat = (l: Land, s: CampaignState, f: SideId): boolean => { const p = seatOf(l, s, f); return !!p && holderOf(s, p) === f; };
+const armiesOf = (s: CampaignState, f: SideId) => [...s.armies, ...aboard(s)].filter(a => a.faction === f);
 
 /** Its seat was captured and nobody leads it in the field. A general behind the walls of a city does not count. */
-const fallen = (l: Land, s: CampaignState, f: FactionCode): boolean => !!seatOf(l, f) && !hasSeat(l, s, f) && !armiesOf(s, f).some(a => a.units.some(isGeneral));
-const noCapital = (s: CampaignState, f: FactionCode): boolean => !regionsOf(s, f);
+const fallen = (l: Land, s: CampaignState, f: SideId): boolean => !!seatOf(l, s, f) && !hasSeat(l, s, f) && !armiesOf(s, f).some(a => a.units.some(isGeneral));
+const noCapital = (s: CampaignState, f: SideId): boolean => !regionsOf(s, f);
 const beaten = (l: Land, s: CampaignState): boolean => noCapital(s, s.player) && !armiesOf(s, s.player).length && !l.places.some(p => holderOf(s, p) === s.player && garrisonOf(s, p.id).length);
 
 function won(l: Land, s: CampaignState): 'regions' | 'goal' | null {
-  const f = s.player, n = regionsOf(s, f), goal = goalOf(l, f);
+  const f = s.player, n = regionsOf(s, f), goal = goalOf(l, s, f);
   if (!hasSeat(l, s, f)) return null;
   if (goal && n >= WIN.withGoal && holds(s, goal) === f) return 'goal';
-  return n >= WIN.regions && FACTIONS.some(x => x !== f && isOut(s, x)) ? 'regions' : null;
+  return n >= WIN.regions && sidesOf(s).some(x => x !== f && isOut(s, x)) ? 'regions' : null;
 }
 
 /** A faction is out. Armies in a city of its own go inside, all others scatter, and its ships, caravans, building sites and trainings are gone. */
-function dissolve(l: Land, start: CampaignState, f: FactionCode): CampaignState {
+function dissolve(l: Land, start: CampaignState, f: SideId): CampaignState {
   let s = start;
   for (const a of start.armies) {
     const p = a.faction === f ? l.placeAt.get(a.hex) : undefined;
@@ -59,11 +59,11 @@ function dissolve(l: Land, start: CampaignState, f: FactionCode): CampaignState 
 export function judge(l: Land, was: CampaignState, start: CampaignState, news: News): CampaignState {
   if (start.battle || isOut(start, start.player)) return start;
   let s = start;
-  const me = s.player, seat = seatOf(l, me);
-  for (const f of FACTIONS) {
+  const me = s.player, seat = seatOf(l, s, me);
+  for (const f of sidesOf(s)) {
     if (f === me || isOut(s, f) || !fallen(l, s, f)) continue;
     s = dissolve(l, s, f);
-    const n = regionsOf(s, f), at = seatOf(l, f)!;
+    const n = regionsOf(s, f), at = seatOf(l, s, f)!;
     news.add({ kind: 'end', end: 'out', faction: f, hex: at.hex, place: at.id, text: `${FACTION_NAMES[f]} is eliminated: ${at.name} has fallen, and no general is left in the field.${n ? ` ${n === 1 ? 'One city still holds' : `${n} cities still hold`} out alone.` : ''}` });
   }
   if (seat && hasSeat(l, was, me) !== hasSeat(l, s, me)) news.add(hasSeat(l, s, me)
@@ -82,13 +82,13 @@ export function judge(l: Land, was: CampaignState, start: CampaignState, news: N
 
 /** How near the player is to either end. */
 export function standing(l: Land, s: CampaignState): Standing {
-  const me = s.player, seat = seatOf(l, me)!, goal = goalOf(l, me), lost = s.out?.[me];
+  const me = s.player, seat = seatOf(l, s, me)!, goal = goalOf(l, s, me), lost = s.out?.[me];
   return {
     seat: { place: seat.id, name: seat.name, hex: seat.hex, holder: holderOf(s, seat) },
     regions: { now: regionsOf(s, me), need: WIN.regions, of: l.regionIds.length },
     ...(goal && { goal: { name: goal.name, hex: goal.hex, holder: holds(s, goal), need: WIN.withGoal } }),
-    rivals: FACTIONS.filter(f => f !== me).flatMap(faction => {
-      const p = seatOf(l, faction), out = s.out?.[faction];
+    rivals: sidesOf(s).filter(f => f !== me).flatMap(faction => {
+      const p = seatOf(l, s, faction), out = s.out?.[faction];
       return p ? [{ faction, regions: regionsOf(s, faction), seat: { name: p.name, hex: p.hex, holder: holderOf(s, p) }, ...(out !== undefined && { out }) }] : [];
     }),
     ...(lost === undefined && noCapital(s, me) && { lastArmy: true as const }), ...(s.victory && { victory: s.victory }), ...(lost !== undefined && { lost }),
