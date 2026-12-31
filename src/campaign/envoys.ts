@@ -113,6 +113,8 @@ export function mood(l: Land, s: CampaignState, f: SideId): Reason[] {
   if (word) say(-6, `You broke your word to ${word.to === f ? 'them' : FACTION_NAMES[word.to]}.`);
   const alone = s.slighted?.[f];
   if (alone !== undefined && s.turn - alone < TREATY.remembers) say(THRONE.slight, 'You stayed away when they asked for help.');
+  const set = s.goaded?.[f];
+  if (set !== undefined && s.turn - set < TREATY.remembers) say(THRONE.goaded, 'You set your ally on them.');
   if (war) {
     const long = stanceOf(s, f, me) === 'war' ? s.turn - r!.since : 0;
     if (his * 100 >= theirs * TREATY.stronger) say(3, 'You are stronger than they are.');
@@ -244,10 +246,11 @@ function oath(l: Land, s: CampaignState, f: SideId): RelationView['ally'] {
   if (!allied(s, f, s.player)) return undefined;
   const they = s.yielded![f] === s.player, y = they ? f : s.player, c = s.called?.[y], p = c && l.placeById.get(c.place), aim = they ? s.aims?.[f] : undefined, on = aim?.place === p?.id ? aim : undefined, name = p && p.name;
   const words = !they ? `They asked you to come to ${name}. ${c?.came ? 'You came.' : `They wait ${Math.max(1, THRONE.waits - (s.turn - (c?.since ?? 0)))} more turns for you.`}` : on?.stage === 'attack' ? `Their army marches on ${name}.` : on ? (s.turn - on.since > 2 ? `Their armies have gathered to take ${name}, and wait until they expect to win.` : `Their armies gather to take ${name}.`) : c?.since === s.turn ? `Their generals look at ${name} when the turn ends.` : seasonOf(s.turn) === 'winter' ? `They wait for spring to go for ${name}.` : `Their generals do not expect to win at ${name} yet. They wait.`;
+  const g = p && holderOf(s, p), first = !they || !g || !atPeace(s, f, g) || relationOf(s, f, g)?.war !== undefined ? '' : bound(s, f, g) ? ` They will break their word to ${FACTION_NAMES[g]} for it.` : ` They will declare war on ${FACTION_NAMES[g]} first.`;
   return {
     yields: they ? 'they' : 'you',
-    ...(c && p && { call: { place: p.id, name: p.name, hex: p.hex, holder: holderOf(s, p), words } }),
-    ...(they && { targets: targetsOf(l, s, f).filter(x => mayCall(l, s, f, s.player, x.p) === true).slice(0, 8).map(({ p: x, hard }) => ({ place: x.id, name: x.name, holder: holderOf(s, x), ...(hard && { hard: true as const }) })) }),
+    ...(c && p && { call: { place: p.id, name: p.name, hex: p.hex, holder: holderOf(s, p), words: words + first } }),
+    ...(they && { targets: targetsOf(l, s, f).filter(x => mayCall(l, s, f, s.player, x.p) === true).map(({ p: x, hard }) => { const h = holderOf(s, x); return { place: x.id, name: x.name, holder: h, ...(hard && { hard: true as const }), ...(atPeace(s, f, h) && { costs: bound(s, f, h) ? 'word' as const : 'war' as const }) }; }) }),
   };
 }
 

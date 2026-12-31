@@ -492,9 +492,12 @@ export const TREATY = { least: 4, most: 20, usual: 8, fresh: 3, long: 8, remembe
 /**
  * The throne in a treaty (Eric, Dec 31, #427). What it weighs for an heir to give it up, beside all that weighs for a truce, and what moves that: the
  * player is so many times as strong (in a hundred), or the seat is lost. What it is worth to be given it. How long an ally is asked for one city, how near
- * to it an army has to come, and what it costs the player to stay away. `sure`: the generals of an ally set out for the city he named when they win so many battles in a hundred. First guesses, measured with tests/campaign/story/throne.ts.
+ * to it an army has to come, and what it costs the player to stay away. `sure`: the generals of an ally set out for the city he named when they win so many battles in a hundred. `goaded`: what those think of the player on whom he has set an ally while he had no war with them himself. First guesses, measured with tests/campaign/story/throne.ts.
  */
-export const THRONE = { gives: -14, strong: 200, leans: 5, seatless: 5, gets: 10, waits: 8, near: 2, slight: -2, asks: 200, sure: 70 } as const;
+export const THRONE = { gives: -14, strong: 200, leans: 5, seatless: 5, gets: 10, waits: 8, near: 2, slight: -2, asks: 200, sure: 70, goaded: -4 } as const;
+
+/** What it weighs for a side to show the player what it sees (Eric, Dec 31, #427), beside one more for every year: as it is, and with an enemy in common. First guesses. */
+export const INTEL = { costs: 4, foe: 2 } as const;
 
 /** Lines of news a campaign keeps (#382), about 130 turns of them. A line takes about 145 bytes, so a full log has 290 KB. The largest save without one has 183, and a save may have 512. */
 export const LOG_MOST = 2000;

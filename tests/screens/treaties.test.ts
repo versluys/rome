@@ -87,6 +87,11 @@ describe('the window with the other factions', () => {
     expect(t.text()).toMatch(/You agree with Aquilar\..*Truce, 8 turns left|Truce, 8 turns left.*You agree with Aquilar\./);
     expect(t.labels()).not.toContain('Agree');
   });
+  it('puts intel into an offer', () => {
+    const t = table(fresh()), d0 = t.state(), at = [...api.places(d0).values()].find(p => p.kind === 'capital' && p.faction === 'southland')!;
+    t.set({ ...d0, nextId: d0.nextId + 1, envoys: [{ id: d0.nextId, faction: 'basin', name: 'envoy', hex: at.hex, goal: at.id, to: 'southland', way: [] }] });
+    t.press(/^They share$/); t.press(/^Make this offer$/); expect(t.given.at(-1)).toMatchObject({ kind: 'offer', terms: [{ t: 'truce', turns: 8 }, { t: 'intel', by: 'southland', turns: 8 }] });
+  });
   it('lets an heir ask a sibling for the throne, and then names the ally a city', () => {
     const t = table(api.newGame({ seed: 3, faction: 'valley', heir: 'tavian', story: true })), s = t.state(), at = [...api.places(s).values()].find(p => p.kind === 'capital' && p.faction === 'livara')!;
     t.set({ ...s, nextId: s.nextId + 1, armies: s.armies.filter(a => a.faction !== 'livara'), economy: { ...s.economy!, treasury: { ...s.economy!.treasury, tavian: { coin: 9000, grain: 500 } } }, envoys: [{ id: s.nextId, faction: 'tavian', name: 'envoy', hex: at.hex, goal: at.id, to: 'livara', way: [] }] });
@@ -94,8 +99,8 @@ describe('the window with the other factions', () => {
     t.press(/^They yield$/); expect(t.labels()).not.toContain('Truce'); // allies need none
     t.press(/^Make this offer$/); expect(t.given.at(-1)).toMatchObject({ kind: 'offer', terms: [{ t: 'throne', by: 'livara' }] });
     expect(t.text()).toMatch(/Livara refuses\..*They would agree to this: They give up the throne and become your ally\. You pay [\d,]+ coin\./);
-    t.press(/^Agree to that$/); expect(t.text()).toMatch(/Livara \| Ally/); expect(t.text()).toContain('Their armies cannot get to a city of an enemy of yours now.');
-    t.set({ ...t.state(), armies: s.armies }); t.press(/^Carmel/); expect(t.given.at(-1)).toEqual({ kind: 'call', ally: 'livara', place: 'capital:carmel' });
+    t.press(/^Agree to that$/); expect(t.text()).toMatch(/Livara \| Ally/); expect(t.text()).toContain('Their armies cannot get to any city now.');
+    t.set({ ...t.state(), armies: s.armies }); expect(t.text()).toMatch(/City to take \| Cassor \| .*Carmel.* \| Almadena \| .*They would break their word to Almadena\./); t.press(/^Carmel/); expect(t.given.at(-1)).toEqual({ kind: 'call', ally: 'livara', place: 'capital:carmel' });
     expect(t.text()).toContain('Their generals look at Carmel when the turn ends.'); t.press(/^Name no city$/); expect(t.state().called).toBeUndefined();
     expect(t.labels()).toContain('End the alliance'); expect(table(fresh()).labels()).not.toContain('They yield');
   });

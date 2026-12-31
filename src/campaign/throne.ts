@@ -1,11 +1,11 @@
 // The throne in a treaty (Eric, Dec 31, #427): "The diplomacy should have the option to have the heir give up their rights to the throne for
 // something. Could go both ways." Whoever gives it up stays a side of its own and becomes the ally of the other. The ally of the player joins
-// his wars, and he names the city it goes for: its own generals gather, and march when they expect to win (aims.ts). When the player has given
+// his wars, and he names the city it goes for, anybody's: its own generals gather, and march when they expect to win (aims.ts). When the player has given
 // up his, the other asks him, and he may stay away. The claim can be taken back by declaring war, and that is a broken word like any other.
 import { FACTION_NAMES, sidesOf, type Call, type CampaignState, type SideId, type Term } from '../shared/campaign';
 import { apart, type Land, type Place } from './land';
 import type { News } from './news';
-import { atPeace, bound, declare, relationOf, stanceOf, warsOf } from './peace';
+import { allied, atPeace, bound, declare, relationOf, stanceOf, warsOf } from './peace';
 import { allies, holderOf } from './places';
 import { THRONE } from './rules';
 import { startedWith } from './sides';
@@ -26,7 +26,10 @@ export function mayYield(s: CampaignState, by: SideId, to: SideId): true | strin
   return own ? `${FACTION_NAMES[own]} gave up the throne for ${by === me ? 'you, and you cannot give it away' : `${FACTION_NAMES[by]}, who cannot give it away`}.` : true;
 }
 
-/** Why an ally cannot go for a city: it has to be held by somebody `by` is at war with, and by nobody the ally has given its word. */
+/**
+ * Why an ally cannot go for a city. It may be anybody's but `by`'s own or another ally's (Eric, Dec 31: "This allows for more backstabbing and treason"):
+ * the ally declares war for it when its army is ready to go, also on those it has given its word, and `by` need not be at war with them himself.
+ */
 export function mayCall(l: Land, s: CampaignState, f: SideId, by: SideId, p: Place | undefined): true | string {
   const name = FACTION_NAMES[f];
   if (s.yielded?.[f] !== by || s.out?.[f] !== undefined) return `${name} is not your ally.`;
@@ -34,10 +37,7 @@ export function mayCall(l: Land, s: CampaignState, f: SideId, by: SideId, p: Pla
   const g = holderOf(s, p), whose = FACTION_NAMES[g];
   if (g === f) return `${name} holds ${p.name}.`;
   if (g === by) return `${p.name} is yours.`;
-  if (s.out?.[g] !== undefined) return true;
-  if (atPeace(s, by, g)) return `You are at peace with ${whose}. Declare war first.`;
-  if (bound(s, f, g)) return `${name} has given ${whose} its word, and keeps it.`;
-  return allies(l, s, f, g) || allies(l, s, f, startedWith(s, p)) ? `${name} lives by its trade with ${whose}.` : true;
+  return allied(s, f, g) ? `${whose} is ${by === s.player ? 'your' : 'their'} ally too.` : true;
 }
 
 /** The player's order: this city, or none any more. */

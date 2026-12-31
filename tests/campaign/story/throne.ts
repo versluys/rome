@@ -8,16 +8,17 @@ import { weigh } from '../../../src/campaign/envoys';
 import { purseOf } from '../../../src/campaign/sides';
 import { agree, unitOf } from '../../../src/campaign/terms';
 import { TREATY } from '../../../src/campaign/rules';
-import type { CampaignState, HeirId, SideId, Term } from '../../../src/shared/campaign';
+import { stanceOf } from '../../../src/campaign/peace';
+import { sidesOf, type CampaignState, type HeirId, type SideId, type Term } from '../../../src/shared/campaign';
 import { land as bare } from '../tin';
 import { HEIRS, play } from './play';
 
 const [seeds = '6', turns = '40', workers = '6', part] = process.argv.slice(2);
-interface Out { how: 'asks' | 'ally'; heir: HeirId; free: Record<string, number>; coin: Record<string, number>; best: Record<string, number>; brings: string[]; named: number; taken: number; lapsed: number; days: number[]; own: number; hers: number; end?: string }
+interface Out { how: 'asks' | 'ally'; heir: HeirId; free: Record<string, number>; coin: Record<string, number>; best: Record<string, number>; brings: string[]; named: number; treason: number; stolen: number; intel: Record<string, number>; taken: number; lapsed: number; days: number[]; own: number; hers: number; end?: string }
 const jobs = Array.from({ length: +seeds }, (_, i) => HEIRS.flatMap(heir => (['asks', 'ally'] as const).map(how => ({ how, heir, seed: i + 1 })))).flat();
 function run({ how, heir, seed }: (typeof jobs)[number]): Out {
-  const o: Out = { how, heir, free: {}, coin: {}, best: {}, brings: [], named: 0, taken: 0, lapsed: 0, days: [], own: 0, hers: 0 }, others = HEIRS.filter(h => h !== heir);
-  let was: CampaignState['called'];
+  const o: Out = { how, heir, free: {}, coin: {}, best: {}, brings: [], named: 0, treason: 0, stolen: 0, intel: {}, taken: 0, lapsed: 0, days: [], own: 0, hers: 0 }, others = HEIRS.filter(h => h !== heir);
+  let was: CampaignState['called']; const sly = new Set<SideId>();
   const row = play(heir, 'average', seed, +turns, (s, engine) => {
     const l = bare.of ? bare.of(s) : bare;
     if (how === 'asks') {
@@ -25,17 +26,22 @@ function run({ how, heir, seed }: (typeof jobs)[number]): Out {
         const n = weigh(l, s, f, [{ t: 'throne', by: f }]).reduce((k, r) => k + r.leans, 0), buys = Math.min(TREATY.bought, Math.floor(purseOf(s, heir).coin / unitOf(l, s, f)));
         o.best[f] = Math.max(o.best[f] ?? -99, n); if (n > 0) o.free[f] ??= s.turn; if (n + buys > 0) o.coin[f] ??= s.turn;
       }
+      // With a truce in the offer where they are at war, or alone at peace: the first turn each would show him what it sees for coin he has.
+      for (const f of sidesOf(s)) if (f !== heir && s.out?.[f] === undefined && o.intel[f] === undefined) {
+        const n = weigh(l, s, f, [...(stanceOf(s, f, heir) === 'war' ? [{ t: 'truce' as const, turns: 8 }] : []), { t: 'intel', by: f, turns: 8 }]).reduce((k, r) => k + r.leans, 0);
+        if (n + Math.min(TREATY.bought, Math.floor(purseOf(s, heir).coin / unitOf(l, s, f))) > 0) o.intel[f] = s.turn;
+      }
       for (const e of s.envoys ?? []) { const x = e.brings?.find((t): t is Extract<Term, { t: 'throne' }> => t.t === 'throne'); if (x && e.there === s.turn) o.brings.push(`${x.by === heir ? 'asks' : 'gives'} ${s.turn}`); }
       return s;
     }
     if (s.turn === 6) for (const f of others) if (s.out?.[f] === undefined) s = agree(l, s, f, [{ t: 'throne', by: f }]);
     for (const f of others) {
       const before = was?.[f], now = s.called?.[f];
-      if (before && !now) { if (s.regions[before.place.replace('capital:', '')] === f) { o.taken++; o.days.push(s.turn - before.since); } else o.lapsed++; }
+      if (before && !now) { if (s.regions[before.place.replace('capital:', '')] === f) { o.taken++; if (sly.has(f)) o.stolen++; o.days.push(s.turn - before.since); } else o.lapsed++; }
       if (now && s.turn - now.since < 12) continue;
       const t = engine.diplomacy!.relations(s).find(r => r.faction === f)?.ally?.targets?.find(x => !x.hard && x.place !== now?.place), r = t && engine.apply(s, { kind: 'call', ally: f as SideId, place: t.place });
       if (now && r?.ok) o.lapsed++;
-      if (r?.ok) { s = r.state; o.named++; }
+      if (r?.ok) { s = r.state; o.named++; if (t!.costs) { o.treason++; sly.add(f); } else sly.delete(f); }
     }
     was = s.called; o.hers = Object.values(s.regions).filter(x => s.yielded?.[x] === heir).length; o.own = Object.values(s.regions).filter(x => x === heir).length;
     return s;
@@ -53,7 +59,8 @@ else {
     const asks = all.filter(o => o.heir === heir && o.how === 'asks'), ally = all.filter(o => o.heir === heir && o.how === 'ally'), sum = (f: (o: Out) => number): number => ally.reduce((n, o) => n + f(o), 0);
     console.log(`\nHe is ${heir}, ${asks.length} campaigns`);
     for (const f of HEIRS) if (f !== heir) console.log(`  ${f} would yield for nothing from turn ${asks.map(o => o.free[f] ?? '-').join(' ')}; for coin he has from ${asks.map(o => o.coin[f] ?? '-').join(' ')}; at best weighs ${asks.map(o => o.best[f] ?? '-').join(' ')}`);
+    console.log(`  would sell intel for coin he has: ${asks.map(o => Object.entries(o.intel).map(([f, t]) => `${f} ${t}`).join(' ') || 'nobody').join(' | ')}`);
     console.log(`  envoys about the throne: ${asks.map(o => o.brings.join(', ') || 'none').join(' | ')}`);
-    console.log(`  allies from turn 6: ${sum(o => o.named)} cities named, ${sum(o => o.taken)} taken after ${ally.flatMap(o => o.days).sort((a, b) => a - b).join(' ')} turns, ${sum(o => o.lapsed)} not; at the end he has ${ally.map(o => `${o.own}+${o.hers}`).join(' ')}; ended ${ally.map(o => o.end ?? '-').join(' ')}`);
+    console.log(`  allies from turn 6: ${sum(o => o.named)} cities named (${sum(o => o.treason)} by treason), ${sum(o => o.taken)} taken (${sum(o => o.stolen)}) after ${ally.flatMap(o => o.days).sort((a, b) => a - b).join(' ')} turns, ${sum(o => o.lapsed)} not; at the end he has ${ally.map(o => `${o.own}+${o.hers}`).join(' ')}; ended ${ally.map(o => o.end ?? '-').join(' ')}`);
   }
 }

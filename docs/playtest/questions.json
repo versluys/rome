@@ -3573,13 +3573,13 @@
     },
     "430": {
       "changed": [
-        "Under Treaties an heir can now give up the throne to another heir, for something in return or for nothing. It works both ways. Open the game with /?story at the end of the address and press New game.",
-        "Whoever gives it up becomes an ally. Your ally joins your wars, and you name the city it should take. Its own generals decide when they are strong enough to march.",
-        "The claim can be taken back. That is war, and a broken word that everybody remembers for three years."
+        "Under Treaties an heir can now give up the throne to another heir, for something in return or for nothing. Whoever gives it up becomes an ally. The claim can be taken back, but that is war and a broken word.",
+        "You name the city your ally should take. It can be anybody's: your ally declares war for it, and breaks its own word if it has to. Your word stays whole, but the victim remembers who sent them.",
+        "Intel can be part of a treaty with anybody. While it runs you see what they see. Open the game with /?story at the end of the address and press New game."
       ],
       "watch": [
         "Send an envoy to a sibling you have beaten in the field, choose They yield under Throne, and see what they ask for it.",
-        "Name a city to your ally and follow its army for a few turns."
+        "Send your ally against somebody you have a truce with, and read what that side thinks of you afterward."
       ],
       "questions": [
         {
@@ -3597,7 +3597,7 @@
         {
           "id": "target",
           "type": "choice",
-          "ref": "watch.1",
+          "ref": "changed.1",
           "text": "Did your ally do enough with the city you named?",
           "options": [
             "Yes",
@@ -3607,26 +3607,27 @@
           ]
         },
         {
-          "id": "count",
+          "id": "treason",
           "type": "choice",
-          "ref": "changed.1",
-          "text": "Should the regions of your allies count toward your victory?",
+          "ref": "watch.1",
+          "text": "What should it cost you to send an ally against somebody you have a truce with?",
           "options": [
-            "Yes, as now",
-            "No, only my own",
-            "Yes, but fewer than all"
+            "They like you less, as now",
+            "Nothing",
+            "It breaks your word too",
+            "They declare war on you"
           ]
         },
         {
-          "id": "yield",
+          "id": "intel",
           "type": "choice",
-          "ref": "changed.0",
-          "text": "Would you ever give up your own claim?",
+          "ref": "changed.2",
+          "text": "Was the intel worth what you paid for it?",
           "options": [
-            "Yes, for coin",
-            "Yes, to survive",
-            "No, because I cannot win then",
-            "No, for another reason"
+            "Yes",
+            "No, it showed too little",
+            "No, it cost too much",
+            "I did not try it"
           ]
         }
       ]

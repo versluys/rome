@@ -229,6 +229,8 @@ function pursue(l: Land, start: CampaignState, f: SideId, aim: WarAim, news: New
   const ready = all.filter(a => a.hex === muster).find(a => chanceAt(l, s, a.units, p) >= (s.called?.[f]?.place === p.id ? THRONE.sure : STEWARD_WAR.sure)), goes = !!ready && seasonOf(s.turn) !== 'winter' && guarded(l, s, f, [ready.id]) && !inDanger(l, s, f, [ready.id]);
   // War is declared first, and he sets out when it has begun (#378).
   const g = holderOf(s, p);
+  // Those the player sets an ally on know whose idea it was, also when he has no war with them himself (#427).
+  if (goes && s.called?.[f]?.place === p.id && s.called[f]!.by === s.player && s.out?.[g] === undefined && atPeace(s, s.player, g)) s = { ...s, goaded: { ...s.goaded, [g]: s.turn } };
   // While an envoy of his is with them, or on the way there, he waits for the answer.
   if (goes && atPeace(s, f, g) && s.envoys?.some(e => e.faction === f && e.to === g && !e.home)) return withAim(s, f, { ...aim, muster, armies: ids });
   if (goes && atPeace(s, f, g)) return withAim(relationOf(s, f, g)?.war === undefined ? declare(s, f, g, news) : s, f, { ...aim, muster, armies: ids });
@@ -236,8 +238,8 @@ function pursue(l: Land, start: CampaignState, f: SideId, aim: WarAim, news: New
   return s;
 }
 
-/** `a` gave up the throne for somebody who is at war with `b`, and does not leave that war before he does (#427). */
-const sworn = (s: CampaignState, a: SideId, b: SideId): boolean => { const x = s.yielded?.[a]; return !!x && x !== b && stanceOf(s, x, b) === 'war'; };
+/** `a` gave up the throne for somebody who is at war with `b`, or has been asked for a city of `b`, and does not leave that war for a truce of its own (#427). */
+const sworn = (l: Land, s: CampaignState, a: SideId, b: SideId): boolean => { const x = s.yielded?.[a], c = s.called?.[a], p = c && l.placeById.get(c.place); return !!x && x !== b && (stanceOf(s, x, b) === 'war' || (!!p && holderOf(s, p) === b)); };
 /** Two stewards who have been at war for long, and neither of whom is after a place of the other, make a truce. */
 function tire(l: Land, start: CampaignState, news: News): CampaignState {
   let s = start;
@@ -245,7 +247,7 @@ function tire(l: Land, start: CampaignState, news: News): CampaignState {
   const near = nearWin(l, s);
   const after = (a: SideId, b: SideId): boolean => { const x = s.aims?.[a], p = x && l.placeById.get(x.place); return !!p && holderOf(s, p) === b; };
   for (const a of sidesOf(s)) for (const b of sidesOf(s)) {
-    if (a >= b || a === s.player || b === s.player || sworn(s, a, b) || sworn(s, b, a) || s.out?.[a] !== undefined || s.out?.[b] !== undefined || stanceOf(s, a, b) !== 'war' || (!near && (s.turn - relationOf(s, a, b)!.since < TREATY.ends || after(a, b) || after(b, a)))) continue;
+    if (a >= b || a === s.player || b === s.player || sworn(l, s, a, b) || sworn(l, s, b, a) || s.out?.[a] !== undefined || s.out?.[b] !== undefined || stanceOf(s, a, b) !== 'war' || (!near && (s.turn - relationOf(s, a, b)!.since < TREATY.ends || after(a, b) || after(b, a)))) continue;
     s = truce(s, a, b, TREATY.usual);
     if (near) for (const [x, y] of [[a, b], [b, a]] as const) if (after(x, y)) s = withAim(s, x, undefined);
     news.add({ kind: 'treaty', treaty: 'yes', faction: a, on: b, text: `${FACTION_NAMES[a]} and ${FACTION_NAMES[b]} make a truce${near ? ', to stop you from winning' : ''}.` });

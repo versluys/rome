@@ -282,6 +282,8 @@ export type Term =
   | { readonly t: 'passage'; readonly by: SideId; readonly harbor: string; readonly turns: number }
   /** Sells the other metal for so many turns, whatever stood between them. With `not`: sells that third faction none. */
   | { readonly t: 'metal'; readonly by: SideId; readonly turns: number; readonly not?: SideId }
+  /** Shows the other what it sees itself, for so many turns: its own armies and garrisons, and whoever its armies, fleets and land can see (Eric, Dec 31, #427). Only the player gets it: the computer's sides know where everybody is. */
+  | { readonly t: 'intel'; readonly by: SideId; readonly turns: number }
   /** Gives up the claim to the throne for the other's, and is the other's ally from then on (Eric, Dec 31, #427). Only between heirs. It has no length: it holds until one of them declares war on the other. */
   | { readonly t: 'throne'; readonly by: SideId };
 
@@ -289,7 +291,7 @@ export type Term =
 export interface Call { readonly place: PlaceId; /** Who asked. */ readonly by: SideId; readonly since: number; /** An army of the one who was asked has been near it. */ readonly came?: true }
 
 /** What runs between two factions after an offer was taken: coin every turn, passage, and metal, which `by` sells `to`, or does not sell a third (`not`). The truce is in `Relation`. */
-export interface Pact { readonly by: SideId; readonly to: SideId; readonly coin?: number; readonly harbor?: string; readonly metal?: true; readonly not?: SideId; /** The last turn it holds. */ readonly until: number }
+export interface Pact { readonly by: SideId; readonly to: SideId; readonly coin?: number; readonly harbor?: string; readonly metal?: true; readonly not?: SideId; readonly intel?: true; /** The last turn it holds. */ readonly until: number }
 
 /** Somebody who walks to another faction's city to speak for his own. No army: he holds no ground, fights nobody, and eats nothing. */
 export interface Envoy {
@@ -565,6 +567,8 @@ export interface CampaignState {
   readonly called?: Readonly<Partial<Record<SideId, Call>>>;
   /** The last turn in which the player let an ally down who had asked for help. */
   readonly slighted?: Readonly<Partial<Record<SideId, number>>>;
+  /** Against whom the player has sent an ally while he had no war with them himself, and when: they hold it against him for a while (#427). */
+  readonly goaded?: Readonly<Partial<Record<SideId, number>>>;
   /** The last turn each of the others sent the player an envoy (#378). Ask `DiplomacyApi`, never read it. */
   readonly approached?: Readonly<Partial<Record<SideId, number>>>;
   /** Set once, and kept while he plays on after it (#344). */
@@ -1096,7 +1100,7 @@ export interface RelationView {
     /** What the one who yielded has been asked to take, and in plain words what has come of it. */
     readonly call?: { readonly place: PlaceId; readonly name: string; readonly hex: string; readonly holder: SideId; readonly words: string };
     /** The cities he can ask them for, the nearest to their main army first. */
-    readonly targets?: readonly { readonly place: PlaceId; readonly name: string; readonly holder: SideId; /** Their generals would not dare to yet, and would wait. */ readonly hard?: true }[];
+    readonly targets?: readonly { readonly place: PlaceId; readonly name: string; readonly holder: SideId; /** Their generals would not dare to yet, and would wait. */ readonly hard?: true; /** What it costs the ally to go there: a new war, or its word as well. */ readonly costs?: 'war' | 'word' }[];
   };
 }
 /** An envoy as the player sees him. His own always, those of others when they are in sight. */

@@ -10,7 +10,7 @@ import type { News } from './news';
 import { trades } from './partners';
 import { allied, relationOf, stanceOf, truce, withRelation } from './peace';
 import { garrisonOf, holderOf } from './places';
-import { THRONE, TREATY } from './rules';
+import { INTEL, THRONE, TREATY } from './rules';
 import { holds, passes, type Passage } from './water';
 import { startedWith, purseOf, seatOf } from './sides';
 import { strength } from './settle';
@@ -33,6 +33,7 @@ export function termWords(l: Land, s: CampaignState, x: Term): string {
   if (x.t === 'coin') return `${who} pay ${coinWords(x.coin)}${x.turns ? ` a turn, for ${turnsWords(x.turns)}` : ''}`;
   if (x.t === 'passage') return `${mine ? 'Their' : 'Your'} ships may pass ${mouthOf(l, x.harbor)?.name ?? 'the mouth'} for ${turnsWords(x.turns)}`;
   const long = turnsWords(x.turns);
+  if (x.t === 'intel') return `${who} share what ${mine ? 'you see with them' : 'they see with you'} for ${long}`;
   return x.not ? `${who} sell ${FACTION_NAMES[x.not]} no metal for ${long}` : `${who} sell ${mine ? 'them' : 'you'} metal for ${long}`;
 }
 /** How long an offer runs when it has one length for all that lasts, or nothing when only one thing in it does, or an old save has several lengths. */
@@ -52,6 +53,7 @@ const sentence = (l: Land, s: CampaignState, terms: readonly Term[]): string => 
 /** A promise that runs, without its turns: "They sell you metal". */
 export function pactWords(l: Land, s: CampaignState, p: Pact): string {
   const mine = p.by === s.player, who = mine ? 'You' : 'They';
+  if (p.intel) return 'They share what they see with you';
   if (p.metal) return p.not ? `${who} sell ${FACTION_NAMES[p.not]} no metal` : `${who} sell ${mine ? 'them' : 'you'} metal`;
   return p.coin ? `${who} pay ${coinWords(p.coin)} a turn` : `${mine ? 'Their' : 'Your'} ships may pass ${mouthOf(l, p.harbor!)?.name}`;
 }
@@ -97,6 +99,12 @@ export function sound(l: Land, s: CampaignState, f: SideId, terms: readonly Term
       if (x.not && promised(s, x.by, x.not)) return `${x.by === me ? 'You' : name} promised ${them} metal by a treaty.`;
       continue;
     }
+    if (x.t === 'intel') {
+      if (!long(x.turns)) return `Intel is for ${TREATY.least} to ${TREATY.most} turns.`;
+      if (x.by === me) return `${name} knows what you could tell it.`;
+      if (s.pacts?.some(y => y.intel && y.by === f && y.to === me && y.until >= s.turn + x.turns - 1)) return `${name} shares what it sees with you for longer than that already.`;
+      continue;
+    }
     const p = mouthOf(l, x.harbor);
     if (!long(x.turns)) return `Passage is for ${TREATY.least} to ${TREATY.most} turns.`;
     if (!p || holds(s, p.port) !== x.by) return `${x.by === me ? 'You do' : `${name} does`} not hold ${p?.name ?? 'that mouth'}.`;
@@ -138,6 +146,13 @@ export function worthOf(l: Land, s: CampaignState, f: SideId, terms: readonly Te
     if (forceOf(l, s, s.player) * 100 >= forceOf(l, s, f) * THRONE.strong) out.push({ leans: THRONE.leans, text: 'They could hardly beat you.' });
     if (seat && holderOf(s, seat) !== f) out.push({ leans: THRONE.seatless, text: 'They have lost their seat.' });
   } else if (crown) out.push(distrusts(s) ? { leans: -THRONE.gets, text: 'They do not believe you would stand by it.' } : { leans: THRONE.gets, text: 'The throne would be theirs alone.' });
+  const intel = termOf(terms, 'intel');
+  if (intel) {
+    const foe = sidesOf(s).some(x => x !== f && x !== s.player && s.out?.[x] === undefined && stanceOf(s, f, x) === 'war' && stanceOf(s, s.player, x) === 'war'), lasts = Math.ceil(intel.turns / 4);
+    if (allied(s, f, s.player)) out.push({ leans: 1, text: 'They hide nothing from an ally.' });
+    else if (crown) out.push({ leans: -1, text: 'They would show you where their armies stand.' });
+    else out.push(foe ? { leans: -INTEL.foe - lasts, text: 'They would show you where their armies stand, but you have an enemy in common.' } : { leans: -INTEL.costs - lasts, text: 'They would show you where their armies stand.' });
+  }
   for (const x of terms) if (x.t === 'passage') {
     const p = mouthOf(l, x.harbor)!;
     // For whoever wants the mouth itself, as Tallas wants the Columbia, they ask twice as much.
@@ -166,7 +181,7 @@ export function worthOf(l: Land, s: CampaignState, f: SideId, terms: readonly Te
 export function agree(l: Land, start: CampaignState, f: SideId, terms: readonly Term[]): CampaignState {
   const me = start.player;
   let s = start;
-  const other = (by: SideId): SideId => (by === me ? f : me), add = (p: Pact): void => { s = { ...s, pacts: [...(s.pacts ?? []).filter(x => !((p.harbor ?? p.metal) && x.harbor === p.harbor && x.metal === p.metal && x.not === p.not && x.by === p.by && x.to === p.to)), p] }; };
+  const other = (by: SideId): SideId => (by === me ? f : me), add = (p: Pact): void => { s = { ...s, pacts: [...(s.pacts ?? []).filter(x => !((p.harbor ?? p.metal ?? p.intel) && x.intel === p.intel && x.harbor === p.harbor && x.metal === p.metal && x.not === p.not && x.by === p.by && x.to === p.to)), p] }; };
   for (const x of terms) {
     if (x.t === 'truce') s = truce(s, me, f, x.turns);
     else if (x.t === 'throne') {
@@ -180,7 +195,8 @@ export function agree(l: Land, start: CampaignState, f: SideId, terms: readonly 
       const to = other(x.by), shut = s.economy!.shut ?? {};
       if (!x.not && shut[x.by]?.includes(to)) s = change(s, { shut: { ...shut, [x.by]: shut[x.by]!.filter(q => q !== to) } });
       add({ by: x.by, to, metal: true, ...(x.not && { not: x.not }), until: s.turn + x.turns - 1 });
-    } else if (x.t === 'passage') add({ by: x.by, to: other(x.by), harbor: x.harbor, until: s.turn + x.turns - 1 });
+    } else if (x.t === 'intel') add({ by: x.by, to: other(x.by), intel: true, until: s.turn + x.turns - 1 });
+    else if (x.t === 'passage') add({ by: x.by, to: other(x.by), harbor: x.harbor, until: s.turn + x.turns - 1 });
   }
   return s;
 }
@@ -212,7 +228,7 @@ export function pactsOver(l: Land, start: CampaignState, news: News): CampaignSt
     const mine = p.by === s.player, f = mine ? p.to : p.by, mouth = p.harbor ? mouthOf(l, p.harbor) : undefined;
     if (stanceOf(s, p.by, p.to) === 'war' || (mouth && holds(s, mouth.port) !== p.by) || (p.harbor && !mouth)) continue; // the war or the fall of the place is news enough
     const last = p.until + (mouth ? TREATY.leave : 0);
-    if (p.until === s.turn - 1) news.add({ kind: 'treaty', treaty: 'over', faction: f, on: s.player, ...(mouth && { hex: mouth.hex }), text: mouth ? `${mine ? `The ships of ${FACTION_NAMES[f]}` : 'Your ships'} may no longer pass ${mouth.name}. Those inside have ${turnsWords(TREATY.leave)} to leave.` : p.metal ? `${mine ? `Your promise to ${FACTION_NAMES[f]}` : `The promise of ${FACTION_NAMES[f]}`} to sell ${p.not ? `${FACTION_NAMES[p.not]} no` : mine ? 'them' : 'you'} metal is over.` : mine ? `You have paid ${FACTION_NAMES[f]} all you promised.` : `${FACTION_NAMES[f]} has paid you all it promised.` });
+    if (p.until === s.turn - 1) news.add({ kind: 'treaty', treaty: 'over', faction: f, on: s.player, ...(mouth && { hex: mouth.hex }), text: mouth ? `${mine ? `The ships of ${FACTION_NAMES[f]}` : 'Your ships'} may no longer pass ${mouth.name}. Those inside have ${turnsWords(TREATY.leave)} to leave.` : p.intel ? `${FACTION_NAMES[f]} no longer shares what it sees with you.` : p.metal ? `${mine ? `Your promise to ${FACTION_NAMES[f]}` : `The promise of ${FACTION_NAMES[f]}`} to sell ${p.not ? `${FACTION_NAMES[p.not]} no` : mine ? 'them' : 'you'} metal is over.` : mine ? `You have paid ${FACTION_NAMES[f]} all you promised.` : `${FACTION_NAMES[f]} has paid you all it promised.` });
     if (last >= s.turn) keep.push(p);
   }
   return keep.length === start.pacts.length ? s : withPacts(s, keep);

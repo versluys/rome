@@ -30,7 +30,7 @@ export const LENGTHS = [4, 8, 12] as const;
 /** Coin he can put on the table. */
 export const COINS = [100, 250, 500, 1000, 2000, 4000] as const;
 /** An offer he puts together. `turns`: how long everything in it runs that is not done at once. `coin`: above 0 he pays, below 0 they do. `open`: the mouths that are in it (`MouthView.harbor`). `metal`: the promises on metal that are (`metalKey`). */
-export interface Draft { readonly turns: number; readonly truce: boolean; readonly coin: number; readonly every: boolean; readonly open: readonly string[]; readonly metal: readonly string[]; /** Who gives up the throne in it. */ readonly throne?: 'they' | 'you' }
+export interface Draft { readonly turns: number; readonly truce: boolean; readonly coin: number; readonly every: boolean; readonly open: readonly string[]; readonly metal: readonly string[]; /** Who gives up the throne in it. */ readonly throne?: 'they' | 'you'; /** They share what they see. */ readonly intel?: boolean }
 export const EMPTY: Draft = { turns: 8, truce: true, coin: 0, every: false, open: [], metal: [] };
 export const metalKey = (m: MetalView): string => `${m.mine ? 'mine' : 'theirs'}-${m.not ?? 'open'}`;
 /** What the engine is asked for. */
@@ -39,6 +39,7 @@ export function termsOf(d: Draft, me: SideId, r: RelationView): Term[] {
   return [
     // Allies need no truce.
     ...(r.throne && d.throne ? [{ t: 'throne' as const, by: d.throne === 'you' ? me : r.faction }] : d.truce && !r.ally ? [{ t: 'truce' as const, turns: d.turns }] : []),
+    ...(d.intel ? [{ t: 'intel' as const, by: r.faction, turns: d.turns }] : []),
     ...open.map(m => ({ t: 'passage' as const, by: m.mine ? me : r.faction, harbor: m.harbor, turns: d.turns })),
     ...(r.metal ?? []).filter(m => d.metal.includes(metalKey(m))).map(m => ({ t: 'metal' as const, by: m.mine ? me : r.faction, turns: d.turns, ...(m.not && { not: m.not }) })),
     ...(d.coin ? [{ t: 'coin' as const, by: d.coin > 0 ? me : r.faction, coin: Math.abs(d.coin), ...(d.every && { turns: d.turns }) }] : []),
@@ -53,7 +54,8 @@ const TIP = [
   'Coin\tPaid at once, or every turn while the treaty runs. Whoever cannot pay what was promised has broken his word.',
   'Passage\tWhoever holds the mouth of a river or a bay decides whose ships pass. When the time is over, ships inside have two turns to leave.',
   'Metal\tA promise to sell is no delivery. Your cities still send for a load when they run short, pay for it, and take the cheapest. Who promises to sell you metal does so even while you hold places of theirs. Who promises to sell a third none keeps metal from him. You can go back on your promise under Trade, and everybody remembers it for three years.',
-  'Throne\tOnly between heirs. Whoever gives it up becomes the ally of the other. Allies may cross each other\'s land. Yours joins your wars, and you name the city it goes for, but its own generals decide when they are strong enough. Its regions count for your victory. If you give up yours you cannot win until you claim it again. That is war, and a broken word.',
+  'Intel\tThey show you what they see: their own armies and garrisons, and everybody near their land, armies and fleets. It ends with the treaty, or at once with a war.',
+  'Throne\tOnly between heirs. Whoever gives it up becomes the ally of the other. Allies may cross each other\'s land. Yours joins your wars, and you name the city it goes for, but its own generals decide when they are strong enough. It can be anybody\'s city: your ally declares war for it, and breaks its own word if it has to. Your word stays whole, but those you set it on hold it against you for three years. Its regions count for your victory. If you give up yours you cannot win until you claim it again. That is war, and a broken word.',
   'Refused\tWhen coin would change their mind they name a price. Take it, or make one more offer. After that your envoy goes home.',
   'Envoy\tTakes your offer to one of their cities. An army of somebody you are at war with, that he meets on the way, sends him home.',
 ].join('\n');
@@ -103,6 +105,7 @@ export function treatiesPage(i: TreatiesInput): Page {
         row('Coin', chip('none', 'None', !d.coin, { coin: 0 }), chip('pay', 'You pay', d.coin > 0, { coin: much || COINS[2] }), chip('get', 'They pay', d.coin < 0, { coin: -(much || COINS[2]) })),
         d.coin !== 0 && h('div', { class: 'chips sub sums' }, ...COINS.map(n => chip(`coin${n}`, num(n), much === n, { coin: side * n }))),
         d.coin !== 0 && h('div', { class: 'chips sub' }, chip('once', 'At once', !d.every, { every: false }), chip('every', 'Every turn', d.every, { every: true })),
+        row('Intel', chip('intel0', 'None', !d.intel, { intel: false }), chip('intel', 'They share', !!d.intel, { intel: true })),
         !!r.mouths?.length && row('Passage', ...r.mouths.map(m => { const on = d.open.includes(m.harbor); return chip(`open-${m.harbor}`, `${m.mine ? 'Their' : 'Your'} ships through ${m.name}`, on, { open: on ? d.open.filter(x => x !== m.harbor) : [...d.open, m.harbor] }); })),
         ...[false, true].map(mine => { const all = (r.metal ?? []).filter(m => m.mine === mine); return all.length > 0 && row(mine ? 'You sell' : 'They sell', ...all.map(m => { const k = metalKey(m), on = d.metal.includes(k); return chip(`metal-${k}`, m.not ? `None to ${FACTION_NAMES[m.not]}` : `Metal to ${mine ? 'them' : 'you'}`, on, { metal: on ? d.metal.filter(x => x !== k) : [...d.metal, k] }); })); }),
         ...(r.metal ?? []).flatMap(m => (m.note && d.metal.includes(metalKey(m)) ? [line(m.note)] : [])),
@@ -115,10 +118,16 @@ export function treatiesPage(i: TreatiesInput): Page {
     const f = r.faction, c = a.call, on = c && i.show && keyed(button('Show on the map', () => i.show!(c.hex)), `target:${f}`);
     if (a.yields === 'you') return [line('You gave up the throne for them. You cannot win until you claim it again.'), !!c && line(c.words), !!on && h('div', { class: 'acts' }, on)];
     const stop = c && keyed(button('Name no city', () => i.order({ kind: 'call', ally: f, place: null })), `uncall:${f}`);
-    const pick = (t: NonNullable<typeof a.targets>[number]): HTMLElement => { const b = keyed(button(t.name, () => i.order({ kind: 'call', ally: f, place: t.place }), c?.place === t.place ? 'on' : ''), `call:${t.place}`); b.append(h('small', { text: t.hard ? `${FACTION_NAMES[t.holder]}, too strong now` : FACTION_NAMES[t.holder] })); b.setAttribute('aria-pressed', String(c?.place === t.place)); return b; };
+    const pick = (t: NonNullable<typeof a.targets>[number]): HTMLElement => { const b = keyed(button(t.name, () => i.order({ kind: 'call', ally: f, place: t.place }), c?.place === t.place ? 'on' : ''), `call:${t.place}`); if (t.hard) b.append(h('small', { text: 'too strong now' })); b.setAttribute('aria-pressed', String(c?.place === t.place)); return b; };
+    // By who holds them: those it is at war with first, then who would be a new enemy, then those it has given its word.
+    const all = a.targets ?? [], price = (t: (typeof all)[number]): number => (t.costs === 'word' ? 2 : t.costs === 'war' ? 1 : 0), holders = [...new Set([...all].sort((x, y) => price(x) - price(y)).map(t => t.holder))];
+    const group = (g: SideId): (Node | false)[] => {
+      const those = all.filter(t => t.holder === g), costs = those[0]!.costs;
+      return [h('div', { class: 'row', role: 'group', 'aria-label': `Cities of ${FACTION_NAMES[g]}` }, h('h3', { text: FACTION_NAMES[g] }), h('div', { class: 'chips' }, ...those.map(pick))), !!costs && line(costs === 'word' ? `They would break their word to ${FACTION_NAMES[g]}.` : `They would declare war on ${FACTION_NAMES[g]}.`, 'quiet')];
+    };
     return [
       line('They gave up the throne for you.'),
-      h('div', { class: 'draft' }, h('div', { class: 'row', role: 'group', 'aria-label': 'City to take' }, h('h3', { text: 'City to take' }), a.targets?.length ? h('div', { class: 'chips' }, ...a.targets.map(pick)) : line('Their armies cannot get to a city of an enemy of yours now.', 'quiet'))),
+      h('div', { class: 'draft' }, h('h3', { text: 'City to take' }), ...(all.length ? holders.flatMap(group) : [line('Their armies cannot get to any city now.', 'quiet')])),
       !!c && line(c.words), !!c && h('div', { class: 'acts' }, on || false, stop || false),
     ];
   };
