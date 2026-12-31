@@ -62,9 +62,10 @@ function worldOf(f: MapFiles): CampaignWorld {
   return { grid: f.networkGrid, terrain: f.networkTerrain, regions: f.network.regions, roads: f.network.roads, rivers: f.network.riverHexes, movement, settlements, resources, ...(tags && { tags }), ...(fields && { fields }) };
 }
 /** The regions file with the owners of the campaign in it, and with what the regions are called in it. */
-/** The map draws towns by the people of whoever holds them. */
-const peopleIn = (owner: Readonly<Record<string, SideId>>): Readonly<Record<string, FactionCode>> => Object.fromEntries(Object.entries(owner).map(([id, f]) => [id, peopleOf(f)]));
-const heldBy = (f: RegionsFile, owner: Readonly<Record<string, SideId>>, names: ReadonlyMap<string, string>): RegionsFile => ({ ...f, regions: f.regions.map(r => ({ ...r, faction: owner[r.id] ? peopleOf(owner[r.id]!) : r.faction, name: names.get(r.id) ?? r.name })) });
+const heldBy = (f: RegionsFile, owner: Readonly<Record<string, SideId>>, names: ReadonlyMap<string, string>, seats: CampaignState['seats']): RegionsFile => {
+  const of = new Set(Object.values(seats ?? {})), split = seats && Object.keys(seats).some(x => peopleOf(x as SideId) !== x); // a divided Aquilar has a seat for each heir, and none of its own
+  return { ...f, regions: f.regions.map(({ seat, ...r }) => ({ ...r, ...(owner[r.id] && { faction: peopleOf(owner[r.id]!), by: owner[r.id]! }), ...((of.has(`capital:${r.id}`) || (seat && !(split && r.faction === 'valley'))) && { seat: true as const }), name: names.get(r.id) ?? r.name })) };
+};
 
 export const openCampaign: OpenCampaign = async (root, start, host) => {
   const files = await loadMapFiles().catch((e: unknown) => { console.warn(e); throw new Error('The map files could not be loaded. Check the signal and try again.'); });
@@ -189,7 +190,7 @@ class OpenGame implements CampaignView, Table {
     // What changed out of his sight before a battle is on the map as it was, and changes when he comes there.
     if (late.size) this.cities = [...now.filter(c => !late.has(c.id)), ...[...late].flatMap(id => this.was.get(id) ?? [])];
     const map = await openMap({
-      host: this.root, files: this.files, regions: heldBy(this.files.network.regions, this.regions, this.names(s)), towns: peopleIn(this.towns), founded: this.founded, cities: this.cities, roads: this.roads = roadsOf(this.api, s), camps: this.camps = campsOf(look(this.api, s)),
+      host: this.root, files: this.files, regions: heldBy(this.files.network.regions, this.regions, this.names(s), s.seats), towns: this.towns, founded: this.founded, cities: this.cities, roads: this.roads = roadsOf(this.api, s), camps: this.camps = campsOf(look(this.api, s)),
       armies: i => {
         const treaties = this.host.treaties && this.books.diplomacy && (() => { if (!this.turns.waiting) { this.hud?.stay(); this.host.treaties!(); } });
         const armies = this.armies = new CampaignArmies(i, this.api, {
@@ -276,7 +277,7 @@ class OpenGame implements CampaignView, Table {
     clearTimeout(this.redraw);
     this.redraw = window.setTimeout(() => this.drawHolders());
   }
-  private drawHolders(): void { clearTimeout(this.redraw); this.redraw = 0; this.map?.setHolders(heldBy(this.files.network.regions, this.regions, this.names(this.state())), peopleIn(this.towns)); this.showTowns(this.founded.map(t => { const now = t.turns === undefined ? this.towns[t.id] : undefined, by = now && peopleOf(now); return by && by !== t.by ? { ...t, by } : t; })); }
+  private drawHolders(): void { clearTimeout(this.redraw); this.redraw = 0; this.map?.setHolders(heldBy(this.files.network.regions, this.regions, this.names(this.state()), this.state().seats), this.towns); this.showTowns(this.founded.map(t => { const now = t.turns === undefined ? this.towns[t.id] : undefined, by = now; return by && by !== t.by ? { ...t, by } : t; })); }
   private shutMap(): void {
     clearTimeout(this.redraw); this.redraw = 0;
     const c = this.map?.camera;

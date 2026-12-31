@@ -947,7 +947,7 @@ export interface BattleSite extends BattleSquare {
   readonly name?: string;
 }
 
-export interface NewCampaign { readonly seed: number; readonly faction: FactionCode; /** Aquilar only, and required there. */ readonly heir?: HeirId; /** Everybody begins at peace (Eric, Dec 26, #378). Without it everybody is at war from the first turn and there are no treaties, as before. */ readonly peace?: true }
+export interface NewCampaign { readonly seed: number; readonly faction: FactionCode; /** Aquilar only, and required there. */ readonly heir?: HeirId; /** Everybody begins at peace (Eric, Dec 26, #378). Without it everybody is at war from the first turn and there are no treaties, as before. */ readonly peace?: true; /** The civil war (Phase 7, #419): Aquilar is divided among its three heirs and the council, and the player is `heir`. War and peace at the start are the story's, whatever `peace` says. */ readonly story?: true }
 
 export interface PlannedMarch {
   readonly hexes: readonly string[];

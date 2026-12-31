@@ -39,8 +39,20 @@ export const FACTION_COLORS: Readonly<Record<FactionId, { readonly name: string;
   basin: { name: 'Basin', lead: '#24242a', trim: '#2aa39a', field: '#24242a', ink: '#3fc2b6' },
 };
 
-/** The colors of a side. Heirs wear those of their people until they have banners of their own (#419). */
-export const colorsOf = (side: SideId): (typeof FACTION_COLORS)[FactionId] => FACTION_COLORS[peopleOf(side)];
+type Colors = (typeof FACTION_COLORS)[FactionId];
+/**
+ * The banners of a divided Aquilar (#419). Tavian keeps the republic's blue. The other two stay on the lightness ladder, so that
+ * color-blind players can tell them apart too: Livara lilac, very light, and Cassor oxblood, very dark. The council holds one city
+ * and never marches, so its purple is only ever seen on a garrison.
+ */
+export const HEIR_COLORS: Readonly<Record<Exclude<SideId, FactionId>, Colors>> = {
+  tavian: { ...FACTION_COLORS.valley, name: 'Tavian' },
+  livara: { name: 'Livara', lead: '#e2b4fa', trim: '#5b2a86', field: '#e2b4fa', ink: '#43206a' },
+  cassor: { name: 'Cassor', lead: '#6b1a06', trim: '#e0b050', field: '#6b1a06', ink: '#f3dfae' },
+  council: { name: 'Council', lead: '#2a0a68', trim: '#f3ecd8', field: '#2a0a68', ink: '#f3ecd8' },
+};
+/** The colors of a side. */
+export const colorsOf = (side: SideId): Colors => ({ ...FACTION_COLORS, ...HEIR_COLORS })[side];
 
 /** The faction each sandbox army fights for: River Republic is the Valley's, Highland Clans Cascadia's (#104). */
 export const ARMY_FACTION: readonly [FactionId, FactionId] = ['valley', 'cascadia'];
@@ -157,6 +169,33 @@ const STYLE_KEYS: readonly StyleId[] = ['sandbox', 'flat', 'painted', 'miniature
 export const FACTION_PALETTES: Readonly<Record<FactionId, Readonly<Record<StyleId, FactionPalette>>>> = Object.fromEntries(
   FACTION_IDS.map(f => [f, Object.fromEntries(STYLE_KEYS.map(s => [s, palette(f, s)]))]),
 ) as Record<FactionId, Record<StyleId, FactionPalette>>;
+
+/** Bars, text on dark and minimap dots of the sides that are no faction, as in UI above. */
+const HEIR_UI: Readonly<Record<keyof typeof HEIR_COLORS, FactionPalette['ui']>> = {
+  tavian: UI.valley,
+  livara: { main: '#c08fe0', light: '#efd6ff', dot: '#e2b4fa' },
+  cassor: { main: '#7d230c', light: '#f0b9a0', dot: '#a03a1c' },
+  council: { main: '#2a0a68', light: '#cdbcf2', dot: '#4a22a0' },
+};
+/** What a side wears in a battle: the clothes of its people, in its own color. */
+export function paletteOf(side: SideId, style: StyleId): FactionPalette {
+  const p = FACTION_PALETTES[peopleOf(side)][style];
+  if (!(side in HEIR_COLORS) || side === 'tavian') return p;
+  const c = colorsOf(side), ui = HEIR_UI[side as keyof typeof HEIR_COLORS], lead = hex(c.lead), trim = hex(c.trim);
+  return { name: c.name, roles: { ...p.roles, primary: lead, primaryDark: hex(ui.main), secondary: trim, accent: trim, base: lead, baseRim: trim }, banner: { ...p.banner, field: c.field, ink: c.ink, trim: c.trim }, ui };
+}
+/** The figures and ships are baked in the colors of their people (troops/). What their cloth is dyed in for this side, or null where it is right as it is. */
+export const dyeOf = (side: SideId): string | null => (colorsOf(side).lead === FACTION_COLORS[peopleOf(side)].lead ? null : colorsOf(side).lead);
+/** Blue cloth in another color, lights and folds kept. Everything that is not the republic's blue stays. Four numbers a vertex, 0 to 1. */
+export function dyed(col: ArrayLike<number>, lead: string): Float32Array {
+  const out = Float32Array.from(col), to = hex(lead), top = hex(FACTION_COLORS.valley.lead)[2];
+  for (let i = 0; i + 3 < out.length; i += 4) {
+    const r = out[i]!, g = out[i + 1]!, b = out[i + 2]!;
+    if (b < 0.12 || b < 1.6 * r || b < 1.25 * g) continue;
+    for (let j = 0; j < 3; j++) out[i + j] = Math.min(1, (to[j]! * b) / top);
+  }
+  return out;
+}
 
 const armies = (s: StyleId): readonly [FactionPalette, FactionPalette] => [FACTION_PALETTES[ARMY_FACTION[0]][s], FACTION_PALETTES[ARMY_FACTION[1]][s]];
 

@@ -84,11 +84,13 @@ function gapsOf(l: Land, s: CampaignState, places: readonly Place[], mines: read
 
   // ---- What would mend it ----
 
+  const isSeat = (p: Place): boolean => p.seat || p.id === s.seats?.[f];
+
   /** The next level of a building in the best place for it, or what stands in the way. */
   const build = (b: 'foundry' | 'forge', of: readonly Dug[], raise = false, not: readonly Place[] = []): Pick<SupplyGap, 'mend' | 'place' | 'hex'> => {
     const draws = (p: Place): boolean => drawsOn(l, s, p).some(x => of.some(m => mined(l, s, x, m) > 0));
     const spots = (raise ? capitals.filter(p => levelOf(s, p, b) === 1) : [...capitals.filter(draws), ...capitals.filter(p => !draws(p))]).filter(p => !not.includes(p)).flatMap(p => { const n = nextLevel(l, s, p, b); return n ? [{ p, ...n }] : []; });
-    const best = spots.sort((x, y) => (raise ? 0 : Number(draws(y.p)) - Number(draws(x.p))) || Number(y.p.seat) - Number(x.p.seat) || (y.p.size ?? 0) - (x.p.size ?? 0) || (x.p.id < y.p.id ? -1 : 1)), has = purseOf(s, f).coin;
+    const best = spots.sort((x, y) => (raise ? 0 : Number(draws(y.p)) - Number(draws(x.p))) || Number(isSeat(y.p)) - Number(isSeat(x.p)) || (y.p.size ?? 0) - (x.p.size ?? 0) || (x.p.id < y.p.id ? -1 : 1)), has = purseOf(s, f).coin;
     const go = best.find(x => x.ok === true), poor = best.find(x => x.ok !== true && x.ok.startsWith('It costs')), some = go ?? poor ?? best[0];
     if (!some) return { mend: `Take a capital with room for a ${b}.` };
     return {
@@ -148,7 +150,7 @@ function gapsOf(l: Land, s: CampaignState, places: readonly Place[], mines: read
     return { mend: open(l, s, { from: f, to: f }, [mine], dead) ? `${mine.name} has no load ready yet. It sends one when it has.` : `No road joins ${mine.name} and ${dead[0]!.name}: take the land between them.`, ...where };
   };
   const source = (metal: Dug): void => {
-    const own = mines.filter(m => m.metal === metal && m.by === f), had = goalsFor(l, s, f, metal), first = capitals.filter(p => p.seat), goals = had.length ? had : first.length ? first : capitals.slice(0, 1);
+    const own = mines.filter(m => m.metal === metal && m.by === f), had = goalsFor(l, s, f, metal), first = capitals.filter(p => p.seat || p.id === s.seats?.[f]), goals = had.length ? had : first.length ? first : capitals.slice(0, 1);
     const makers = sidesOf(s).filter(x => x !== f && digs(x, metal).length), willing = buysMetal(s, f) ? makers.filter(x => sells(l, s, x, f)) : [];
     // One's own mines are thread enough when there are two of them, and nobody need be asked how the others' roads are.
     const dead = still(metal);

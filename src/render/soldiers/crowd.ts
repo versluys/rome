@@ -6,6 +6,7 @@ import type { Scene } from '@babylonjs/core/scene';
 import type { Mesh } from '@babylonjs/core/Meshes/mesh';
 import '@babylonjs/core/Meshes/thinInstanceMesh';
 import type { StandardMaterial } from '@babylonjs/core/Materials/standardMaterial';
+import { dyed } from '../style/palettes';
 import { LODS, motionOf, troopMaterial, troopMesh } from '../style/troops/load';
 import type { FigureId } from '../style/troops/roster';
 import type { MotionTable } from '../style/troops/motion';
@@ -86,12 +87,12 @@ export class TroopCrowd implements Crowd {
   readonly kit: Float32Array | null;
   private readonly lod: { mesh: Mesh; m: Float32Array; c: Float32Array; a: Float32Array; d: Float32Array; k: Float32Array | null; n: number }[] = [];
   /** How tall each man is drawn, 1 is as modelled. */ readonly size: Float32Array; private readonly tint: Float32Array;
-  constructor(private readonly view: CrowdView, id: FigureId, n: number, private readonly corpse = false, kitted = false) {
+  constructor(private readonly view: CrowdView, id: FigureId, n: number, private readonly corpse = false, kitted = false, dye: string | null = null) {
     this.motion = motionOf(id); this.mat = troopMaterial(view.scene, id, corpse); this.anim = new Float32Array(n * 4); this.dirt = new Float32Array(n * 4); this.kit = kitted ? new Float32Array(n) : null; if (kitted) smithed(this.mat);
     this.buf = new Float32Array(n * 16); this.size = new Float32Array(n); this.tint = new Float32Array(n * 3);
     for (let i = 0; i < n; i++) { this.size[i] = 0.965 + 0.075 * rand(i, 1); const b = 0.88 + 0.2 * rand(i, 2), w = (rand(i, 3) - 0.5) * 0.06; this.tint[i * 3] = b + w; this.tint[i * 3 + 1] = b; this.tint[i * 3 + 2] = b - w; }
     for (let k = 0; k < LODS + (view.farther ? 1 : 0); k++) {
-      const mesh = k === LODS ? farMesh(view.scene, id) : (kitted ? smithedMesh : troopMesh)(view.scene, id, k); mesh.material = this.mat;
+      const mesh = k === LODS ? farMesh(view.scene, id) : (kitted ? smithedMesh : troopMesh)(view.scene, id, k); mesh.material = this.mat; if (dye) mesh.setVerticesData('color', dyed(mesh.getVerticesData('color')!, dye), false, 4);
       const m = new Float32Array(n * 16), c = new Float32Array(n * 4).fill(1), a = new Float32Array(n * 4), d = new Float32Array(n * 4), g = kitted ? new Float32Array(n) : null;
       mesh.thinInstanceSetBuffer('matrix', m, 16, false); mesh.thinInstanceSetBuffer('color', c, 4, false);
       mesh.thinInstanceSetBuffer('anim', a, 4, false); mesh.thinInstanceSetBuffer('dirt', d, 4, false); if (g) mesh.thinInstanceSetBuffer('kit', g, 1, false);

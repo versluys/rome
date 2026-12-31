@@ -8,7 +8,7 @@
 //
 // A part of the way may be by sea (#316). There a caravan is a trade ship (../map/layers/traders.ts). At the harbor the one
 // goes as the other comes, and both are drawn for a moment: the animals at the town and the ship off its jetty.
-import { type CampaignApi, type CampaignEvent, type CampaignState, type CaravanView, type TradeApi, type TradeRoad, peopleOf } from '../../shared/campaign';
+import { type CampaignApi, type CampaignEvent, type CampaignState, type CaravanView, type TradeApi, type TradeRoad } from '../../shared/campaign';
 import type { FigureMaker } from '../map/layers/armies';
 import type { ArmiesInput, ArmyGround } from '../map/army';
 import type { PanelFact, PanelState, PanelTab } from '../map/army/panel';
@@ -127,7 +127,7 @@ export class Caravans {
   }
   unit(id: number): Carter | undefined { return this.units.find(u => u.view.id === id); }
   private add(v: CaravanView, fade: boolean): Carter {
-    const u: Carter = { view: v, x: 0, z: 0, bx: 0, bz: 0, ox: 0, oz: 0, face: 0, tx: 0, tz: -1, speed: 0, grow: fade ? 0 : 1, fade: fade ? 1 : 0, next: null, faction: peopleOf(v.from), packs: packsOf(v), selected: false, pony: (v.id * 0.37) % 1, man: (v.id * 0.61) % 1, walk: null, s: 0, taken: null, doom: null, box: [0, 0, 0, 0], sea: false, aboard: 0, sky: null };
+    const u: Carter = { view: v, x: 0, z: 0, bx: 0, bz: 0, ox: 0, oz: 0, face: 0, tx: 0, tz: -1, speed: 0, grow: fade ? 0 : 1, fade: fade ? 1 : 0, next: null, faction: v.from, packs: packsOf(v), selected: false, pony: (v.id * 0.37) % 1, man: (v.id * 0.61) % 1, walk: null, s: 0, taken: null, doom: null, box: [0, 0, 0, 0], sea: false, aboard: 0, sky: null };
     this.stand(u);
     this.units.push(u); this.units.sort((a, b) => a.view.id - b.view.id);
     this.stirred = true;

@@ -17,7 +17,9 @@ import { loadTroops, LODS, motionOf, troopMaterial, troopMesh } from '../../styl
 import { STEPS, type MotionTable } from '../../style/troops/motion';
 import { B, rigOf } from '../../style/troops/rig';
 import type { FigureId } from '../../style/troops/roster';
+import { peopleOf, type SideId } from '../../../shared/campaign';
 import type { FactionCode } from '../../../shared/hexmap';
+import { dyed, dyeOf } from '../../style/palettes';
 import { CLOTH, FLAGS, flagReady, paintFlag } from '../army/flag';
 import { GROUP, type MapContext } from './layer';
 import type { Fight } from '../../campaign/sea-film';
@@ -130,8 +132,8 @@ export class ArmyFigure {
   selected = false;
 
   /** `hull`: a ship instead of a man. The banner is then on its mast. */
-  constructor(private readonly ctx: MapContext, private readonly kit: Kit, readonly code: FactionCode, figures: boolean, private readonly hull?: ShipModel) {
-    const { scene } = ctx, id = figures && !hull ? FIGURE[code] : undefined;
+  constructor(private readonly ctx: MapContext, private readonly kit: Kit, readonly code: SideId, figures: boolean, private readonly hull?: ShipModel) {
+    const { scene } = ctx, id = figures && !hull ? FIGURE[peopleOf(code)] : undefined;
     this.root = new TransformNode(`army-${code}`, scene);
     this.body = new TransformNode(`army-${code}-body`, scene); this.body.parent = this.root;
     this.hand = id ? rigOf(id).handR.c as [number, number, number] : [0, 1, 0];
@@ -146,6 +148,7 @@ export class ArmyFigure {
         m.thinInstanceSetBuffer('matrix', Float32Array.from(Matrix.Identity().m), 16, true);
         m.thinInstanceSetBuffer('anim', this.anim, 4, false);
         m.thinInstanceSetBuffer('dirt', new Float32Array([0.04, 0, 1, 0]), 4, true);
+        const dye = dyeOf(code); if (dye) m.setVerticesData('color', dyed(m.getVerticesData('color')!, dye), false, 4);
         m.material = mat; m.parent = this.body; kit.lit(m); m.setEnabled(false);
         this.lods.push(m);
       }
@@ -156,7 +159,7 @@ export class ArmyFigure {
       { y: 0, r: 0.012, c: gold }, { y: 0.14, r, c: gold }, { y: 0.15, r, c: wood }, { y: POLE - 0.16, r: r * 0.9, c: wood }, { y: POLE - 0.15, r: r * 1.5, c: gold }, { y: POLE - 0.08, r: r * 1.5, c: gold },
       { y: POLE - 0.06, r: r * 0.8, c: gold }, { y: POLE + 0.02, r: r * 0.8, c: gold }, { y: POLE + 0.12, r: 0.075, c: gold }, { y: POLE + 0.42, r: 0.001, c: gold }], 8);
     this.pole.material = kit.solid; this.pole.parent = this.root; kit.lit(this.pole);
-    const { w, h } = CLOTH[code], uv: number[] = [], idx: number[] = [], n = (COLS + 1) * (ROWS + 1);
+    const { w, h } = CLOTH[peopleOf(code)], uv: number[] = [], idx: number[] = [], n = (COLS + 1) * (ROWS + 1);
     this.clothPos = new Float32Array(n * 3); this.clothNrm = new Float32Array(n * 3); this.clothIdx = idx;
     for (let j = 0; j <= ROWS; j++) for (let i = 0; i <= COLS; i++) {
       uv.push(this.reach(i, j) , 1 - j / ROWS);
@@ -189,7 +192,7 @@ export class ArmyFigure {
   get hasMan(): boolean { return this.lods.length > 0; }
 
   /** Share of the cloth's length that column i covers in row j: a swallowtail is cut short in the middle. */
-  private reach(i: number, j: number): number { const { tail } = CLOTH[this.code]; return (i / COLS) * (1 - tail * (1 - Math.abs((2 * j) / ROWS - 1))); }
+  private reach(i: number, j: number): number { const { tail } = CLOTH[peopleOf(this.code)]; return (i / COLS) * (1 - tail * (1 - Math.abs((2 * j) / ROWS - 1))); }
 
   /** The cloth in the wind. It streams east, so it lies open to the camera, which looks north; waves run from the pole to the free edge. */
   private wave(w: number, h: number): void {
@@ -253,7 +256,7 @@ export class ArmyFigure {
     const lean = M ? 0.07 * this.stream : 0;
     this.pole.rotation.set(lean * Math.cos(this.facing), 0, -lean * Math.sin(this.facing));
     this.cloth.position.x += Math.sin(this.facing) * lean * POLE; this.cloth.position.z += Math.cos(this.facing) * lean * POLE;
-    const { w, h } = CLOTH[this.code];
+    const { w, h } = CLOTH[peopleOf(this.code)];
     this.wave(w, h);
     this.cloth.updateVerticesData(VertexBuffer.PositionKind, this.clothPos); this.cloth.updateVerticesData(VertexBuffer.NormalKind, this.clothNrm);
     this.boat.setEnabled(q.ferry);
@@ -289,15 +292,15 @@ export class Kit {
     this.solid = new StandardMaterial('mapArmySolid', ctx.scene); this.solid.specularColor = Color3.Black(); this.solid.backFaceCulling = false; this.solid.twoSidedLighting = true;
     this.flat = flat(ctx.scene, 'mapArmyFlat');
   }
-  private readonly flags = new Map<FactionCode, StandardMaterial>();
+  private readonly flags = new Map<SideId, StandardMaterial>();
   /** The cloth of a faction's banner: one for all its figures, and kept, so that a new figure never waits for its flag to be painted. */
-  flag(code: FactionCode): StandardMaterial {
+  flag(code: SideId): StandardMaterial {
     let mat = this.flags.get(code);
     if (mat) return mat;
     const { scene } = this.ctx, px = this.ctx.small ? 256 : 512, { width, height } = paintFlag(code, px), tex = new DynamicTexture(`army-${code}-flag`, { width, height }, scene, true);
     const paint = (): void => { (tex.getContext() as unknown as CanvasRenderingContext2D).drawImage(paintFlag(code, px), 0, 0); tex.update(); };
     paint();
-    void flagReady(code).then(() => { if (!scene.isDisposed) paint(); });
+    void flagReady(peopleOf(code)).then(() => { if (!scene.isDisposed) paint(); });
     tex.anisotropicFilteringLevel = 8;
     mat = new StandardMaterial(`army-${code}-clothMat`, scene);
     mat.diffuseTexture = tex; mat.specularColor = Color3.Black(); mat.emissiveColor = new Color3(0.42, 0.42, 0.42); mat.backFaceCulling = false; mat.twoSidedLighting = true;
@@ -310,7 +313,7 @@ export class Kit {
 
 /** Makes the army of a faction, or its fleet: a ship by the type of its squadrons, under the faction's banner. */
 export interface FigureMaker {
-  (c: FactionCode, ship?: { readonly type: string | undefined }): ArmyFigure;
+  (c: SideId, ship?: { readonly type: string | undefined }): ArmyFigure;
   /** The ships of a battle at sea, for its film (#319). Loaded when the first battle is shown. */
   readonly fight?: (fight: Fight, sides: readonly [FactionCode, FactionCode], shipPx: number) => Promise<SeaFight>;
   /** The caravans of the tin road and its roads (#257). Each is loaded when there is one to show. */
@@ -324,9 +327,9 @@ export async function armyMaker(ctx: MapContext): Promise<FigureMaker> {
   const figures = await loadTroops(Object.values(FIGURE));
   let kit: Kit | null = null;
   setTimeout(() => { for (const c of FLAGS) void flagReady(c); }, 1500); // those of factions he has not met yet, ahead of time
-  const make = (c: FactionCode, ship?: { readonly type: string | undefined }): ArmyFigure => {
+  const make = (c: SideId, ship?: { readonly type: string | undefined }): ArmyFigure => {
     kit ??= new Kit(ctx);
-    if (ship) return new ArmyFigure(ctx, kit, c, false, shipModel(ctx.scene, c, ship.type, m => kit!.lit(m)));
+    if (ship) return new ArmyFigure(ctx, kit, c, false, shipModel(ctx.scene, peopleOf(c), ship.type, m => kit!.lit(m)));
     try { return new ArmyFigure(ctx, kit, c, figures); } catch (e) { console.warn(`map: the ${c} figure failed, its banner stands alone`, e); return new ArmyFigure(ctx, kit, c, false); }
   };
   return Object.assign(make, { fight: async (...a: Parameters<NonNullable<FigureMaker['fight']>>) => { const m = await import('./sea-fight'); kit ??= new Kit(ctx); return new m.SeaFight(ctx, x => kit!.lit(x), ...a); },

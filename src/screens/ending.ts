@@ -20,7 +20,7 @@ const need = (what: string, how: string, done: boolean, share?: number): HTMLEle
 
 /** What it takes to win, and how far he is. */
 export function endSection(x: Standing, player: SideId): HTMLElement {
-  const { seat, regions, goal } = x, out = x.rivals.filter(r => r.out !== undefined), held = (by: SideId): string => (by === player ? 'Yours' : `Held by ${FACTION_NAMES[by]}`);
+  const { seat, regions, goal } = x, out = x.rivals.filter(r => r.out !== undefined && peopleOf(r.faction) !== peopleOf(player)), held = (by: SideId): string => (by === player ? 'Yours' : `Held by ${FACTION_NAMES[by]}`);
   const land = (n: number): HTMLElement => need('Regions', `${num(regions.now)} of ${num(n)}`, regions.now >= n, regions.now / n), own = (): HTMLElement => need(`${seat.name}, your seat`, held(seat.holder), seat.holder === player);
   const tip = [
     `Regions\tWin with ${num(regions.need)} of the ${num(regions.of)}, your own seat among them, once another faction is eliminated.`,

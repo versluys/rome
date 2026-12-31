@@ -2,7 +2,7 @@
 // looks. The sandbox at `/` uses SANDBOX. The campaign makes its own (src/render/campaign/fight.ts, #253).
 import { SIM } from '../sim';
 import type { BattleConfig, Side } from '../shared/battle';
-import type { BattleSite } from '../shared/campaign';
+import type { BattleSite, SideId } from '../shared/campaign';
 import type { BattleResult } from './campaign/outcome';
 import { ARMY_FACTION } from './style/palettes';
 import type { FactionId } from './style';
@@ -14,8 +14,10 @@ import { ELITE, eliteArmies, elitesAsked } from './elite-trial';
 export interface BattleSetup {
   /** The side the player commands. The other side is the AI's. */
   readonly me: Side;
-  /** The faction each side fights for, which gives it its colors. */
+  /** The faction each side fights for, which gives it its men and its colors. */
   readonly factions: readonly [FactionId, FactionId];
+  /** Whose colors they wear, where that is not their people's: the heirs of Aquilar (#419). */
+  readonly banners?: readonly [SideId, SideId];
   /** Each army's name on the results screen and in the legend. */
   readonly names: readonly [string, string];
   /** Armies and seed of the next battle. The sandbox takes a fresh seed each time. */

@@ -1,7 +1,7 @@
 // Region borders (issue #189): smooth lines that follow the hexes only roughly (Eric, Dec 21), laid on
 // the relief. Between factions the line is solid with each side in its holder's color, and a blade of
 // light stands on it. These are the game's provinces, not modern state lines, which the map never draws.
-import { peopleOf, type SideId } from '../../../shared/campaign';
+import type { SideId } from '../../../shared/campaign';
 import { Mesh } from '@babylonjs/core/Meshes/mesh';
 import { VertexData } from '@babylonjs/core/Meshes/mesh.vertexData';
 import { StandardMaterial } from '@babylonjs/core/Materials/standardMaterial';
@@ -16,8 +16,13 @@ import { GROUP, skipBuildings, type MapContext, type MapLayer } from './layer';
 export const FACTION_NAMES: Record<FactionCode, string> = { valley: 'Aquilar', southland: 'Almadena', cascadia: 'Morivik', basin: 'Tallas' };
 /** Draft map colors, after the leading or trim color of each army (ROADMAP, colors option A). */
 export const FACTION_COLORS: Record<FactionCode, string> = { valley: '#c4473c', southland: '#f2c53d', cascadia: '#4f9a5c', basin: '#35b3b0' };
-/** The map color of a side. Heirs have that of their people until they have banners of their own (#419). */
-export const mapColorOf = (side: SideId): string => FACTION_COLORS[peopleOf(side)];
+/** The heirs of a divided Aquilar and its council, near to the colors of their banners (palettes.ts) and light enough for the map (#419). Cassor has Aquilar's red. */
+const HEIR_COLORS: Readonly<Record<Exclude<SideId, FactionCode>, string>> = { tavian: '#3f6fe0', livara: '#d79bf5', cassor: '#c4473c', council: '#f3ecd8' };
+const SIDE_COLORS: Readonly<Record<SideId, string>> = { ...FACTION_COLORS, ...HEIR_COLORS };
+/** The map color of a side. */
+export const mapColorOf = (side: SideId): string => SIDE_COLORS[side];
+/** Whose a region is. Its record has the people who live there, for how things are built, and in a divided Aquilar also the heir (`by`). */
+export const sideOf = (r: { readonly faction: FactionCode; readonly by?: SideId }): SideId => r.by ?? r.faction;
 
 const REGION_HALF_KM = 0.4, FACTION_HALF_KM = 0.6, LIFT_KM = 0.3;
 /** Pieces this long (km), under the ground's 500 m vertex spacing, so a border hugs steep ground. */
@@ -103,18 +108,18 @@ export class RegionLayer implements MapLayer {
         edges.push({ a: [p[0] / 1000, p[1] / 1000], b: [s[0] / 1000, s[1] / 1000], left: reg.id, right: other.id });
       }
     }
-    const chains = chainEdges(edges).flatMap(c => onLand(soften(c.line, SMOOTH, STEP_KM), ctx.isSea, 3).map(line => ({ line, left: byId.get(c.left)!.faction, right: byId.get(c.right)!.faction })));
+    const chains = chainEdges(edges).flatMap(c => onLand(soften(c.line, SMOOTH, STEP_KM), ctx.isSea, 3).map(line => ({ line, left: sideOf(byId.get(c.left)!), right: sideOf(byId.get(c.right)!) })));
 
     const out: Ribbon = { positions: [], colors: [], indices: [] };
     const thin = rgba('#2a1c10', 0.75), clear = rgba('#2a1c10', 0), dark = rgba('#120b06', 0.9);
     const south = new Map<string, number>(); // faction pair -> how far its first holder lies to the south, summed along the border
-    const pair = (a: FactionCode, b: FactionCode) => (a < b ? `${a}|${b}` : `${b}|${a}`);
+    const pair = (a: SideId, b: SideId) => (a < b ? `${a}|${b}` : `${b}|${a}`);
     for (const c of chains) {
       if (c.left === c.right) {
         addRibbon(out, c.line, [{ at: 1.5, color: clear }, { at: 0.7, color: thin }, { at: 0, color: thin }, { at: -0.7, color: thin }, { at: -1.5, color: clear }], () => REGION_HALF_KM, ctx.groundY, LIFT_KM);
         continue;
       }
-      const l = rgba(FACTION_COLORS[c.left], 1), r = rgba(FACTION_COLORS[c.right], 1);
+      const l = rgba(mapColorOf(c.left), 1), r = rgba(mapColorOf(c.right), 1);
       addRibbon(out, c.line, [{ at: 1.35, color: dark }, { at: 1, color: l }, { at: 0.5, color: l }, { at: 0.08, color: l }, { at: -0.08, color: r }, { at: -0.5, color: r }, { at: -1, color: r }, { at: -1.35, color: dark }], () => FACTION_HALF_KM, ctx.groundY, LIFT_KM);
       // Travelling west (dx < 0), the left side is the south side.
       const dx = c.line[c.line.length - 1]![0] - c.line[0]![0], k = pair(c.left, c.right);
@@ -126,7 +131,7 @@ export class RegionLayer implements MapLayer {
     // The camera looks north, so a border's blade takes the color of the holder on its southern side.
     const sheets = chains.filter(c => c.left !== c.right).map(c => {
       const [a, b] = c.left < c.right ? [c.left, c.right] : [c.right, c.left];
-      return { line: c.line, color: FACTION_COLORS[(south.get(pair(a, b)) ?? 0) > 0 ? a : b] };
+      return { line: c.line, color: mapColorOf((south.get(pair(a, b)) ?? 0) > 0 ? a : b) };
     });
     this.blade = bladeTop === null ? null : bladeMesh(ctx, sheets, bladeTop);
   }

@@ -3,11 +3,11 @@
 // crown for a city that has grown. A sacked one glows and smokes instead. A few seconds, and it is gone.
 // Page elements over the canvas, like the names: they are as large at every zoom, and they cost the map nothing.
 import type { Building } from '../../../shared/campaign';
-import type { FactionCode } from '../../../shared/hexmap';
+import type { SideId } from '../../../shared/campaign';
 import type { MapCamera } from '../camera';
 import type { Craft } from '../settlements/grown';
 import type { Place } from '../settlements/layout';
-import { FACTION_COLORS } from './regions';
+import { mapColorOf } from './regions';
 
 /** What has happened to a place: `grown`, `founded`, `lost` and `renamed`, a `road` that is paved, siege works that are `ready`, or the building that stands there now. */
 export type Moment = 'grown' | 'founded' | 'lost' | 'road' | 'renamed' | 'ready' | Craft;
@@ -107,7 +107,7 @@ export class MomentLayer {
   private readonly after = new Map<string, () => void>();
 
   /** `km`: from the middle of the place to its edge, as drawn. */
-  show(id: string, x: number, z: number, by: FactionCode, what: Moment, km: number): void {
+  show(id: string, x: number, z: number, by: SideId, what: Moment, km: number): void {
     const on = this.list.find(s => s.id === id && s.left > 0);
     if (on && (what === 'renamed') !== (on.what === 'renamed')) {
       this.after.set(id, what === 'renamed' ? () => this.show(id, x, z, by, what, km) : on.again);
@@ -116,7 +116,7 @@ export class MomentLayer {
     if (on) on.left = 0;
     const el = document.createElement('div'), std = what === 'lost' ? null : document.createElement('div'), lit = '<i class="lit"></i><i class="ring"></i>';
     el.className = `mmoment${what === 'lost' ? ' lost' : ''}`; el.dataset.what = what;
-    for (const e of [el, std]) { e?.style.setProperty('--fc', FACTION_COLORS[by]); e?.style.setProperty('--h', `${this.small ? 74 : 92}px`); }
+    for (const e of [el, std]) { e?.style.setProperty('--fc', mapColorOf(by)); e?.style.setProperty('--h', `${this.small ? 74 : 92}px`); }
     const puffs = PUFFS.map(([u, v, r], i) => `<i class="puff" style="left:calc(var(--w)*${u});top:calc(var(--w)*${v});--r:calc(var(--w)*${r});--d:${(0.15 + 0.11 * ((i * 3) % 7)).toFixed(2)}s;--dx:${Math.round(u * 40)}px"></i>`).join('');
     el.innerHTML = what === 'lost' ? `${lit}${puffs}` : `${lit}<i class="ring"></i>${puffs}`;
     if (std && what !== 'lost') { std.className = 'mmoment'; std.innerHTML = `<div class="std">${standard(SIGN[what])}</div>`; this.over.append(std); }
