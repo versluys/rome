@@ -13,6 +13,8 @@ const refusal = (api: Pick<CampaignApi, 'apply'>, s: CampaignState, order: Campa
 
 /** What it means to hold, for the tooltips of the button and of the word on the panel (#301). */
 export const HOLD = 'He does not run from an army far bigger. His men fight until half of them are dead, and may break after that. A march or an attack ends it. In a city of your own every army does this without an order, and so does every garrison.';
+/** What a narrow pass does for whoever is attacked in it (#229). */
+export const NARROWS = 'In this narrow pass a few can hold many. If he is attacked, his foot holds the gap and his archers and skirmishers stand on the ledges above it.';
 /** Hold, or the way back. In a city of his own there is nothing to order: he holds it anyway. */
 function holdOffer(api: Pick<CampaignApi, 'apply'>, s: CampaignState, army: OwnArmy, place?: SeenPlace): Offer[] {
   const order: Offer['order'] = { kind: 'stand', army: army.id, on: !army.stand };

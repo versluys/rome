@@ -48,7 +48,7 @@ The cheaper way, heirs as armies of one faction with a tag, breaks down quickly.
 
 **What waits for Eric.** Spirals 0 and 1 rest mostly on things he decided or agreed. Spirals 2 to 4 need answers to the questions at the end of the story draft. He has approved the draft, so story text can be written from its decided and agreed parts. The proposed parts wait for him.
 
-**What helps from other phases.** Phase 5, spiral 2 (war at sea) should be live before the computer plays Cassor, because his strength is his fleet. The narrow pass (#410) gives Donner and Tejon a real battlefield. The general's speech (Phase 6, spiral 5) can wait.
+**What helps from other phases.** Phase 5, spiral 2 (war at sea) should be live before the computer plays Cassor, because his strength is his fleet. The narrow pass (#410) is the battlefield of Sonora and Tioga only (Eric, Dec 31); Donner and Tejon are standard passes. The general's speech (Phase 6, spiral 5) can wait.
 
 ## Start positions
 

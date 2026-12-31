@@ -1,6 +1,7 @@
 // The Narrow Pass, a battlefield that is made up (Eric, Dec 28): a gap 25 m wide in a wall of rock, and beside it two ledges for missile troops.
-// Whoever holds it stands south of the rock, where a ramp leads up to each ledge. From the north nobody gets up there. Only the sandbox has it
-// (pass.ts): a made-up place does not belong on the campaign's map, so it is not among the files in data/hex/battlefields/.
+// Whoever holds it stands south of the rock, where a ramp leads up to each ledge. From the north nobody gets up there. The sandbox
+// has it (pass.ts), and in the campaign Sonora and Tioga are fought on it (`NARROW_PASSES`; Eric, Dec 31). It is no real place, so it is not among the
+// files in data/hex/battlefields/.
 //
 // Only + - * / and whole-number hashes, so that every browser makes the same ground and a battle on it can be replayed.
 import type { BattlefieldRecord, FieldCover } from '../../shared/hexmap';
