@@ -5,6 +5,7 @@ import { createCampaign } from '../../src/campaign';
 import { nearWin } from '../../src/campaign/aims';
 import { stanceOf } from '../../src/campaign/peace';
 import { TREATY, WIN } from '../../src/campaign/rules';
+import { offerWords } from '../../src/campaign/terms';
 import { mayEnter, mayPass } from '../../src/campaign/water';
 import { FACTIONS, type CampaignState, type Envoy, type Relation, type Term } from '../../src/shared/campaign';
 import type { FactionCode } from '../../src/shared/hexmap';
@@ -131,7 +132,7 @@ describe('passage at a mouth', () => {
 describe('an envoy who comes to him', () => {
   it('waits for an answer, and yes makes the treaty', () => {
     const g = fresh('cascadia'), id = comes(g, 'basin', [{ t: 'passage', by: 'cascadia', harbor: COLUMBIA, turns: 8 }, { t: 'coin', by: 'basin', coin: 200, turns: 8 }]);
-    expect(view(g, 'basin').brings).toMatchObject({ envoy: id, turns: TREATY.waits, may: true, words: ['Their ships may pass the mouth of the Columbia for 8 turns', 'They pay 200 coin a turn, for 8 turns'] });
+    expect(view(g, 'basin').brings).toMatchObject({ envoy: id, turns: TREATY.waits, may: true, words: ['For 8 turns: their ships may pass the mouth of the Columbia and they pay 200 coin a turn.'] });
     g.do({ kind: 'answer', envoy: id, yes: true });
     expect(mayEnter(land.water, g.s, 'basin', mouth.hex)).toBe(true);
     expect(real.realm!(g.s).coin.find(x => x.label === 'Treaties')?.amount).toBe(200);
@@ -189,5 +190,12 @@ describe('when he is close to winning', () => {
     expect(stanceOf(g.s, 'cascadia', 'valley')).toBe('truce');
     expect(told(g).some(e => e.text.endsWith('make a truce, to stop you from winning.'))).toBe(true);
     expect(FACTIONS.filter(f => g.s.envoys?.some(e => e.faction === f && e.brings))).toEqual([]);
+  });
+  it('say how long a treaty runs once, not for each part of it (#427)', () => {
+    const s = createCampaign(realWorld()).newGame({ seed: 1, faction: 'basin' }), say = (...terms: Term[]) => offerWords(land, s, terms), truce: Term = { t: 'truce', turns: 12 }, metal: Term = { t: 'metal', by: 'southland', turns: 12 }, coin = { t: 'coin', by: 'basin', coin: 100 } as const;
+    expect(say(truce, { ...coin, turns: 12 }, metal)).toBe('For 12 turns: a truce, you pay 100 coin a turn and they sell you metal.');
+    expect(say(truce, metal, coin)).toBe('For 12 turns: a truce and they sell you metal. You pay 100 coin at once.');
+    expect(say(truce)).toBe('A truce of 12 turns.'); expect(say(truce, coin)).toBe('A truce of 12 turns and you pay 100 coin.');
+    expect(say(truce, { ...coin, turns: 8 })).toBe('A truce of 12 turns and you pay 100 coin a turn, for 8 turns.'); // two lengths, as an offer in an old save can have
   });
 });

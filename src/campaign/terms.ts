@@ -32,8 +32,16 @@ export function termWords(l: Land, s: CampaignState, x: Term): string {
   const long = turnsWords(x.turns);
   return x.not ? `${who} sell ${FACTION_NAMES[x.not]} no metal for ${long}` : `${who} sell ${mine ? 'them' : 'you'} metal for ${long}`;
 }
-/** All of it in one sentence. */
-export const offerWords = (l: Land, s: CampaignState, terms: readonly Term[]): string => { const all = terms.map(x => termWords(l, s, x)).map((t, i) => (i ? t.charAt(0).toLowerCase() + t.slice(1) : t)); return `${all.length > 1 ? `${all.slice(0, -1).join(', ')} and ${all.at(-1)}` : all[0]}.`; };
+/** How long an offer runs when it has one length for all that lasts, or nothing when only one thing in it does, or an old save has several lengths. */
+const oneLength = (terms: readonly Term[]): number | undefined => { const all = terms.flatMap(x => x.turns ?? []); return all.length > 1 && all.every(n => n === all[0]) ? all[0] : undefined; };
+/** All of it, with its length said once (Eric, Dec 31, #427): "For 8 turns: a truce and you pay 100 coin a turn." */
+export function offerWords(l: Land, s: CampaignState, terms: readonly Term[]): string {
+  const n = oneLength(terms);
+  if (n === undefined) return sentence(l, s, terms);
+  const said = turnsWords(n), low = (t: string): string => t.charAt(0).toLowerCase() + t.slice(1), lasts = terms.filter(x => x.turns).map(x => low(termWords(l, s, x).replace(new RegExp(`(,? for| of) ${said}$`), ''))), once = terms.filter(x => !x.turns);
+  return `For ${said}: ${lasts.slice(0, -1).join(', ')} and ${lasts.at(-1)}.${once.length ? ` ${once.map(x => termWords(l, s, x)).join('. ')} at once.` : ''}`;
+}
+const sentence = (l: Land, s: CampaignState, terms: readonly Term[]): string => { const all = terms.map(x => termWords(l, s, x)).map((t, i) => (i ? t.charAt(0).toLowerCase() + t.slice(1) : t)); return `${all.length > 1 ? `${all.slice(0, -1).join(', ')} and ${all.at(-1)}` : all[0]}.`; };
 
 /** A promise that runs, without its turns: "They sell you metal". */
 export function pactWords(l: Land, s: CampaignState, p: Pact): string {

@@ -4,6 +4,7 @@ import type { ArmySlot } from '../shared/battle';
 import { FACTION_NAMES, FACTIONS, HEIR_NAMES, sidesOf, type CampaignArmy, type CampaignFleet, type HeirId, type CampaignState, type CampaignUnit, type NewCampaign, type PlaceId, type SideId, peopleOf } from '../shared/campaign';
 import { inOrder, isGeneral, typeOf } from './armies';
 import { withEconomy } from './economy';
+import { heirName, heirOf } from './commanders';
 import { explore } from './ground';
 import { kitWith } from './kit';
 import { type Land, type Place } from './land';
@@ -36,10 +37,13 @@ export function newGame(land: Land, o: NewCampaign): CampaignState {
     return !h || isGeneral(x) ? x : { ...x, men: Math.ceil((x.men * h.men) / 100), ...(h.armored && { kit: kitWith(['armor']) }) };
   };
 
+  /** An heir leads the main army in person (Eric, Dec 31, #427). */
+  const inPerson = (f: SideId, u: CampaignUnit): CampaignUnit => { const h = heirOf({ player: me, ...(o.heir && { heir: o.heir }) }, f); return h && isGeneral(u) ? { ...u, name: heirName(h) } : u; };
+
   // The main armies take the first ids, their units the ones after. Then the second armies, then the garrisons.
   const seats = marching.flatMap(faction => { const p = seatOf(land, who, faction); return p ? [{ faction, hex: p.hex }] : []; });
   let nextId = seats.length + 1;
-  seats.forEach(({ faction, hex }, i) => armies.push({ id: i + 1, faction, name: UNNAMED, hex, left: rested(faction), units: inOrder(listOf(faction).map(u => fielded(faction, 0, u))).map(u => ({ ...u, id: nextId++ })) }));
+  seats.forEach(({ faction, hex }, i) => armies.push({ id: i + 1, faction, name: UNNAMED, hex, left: rested(faction), units: inOrder(listOf(faction).map(u => inPerson(faction, fielded(faction, 0, u)))).map(u => ({ ...u, id: nextId++ })) }));
   for (const faction of marching) for (const { hex } of postsOf(land, who, faction).filter(p => p !== seatOf(land, who, faction))) {
     const units = picked(START_LIST[peopleOf(faction)].units, SECOND_ARMY);
     if (units.length) armies.push({ id: nextId++, faction, name: UNNAMED, hex, left: rested(faction), units: units.map(u => fielded(faction, nextId++, u)) });

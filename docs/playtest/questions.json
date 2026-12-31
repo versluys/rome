@@ -3419,6 +3419,54 @@
         }
       ]
     },
+    "429": {
+      "changed": [
+        "Each heir now leads the main army in person: General Tavian, General Livara and General Cassor. Open the game with /?story at the end of the address and press New game.",
+        "An heir whose army is lost does not die. He or she gets away to the nearest city that side still holds, with a few of the guard.",
+        "A treaty has one length. You pick it once under Treaties, and it is said once in the offer, in the answer and in the list of what runs."
+      ],
+      "watch": [
+        "Send an envoy to the faction that backs you. Leave the truce out, ask for metal and offer coin every turn, and read what they answer.",
+        "Fight another heir's main army, and read the news about its general afterward."
+      ],
+      "questions": [
+        {
+          "id": "length",
+          "type": "choice",
+          "ref": "watch.0",
+          "text": "Was it clear how long the treaty runs, and what it covers?",
+          "options": [
+            "Yes, at a glance",
+            "Yes, after reading twice",
+            "Not how long",
+            "Not what it covers"
+          ]
+        },
+        {
+          "id": "split",
+          "type": "choice",
+          "ref": "changed.2",
+          "text": "Did you miss a different length for one part of a treaty?",
+          "options": [
+            "No, one length is right",
+            "Yes, for coin",
+            "Yes, for something else"
+          ]
+        },
+        {
+          "id": "escape",
+          "type": "choice",
+          "ref": "changed.1",
+          "text": "What should happen to an heir whose army is lost?",
+          "options": [
+            "Gets away, as now",
+            "Gets away, but not every time",
+            "Is taken prisoner",
+            "Dies like any general"
+          ]
+        }
+      ]
+    },
     "426": {
       "changed": [
         "Aquilar is divided. Open the game with /?story at the end of the address and press New game: you lead Tavian, Livara or Cassor, each with land, an army and enemies of his or her own.",

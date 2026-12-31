@@ -2,7 +2,7 @@
 import type { ArmySpec, Side, Wall } from '../shared/battle';
 import { FACTION_NAMES, type CampaignArmy, type CampaignOrder, type CampaignState, type UnitOutcome } from '../shared/campaign';
 import { armyById, enemies, farBigger, isGeneral, men, menOf, strongest, withArmy, withoutArmy } from './armies';
-import { leaderOf, led, officersOf } from './commanders';
+import { leaderOf, led, officersOf, isHeirself } from './commanders';
 import { deploy } from './deploy';
 import { isElite, theElite, unled } from './elites';
 import { backAboard } from './fleets';
@@ -71,7 +71,7 @@ export function settle(l: Land, s: CampaignState, o: BattleOrder, news: News): C
 
   // Of a battle between two others he hears what he sees of it, in one line. The rest is told as after any battle.
   const others = side < 0, near = others ? news.sees(rest, [a.hex, pending.hex]) : 'full', whose = (x: CampaignArmy): string => (x.id ? x.name : `${FACTION_NAMES[x.faction]} ${x.name}`);
-  const fallen = f.map((x, i) => x.flatMap((was, k) => was.units.filter(u => isGeneral(u) && !after[i]![k]!.units.some(y => y.id === u.id)))).flat();
+  const fallen = f.map((x, i) => x.flatMap((was, k) => was.units.filter(u => isGeneral(u) && !isHeirself(s, was.faction, u) && !after[i]![k]!.units.some(y => y.id === u.id)))).flat(); // an heir gets away (heirs.ts)
   if (others && near) news.add({ kind: 'battle', hex: pending.hex, army: a.id, ...(place && { place: place.id }), text: [
     o.winner === 1 ? `The ${whose(foe)} ${side1.length > 1 ? 'beat' : 'beats'} back the ${one.name}${named ? '' : ` ${news.at(pending.hex)}`}.` : `The ${one.name} ${o.winner ? 'fights to a draw with' : 'beats'} the ${whose(foe)}${named ? '' : ` ${news.at(pending.hex)}`}.`,
     near === 'full' ? ` They lose ${men(lost[0]!)} and ${men(lost[1]!)}.` : '', fallen.length ? ` ${fallen.map(u => u.name).join(' and ')} ${fallen.length > 1 ? 'are' : 'is'} dead.` : '',
@@ -85,9 +85,11 @@ export function settle(l: Land, s: CampaignState, o: BattleOrder, news: News): C
   state = led(state);
   [...f[0]!, ...side1].forEach((was, i) => {
     const x = [mine, ...his][i]!, dead = was.units.filter(u => isGeneral(u) && !x.units.some(y => y.id === u.id)), now = x.id ? armyById(state, x.id) : undefined;
-    if (others || !x.units.length || !dead.length) return;
+    // Of an army that is destroyed nobody asks who else is dead, but where the heir is.
+    const away = dead.filter(u => isHeirself(s, was.faction, u)), slain = x.units.length ? dead.filter(u => !away.includes(u)) : [];
+    if (others || !(away.length + slain.length)) return;
     const next = now && leaderOf(now) !== leaderOf(was) ? ` ${leaderOf(now)} leads the army now.` : '', lone = x.id && unled(x.units) ? ` ${theElite(x.units.find(isElite)!.t).replace('the', 'The')} stay with the army until you bring them to a general or a city.` : '';
-    news.add({ kind: 'general', hex: pending.hex, ...(x.id ? { army: x.id } : { place: place!.id }), text: `${dead.map(u => u.name).join(' and ')} ${dead.length > 1 ? 'are' : 'is'} dead.${next}${lone}` });
+    news.add({ kind: 'general', hex: pending.hex, ...(x.id ? { army: x.id } : { place: place!.id }), text: `${[...(slain.length ? [`${slain.map(u => u.name).join(' and ')} ${slain.length > 1 ? 'are' : 'is'} dead.`] : []), ...away.map(u => `${u.name} gets away.`)].join(' ')}${next}${lone}` });
   });
 
   // Whoever lost runs, if there is somebody to run from.

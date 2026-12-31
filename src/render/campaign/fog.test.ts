@@ -405,14 +405,14 @@ describe('capitals and towns (#297)', () => {
     expect(m.panel()).toMatchObject({ name: seat.name, help: 'Click units to send them out.' });
     expect(m.panel()!.tabs!.map(t => t.on)).toEqual([false, true]);
     m.armies.panel.onTab(`a:${own.id}`);
-    expect(m.panel()!.name).toBe('General Aurelio');
+    expect(m.panel()!.name).toBe('General Livara');
     m.armies.back();
     expect(m.armies.picked).toBe(false);
   });
 
   it('tells two of his armies in one hex apart, and hides the tabs when there is only one thing to pick', () => {
     const seen = look(api, s).filter(a => a.mine), two = tabs(seen, seat, { army: seen[1]!.id });
-    expect(two.map(t => t.label)).toEqual([`General Aurelio, ${menOf(seen[0] as OwnArmy)}`, `Captain Valerio, ${menOf(seen[1] as OwnArmy)}`, `${seat.name}, ${seat.units.length} units`]);
+    expect(two.map(t => t.label)).toEqual([`General Livara, ${menOf(seen[0] as OwnArmy)}`, `Captain Valerio, ${menOf(seen[1] as OwnArmy)}`, `${seat.name}, ${seat.units.length} units`]);
     expect(two.map(t => t.on)).toEqual([false, true, false]);
     expect(tabs(seen.slice(0, 1), undefined, {})).toEqual([]);
   });

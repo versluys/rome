@@ -35,6 +35,7 @@
 //   log.ts       the news of the whole campaign, from the events he hears
 //   ending.ts    who is out, and how the campaign is won or lost
 //   generals.ts  a new general every year or two
+//   heirs.ts     an heir who leads an army, and gets away when it is lost
 //   forces.ts    all he has under arms, for the armies window
 //   stewards.ts  who moves the other factions' armies
 //   aims.ts      what a faction nobody plays is at war for, and who goes
@@ -59,6 +60,7 @@ import { realm, warn, withEconomy } from './economy';
 import { allShips, fleets, harbors, ownFleet, shipwork, sighted, takeOn } from './fleets';
 import { battleSite } from './fields';
 import { explore, ground } from './ground';
+import { getAway } from './heirs';
 import { grow } from './growth';
 import { hashState } from './hash';
 import { chain } from './chain';
@@ -108,8 +110,9 @@ export const createCampaign: CreateCampaign = world => {
     const s = withEconomy(land(given), fit(given)), news = new News(land(s), s);
     // An older save starts from what he saw when he gave the order.
     const told = (l: Land, state: CampaignState): OrderResult => ({ ok: true, state: logged(l, s, { ...state, explored: explore(l, state, [...news.trod, ...posts(s)]) }, news.events), events: news.events });
-    const yes = (done: CampaignState, begins = o.kind === 'endTurn'): OrderResult => {
-      let l = land(done);
+    const yes = (ordered: CampaignState, begins = o.kind === 'endTurn'): OrderResult => {
+      let l = land(ordered);
+      const done = getAway(l, s, ordered, news); // first, because a sea battle may stop the order here, and the next one no longer knows of him
       // A sea battle has stopped the order halfway. All that is looked at when an order is done is looked at after the battle.
       if (done.seaBattle) {
         news.look(done);
