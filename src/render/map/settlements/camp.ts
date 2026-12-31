@@ -2,7 +2,7 @@
 // build to break in with. First its bare frame on wheels, then a roof of hides over a ram with a bronze head, or over the men who will
 // dig under the wall. It lies between the army and the city, and whatever they build faces the wall.
 // Original designs, map symbols far larger than life, like the rest of the kit. No Babylon here, so tests and scripts can run it.
-import type { FactionCode } from '../../../shared/hexmap';
+import type { SideId } from '../../../shared/campaign';
 import type { CampPart } from './kit';
 import { clash, floorOf, stream, VIEWS, type Item, type Layout, type Place, type Site, type View } from './layout';
 import { beam } from './mines';
@@ -13,7 +13,7 @@ export interface CampWorks { readonly builds: 'ram' | 'roof'; readonly turns: nu
 /** A camp as the map is told of it. */
 export interface MapCamp {
   /** The army's id. */ readonly id: number;
-  readonly hex: string; readonly by: FactionCode;
+  readonly hex: string; readonly by: SideId;
   /** The city it lies before. */ readonly place: string;
   /** Missing when he cannot make out what they build. */ readonly works?: CampWorks;
 }

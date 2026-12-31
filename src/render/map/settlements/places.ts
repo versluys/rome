@@ -1,4 +1,5 @@
 // What the settlement layer draws, from the data files, and what it needs to know about the land there.
+import { peopleOf } from '../../../shared/campaign';
 import type { FactionCode, Harbor, RegionsFile, RiversFile, RoadsFile, SettlementsFile } from '../../../shared/hexmap';
 import type { Place, Site } from './layout';
 import type { HarborPlace, HarborSite } from './harbor';
@@ -22,7 +23,7 @@ export function harborsOf(list: readonly Harbor[], regions: RegionsFile, towns: 
   return list.map(h => {
     const near = () => regions.regions.reduce((a, b) => (Math.hypot(a.xy[0] - h.xy[0], a.xy[1] - h.xy[1]) <= Math.hypot(b.xy[0] - h.xy[0], b.xy[1] - h.xy[1]) ? a : b));
     const town = towns.find(t => t.holds.some(o => o.kind === 'harbor' && o.id === h.id)), cap = near(), beside = Math.hypot(cap.xy[0] - h.xy[0], cap.xy[1] - h.xy[1]) < 17000, home = town ?? (beside ? cap : undefined);
-    return { ...(home && { home: [home.xy[0] / 1000, home.xy[1] / 1000] as const }), id: h.id, hex: h.hex, x: h.xy[0] / 1000, z: h.xy[1] / 1000, quality: h.quality, style: founded.find(t => t.id === h.id && t.turns === undefined)?.by ?? (by.get(h.hex) ?? near()).faction };
+    return { ...(home && { home: [home.xy[0] / 1000, home.xy[1] / 1000] as const }), id: h.id, hex: h.hex, x: h.xy[0] / 1000, z: h.xy[1] / 1000, quality: h.quality, style: ((f): FactionCode => (f ? peopleOf(f.by) : (by.get(h.hex) ?? near()).faction))(founded.find(t => t.id === h.id && t.turns === undefined)) };
   });
 }
 

@@ -20,7 +20,7 @@ const need = (what: string, how: string, done: boolean, share?: number): HTMLEle
 
 /** What it takes to win, and how far he is. */
 export function endSection(x: Standing, player: SideId): HTMLElement {
-  const { seat, regions, goal } = x, out = x.rivals.filter(r => r.out !== undefined), held = (by: SideId): string => (by === player ? 'Yours' : `Held by ${FACTION_NAMES[by]}`);
+  const { seat, regions, goal } = x, out = x.rivals.filter(r => r.out !== undefined && peopleOf(r.faction) !== peopleOf(player)), held = (by: SideId): string => (by === player ? 'Yours' : `Held by ${FACTION_NAMES[by]}`);
   const land = (n: number): HTMLElement => need('Regions', `${num(regions.now)} of ${num(n)}`, regions.now >= n, regions.now / n), own = (): HTMLElement => need(`${seat.name}, your seat`, held(seat.holder), seat.holder === player);
   const tip = [
     `Regions\tWin with ${num(regions.need)} of the ${num(regions.of)}, your own seat among them, once another faction is eliminated.`,
@@ -47,7 +47,7 @@ export function endPage(how: 'won' | 'lost', s: CampaignState, x: Standing | und
   return {
     title: won ? 'Victory' : 'Defeat', backLabel: won ? 'Play on' : 'Look at the map', cls: 'theend',
     body: [h('div', { class: 'endcard', style: `--lead:var(--${s.player}-lead);--trim:var(--${s.player}-trim)` },
-      h('img', { class: 'pic', src: PICTURES[peopleOf(s.player)], alt: '' }),
+      s.player === 'tavian' || s.player === 'cassor' ? h('span', { class: 'pic cloth' }) : h('img', { class: 'pic', src: PICTURES[peopleOf(s.player)], alt: '' }), // the republic's painting is of their sister
       h('section', { class: 'panel' }, h('h2', { text: won ? `${me} has won` : `${me} has fallen` }), h('p', { text: line }),
         h('ul', { class: 'facts' }, fact('When', seasonText(turn ?? s.turn)), won && fact('Regions', num(x?.regions.now ?? 0)), fact('Battles won', num(s.won)), fact('Battles lost', num(s.lost)), out.length > 0 && fact('Eliminated', listed(out))),
         h('div', { class: 'stack' }, won ? button('Play on', on.map, 'main') : button('Load an earlier save', on.load, 'main'), won ? null : button('Look at the map', on.map), button('Back to title', on.title))))],

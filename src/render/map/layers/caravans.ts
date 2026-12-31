@@ -6,14 +6,14 @@ import '@babylonjs/core/Meshes/thinInstanceMesh';
 import { Mesh } from '@babylonjs/core/Meshes/mesh';
 import { VertexData } from '@babylonjs/core/Meshes/mesh.vertexData';
 import type { StandardMaterial } from '@babylonjs/core/Materials/standardMaterial';
-import type { FactionCode } from '../../../shared/hexmap';
+import type { SideId } from '../../../shared/campaign';
 import { loadTroops, LODS, motionOf, troopMaterial, troopMesh } from '../../style/troops/load';
 import { STEPS, type MotionTable } from '../../style/troops/motion';
 import { B, MAN_BONES, rigOf } from '../../style/troops/rig';
 import type { Shape } from '../settlements/solid';
 import { packShape, PACKS, trimShape, type Pack } from './caravan-model';
 import { GROUP, type MapContext } from './layer';
-import { FACTION_COLORS } from './regions';
+import { mapColorOf } from './regions';
 
 const PONY = 'ta_dust', MAN = 'ta_levy';
 /** A metre of a caravan beside a metre of an army's man. */
@@ -35,7 +35,7 @@ export interface Train {
   /** Km a second over the ground. */ speed: number;
   /** 1 full size, 0 gone. */ grow: number;
   /** How much of it is on land: less than 1 while it goes aboard a ship or comes ashore, 0 at sea. Left out, all of it. */ ashore?: number;
-  readonly faction: FactionCode;
+  readonly faction: SideId;
   packs: readonly [Pack, Pack];
   selected: boolean;
   /** How far each stride is, 0 to 1. */ pony: number; man: number;
@@ -93,14 +93,14 @@ export class CaravanLayer {
   private readonly trim: Many; private readonly packs: ReadonlyMap<Pack, Many>;
   private readonly shadow: Many; private readonly ring: Many;
   private readonly pt = motionOf(PONY); private readonly mt = motionOf(MAN);
-  private readonly tint: ReadonlyMap<FactionCode, readonly [number, number, number]>;
+  private readonly tint = new Map<SideId, readonly [number, number, number]>();
+  private colorOf(f: SideId): readonly [number, number, number] { let c = this.tint.get(f); if (!c) { const n = parseInt(mapColorOf(f).slice(1), 16); this.tint.set(f, c = [(n >> 16) / 255, ((n >> 8) & 255) / 255, (n & 255) / 255]); } return c; }
   private readonly sink: number;
   visible = true;
 
   constructor(private readonly ctx: MapContext, lit: (m: Mesh) => void, flat: StandardMaterial, figures: boolean) {
     const { scene } = ctx, pony = troopMaterial(scene, PONY), anim = ['anim', 4] as const, dirt = ['dirt', 4] as const, color = ['color', 4] as const;
     this.sink = figures ? 0 : -0.72;
-    this.tint = new Map((Object.keys(FACTION_COLORS) as FactionCode[]).map(f => { const n = parseInt(FACTION_COLORS[f].slice(1), 16); return [f, [(n >> 16) / 255, ((n >> 8) & 255) / 255, (n & 255) / 255]] as const; }));
     const dress = (m: Mesh, mat: StandardMaterial): Mesh => { m.material = mat; m.hasVertexAlpha = false; lit(m); return m; };
     if (figures) {
       const man = troopMaterial(scene, MAN), hand = rigOf(MAN).handL.c;
@@ -152,7 +152,7 @@ export class CaravanLayer {
     for (const t of trains) {
       const all = t.grow * (t.ashore ?? 1);
       if (all <= 0) continue;
-      const g = s * all, v = t.speed / s, pl = levelOf(pt, v), ml = levelOf(mt, v), c = this.tint.get(t.faction)!;
+      const g = s * all, v = t.speed / s, pl = levelOf(pt, v), ml = levelOf(mt, v), c = this.colorOf(t.faction);
       // The stride goes on with the ground they cover, so a hoof stays where it is put down.
       t.pony += pl ? (v * dt) / pt.strides[pl]! : dt * REST; t.pony -= Math.floor(t.pony);
       t.man += ml ? (v * dt) / mt.strides[ml]! : dt * REST; t.man -= Math.floor(t.man);

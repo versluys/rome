@@ -10,7 +10,7 @@ import type { News } from './news';
 import { holderOf } from './places';
 import { besieged } from './recruit';
 import { PAVE, STEWARD_COIN, STEWARD_PAVES } from './rules';
-import { purseOf } from './sides';
+import { postsOf, purseOf } from './sides';
 
 export const priceOfRoad = (r: Road): { readonly coin: number; readonly turns: number } => ({ coin: r.miles * PAVE.coin, turns: Math.max(PAVE.least, Math.ceil(r.miles / PAVE.miles)) });
 const endsOf = (l: Land, r: Road): readonly [Place, Place] => r.ends.map(x => l.placeById.get(`capital:${x}`)!) as [Place, Place];
@@ -106,7 +106,7 @@ function between(l: Land, s: CampaignState, f: SideId, from: Place, to: Place): 
 }
 /** A steward paves the way between his seat and his border post, one road at a time, from the seat on, and only with coin he has too much of. `bread`: two turns of the grain he lacks, in coin. */
 export function pavesOn(l: Land, s: CampaignState, f: SideId, bread: number): CampaignState {
-  const [seat, post] = l.posts[peopleOf(f)], left = purseOf(s, f).coin - bread - STEWARD_COIN.plenty;
+  const [seat, post] = postsOf(l, s, f), left = purseOf(s, f).coin - bread - STEWARD_COIN.plenty;
   if (!STEWARD_PAVES.on || left <= 0 || !seat || !post || Object.values(s.paving ?? {}).some(w => w.by === f && w.ready > s.turn)) return s;
   const r = between(l, s, f, seat, post).find(x => !l.paved.has(x.id));
   return r && priceOfRoad(r).coin <= left && canPave(l, s, r, f) === true ? begin(s, r, f) : s;

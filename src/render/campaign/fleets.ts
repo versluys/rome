@@ -2,7 +2,7 @@
 // asks this for everything that has to do with ships: a fleet is picked, sent and shown in the same way as an army.
 // Where a fleet can go, the way it takes and why it cannot come from the engine (`api.sea`, and the refusals of `apply`).
 // What is seen of other fleets comes through sea.ts, and nothing here reads the state's own list for them.
-import { MARCH_UNIT, type CampaignApi, type CampaignEvent, type CampaignState, type HarborView, type PassageView, type SeaApi, type SeaOrder, type ShipView, type SiteView, peopleOf } from '../../shared/campaign';
+import { MARCH_UNIT, type CampaignApi, type CampaignEvent, type CampaignState, type HarborView, type PassageView, type SeaApi, type SeaOrder, type ShipView, type SiteView } from '../../shared/campaign';
 import { neighbours, SEASONS } from '../../shared/march';
 import { joinTips } from '../../ui/tip';
 import type { ArmiesInput, ArmyGround } from '../map/army';
@@ -144,7 +144,7 @@ export class Fleets {
     u.fig?.dispose();
     this.d.changed();
   }
-  private dress(u: Sailor, f: SeenFleet): void { const fig = this.make?.(peopleOf(f.faction), { type: kindOf(f) }); if (fig) { u.fig = fig; fig.wear = wearOn(f); fig.setVisible(this.d.stage.visible); fig.selected = u === this.sel; } else delete u.fig; }
+  private dress(u: Sailor, f: SeenFleet): void { const fig = this.make?.(f.faction, { type: kindOf(f) }); if (fig) { u.fig = fig; fig.wear = wearOn(f); fig.setVisible(this.d.stage.visible); fig.selected = u === this.sel; } else delete u.fig; }
   /** The figures have been loaded. */
   drawWith(make: FigureMaker): void { this.make = make; for (const u of this.units) this.dress(u, u.fleet); }
 

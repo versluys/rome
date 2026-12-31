@@ -1,6 +1,7 @@
 // The cloth of a map banner (#219), painted on a canvas: the faction's field and trim, and the device
 // from its shields. The devices are Art's (src/render/style/hero/textures.ts); only the cloth is made here.
-import { FACTION_COLORS as LEAD } from '../../style/palettes';
+import { colorsOf, dyeOf } from '../../style/palettes';
+import { peopleOf, type SideId } from '../../../shared/campaign';
 import { DEVICE, deviceOf, type Device } from './flag-device';
 import type { FactionCode } from '../../../shared/hexmap';
 
@@ -37,9 +38,15 @@ export async function flagReady(code: FactionCode): Promise<void> {
 }
 export const FLAGS = Object.keys(CLOTH) as readonly FactionCode[];
 
+/** An heir's eagle is the republic's in the ink of his own cloth (#419). */
+function inked(own: HTMLCanvasElement, ink: string): HTMLCanvasElement {
+  const c = document.createElement('canvas'), g = c.getContext('2d')!;
+  c.width = own.width; c.height = own.height; g.drawImage(own, 0, 0); g.globalCompositeOperation = 'source-in'; g.fillStyle = ink; g.fillRect(0, 0, c.width, c.height);
+  return c;
+}
 /** The whole cloth. Until its device is there (`flagReady`), only the colors. */
-export function paintFlag(code: FactionCode, px: number): HTMLCanvasElement {
-  const { w, h, tail } = CLOTH[code], c = document.createElement('canvas'), g = c.getContext('2d')!, W = px, H = Math.round((px * h) / w), l = LEAD[code];
+export function paintFlag(side: SideId, px: number): HTMLCanvasElement {
+  const code = peopleOf(side), { w, h, tail } = CLOTH[code], c = document.createElement('canvas'), g = c.getContext('2d')!, W = px, H = Math.round((px * h) / w), l = colorsOf(side);
   c.width = W; c.height = H;
   g.fillStyle = l.field; g.fillRect(0, 0, W, H);
   const edge = H * 0.085, notch = W * tail;
@@ -56,7 +63,7 @@ export function paintFlag(code: FactionCode, px: number): HTMLCanvasElement {
   const d = DEVICE[code], room = H - edge * 3.6, ratio = ((d.box[2] - d.box[0]) / (d.box[3] - d.box[1])) / d.aspect, dh = room, dw = dh * ratio;
   g.imageSmoothingQuality = 'high';
   const own = there.get(code);
-  if (own) g.drawImage(own, (W - notch * 0.9) / 2 - dw / 2 + edge * 0.2, H / 2 - dh / 2, dw, dh);
+  if (own) g.drawImage(dyeOf(side) ? inked(own, l.ink) : own, (W - notch * 0.9) / 2 - dw / 2 + edge * 0.2, H / 2 - dh / 2, dw, dh);
   // weave and a little weather
   g.globalAlpha = 0.05; g.fillStyle = '#000';
   for (let y = 0; y < H; y += 3) g.fillRect(0, y, W, 1);

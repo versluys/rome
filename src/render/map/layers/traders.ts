@@ -7,14 +7,14 @@ import { VertexData } from '@babylonjs/core/Meshes/mesh.vertexData';
 import { StandardMaterial } from '@babylonjs/core/Materials/standardMaterial';
 import { Color3 } from '@babylonjs/core/Maths/math.color';
 import type { Scene } from '@babylonjs/core/scene';
-import type { FactionCode } from '../../../shared/hexmap';
+import type { SideId } from '../../../shared/campaign';
 import type { Geo } from '../../style/hero/geom';
 import { hullMaterial } from '../../style/ships/load';
 import { rgb, type Shape } from '../settlements/solid';
 import { PACKS, type Pack } from './caravan-model';
 import { Many } from './caravans';
 import { GROUP, type MapContext } from './layer';
-import { FACTION_COLORS } from './regions';
+import { mapColorOf } from './regions';
 import { TRADER } from './ship-size';
 import { LASTS_S, lengthOf, MARKS, type Trader } from './trader-motion';
 import { DECK, PILES, pileShape, TRADER_LONG, traderParts, traderPose, type TraderLevel, type Trading } from './trader-model';
@@ -22,7 +22,7 @@ import { DECK, PILES, pileShape, TRADER_LONG, traderParts, traderPose, type Trad
 /** How long a ship is on the screen, device pixels, from which the finer shapes are drawn. */
 const FINE = 100, FINEST = 300;
 /** What of a caravan a ship shows too. */
-export interface Aboard { readonly faction: FactionCode; readonly packs: readonly [Pack, Pack]; readonly selected: boolean; /** Missing for one that has never been at sea. */ readonly boat?: Trader }
+export interface Aboard { readonly faction: SideId; readonly packs: readonly [Pack, Pack]; readonly selected: boolean; /** Missing for one that has never been at sea. */ readonly boat?: Trader }
 
 const meshOf = (scene: Scene, name: string, s: Shape): Mesh => { const m = new Mesh(name, scene), vd = new VertexData(); vd.positions = s.positions; vd.normals = s.normals; vd.colors = s.colors; vd.indices = s.indices; vd.applyToMesh(m); m.hasVertexAlpha = false; return m; };
 const shapeOf = (g: Geo): Shape => { const colors: number[] = []; for (let i = 0; i < g.verts; i++) colors.push(g.col[i * 3]!, g.col[i * 3 + 1]!, g.col[i * 3 + 2]!, 1); return { positions: g.pos, normals: g.nrm, colors, indices: g.idx }; };
@@ -33,7 +33,8 @@ export class TraderLayer {
   private readonly levels: (Fleet | undefined)[] = [];
   private readonly wood: StandardMaterial; private readonly canvas: StandardMaterial;
   private readonly shadow: Many; private readonly ring: Many; private readonly foam: Many;
-  private readonly tint: ReadonlyMap<FactionCode, readonly [number, number, number]> = new Map((Object.keys(FACTION_COLORS) as FactionCode[]).map(f => [f, rgb(FACTION_COLORS[f])]));
+  private readonly tint = new Map<SideId, readonly [number, number, number]>();
+  private colorOf(f: SideId): readonly [number, number, number] { let c = this.tint.get(f); if (!c) this.tint.set(f, c = rgb(mapColorOf(f))); return c; }
   private readonly at: Trading = { x: 0, y: 0, z: 0, heading: 0, scale: 1, clock: 0, way: 0, brace: 0, heel: 0, sink: 0 };
   visible = true;
 
@@ -99,7 +100,7 @@ export class TraderLayer {
         at.x = b.x; at.y = y; at.z = b.z; at.heading = b.face; at.scale = s0 * b.grow; at.clock = b.clock; at.way = b.way; at.brace = b.brace; at.heel = b.heel; at.sink = b.sink;
         traderPose(at, f.hull.data(0), i * 16, f.rig.data(0), i * 16);
         f.cloth.data(0).set(f.rig.data(0).subarray(i * 16, i * 16 + 16), i * 16);
-        const c = this.tint.get(t.faction)!, q = f.cloth.data(1), j = i * 4, h = f.hull.data(0), o = i * 16;
+        const c = this.colorOf(t.faction), q = f.cloth.data(1), j = i * 4, h = f.hull.data(0), o = i * 16;
         q[j] = c[0]; q[j + 1] = c[1]; q[j + 2] = c[2]; q[j + 3] = 1;
         for (let p = 0; p < 2; p++) {
           const pile = f.piles.get(t.packs[p]!)!, d = pile.data(0), e = pile.n++ * 16, turn = p ? -1 : 1; // the canvas of both is toward the mast

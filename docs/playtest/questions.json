@@ -3418,6 +3418,63 @@
           ]
         }
       ]
+    },
+    "426": {
+      "changed": [
+        "Aquilar is divided. Open the game with /?story at the end of the address and press New game: you lead Tavian, Livara or Cassor, each with land, an army and enemies of his or her own.",
+        "Each heir has a color, on the map and in battle: Tavian blue, Livara lilac, Cassor dark red. The council holds Gabriel and sends nobody out.",
+        "You begin at war with the other two heirs and with two of the three factions, and in a truce with the third. The other factions leave Aquilar alone for a year."
+      ],
+      "watch": [
+        "Begin with two different heirs and play about a year with each. Compare what you can do and what you fear.",
+        "Fight one battle against another heir, and see whether you can tell the two armies apart."
+      ],
+      "questions": [
+        {
+          "id": "starts",
+          "type": "scale",
+          "ref": "watch.0",
+          "text": "How different did the two starts feel?",
+          "low": "The same game with another name",
+          "high": "Two different games from the first turn"
+        },
+        {
+          "id": "fair",
+          "type": "choice",
+          "ref": "changed.2",
+          "text": "Is it a fair fight from turn one?",
+          "options": [
+            "Yes",
+            "Too hard: I was overrun",
+            "Too easy",
+            "Fair for one heir, not for the other"
+          ]
+        },
+        {
+          "id": "apart",
+          "type": "choice",
+          "ref": "watch.1",
+          "text": "Could you tell the heirs apart?",
+          "options": [
+            "Yes, on the map and in battle",
+            "On the map only",
+            "In battle only",
+            "No"
+          ]
+        },
+        {
+          "id": "council",
+          "type": "choice",
+          "ref": "changed.1",
+          "text": "What did you make of the council in Gabriel?",
+          "options": [
+            "A prize I wanted",
+            "A wall I went round",
+            "I did not notice it",
+            "It should do more"
+          ]
+        }
+      ]
     }
   }
 }

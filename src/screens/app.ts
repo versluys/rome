@@ -8,7 +8,7 @@ import { endPage } from './ending';
 import { ask, dialogOpen } from './dialog';
 import { loadPage, type Listed } from './load';
 import { menuPage } from './menu';
-import { newGamePage } from './new-game';
+import { newGamePage, storyAsked, storyPage } from './new-game';
 import { button, explained, pageNodes, type Page } from './page';
 import { newSeed, NO_SAVE_IN_BATTLE, Playing } from './play';
 import { playersPage } from './players';
@@ -168,7 +168,8 @@ export class App {
     const home = () => void this.title();
     switch (c) {
       case 'again': return home();
-      case 'new': return this.show(newGamePage((faction, heir) => this.opening(() => this.playing.begin({ seed: newSeed(), faction, peace: true, ...(heir && { heir }) }))), home);
+      case 'new': if (storyAsked(location.search)) return this.show(storyPage(heir => this.opening(() => this.playing.begin({ seed: newSeed(), faction: 'valley', heir, story: true }))), home);
+        return this.show(newGamePage((faction, heir) => this.opening(() => this.playing.begin({ seed: newSeed(), faction, peace: true, ...(heir && { heir }) }))), home);
       case 'continue': return void this.run(async () => { const m = (await this.store.list())[0]; if (m) await this.opening(() => this.playing.resume(m.id)); });
       case 'load': return void this.run(() => this.load('Back to title', home));
       case 'settings': return this.show(settingsPage('Back to title'), home);

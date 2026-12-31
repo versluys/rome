@@ -3,6 +3,7 @@
 // people. Round them stand the settlers' tents, their timber, a hoist and the founder's flag. What enemies burn down smokes
 // until the player gives another order. Original designs, map symbols far larger than life, like the rest of the kit.
 // No Babylon here, so tests and scripts can run it.
+import type { SideId } from '../../../shared/campaign';
 import type { FactionCode, SettlementSize } from '../../../shared/hexmap';
 import type { WorkPart } from './kit';
 import { clash, floorOf, hidden, layout, RADIUS, stream, VIEWS, type Item, type Layout, type Place, type Site, type View } from './layout';
@@ -13,7 +14,7 @@ import { FOOT_KM, rgb, Solid, type P3, type Rgb, type Shape } from './solid';
 export interface NewTown {
   /** The harbor's id, which is the town's too. */ readonly id: string;
   readonly name: string; readonly hex: string; readonly region: string;
-  /** Who builds or holds it. */ readonly by: FactionCode;
+  /** Who builds or holds it. */ readonly by: SideId;
   readonly size: SettlementSize;
   /** The turns until it stands. Missing for one that does. */ readonly turns?: number;
   /** Enemies have just burnt it down. */ readonly burnt?: true;

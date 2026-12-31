@@ -5,7 +5,7 @@
 //   3. That one sets out when it expects to win, by the rule that settles battles, and goes on while it still does. It asks again before each march.
 //   4. The aim ends with the place taken, and is dropped when it is hopeless, takes too long, or the seat is in danger.
 // treasurer.ts raises the men, stewards.ts moves the armies. Nothing here is ever told to the player.
-import { FACTION_NAMES, sidesOf, seasonOf, type CampaignArmy, type CampaignState, type CampaignUnit, type WarAim, type SideId } from '../shared/campaign';
+import { FACTION_NAMES, peopleOf, sidesOf, seasonOf, type CampaignArmy, type CampaignState, type CampaignUnit, type WarAim, type SideId } from '../shared/campaign';
 import { findPath, reach } from '../shared/march';
 import { inOrder, isGeneral, strongest, whoMarches, withArmy, withoutArmy } from './armies';
 import { sells } from './caravans';
@@ -22,7 +22,8 @@ import { chances, strength, type Circumstance } from './settle';
 import { gateOf, starved } from './sieges';
 import { garrisonSize } from './start';
 import { holds, type Port } from './water';
-import { portStartedWith, seatOf, startedWith, regionStartedWith } from './sides';
+import { portStartedWith, seatOf, startedWith, staysHome, regionStartedWith } from './sides';
+import { holdsBack } from './story';
 
 type Units = readonly CampaignUnit[];
 /** Of a hundred battles so many are won by the attackers, by the rule that settles them. Nobody there is no battle. */
@@ -57,12 +58,13 @@ function mayWant(l: Land, s: CampaignState, f: SideId, p: Place): boolean {
   const g = holderOf(s, p);
   if (g === f || [g, startedWith(s, p)].some(x => allies(l, s, f, x) || deals(l, s, f, x)) || bound(s, f, g)) return false;
   if (startedWith(s, p) === f || s.out?.[g] !== undefined) return true; // what stands alone (#344) anybody may take
+  if (holdsBack(s, f, g, p.id)) return false;
   const began = l.places.filter(x => x.kind === 'capital' && startedWith(s, x) === g).length, now = Object.values(s.regions).filter(x => x === g).length;
   if (now * 100 < began * STEWARD_SPARES) return false;
   return !sidesOf(s).some(x => { const other = x !== f && x !== s.player ? s.aims?.[x] : undefined, q = other && l.placeById.get(other.place); return !!q && startedWith(s, q) !== x && holderOf(s, q) === g; });
 }
-/** A faction's own goal: the harbor in a mouth that decides who passes, when its own land lies on the water behind it and the mouth was another's from the start. Eric set it for Tallas, and on this map it is true of nobody else. */
-export const goalOf = (l: Land, s: CampaignState, f: SideId): Port | undefined => l.water.passages.find(p => portStartedWith(s, p.port) !== f && [...p.inside].some(h => { const r = l.regionOf.get(h); return !!r && regionStartedWith(l, s, r) === f; }))?.port;
+/** A faction's own goal: the harbor in a mouth that decides who passes, when its own land lies on the water behind it and the mouth was another's from the start. Eric set it for Tallas, and on this map it is true of nobody else. An heir of Aquilar has none, though a brother may hold the mouth of his bay: they fight for Gabriel (#419). */
+export const goalOf = (l: Land, s: CampaignState, f: SideId): Port | undefined => peopleOf(f) !== f ? undefined : l.water.passages.find(p => portStartedWith(s, p.port) !== f && [...p.inside].some(h => { const r = l.regionOf.get(h); return !!r && regionStartedWith(l, s, r) === f; }))?.port;
 /** The player is close to winning (#344). The others make no new truce with him then, and turn on him together (Eric, Dec 26). */
 export const nearWin = (l: Land, s: CampaignState): boolean => {
   const n = Object.values(s.regions).filter(f => f === s.player).length, goal = goalOf(l, s, s.player);
@@ -77,7 +79,7 @@ export function worth(l: Land, s: CampaignState, f: SideId, p: Place): number {
   const g = holderOf(s, p), fall = p.kind === 'capital' ? l.places.filter(t => t.kind === 'town' && t.region === p.region && holderOf(s, t) === g && !garrisonOf(s, t.id).length && !s.armies.some(a => a.hex === t.hex)) : [];
   const goal = goalOf(l, s, f), all = [p, ...fall], ports = l.water.ports.filter(x => holds(s, x) !== f && all.some(y => portIn(x, y)));
   const n = all.reduce((k, x) => k + incomeOf(l, x, 'normal'), 0) + (p.kind === 'capital' ? AIM_WORTH.region : 0) + ports.reduce((k, x) => k + AIM_WORTH.harbor[x.quality] + (x === goal ? AIM_WORTH.goal : 0), 0);
-  return startedWith(s, p) !== f ? n : Math.floor((n * (p.seat ? AIM_WORTH.seat : AIM_WORTH.own)) / 100);
+  return startedWith(s, p) !== f ? n : Math.floor((n * (p.seat || p.id === s.seats?.[f] ? AIM_WORTH.seat : AIM_WORTH.own)) / 100);
 }
 
 // ---- How strong he is, and they are ----
@@ -231,7 +233,7 @@ function tire(l: Land, start: CampaignState, news: News): CampaignState {
 export function setAims(l: Land, start: CampaignState, news: News): CampaignState {
   let s = start.aims?.[start.player] ? withAim(start, start.player, undefined) : start;
   for (const f of sidesOf(s)) {
-    if (f === s.player || s.out?.[f] !== undefined) continue;
+    if (f === s.player || staysHome(f) || s.out?.[f] !== undefined) continue;
     const aim = s.aims?.[f];
     if (aim) s = pursue(l, s, f, aim, news);
     if (!s.aims?.[f]) s = choose(l, s, f);

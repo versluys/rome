@@ -23,7 +23,7 @@ export class Watch {
     // the garrison's own javelin men, else its archers, else whoever is on foot
     const of = (f: (u: UnitView) => boolean): UnitView | undefined => S.units.find(u => u.side === 1 && f(u)), u = of(k => k.T.cls === 'skirm') ?? of(k => k.T.cls === 'archer') ?? of(k => !k.T.mounted) ?? S.units[0]!;
     this.view = baked && !u.T.mounted ? new CrowdView(kit.scene, phone ? PHONE_LOD : DESKTOP_LOD) : null;
-    this.crowd = this.view ? new TroopCrowd(this.view, drawn(u.T, 1, SIDE[1].faction).man, MEN) : new BoxCrowd(soldierMesh(kit, u.T.key, u.T.cls, 1), MEN);
+    this.crowd = this.view ? new TroopCrowd(this.view, drawn(u.T, 1, SIDE[1].faction).man, MEN, false, false, SIDE[1].dye) : new BoxCrowd(soldierMesh(kit, u.T.key, u.T.cls, 1), MEN);
     this.mover = this.view ? new Mover(MEN) : null;
     const like = { T: u.T, form: 'normal', engaged: false, order: { kind: 'idle' } };
     for (let i = 0; i < MEN; i++) this.men.push({ x: this.spot(i), y: 0, z: 0, a: 0, vx: 0, vz: 0, lunge: 0, alive: true, state: 'form', u: like, cd: 0, mcd: 0, down: 0, surge: 0, rank: 1, phase: hash(i) * 6 });

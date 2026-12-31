@@ -4,9 +4,10 @@
 // update() after each redraw. On by default, with a toggle in the top bar.
 import { PASS_LABELS, RANGE_LABELS } from '../features';
 import type { RiverName } from '../rivers';
-import type { CapitalRecord, FactionCode, PeakRecord, RiverCrossing } from '../../../shared/hexmap';
+import type { SideId } from '../../../shared/campaign';
+import type { CapitalRecord, PeakRecord, RiverCrossing } from '../../../shared/hexmap';
 import type { MapCamera } from '../camera';
-import { FACTION_COLORS } from './regions';
+import { mapColorOf, sideOf } from './regions';
 import { flagSize, flagSpot, flagSvg, footOf, type Edges, type FlagSpot } from './star-flags';
 import type { MapContext, MapLayer } from './layer';
 
@@ -90,7 +91,7 @@ const TOWN_NAME_PX = 5.2;
 type Kind = 'cap' | 'town' | 'peak' | 'pass' | 'range' | 'river' | 'xing';
 interface Placed { el: HTMLDivElement; x: number; y: number; z: number; minor: boolean; kind: Kind; w: number; h: number; /** Rivers: a point downstream that sets the slant, and how far out the name still shows (share of the farthest view). */ to?: [number, number, number]; upTo?: number; /** Capitals: their hex and region. */ hex?: string; region?: string; /** Towns: km from the middle to the edge as drawn, 0 when not drawn. */ edge?: () => number; town?: TownName; /** Whose it is and whether anybody guards it, as the name shows it now. */ mark?: string; /** The flag of the generals inside, and what it shows. */ flag?: { readonly el: HTMLDivElement; readonly key: string; readonly w: number; readonly h: number; at?: FlagSpot } }
 /** Whether anybody guards a place: a full shield, a dashed empty one, or none when he cannot see in from here (#297). */
-export interface PlaceMark { readonly faction: FactionCode; readonly guard?: 'in' | 'no'; /** How many generals he sees inside: each has a flag with a star over the place (#341). */ readonly generals?: number; /** It has a wall of stone, which everybody sees (#202): its name wears a battlement. */ readonly walled?: true; /** An enemy is camped before it and builds what he will break in with (#373). */ readonly sieged?: true; /** It is his and can begin to grow now (#352). */ readonly grows?: true }
+export interface PlaceMark { readonly faction: SideId; readonly guard?: 'in' | 'no'; /** How many generals he sees inside: each has a flag with a star over the place (#341). */ readonly generals?: number; /** It has a wall of stone, which everybody sees (#202): its name wears a battlement. */ readonly walled?: true; /** An enemy is camped before it and builds what he will break in with (#373). */ readonly sieged?: true; /** It is his and can begin to grow now (#352). */ readonly grows?: true }
 export interface TownName { /** `town:<id>` */ id?: string; hex?: string; name: string; x: number; z: number; edge: () => number; /** Founded in this campaign (#316), so it lies right at its harbor, whose mark takes the place under it. */ founded?: true; /** It is the sign on a road that is being paved (#306), which everybody can see: a road is no secret. */ road?: true; /** A camp before a walled city (#373). */ camp?: true; /** Still being built (#316): its founder's color, and how long. It can be read from farther off, as long as the buildings are drawn. */ building?: { readonly color: string; readonly says: string; /** Done: it waits for him. */ readonly ready?: true } }
 /** A place that can grow: a crenel with a point upward, as small as the shield beside it. */
 const GROWS = '<svg class="up" viewBox="0 0 14 18"><path d="M7 2L13 9H9.5V16H4.5V9H1Z"/></svg>';
@@ -127,7 +128,7 @@ export class LabelLayer implements MapLayer {
       ft.textContent = `${p.elevFt.toLocaleString('en-US')} ft`;
       el.appendChild(ft);
     };
-    const capital = (c: CapitalRecord) => { this.add(c.name, km(c.xy), c.seat ? 'cap seat' : 'cap', 'cap', false).style.setProperty('--fc', FACTION_COLORS[c.faction]); const it = this.items[this.items.length - 1]!; it.hex = c.hex; it.region = c.id; };
+    const capital = (c: CapitalRecord) => { this.add(c.name, km(c.xy), c.seat ? 'cap seat' : 'cap', 'cap', false).style.setProperty('--fc', mapColorOf(sideOf(c))); const it = this.items[this.items.length - 1]!; it.hex = c.hex; it.region = c.id; };
     // Placement priority on crowding: faction capitals, the main summits, capitals, passes, main ranges, then the minor ones.
     for (const c of capitals) if (c.seat) capital(c);
     for (const p of peaks) if (p.tier === 1) peak(p);
@@ -192,7 +193,7 @@ export class LabelLayer implements MapLayer {
     it.flag?.el.remove(); delete it.flag;
     if (!n) return;
     const el = document.createElement('div');
-    el.className = 'gflag'; el.innerHTML = flagSvg(n, FACTION_COLORS[m!.faction], this.ctx.small); el.style.display = 'none';
+    el.className = 'gflag'; el.innerHTML = flagSvg(n, mapColorOf(m!.faction), this.ctx.small); el.style.display = 'none';
     this.root.appendChild(el);
     it.flag = { el, key, ...flagSize(n, this.ctx.small) };
   }
@@ -238,7 +239,7 @@ export class LabelLayer implements MapLayer {
     el.classList.toggle('walled', !!m?.walled);
     el.classList.toggle('sieged', !!m?.sieged);
     el.classList.toggle('none', m?.guard === 'no');
-    if (m) el.style.setProperty('--fc', FACTION_COLORS[m.faction]);
+    if (m) el.style.setProperty('--fc', mapColorOf(m.faction));
     if (m?.guard) el.insertAdjacentHTML('beforeend', `<svg class="${m.guard}" viewBox="0 0 16 18"><path d="M8 1L15 3.4V9C15 13 12 15.8 8 17.2C4 15.8 1 13 1 9V3.4Z"/></svg>`);
     if (m?.grows) el.insertAdjacentHTML('beforeend', GROWS);
     return true;
@@ -339,7 +340,7 @@ export class LabelLayer implements MapLayer {
   /** Regional capitals (off for hex sizes that have no regions, or with the Regions button). */
   setCapitals(on: boolean): void { this.capitals = on; this.refresh(); }
   /** Capitals in the colors of who holds them now. */
-  setOwners(regions: readonly CapitalRecord[]): void { const by = new Map(regions.map(r => [r.id, r.faction])); for (const i of this.items) { const f = i.region && by.get(i.region); if (f) i.el.style.setProperty('--fc', FACTION_COLORS[f]); } }
+  setOwners(regions: readonly CapitalRecord[]): void { const by = new Map(regions.map(r => [r.id, sideOf(r)])); for (const i of this.items) { const f = i.region && by.get(i.region); if (f) i.el.style.setProperty('--fc', mapColorOf(f)); } }
   /** What the capitals are called now, by region. */
   setNames(names: ReadonlyMap<string, string>): void {
     for (const i of this.items) {

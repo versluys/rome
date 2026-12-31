@@ -61,6 +61,8 @@ The division from the Notion drafts, checked against the map. A first guess, for
 | Cassor | Moraga, Solano, Carmel, Mendocino, Humboldt | Morivik, by Humboldt and the sea | One small gold mine |
 | Council | Gabriel | Nobody | One large gold mine, one large copper, one small of each |
 
+Built in #419 as in this table, at `/?story` only. The rules and what was measured are in `docs/campaign-spec.md`, "A divided Aquilar".
+
 What follows from it:
 
 - **Each heir touches the backer's land,** so the starts in the story work on the real map.

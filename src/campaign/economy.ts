@@ -12,6 +12,7 @@ import { withStores } from './metal';
 import type { News } from './news';
 import { crews } from './ships';
 import { garrisonOf, holderOf, withGarrison } from './places';
+import { isHeir, STORY_GRAIN_PERCENT } from './story';
 import {
   CITY_COIN, COIN_WORTH, COURT_PERCENT, GOODS_PER_COIN, GRAIN_PRICE, GRANARY, HOARD, HUNGER_PERCENT, MARKET_PERCENT, MEN_CITY, MEN_LAND, MEN_START_PERCENT, MEN_TURNS, MINE_COIN, START_COIN, START_GRAIN_PERCENT, TAX, TAKEN_MEN_PERCENT, YIELD_PER_GRAIN,
 } from './rules';
@@ -80,7 +81,7 @@ export const granary = (l: Land, s: CampaignState, f: SideId): number => l.place
 /** What every faction starts with, for the regions it holds now. */
 export function freshEconomy(l: Land, s: CampaignState): Economy {
   return {
-    treasury: each(s, (f): Treasury => ({ coin: START_COIN, grain: Math.floor((granary(l, s, f) * START_GRAIN_PERCENT) / 100) })), taxes: each(s, (): TaxLevel => 'normal'),
+    treasury: each(s, (f): Treasury => ({ coin: START_COIN, grain: Math.floor((granary(l, s, f) * (isHeir(f) ? STORY_GRAIN_PERCENT : START_GRAIN_PERCENT)) / 100) })), taxes: each(s, (): TaxLevel => 'normal'),
     men: Object.fromEntries(l.regionIds.map(r => [r, Math.floor((mostMen(l, r, 'normal') * MEN_START_PERCENT) / 100)])), training: [],
   };
 }

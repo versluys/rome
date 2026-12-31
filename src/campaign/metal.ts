@@ -4,6 +4,7 @@
 //   - Smiths, and cities that arm men, take from their own stores, and then from the nearest of their faction's cities they are
 //     joined to through land of its own. So nobody has to push metal about, and nothing is left lying where no smith is.
 import { peopleOf, sidesOf, type CampaignState, type Good, type Goods, type PlaceId, type SideId } from '../shared/campaign';
+import { postsOf } from './sides';
 import type { OreSite } from '../shared/hexmap';
 import { neighbours, stepCost } from '../shared/march';
 import { costOf, typeOf } from './armies';
@@ -86,7 +87,7 @@ export function withStores(l: Land, s: CampaignState): CampaignState {
   }
   let next = first({ ...s, economy: { ...s.economy, stores: {} } }, ['copper', 'tin', 'iron']);
   for (const f of sidesOf(s)) {
-    const at = [...l.posts[peopleOf(f)], ...l.places.filter(p => p.kind === 'capital')].find(p => holderOf(s, p) === f);
+    const at = [...postsOf(l, s, f), ...l.places.filter(p => p.kind === 'capital')].find(p => holderOf(s, p) === f);
     if (at && fieldsBronze(f)) next = stock(next, at.id, { bronze: START_BRONZE });
   }
   return next;
