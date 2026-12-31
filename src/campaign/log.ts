@@ -52,12 +52,12 @@ export function logged(l: Land, was: CampaignState, s: CampaignState, events: re
 const ASKED: Readonly<Record<(CampaignOrder | SeaOrder)['kind'], LogLine['about']>> = {
   march: 'move', halt: 'move', split: 'move', stand: 'move', join: 'move', garrison: 'move', gather: 'move', sail: 'move', embark: 'move', land: 'move', detach: 'move', endTurn: 'move',
   muster: 'realm', tax: 'realm', recruit: 'realm', equip: 'realm', cancel: 'realm', refill: 'realm', disband: 'realm', erect: 'realm', abandon: 'realm', grow: 'realm', buyGrain: 'realm', found: 'realm', build: 'realm', pave: 'realm', camp: 'war',
-  declare: 'treaty', envoy: 'treaty', recall: 'treaty', offer: 'treaty', answer: 'treaty', trade: 'trade', battle: 'war', seaBattle: 'war',
+  declare: 'treaty', envoy: 'treaty', recall: 'treaty', offer: 'treaty', answer: 'treaty', call: 'treaty', trade: 'trade', battle: 'war', seaBattle: 'war',
 };
 /** The log with the reason why an order was refused, once a turn, and where the army, the fleet or the place it was for is. */
 export function refused(l: Land, s: CampaignState, o: CampaignOrder | SeaOrder, reason: string): CampaignState {
   if (!reason || s.log?.some(x => x.turn === s.turn && x.text === reason)) return s;
-  const hex = o.kind === 'pave' ? l.roads.find(r => r.id === o.road)?.hexes[0] : 'army' in o ? s.armies.find(a => a.id === o.army)?.hex : 'fleet' in o ? s.fleets?.find(f => f.id === o.fleet)?.hex : 'place' in o ? l.placeById.get(o.place)?.hex : undefined;
+  const hex = o.kind === 'pave' ? l.roads.find(r => r.id === o.road)?.hexes[0] : 'army' in o ? s.armies.find(a => a.id === o.army)?.hex : 'fleet' in o ? s.fleets?.find(f => f.id === o.fleet)?.hex : 'place' in o && o.place ? l.placeById.get(o.place)?.hex : undefined;
   return { ...s, log: fitting([...(s.log ?? []), { turn: s.turn, about: ASKED[o.kind], refused: true, by: s.player, text: reason, ...(hex && { hex }) }]) };
 }
 

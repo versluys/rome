@@ -21,7 +21,7 @@ const need = (what: string, how: string, done: boolean, share?: number): HTMLEle
 /** What it takes to win, and how far he is. */
 export function endSection(x: Standing, player: SideId): HTMLElement {
   const { seat, regions, goal } = x, out = x.rivals.filter(r => r.out !== undefined && peopleOf(r.faction) !== peopleOf(player)), held = (by: SideId): string => (by === player ? 'Yours' : `Held by ${FACTION_NAMES[by]}`);
-  const land = (n: number): HTMLElement => need('Regions', `${num(regions.now)} of ${num(n)}`, regions.now >= n, regions.now / n), own = (): HTMLElement => need(`${seat.name}, your seat`, held(seat.holder), seat.holder === player);
+  const land = (n: number): HTMLElement => need('Regions', `${num(regions.now)} of ${num(n)}${regions.allies ? `, ${num(regions.allies)} of them your allies'` : ''}`, regions.now >= n, regions.now / n), own = (): HTMLElement => need(`${seat.name}, your seat`, held(seat.holder), seat.holder === player);
   const tip = [
     `Regions\tWin with ${num(regions.need)} of the ${num(regions.of)}, your own seat among them, once another faction is eliminated.`,
     ...(goal ? [`Your goal\tOr win with ${goal.name}, your seat and ${num(goal.need)} regions, all at the same time. Nobody has to be eliminated for it.`] : []),
@@ -31,6 +31,7 @@ export function endSection(x: Standing, player: SideId): HTMLElement {
   ].join('\n');
   const said = x.victory ? `Won, ${seasonText(x.victory.turn).toLowerCase()}` : x.lost !== undefined ? 'Lost' : '';
   return h('section', { class: 'panel ending' }, explained(h('div', { class: 'headline' }, heading('Victory', 'victory'), said && h('b', { class: x.victory ? 'good' : 'trouble', text: said })), tip),
+    x.yielded && h('p', { class: 'trouble', text: `You gave up the throne for ${FACTION_NAMES[x.yielded]}. You cannot win until you claim it again.` }),
     x.lastArmy && h('p', { class: 'trouble', text: 'You hold no capital. With your last army the campaign is lost.' }),
     h('ul', {}, land(regions.need), own(), need('Eliminated', out.length ? listed(out.map(r => FACTION_NAMES[r.faction])) : 'Nobody yet', out.length > 0)),
     goal && h('h3', { text: 'Or your own goal' }),

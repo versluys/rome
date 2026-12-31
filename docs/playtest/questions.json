@@ -3523,6 +3523,66 @@
           ]
         }
       ]
+    },
+    "430": {
+      "changed": [
+        "Under Treaties an heir can now give up the throne to another heir, for something in return or for nothing. It works both ways. Open the game with /?story at the end of the address and press New game.",
+        "Whoever gives it up becomes an ally. Your ally joins your wars, and you name the city it should take. Its own generals decide when they are strong enough to march.",
+        "The claim can be taken back. That is war, and a broken word that everybody remembers for three years."
+      ],
+      "watch": [
+        "Send an envoy to a sibling you have beaten in the field, choose They yield under Throne, and see what they ask for it.",
+        "Name a city to your ally and follow its army for a few turns."
+      ],
+      "questions": [
+        {
+          "id": "price",
+          "type": "choice",
+          "ref": "watch.0",
+          "text": "How hard was it to get a sibling to give up the throne?",
+          "options": [
+            "Too easy",
+            "About right",
+            "Too hard",
+            "I never got one to agree"
+          ]
+        },
+        {
+          "id": "target",
+          "type": "choice",
+          "ref": "watch.1",
+          "text": "Did your ally do enough with the city you named?",
+          "options": [
+            "Yes",
+            "It waited too long",
+            "It marched too early",
+            "I could not tell what it was doing"
+          ]
+        },
+        {
+          "id": "count",
+          "type": "choice",
+          "ref": "changed.1",
+          "text": "Should the regions of your allies count toward your victory?",
+          "options": [
+            "Yes, as now",
+            "No, only my own",
+            "Yes, but fewer than all"
+          ]
+        },
+        {
+          "id": "yield",
+          "type": "choice",
+          "ref": "changed.0",
+          "text": "Would you ever give up your own claim?",
+          "options": [
+            "Yes, for coin",
+            "Yes, to survive",
+            "No, because I cannot win then",
+            "No, for another reason"
+          ]
+        }
+      ]
     }
   }
 }

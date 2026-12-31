@@ -281,7 +281,12 @@ export type Term =
   /** The other's ships, trade ships among them, may enter this mouth (`Harbor.id`) for so many turns. */
   | { readonly t: 'passage'; readonly by: SideId; readonly harbor: string; readonly turns: number }
   /** Sells the other metal for so many turns, whatever stood between them. With `not`: sells that third faction none. */
-  | { readonly t: 'metal'; readonly by: SideId; readonly turns: number; readonly not?: SideId };
+  | { readonly t: 'metal'; readonly by: SideId; readonly turns: number; readonly not?: SideId }
+  /** Gives up the claim to the throne for the other's, and is the other's ally from then on (Eric, Dec 31, #427). Only between heirs. It has no length: it holds until one of them declares war on the other. */
+  | { readonly t: 'throne'; readonly by: SideId };
+
+/** The city an heir has asked an ally to take (#427). */
+export interface Call { readonly place: PlaceId; /** Who asked. */ readonly by: SideId; readonly since: number; /** An army of the one who was asked has been near it. */ readonly came?: true }
 
 /** What runs between two factions after an offer was taken: coin every turn, passage, and metal, which `by` sells `to`, or does not sell a third (`not`). The truce is in `Relation`. */
 export interface Pact { readonly by: SideId; readonly to: SideId; readonly coin?: number; readonly harbor?: string; readonly metal?: true; readonly not?: SideId; /** The last turn it holds. */ readonly until: number }
@@ -402,7 +407,9 @@ export interface Standing {
   /** His own seat, and who holds it now. */
   readonly seat: { readonly place: PlaceId; readonly name: string; readonly hex: string; readonly holder: SideId };
   /** Regions he holds, how many it takes, and how many there are. */
-  readonly regions: { readonly now: number; readonly need: number; readonly of: number };
+  readonly regions: { readonly now: number; readonly need: number; readonly of: number; /** So many of them are held by heirs who gave up the throne for him (#427). */ readonly allies?: number };
+  /** He gave up the throne for this heir, so he cannot win until he takes his claim back (#427). */
+  readonly yielded?: SideId;
   /** His faction's own goal: a place to hold together with his seat and so many regions. Missing for a faction that has none yet. */
   readonly goal?: { readonly name: string; readonly hex: string; readonly holder: SideId; readonly need: number };
   /** The others. `out`: the turn in which it was eliminated. */
@@ -552,6 +559,12 @@ export interface CampaignState {
   readonly envoys?: readonly Envoy[];
   readonly pacts?: readonly Pact[];
   readonly broken?: readonly BrokenWord[];
+  /** Which heir has given up the throne, and for whom (#427). The two are allies while it is in here. */
+  readonly yielded?: Readonly<Partial<Record<SideId, SideId>>>;
+  /** What each ally has been asked to take, by the one who was asked. */
+  readonly called?: Readonly<Partial<Record<SideId, Call>>>;
+  /** The last turn in which the player let an ally down who had asked for help. */
+  readonly slighted?: Readonly<Partial<Record<SideId, number>>>;
   /** The last turn each of the others sent the player an envoy (#378). Ask `DiplomacyApi`, never read it. */
   readonly approached?: Readonly<Partial<Record<SideId, number>>>;
   /** Set once, and kept while he plays on after it (#344). */
@@ -629,6 +642,8 @@ export type CampaignOrder =
   | { readonly kind: 'offer'; readonly envoy: number; readonly terms: readonly Term[] }
   /** The player's answer to what an envoy of another faction brings him. The envoy goes home afterwards. */
   | { readonly kind: 'answer'; readonly envoy: number; readonly yes: boolean }
+  /** Names the city an heir who has given up the throne for the player is to take (#427), or none any more. Its own generals gather and march when they expect to win. */
+  | { readonly kind: 'call'; readonly ally: SideId; readonly place: PlaceId | null }
   /** How the pending battle ended. winner -1 is a draw. */
   | { readonly kind: 'battle'; readonly winner: Side | -1; readonly units: readonly [readonly UnitOutcome[], readonly UnitOutcome[]] }
   /** Ends the pending sea battle. `played`: how the player fought it. Without it the engine settles it, always the same way for the same battle. */
@@ -653,7 +668,7 @@ export type SeaOrder =
   | { readonly kind: 'detach'; readonly fleet: number; readonly ships: readonly number[] };
 
 /** Orders that keep house: nobody walks far and no battle comes of them. `muster` sends men out of a place under a captain, or a general who is among them. The panels over the map give these. */
-export type HouseOrder = Extract<CampaignOrder, { kind: 'muster' | 'tax' | 'recruit' | 'cancel' | 'refill' | 'disband' | 'buyGrain' | 'trade' | 'erect' | 'abandon' | 'grow' | 'pave' | 'equip' | 'declare' | 'envoy' | 'recall' | 'offer' | 'answer' }>;
+export type HouseOrder = Extract<CampaignOrder, { kind: 'muster' | 'tax' | 'recruit' | 'cancel' | 'refill' | 'disband' | 'buyGrain' | 'trade' | 'erect' | 'abandon' | 'grow' | 'pave' | 'equip' | 'declare' | 'envoy' | 'recall' | 'offer' | 'answer' | 'call' }>;
 
 /**
  * How much the player knows of another faction's army (Eric, Dec 23: the fog of war is real). An army he
@@ -1071,6 +1086,16 @@ export interface RelationView {
   readonly metal?: readonly MetalView[];
   /** An envoy of theirs in one of his cities waits for his answer. `words`: each thing in the offer. `turns`: how long he waits, this one included. */
   readonly brings?: { readonly envoy: number; readonly at: PlaceId; readonly hex: string; readonly words: readonly string[]; readonly turns: number; /** Why he cannot say yes now. */ readonly may: true | string };
+  /** Both are heirs with a claim, so the throne can be part of an offer. */
+  readonly throne?: true;
+  /** They are allies (#427). `yields`: who gave up the throne for the other. */
+  readonly ally?: {
+    readonly yields: 'they' | 'you';
+    /** What the one who yielded has been asked to take, and in plain words what has come of it. */
+    readonly call?: { readonly place: PlaceId; readonly name: string; readonly hex: string; readonly holder: SideId; readonly words: string };
+    /** The cities he can ask them for, the nearest to their main army first. */
+    readonly targets?: readonly { readonly place: PlaceId; readonly name: string; readonly holder: SideId; /** Their generals would not dare to yet, and would wait. */ readonly hard?: true }[];
+  };
 }
 /** An envoy as the player sees him. His own always, those of others when they are in sight. */
 export interface EnvoyView {

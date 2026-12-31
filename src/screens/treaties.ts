@@ -30,14 +30,15 @@ export const LENGTHS = [4, 8, 12] as const;
 /** Coin he can put on the table. */
 export const COINS = [100, 250, 500, 1000, 2000, 4000] as const;
 /** An offer he puts together. `turns`: how long everything in it runs that is not done at once. `coin`: above 0 he pays, below 0 they do. `open`: the mouths that are in it (`MouthView.harbor`). `metal`: the promises on metal that are (`metalKey`). */
-export interface Draft { readonly turns: number; readonly truce: boolean; readonly coin: number; readonly every: boolean; readonly open: readonly string[]; readonly metal: readonly string[] }
+export interface Draft { readonly turns: number; readonly truce: boolean; readonly coin: number; readonly every: boolean; readonly open: readonly string[]; readonly metal: readonly string[]; /** Who gives up the throne in it. */ readonly throne?: 'they' | 'you' }
 export const EMPTY: Draft = { turns: 8, truce: true, coin: 0, every: false, open: [], metal: [] };
 export const metalKey = (m: MetalView): string => `${m.mine ? 'mine' : 'theirs'}-${m.not ?? 'open'}`;
 /** What the engine is asked for. */
 export function termsOf(d: Draft, me: SideId, r: RelationView): Term[] {
   const open = (r.mouths ?? []).filter(m => d.open.includes(m.harbor));
   return [
-    ...(d.truce ? [{ t: 'truce' as const, turns: d.turns }] : []),
+    // Allies need no truce.
+    ...(r.throne && d.throne ? [{ t: 'throne' as const, by: d.throne === 'you' ? me : r.faction }] : d.truce && !r.ally ? [{ t: 'truce' as const, turns: d.turns }] : []),
     ...open.map(m => ({ t: 'passage' as const, by: m.mine ? me : r.faction, harbor: m.harbor, turns: d.turns })),
     ...(r.metal ?? []).filter(m => d.metal.includes(metalKey(m))).map(m => ({ t: 'metal' as const, by: m.mine ? me : r.faction, turns: d.turns, ...(m.not && { not: m.not }) })),
     ...(d.coin ? [{ t: 'coin' as const, by: d.coin > 0 ? me : r.faction, coin: Math.abs(d.coin), ...(d.every && { turns: d.turns }) }] : []),
@@ -52,6 +53,7 @@ const TIP = [
   'Coin\tPaid at once, or every turn while the treaty runs. Whoever cannot pay what was promised has broken his word.',
   'Passage\tWhoever holds the mouth of a river or a bay decides whose ships pass. When the time is over, ships inside have two turns to leave.',
   'Metal\tA promise to sell is no delivery. Your cities still send for a load when they run short, pay for it, and take the cheapest. Who promises to sell you metal does so even while you hold places of theirs. Who promises to sell a third none keeps metal from him. You can go back on your promise under Trade, and everybody remembers it for three years.',
+  'Throne\tOnly between heirs. Whoever gives it up becomes the ally of the other. Allies may cross each other\'s land. Yours joins your wars, and you name the city it goes for, but its own generals decide when they are strong enough. Its regions count for your victory. If you give up yours you cannot win until you claim it again. That is war, and a broken word.',
   'Refused\tWhen coin would change their mind they name a price. Take it, or make one more offer. After that your envoy goes home.',
   'Envoy\tTakes your offer to one of their cities. An army of somebody you are at war with, that he meets on the way, sends him home.',
 ].join('\n');
@@ -60,6 +62,7 @@ const TIP = [
 export function stanceWords(r: RelationView): string {
   if (r.stance === 'war') return 'War';
   if (r.war) return 'War begins next turn';
+  if (r.ally) return 'Ally';
   return r.stance === 'truce' ? `Truce, ${many(r.turns ?? 1, 'turn')} left` : 'Peace';
 }
 
@@ -95,7 +98,8 @@ export function treatiesPage(i: TreatiesInput): Page {
       !!e.asks && h('div', { class: 'asks' }, line(e.asks.words), h('div', { class: 'acts' }, (() => { const b = keyed(button('Agree to that', () => i.order({ kind: 'offer', envoy: e.id, terms: e.asks!.terms }), 'main'), `asks:${f}`), can = book.canOffer(e.id, e.asks!.terms); if (can !== true) { b.disabled = true; b.append(h('small', { text: can })); } return b; })())),
       h('div', { class: 'draft' },
         row('Turns', ...LENGTHS.map(n => chip(`turns${n}`, num(n), d.turns === n, { turns: n }))),
-        row('Truce', chip('truce0', 'None', !d.truce, { truce: false }), chip('truce', 'Truce', d.truce, { truce: true })),
+        !!r.throne && row('Throne', chip('throne0', 'None', !d.throne, { throne: undefined }), chip('throneThey', 'They yield', d.throne === 'they', { throne: 'they' }), chip('throneYou', 'You yield', d.throne === 'you', { throne: 'you' })),
+        !r.ally && !(r.throne && d.throne) && row('Truce', chip('truce0', 'None', !d.truce, { truce: false }), chip('truce', 'Truce', d.truce, { truce: true })),
         row('Coin', chip('none', 'None', !d.coin, { coin: 0 }), chip('pay', 'You pay', d.coin > 0, { coin: much || COINS[2] }), chip('get', 'They pay', d.coin < 0, { coin: -(much || COINS[2]) })),
         d.coin !== 0 && h('div', { class: 'chips sub sums' }, ...COINS.map(n => chip(`coin${n}`, num(n), much === n, { coin: side * n }))),
         d.coin !== 0 && h('div', { class: 'chips sub' }, chip('once', 'At once', !d.every, { every: false }), chip('every', 'Every turn', d.every, { every: true })),
@@ -106,18 +110,32 @@ export function treatiesPage(i: TreatiesInput): Page {
       h('div', { class: 'acts' }, make), h('div', { class: 'acts' }, on, back)];
   };
 
+  /** What an ally does for him, and which city he can name to it. */
+  const oath = (r: RelationView, a: NonNullable<RelationView['ally']>): (Node | false)[] => {
+    const f = r.faction, c = a.call, on = c && i.show && keyed(button('Show on the map', () => i.show!(c.hex)), `target:${f}`);
+    if (a.yields === 'you') return [line('You gave up the throne for them. You cannot win until you claim it again.'), !!c && line(c.words), !!on && h('div', { class: 'acts' }, on)];
+    const stop = c && keyed(button('Name no city', () => i.order({ kind: 'call', ally: f, place: null })), `uncall:${f}`);
+    const pick = (t: NonNullable<typeof a.targets>[number]): HTMLElement => { const b = keyed(button(t.name, () => i.order({ kind: 'call', ally: f, place: t.place }), c?.place === t.place ? 'on' : ''), `call:${t.place}`); b.append(h('small', { text: t.hard ? `${FACTION_NAMES[t.holder]}, too strong now` : FACTION_NAMES[t.holder] })); b.setAttribute('aria-pressed', String(c?.place === t.place)); return b; };
+    return [
+      line('They gave up the throne for you.'),
+      h('div', { class: 'draft' }, h('div', { class: 'row', role: 'group', 'aria-label': 'City to take' }, h('h3', { text: 'City to take' }), a.targets?.length ? h('div', { class: 'chips' }, ...a.targets.map(pick)) : line('Their armies cannot get to a city of an enemy of yours now.', 'quiet'))),
+      !!c && line(c.words), !!c && h('div', { class: 'acts' }, on || false, stop || false),
+    ];
+  };
+
   const card = (r: RelationView): HTMLElement => {
     const f = r.faction, own = mine.filter(e => e.to === f), e = own.find(x => !x.home), said = i.answer?.faction === f ? i.answer : null, c = colorsOf(f);
-    const war = r.mayDeclare === true && keyed(button('Declare war', () => i.war(r), 'danger'), `war:${f}`);
+    const war = r.mayDeclare === true && keyed(button(r.ally?.yields === 'you' ? 'Claim the throne again' : r.ally ? 'End the alliance' : 'Declare war', () => i.war(r), 'danger'), `war:${f}`);
     return h('section', { class: `panel power ${r.war ? 'war' : r.stance}`, style: `--lead:${c.lead};--trim:${c.trim}` },
       h('div', { class: 'headline' }, h('i', { class: 'swatch', 'aria-hidden': 'true' }), heading(FACTION_NAMES[f], f), h('b', { class: 'stance', text: stanceWords(r) })),
       said && h('p', { class: said.treaty === 'yes' ? 'said good' : 'said no', role: 'status', text: said.text }),
       r.brings && h('div', { class: 'brings' }, h('h3', { text: `Their envoy is in ${name(r.brings.at)}` }), h('ul', {}, ...r.brings.words.map(text => h('li', { text }))),
         h('div', { class: 'acts' }, (() => { const { envoy: id, may } = r.brings!, b = keyed(button('Agree', () => i.order({ kind: 'answer', envoy: id, yes: true }), 'main'), `agree:${f}`); if (may !== true) { b.disabled = true; b.append(h('small', { text: may })); } return b; })(), keyed(button('Refuse', () => i.order({ kind: 'answer', envoy: r.brings!.envoy, yes: false })), `refuse:${f}`)),
         line(r.brings.turns === 1 ? 'He leaves at the end of this turn.' : `He waits ${many(r.brings.turns, 'turn')}.`, 'quiet')),
+      ...(r.ally ? oath(r, r.ally) : []),
       ...running(r).flatMap(({ turns, pacts }) => [turns !== undefined && line(`For ${many(turns, 'more turn')}`, 'quiet'), h('ul', { class: 'pacts' }, ...pacts.map(p => h('li', {}, p.words, !!p.note && line(`No load is on the way. ${p.note}`, 'quiet'))))]),
       r.wars.length > 0 && line(`At war with ${listed(r.wars.map(x => FACTION_NAMES[x]))}`, 'quiet'),
-      h('div', { class: 'mood' }, h('h3', { text: 'What they think of a truce' }), h('ul', {}, ...r.mood.map(m => h('li', { class: m.leans > 0 ? 'for' : 'against' }, h('i', { role: 'img', 'aria-label': m.leans > 0 ? 'for it' : 'against it' }), m.text)))),
+      !r.ally && h('div', { class: 'mood' }, h('h3', { text: 'What they think of a truce' }), h('ul', {}, ...r.mood.map(m => h('li', { class: m.leans > 0 ? 'for' : 'against' }, h('i', { role: 'img', 'aria-label': m.leans > 0 ? 'for it' : 'against it' }), m.text)))),
       ...envoy(r, e),
       own.some(x => x.home) && !e && line('Your last envoy is on the way home.', 'quiet'),
       typeof r.mayDeclare === 'string' && r.stance !== 'war' && !r.war && line(r.mayDeclare, 'quiet'),
