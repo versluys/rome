@@ -6,16 +6,17 @@ import type { Side } from '../shared/battle';
 import type { CampaignArmy, CampaignState, CampaignUnit, SettleLoss, SettleLosses, SettleOffer, UnitOutcome } from '../shared/campaign';
 import { isGeneral, kitPercent, menOf, typeOf } from './armies';
 import { fighters } from './battles';
-import { battleSite, siteKey } from './fields';
+import { battleSite, inNarrows, siteKey } from './fields';
 import type { Land } from './land';
 import { asOne } from './places';
 import { roll } from './rng';
 import type { Shut } from './sieges';
-import { FLED_BACK_PERCENT, SETTLE_BLEEDS, SETTLE_GATE, SETTLE_GATE_HORSE, SETTLE_GENERAL, SETTLE_GENERAL_FALLS, SETTLE_GROUND, SETTLE_HOLDS, SETTLE_KILLED, SETTLE_LUCK, SETTLE_MOST, SETTLE_POWER, SETTLE_PRICE, SETTLE_SHOOTERS, SETTLE_SHUT, SETTLE_SURE, SETTLE_WORN, SETTLE_WORTH } from './rules';
+import { FLED_BACK_PERCENT, SETTLE_BLEEDS, SETTLE_GATE, SETTLE_GATE_HORSE, SETTLE_GENERAL, SETTLE_GENERAL_FALLS, SETTLE_GROUND, SETTLE_HOLDS, SETTLE_KILLED, SETTLE_LUCK, SETTLE_MOST, SETTLE_NARROWS_POWER, SETTLE_POWER, SETTLE_PRICE, SETTLE_SHOOTERS, SETTLE_SHUT, SETTLE_SURE, SETTLE_WORN, SETTLE_WORTH } from './rules';
 
 /** `gate`: a city whose gate stands open. Behind a wall of stone it is shut, and what the attacker breaks it with decides (#373). */
 export type Circumstance = Fair | Shut;
-export type Fair = 'open' | 'stand' | 'gate';
+/** `narrows`: whoever is attacked in a narrow pass holds the gap, and makes a stand there as in a city (#229). */
+export type Fair = 'open' | 'stand' | 'gate' | 'narrows';
 /** A shut gate is a gate in everything that was measured there, but for what it is worth to hold and what winning costs. */
 const shut = (how: Circumstance): how is Shut => how in SETTLE_SHUT;
 const like = (how: Circumstance): Fair => (shut(how) ? 'gate' : how);
@@ -26,7 +27,7 @@ export function holds(how: Circumstance, men: number, gate: typeof SETTLE_GATE =
   return least + ((most - least) * (Math.min(many, Math.max(few, men)) - few)) / (many - few);
 }
 /** How the pending battle is fought. */
-export const howFought = (s: CampaignState, stand: boolean): Circumstance => { const { place, siege } = s.battle!; return siege ? (siege.ram ? 'ram' : siege.roof ? 'roof' : 'axes') : place !== undefined ? 'gate' : stand ? 'stand' : 'open'; };
+export const howFought = (s: CampaignState, stand: boolean): Circumstance => { const { place, siege } = s.battle!; return siege ? (siege.ram ? 'ram' : siege.roof ? 'roof' : 'axes') : place !== undefined ? 'gate' : inNarrows(s) ? 'narrows' : stand ? 'stand' : 'open'; };
 type Units = readonly CampaignUnit[];
 
 /** What a unit is worth in battle: its men, and a little for those it lacks, each by what a man of its type is worth with the arms and armor it has. In ten thousandths of a plain man. */
@@ -53,7 +54,7 @@ export function chances(a: Units, d: Units, how: Circumstance, ground = 100): { 
   if (ratio >= SETTLE_SURE) return { ratio, chance: 10000 };
   if (ratio * SETTLE_SURE <= 10000) return { ratio, chance: 0 };
   let odds = 1;
-  for (let i = 0; i < SETTLE_POWER; i++) odds *= ratio / 100;
+  for (let i = 0; i < (how === 'narrows' ? SETTLE_NARROWS_POWER : SETTLE_POWER); i++) odds *= ratio / 100;
   return { ratio, chance: Math.round((10000 * odds) / (1 + odds)) };
 }
 

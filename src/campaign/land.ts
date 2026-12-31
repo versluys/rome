@@ -2,7 +2,7 @@
 // (src/shared/march.ts), and what places are called.
 import { peopleOf, type CampaignState, type CampaignWorld, type PlaceId, type SideId } from '../shared/campaign';
 import { FACTIONS, MARCH_UNIT } from '../shared/campaign';
-import type { FactionCode, CapitalRecord, Ore, OreSite, SettlementSize, Yield } from '../shared/hexmap';
+import { NARROW_PASSES, type FactionCode, type CapitalRecord, type Ore, type OreSite, type SettlementSize, type Yield } from '../shared/hexmap';
 import { marchHexes, marchMap, neighbours, stepKey, type MarchMap } from '../shared/march';
 import { FOUND, SIGHT_LAND } from './rules';
 import { readWaters, type Port, type Waters } from './water';
@@ -180,7 +180,9 @@ export function readLand(w: CampaignWorld): Land {
   })) as unknown as Record<FactionCode, Place[]>;
   const names = new Map<string, readonly [string, string]>(), towns = new Map<string, readonly [string, string]>(); // hex -> [in or at or on, name]
   for (const r of regions) for (const h of r.hexes) names.set(h, ['in', `the ${r.name} region`]);
-  for (const [h, pass] of map.snow) names.set(h, ['on', passName(pass)]);
+  // Of the hexes of a narrow pass only one is the gap (#229). The others are below it, so that nobody thinks he holds it from there.
+  const gaps = new Set(Object.values(NARROW_PASSES));
+  for (const [h, pass] of map.snow) names.set(h, [gaps.has(pass) && !(h in NARROW_PASSES) ? 'below' : 'on', passName(pass)]);
   for (const t of w.settlements.towns) towns.set(t.hex, ['at', t.name]);
   for (const r of regions) names.set(r.hex, ['at', r.name]);
   const regionOf = new Map(regions.flatMap(r => r.hexes.map(h => [h, r.id] as const))), near = new Map<string, number[]>();

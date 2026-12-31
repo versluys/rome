@@ -945,6 +945,8 @@ export interface BattleSite extends BattleSquare {
   readonly map: BattleMap;
   /** The name of the real place, when the battle is fought at one: "Cahuenga Pass". */
   readonly name?: string;
+  /** The ground is made up, as in a narrow pass (#229). So it has no compass, and the attacker stands in the south. */
+  readonly made?: true;
 }
 
 export interface NewCampaign { readonly seed: number; readonly faction: FactionCode; /** Aquilar only, and required there. */ readonly heir?: HeirId; /** Everybody begins at peace (Eric, Dec 26, #378). Without it everybody is at war from the first turn and there are no treaties, as before. */ readonly peace?: true }

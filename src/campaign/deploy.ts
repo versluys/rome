@@ -3,7 +3,7 @@
 // the general at the back. Side 0 stands south and faces north, side 1 the other way round.
 import type { Side } from '../shared/battle';
 import { typeOf } from './armies';
-import { CITY_ROW, FIELD_EDGE, FRONT, NARROWEST, ROW_STEP, ROW_WIDTH, UNIT_GAP, WING_BACK, WING_UNITS } from './rules';
+import { PASS_POSTS, CITY_ROW, FIELD_EDGE, FRONT, NARROWEST, ROW_STEP, ROW_WIDTH, UNIT_GAP, WING_BACK, WING_UNITS } from './rules';
 
 /**
  * How many men stand in the front rank when a battle opens. This has to be the Sim's own rule, `startFiles`
@@ -47,4 +47,20 @@ export function deploy(units: readonly { readonly t: string; readonly men?: numb
   const s = side === 0 ? 1 : -1;
   // `+ 0` turns a minus zero into a plain one.
   return at.map(p => ({ x: s * Math.round(p.x) + 0, z: -s * Math.round(p.back) + 0 }));
+}
+
+/**
+ * Where the men stand who hold a narrow pass, as in the battle Eric played (src/render/land/pass.ts): foot one behind the other at the far end of the gap, the
+ * strongest in front, and missile troops on the two ledges above it. Whoever finds no place there waits behind, where the ground opens. Always side 1.
+ */
+export function holdNarrows(units: readonly { readonly t: string; readonly men?: number }[]): { x: number; z: number; /** On a ledge. */ readonly high?: true }[] {
+  const { gap, step, foot, side, ledges, behind } = PASS_POSTS, out: { x: number; z: number; high?: true }[] = units.map(() => ({ x: 0, z: 0 }));
+  const all = units.map((u, i) => ({ i, T: typeOf(u.t), n: u.men ?? typeOf(u.t).men })), worth = (u: (typeof all)[number]): number => u.n * u.T.val;
+  const first = all.filter(u => u.T.cls === 'inf').sort((a, b) => worth(b) - worth(a) || a.i - b.i).slice(0, foot), up = [...all.filter(u => u.T.cls === 'archer'), ...all.filter(u => u.T.cls === 'skirm')].slice(0, 2 * ledges.length);
+  first.forEach((u, k) => { out[u.i] = { x: 0, z: gap + k * step }; });
+  up.forEach((u, k) => { out[u.i] = { x: k % 2 ? side : -side, z: ledges[k >> 1]!, high: true }; });
+  const rest = all.filter(u => !first.includes(u) && !up.includes(u)), last = deploy(rest.map(u => units[u.i]!), 1, true), near = Math.min(...last.map(q => q.z));
+  const deep = Math.max(1, Math.max(...last.map(q => q.z)) - near), room = Math.min(1, (FIELD_EDGE - behind) / deep);
+  rest.forEach((u, k) => { out[u.i] = { x: last[k]!.x, z: Math.round(behind + (last[k]!.z - near) * room) }; });
+  return out;
 }

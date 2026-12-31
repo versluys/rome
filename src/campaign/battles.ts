@@ -3,15 +3,16 @@ import type { ArmySpec, Side, Wall } from '../shared/battle';
 import { FACTION_NAMES, type CampaignArmy, type CampaignOrder, type CampaignState, type UnitOutcome } from '../shared/campaign';
 import { armyById, enemies, farBigger, isGeneral, men, menOf, strongest, withArmy, withoutArmy } from './armies';
 import { leaderOf, led, officersOf } from './commanders';
-import { deploy } from './deploy';
+import { deploy, holdNarrows } from './deploy';
 import { isElite, theElite, unled } from './elites';
+import { inNarrows } from './fields';
 import { backAboard } from './fleets';
 import { abandon, run } from './flight';
 import type { Land } from './land';
 import type { News } from './news';
 import { atPeace } from './peace';
 import { asArmy, asOne, garrisoned, garrisonOf, holderOf, holdsOut, mayTake, sideOf, take, withGarrison } from './places';
-import { CITY_WALL, FLED_BACK_PERCENT } from './rules';
+import { CITY_WALL, FLED_BACK_PERCENT, PASS_SUPPLY } from './rules';
 import { trample } from './towns';
 
 type BattleOrder = Extract<CampaignOrder, { kind: 'battle' }>;
@@ -29,15 +30,15 @@ export function fighters(l: Land, s: CampaignState): Sides | null {
 }
 
 /** An army as the battle wants it. Its units keep their order, so the outcomes come back in the same order. */
-function spec(all: readonly CampaignArmy[], side: Side, city: boolean): ArmySpec {
-  const a = asOne(all), spots = deploy(a.units, side, city), stand = side === 1 && (city || !!a.stand), name = FACTION_NAMES[a.faction], general = a.units.find(isGeneral);
+function spec(all: readonly CampaignArmy[], side: Side, city: boolean, narrows = false): ArmySpec {
+  const a = asOne(all), spots: readonly { readonly x: number; readonly z: number; readonly high?: true }[] = narrows ? holdNarrows(a.units) : deploy(a.units, side, city), stand = side === 1 && (city || narrows || !!a.stand), name = FACTION_NAMES[a.faction], general = a.units.find(isGeneral);
   // Joined armies may have two generals, of whom the first leads, and two units of one name.
   const times = new Map<string, number>(), apartFrom = (n: string): string => { const k = (times.get(n) ?? 0) + 1; times.set(n, k); return k > 1 ? `${n} (${k})` : n; };
-  return { name, captain: general?.name ?? '', officers: officersOf(a), ...(!general && { led: 'captain' as const }), units: a.units.map((u, i) => ({ t: u.t, n: apartFrom(u.name), ...spots[i]!, men: u.men, ...(u.kit && { kit: u.kit }) })), ...(stand && { stand }) };
+  return { name, captain: general?.name ?? '', officers: officersOf(a), ...(!general && { led: 'captain' as const }), units: a.units.map((u, i) => ({ t: u.t, n: apartFrom(u.name), x: spots[i]!.x, z: spots[i]!.z, men: u.men, ...(spots[i]!.high && { supply: PASS_SUPPLY }), ...(u.kit && { kit: u.kit }) })), ...(stand && { stand }) };
 }
 export function battleArmies(l: Land, s: CampaignState): readonly [ArmySpec, ArmySpec] | null {
   const f = fighters(l, s);
-  return f && [spec(f[0], 0, false), spec(f[1], 1, s.battle!.place !== undefined)];
+  return f && [spec(f[0], 0, false), spec(f[1], 1, s.battle!.place !== undefined, inNarrows(s))];
 }
 /** The city wall round side 1, with one gate toward the attacker, when a capital or town is attacked. */
 export function battleWalls(s: CampaignState): readonly Wall[] {

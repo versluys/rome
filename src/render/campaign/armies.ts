@@ -7,7 +7,7 @@
 // The state moves on as soon as an order is given, and then it knows all the ground the army will walk over.
 // So while armies walk, what he sees and knows is asked hex by hex of the state before the order (#287).
 import { FACTION_NAMES, yearOf, seasonOf, MARCH_UNIT, type CampaignApi, type CampaignEvent, type CampaignOrder, type CampaignState, type ForceView, type Ground, type PlaceId, type PlannedMarch, type SeaOrder, type SiteView, peopleOf } from '../../shared/campaign';
-import type { HexRecord } from '../../shared/hexmap';
+import { NARROW_PASSES, type HexRecord } from '../../shared/hexmap';
 import { neighbours, SEASONS, stepKey, type Path } from '../../shared/march';
 import { armyGround, type ArmiesInput, type ArmyGround, type MapArmies } from '../map/army';
 import { joinTips } from '../../ui/tip';
@@ -31,7 +31,7 @@ import { seaMap } from './tin-road';
 import { film, type Cue, type Shot, type Walk } from './film';
 import { FOUND_ACT, foundAct, foundWords, guardFacts, LEAVE_ACT, pickSettlers, SETTLE_ACT, siteRows, sitesAt, type FoundOrder } from './found';
 import { before, CAMP_ACT, campsAt, campState, leaves, LEAVE_SIEGE, readyAt, SHUT, SIEGE_ACT, siegeWords, threats, type CampOrder } from './siege';
-import { armyOffers, HOLD, placeOffers, type Offer, type Offers } from './ranks';
+import { armyOffers, HOLD, NARROWS, placeOffers, type Offer, type Offers } from './ranks';
 import { rosterHtml, cards, cardTips, garrisonWords, inspect, inspectPlace, shortName, tabs, tagText, upper } from './roster';
 import { called, cityOf, count, generalsIn, insideWords, look, lookPlaces, menOf, type OwnArmy, type SeenArmy, type SeenPlace, type SeenUnit } from './seen';
 
@@ -949,7 +949,7 @@ export class CampaignArmies implements MapArmies {
   }
   private stands(a: OwnArmy): Pick<PanelState, 'state'> {
     const here = this.placeAt.get(a.hex), camp = campState(a, id => this.places.get(id)?.name ?? 'the city');
-    return camp ? { state: camp } : a.stand ? { state: { text: 'Holding', tip: HOLD } } : here?.mine ? { state: { text: `Holds ${here.name}`, tip: `No army runs from a city of its own. If ${here.name} is attacked, everybody in it fights together behind the gate, until half of them are dead.` } } : {};
+    return camp ? { state: camp } : a.stand ? { state: { text: a.hex in NARROW_PASSES ? `Holding ${NARROW_PASSES[a.hex]} Pass` : 'Holding', tip: a.hex in NARROW_PASSES ? `${HOLD} ${NARROWS}` : HOLD } } : here?.mine ? { state: { text: `Holds ${here.name}`, tip: `No army runs from a city of its own. If ${here.name} is attacked, everybody in it fights together behind the gate, until half of them are dead.` } } : a.hex in NARROW_PASSES ? { state: { text: `In ${NARROW_PASSES[a.hex]} Pass`, tip: `${NARROWS} He still runs from an army far bigger, unless you order him to hold.` } } : {};
   }
 
   /** Which armies come to the one that is picked, and when they are there. */

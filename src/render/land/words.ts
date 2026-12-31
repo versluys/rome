@@ -27,6 +27,8 @@ export const LOST_GROUND: GroundWords = { place: 'Open field', tip: 'The real gr
 export function groundWords(site: BattleSite | null): GroundWords {
   if (!site) return OPEN_FIELD;
   const [place, , tip] = LAND[site.name ? kindOf(site.field, site.map) : site.map];
-  return { place: site.name ?? place, tip };
+  return { place: site.name ?? place, tip: site.made ? `${tip} ${LEDGES}` : tip };
 }
+/** What else holds in a narrow pass of the campaign. */
+const LEDGES = 'Whoever is attacked holds the gap. His archers and skirmishers begin on the ledges above it, with four times their usual arrows and javelins.';
 export const kindName = (map: BattleMap): string => LAND[map][1];
