@@ -10,7 +10,7 @@ import { sail, sailOn } from './sailing';
 import { asOne, beside } from './seabattle';
 import { crewEats, shipType, worthOf } from './ships';
 import { holds, type Port } from './water';
-import { portStartedWith, seatOf, purseOf } from './sides';
+import { portStartedWith, seatOf, purseOf, staysHome } from './sides';
 
 /** What a faction has afloat and on the stocks, in coin times 100. */
 export const navy = (s: CampaignState, f: SideId): number => fleetsOf(s, f).reduce((n, x) => n + worthOf(x), 0) + (s.shipyards ?? []).reduce((n, b) => n + (b.faction === f ? shipType(b.t).coin * 100 : 0), 0);
@@ -27,7 +27,7 @@ export const seaPost = (l: Land, s: CampaignState, f: SideId): Port | undefined 
 export function layDown(l: Land, start: CampaignState, f: SideId): CampaignState {
   let s = start;
   const want = Math.min(navy(s, s.player), STEWARD_FLEET * 100);
-  if (!want) return s;
+  if (!want || staysHome(f)) return s;
   for (const p of portsOf(l, s, f)) for (;;) {
     const t = buildable(p)[0]; if (!t) break;
     const b = books(l, s, f), feed = 2 * priceOf(Math.max(0, b.armies + b.ships + b.inside - b.farms + crewEats(t)));

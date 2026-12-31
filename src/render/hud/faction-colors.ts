@@ -6,8 +6,9 @@
 import type { Side } from '../../shared/battle';
 import { battlePage } from '../page';
 import { STYLES } from '../style';
+import { peopleOf, type SideId } from '../../shared/campaign';
 import type { FactionId, FactionPalette } from '../style';
-import { ARMY_FACTION, FACTION_PALETTES, ROUT } from '../style/palettes';
+import { ARMY_FACTION, dyeOf, paletteOf, ROUT } from '../style/palettes';
 
 /** The look the battle draws in. The ?style= switch is issue #20; until then it is always the sandbox. */
 export const BATTLE_STYLE = STYLES.sandbox;
@@ -44,6 +45,8 @@ export interface SideColors {
   /** Which shapes the box soldiers take: 0 the Republic's, 1 the Clans'. The baked figures go by the faction. */
   readonly kit: Side;
   readonly palette: FactionPalette;
+  /** What the baked figures' cloth is dyed in, or null (palettes.ts). */
+  readonly dye: string | null;
   /** Bars, card icon tiles, command lines in the log. */
   readonly main: string;
   /** The far end of gradients that start at main. Shallower under dark text, so the text keeps its contrast. */
@@ -64,10 +67,10 @@ export interface SideColors {
 /** The box soldiers (soldiers/meshes.ts), drawn when the figures do not load, know only two peoples. */
 const KIT: Readonly<Record<FactionId, Side>> = { valley: 0, basin: 0, cascadia: 1, southland: 1 };
 
-function sideColors(faction: FactionId): SideColors {
-  const palette = FACTION_PALETTES[faction][BATTLE_STYLE.id], { main, light, dot } = palette.ui, on = textOn(main), dark = on === DARK_TEXT;
+function sideColors(side: SideId): SideColors {
+  const faction = peopleOf(side), palette = paletteOf(side, BATTLE_STYLE.id), { main, light, dot } = palette.ui, on = textOn(main), dark = on === DARK_TEXT;
   return {
-    faction, kit: KIT[faction], palette, main, light, dot, on,
+    faction, kit: KIT[faction], palette, dye: dyeOf(side), main, light, dot, on,
     deep: mix(main, '#000000', dark ? 0.12 : 0.42),
     onShadow: dark ? 'none' : '0 1px 2px rgba(0,0,0,.7)',
     pale: mix(light, '#ffffff', 0.5),
@@ -77,7 +80,7 @@ function sideColors(faction: FactionId): SideColors {
 
 /** The two sides of the battle on the field, by the sim's side number. dressSides() changes them before a battle is drawn. */
 export const SIDE: [SideColors, SideColors] = [sideColors(ARMY_FACTION[0]), sideColors(ARMY_FACTION[1])];
-export function dressSides(factions: readonly [FactionId, FactionId]): void { SIDE[0] = sideColors(factions[0]); SIDE[1] = sideColors(factions[1]); }
+export function dressSides(sides: readonly [SideId, SideId]): void { SIDE[0] = sideColors(sides[0]); SIDE[1] = sideColors(sides[1]); }
 
 /**
  * Publish the side colors as CSS variables for the battle page and the battle log: --s0, --s0-deep,

@@ -208,7 +208,7 @@ export class CampaignArmies implements MapArmies {
   /** Whose each place is, whether anybody guards it, and the flags of the generals inside. */
   private markPlaces(): void {
     this.sizes = new Map([...this.places.keys()].flatMap(id => { const w = sizeWords(this.api, this.base, id); return w ? [[id, w] as const] : []; }));
-    this.i.onPlaces?.(new Map([...this.places].map(([id, p]) => { const generals = generalsIn(p).length; return [id, { faction: peopleOf(p.faction), ...(p.inside !== 'unseen' && { guard: p.inside === 'nobody' ? 'no' as const : 'in' as const }), ...(generals && { generals }), ...(p.walled && { walled: true as const }), ...(p.mine && before(this.units.map(u => u.army), id).length && { sieged: true as const }), ...(this.sizes.get(id)?.ready && { grows: true as const }) }]; })));
+    this.i.onPlaces?.(new Map([...this.places].map(([id, p]) => { const generals = generalsIn(p).length; return [id, { faction: p.faction, ...(p.inside !== 'unseen' && { guard: p.inside === 'nobody' ? 'no' as const : 'in' as const }), ...(generals && { generals }), ...(p.walled && { walled: true as const }), ...(p.mine && before(this.units.map(u => u.army), id).length && { sieged: true as const }), ...(this.sizes.get(id)?.ready && { grows: true as const }) }]; })));
   }
   /** A general of his who goes in, marches out or comes of age has his flag with the news of it, and not only when all have walked. */
   private manned(id: PlaceId): void {
@@ -266,7 +266,7 @@ export class CampaignArmies implements MapArmies {
     u.fig?.dispose();
     this.changed = true;
   }
-  private dress(u: Marcher): void { u.fig = this.make?.(peopleOf(u.army.faction)); u.fig?.setVisible(this.stage.visible); if (u.fig) u.fig.selected = u === this.sel; }
+  private dress(u: Marcher): void { u.fig = this.make?.(u.army.faction); u.fig?.setVisible(this.stage.visible); if (u.fig) u.fig.selected = u === this.sel; }
 
   async load(): Promise<void> {
     try {

@@ -160,13 +160,13 @@ export class Armies {
       const n = list.length, view = this.view, kitted = list.some(s => kitCode(s.u.kit) > 0), { man, roof } = drawn(T, side, SIDE[side].faction);
       // separate geometry for corpses: thin-instance buffers live on the geometry
       const crowd = (dead: boolean): Crowd => {
-        if (view) { const c = new TroopCrowd(view, man, n, dead, kitted); if (c.kit && !dead) list.forEach((s, i) => { c.kit![i] = kitCode(s.u.kit); }); return c; }
+        if (view) { const c = new TroopCrowd(view, man, n, dead, kitted, SIDE[side].dye); if (c.kit && !dead) list.forEach((s, i) => { c.kit![i] = kitCode(s.u.kit); }); return c; }
         const m = soldierMesh(this.kit, tk, T.cls, side); if (dead) m.material = this.kit.deadMat;
         return new BoxCrowd(m, n);
       };
       const corpse: CorpseMesh = { crowd: crowd(true), n: 0 };
       for (const s of list) this.corpseOf.set(s, corpse);
-      const alt = !roof ? null : view ? new TroopCrowd(view, roof, n, false, kitted) : new BoxCrowd(buildSoldier(this.kit, 'heavyT', side), n);
+      const alt = !roof ? null : view ? new TroopCrowd(view, roof, n, false, kitted, SIDE[side].dye) : new BoxCrowd(buildSoldier(this.kit, 'heavyT', side), n);
       if (alt instanceof TroopCrowd && alt.kit) list.forEach((s, i) => { alt.kit![i] = kitCode(s.u.kit); });
       const lm: LiveMesh = {
         mover: view ? new Mover(n, !!troop(man).man.machine, troop(man).man.weapon === 'hornBow') : null,

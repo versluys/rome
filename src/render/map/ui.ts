@@ -1,7 +1,8 @@
 // The map's page furniture: the size toggle, the counts panel and the hex info card. What a line means and
 // how the map is handled is in tooltips (#300): a mark on the bar and one on the card. It reuses index.html's .panel and button styles and hides the battle's DOM while open.
 import { NARROW_PASSES, type HexCounts, type HexRecord, type HexTerrain, type LakeRecord, type RegionRecord, type TerrainClass } from '../../shared/hexmap';
-import { FACTION_COLORS, FACTION_NAMES } from './layers/regions';
+import { FACTION_NAMES as SIDE_NAMES } from '../../shared/campaign';
+import { mapColorOf, sideOf } from './layers/regions';
 import { TERRAIN_COLORS, TERRAIN_LABELS } from './layers/relief';
 import { joinTips, markHtml, termHtml, tipAttr } from '../../ui/tip';
 import type { PanelFact } from './army/panel';
@@ -116,7 +117,7 @@ export function roadRows(roads: readonly RoadWords[]): Line[] {
 function placeRows(id: string, p: HexPlace): Line[] {
   const r = p.region, rows = (list: readonly Row[] | undefined): Line[] => (list ?? []).map(x => row(...x));
   return [
-    ...(r ? [{ k: 'Region', v: `${r.name}${r.hex === id ? (r.seat ? ' (faction capital)' : ' (capital)') : ''}`, sw: FACTION_COLORS[r.faction] }, row(p.held?.some(([k]) => k === 'Town held by') ? 'Region held by' : 'Held by', FACTION_NAMES[r.faction]),
+    ...(r ? [{ k: 'Region', v: `${r.name}${r.hex === id ? (r.seat ? ' (faction capital)' : ' (capital)') : ''}`, sw: mapColorOf(sideOf(r)) }, row(p.held?.some(([k]) => k === 'Town held by') ? 'Region held by' : 'Held by', SIDE_NAMES[sideOf(r)]),
       ...(r.hex === id ? [row('Region size', `${num(r.hexes.length)} hexes`), row('Near', r.near)] : [])] : []),
     ...rows(p.held),
     ...(p.sight ? [row('Sight', p.sight.text, p.sight.tip)] : []),

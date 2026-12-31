@@ -10,6 +10,15 @@ import { h } from '../ui/aar/dom';
 import { button, explained, trouble, type Page } from './page';
 import { FACTION_FACTS } from './words';
 
+/** A divided Aquilar (#419) is asked for in the address, `/?story`, until it can be played to its end (Eric, Dec 31). */
+export const storyAsked = (search: string): boolean => new URLSearchParams(search).has('story');
+/** The start of each heir in the civil war: where, whom to thank, and what is strong and weak in it. */
+export const HEIR_FACTS: Readonly<Record<HeirId, { readonly home: string; readonly strong: string; readonly weak: string }>> = {
+  tavian: { home: `The north, from Yuba. ${FACTION_NAMES.basin} backs him.`, strong: 'the largest number of units', weak: 'they are not at full strength' },
+  livara: { home: `The south, from Tejon. ${FACTION_NAMES.southland} backs her.`, strong: 'full units in better armor', weak: 'few of them, and no copper or iron' },
+  cassor: { home: `The coast, from Moraga. ${FACTION_NAMES.cascadia} backs him.`, strong: 'the largest army, and ships', weak: 'land in two parts, and no copper or iron' },
+};
+
 export interface Picked { readonly faction?: FactionCode; readonly heir?: HeirId }
 /** The numbers are in the panel of his realm, which has them from the engine (#344). */
 const TO_WIN = [
@@ -17,6 +26,11 @@ const TO_WIN = [
   `${FACTION_NAMES.basin}\tCan also win by its own goal: the port at the mouth of the Columbia, its seat, and enough regions, all at the same time.`,
   'Losing\tYou lose when you hold no capital and have no army left.',
   'How near you are stands under Victory, on the page of your realm. After a win you may play on.',
+].join('\n');
+const STORY_WIN = [
+  `Regions\tHold half of all regions, your own seat among them, once ${FACTION_NAMES.basin}, ${FACTION_NAMES.southland} or ${FACTION_NAMES.cascadia} is eliminated. A beaten heir does not count for this.`,
+  'Losing\tYou lose when you hold no capital and have no army left.',
+  'The council\tIt holds Gabriel and sends nobody out. Everybody begins at peace with it.',
 ].join('\n');
 const HEIRS = Object.keys(HEIR_NAMES) as HeirId[];
 /** Eric's paintings. Almadena and Morivik have no figure yet, so theirs is a piece of the ridge at dusk. */
@@ -59,5 +73,29 @@ export function newGamePage(start: (faction: FactionCode, heir?: HeirId) => Prom
     title: 'New game', backLabel: 'Back to title', tools: [explained(h('span', { text: 'How to win' }), TO_WIN, 'towin')],
     body: [h('fieldset', { class: 'factions' }, h('legend', { text: 'Which people do you lead?' }), ...cards)],
     foot: h('footer', { class: 'foot' }, heirs, wrong, say, begin),
+  };
+}
+
+/** The painting of Aquilar is of Livara. Her brothers have none yet, so they show their cloth.
+ * The civil war: pick an heir. His brother and sister, the council and the other peoples are the computer's. */
+export function storyPage(start: (heir: HeirId) => Promise<void>): Page {
+  let heir: HeirId | undefined;
+  const say = h('p', { role: 'status' }), wrong = trouble(), begin = button('Begin', () => void go(), 'main');
+  function draw(): void { say.textContent = heir ? '' : 'Pick an heir to begin.'; begin.disabled = !heir; begin.textContent = heir ? `Begin as ${HEIR_NAMES[heir]}` : 'Begin'; }
+  async function go(): Promise<void> {
+    if (!heir) return;
+    wrong.textContent = '';
+    await start(heir).catch((e: unknown) => { wrong.textContent = e instanceof Error ? e.message : 'The campaign could not start. Try again.'; });
+  }
+  const cards = HEIRS.map(id => h('label', { class: 'faction', style: `--lead:var(--${id}-lead);--trim:var(--${id}-trim)` },
+    h('input', { type: 'radio', name: 'heir', value: id, onchange: () => { heir = id; draw(); } }),
+    id === 'livara' ? h('img', { class: 'pic', src: aquilar, alt: '' }) : h('span', { class: 'pic cloth' }), h('i', { class: 'swatch' }), h('span', { class: 'facts' },
+      h('strong', { text: HEIR_NAMES[id] }), h('span', { class: 'quiet', text: HEIR_FACTS[id].home }),
+      h('span', {}, h('b', { text: 'Strong: ' }), HEIR_FACTS[id].strong), h('span', {}, h('b', { text: 'Weak: ' }), HEIR_FACTS[id].weak))));
+  draw();
+  return {
+    title: `A divided ${FACTION_NAMES.valley}`, backLabel: 'Back to title', tools: [explained(h('span', { text: 'How to win' }), STORY_WIN, 'towin')],
+    body: [h('fieldset', { class: 'factions' }, h('legend', { text: 'Which heir do you lead?' }), ...cards)],
+    foot: h('footer', { class: 'foot' }, wrong, say, begin),
   };
 }

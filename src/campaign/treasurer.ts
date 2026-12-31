@@ -9,7 +9,7 @@
 //   6. With coin left over he builds up again what a capital of his lost when it was taken (#352), and arms his men (#359, armory.ts).
 //   7. With a full treasury he paves the road between his seat and his border post, one stretch at a time (#306, paving.ts).
 // He raises nobody he could not go on feeding. Nothing of it is told to the player.
-import { peopleOf, sidesOf, type CampaignState, type CampaignUnit, type SideId } from '../shared/campaign';
+import { sidesOf, type CampaignState, type CampaignUnit, type SideId } from '../shared/campaign';
 import { layDown } from './admirals';
 import { costOf, isGeneral, kitPercent, typeOf } from './armies';
 import { armory } from './armory';
@@ -22,9 +22,10 @@ import { metalFor } from './metal';
 import { pavesOn } from './paving';
 import { garrisonOf } from './places';
 import { besieged, canTrain, dismiss, refill, roster, train } from './recruit';
-import { AIM_FEED_PERCENT, GARRISON_KINDS, SECOND_ARMY, START_LIST, STEWARD_COIN, STEWARD_FEED_PERCENT } from './rules';
+import { AIM_FEED_PERCENT, GARRISON_KINDS, SECOND_ARMY, STEWARD_COIN, STEWARD_FEED_PERCENT } from './rules';
 import { garrisonSize } from './start';
-import { purseOf, taxOf } from './sides';
+import { postsOf, purseOf, staysHome, taxOf } from './sides';
+import { listOf } from './story';
 
 /** Grain short in a turn once everybody in training eats too. Below 0 when some is left over. */
 function deficit(l: Land, s: CampaignState, f: SideId): number {
@@ -64,7 +65,7 @@ const spare = (s: CampaignState, p: Place): readonly CampaignUnit[] => garrisonO
 
 function raiseMen(l: Land, start: CampaignState, f: SideId): CampaignState {
   let s = start;
-  const aim = s.aims?.[f], income = books(l, s, f).coin, posts = l.posts[peopleOf(f)], cities = held(l, s, f).filter(p => p.kind === 'capital').sort((a, b) => rank(a) - rank(b) || (b.size ?? 0) - (a.size ?? 0) || (a.id < b.id ? -1 : 1));
+  const aim = s.aims?.[f], income = books(l, s, f).coin, posts = postsOf(l, s, f), cities = held(l, s, f).filter(p => p.kind === 'capital').sort((a, b) => rank(a) - rank(b) || (b.size ?? 0) - (a.size ?? 0) || (a.id < b.id ? -1 : 1));
   function rank(p: Place): number { const i = posts.indexOf(p); return aim?.muster === p.hex ? -1 : i < 0 ? posts.length : i; }
   /** He can feed so many more every turn, with part of what comes in, and has two turns' grain money left. For an elite he spends as much as for a war aim: without that, Almadena's had one in 5 of 24 campaigns. */
   const affords = (t: string): boolean => { const d = Math.max(0, deficit(l, s, f) + costOf(t).grain); return priceOf(d) * 100 <= income * (aim || isElite({ t }) || purseOf(s, f).coin > STEWARD_COIN.plenty ? AIM_FEED_PERCENT : STEWARD_FEED_PERCENT) && purseOf(s, f).coin - costOf(t).coin >= 2 * priceOf(d); };
@@ -80,7 +81,8 @@ function raiseMen(l: Land, start: CampaignState, f: SideId): CampaignState {
     for (const kind of GARRISON_KINDS.slice(has.length, garrisonSize(p))) { const t = roster(f).find(x => typeOf(x).cls === kind && canTrain(l, s, p, x) === true); if (t) attempt(p, t); }
   }
   // What the two armies of the start are short of, then a third as big as the first, and for a war aim two more like them. Counted by type.
-  const main = START_LIST[peopleOf(f)].units.map(u => u.t).filter(t => !isGeneral({ t })), second = SECOND_ARMY.flatMap(k => main.find(t => typeOf(t).cls === k) ?? []);
+  if (staysHome(f)) return s;
+  const main = listOf(f).map(u => u.t).filter(t => !isGeneral({ t })), second = SECOND_ARMY.flatMap(k => main.find(t => typeOf(t).cls === k) ?? []);
   const filling = new Set(cities.filter(p => garrisonOf(s, p.id).filter(u => !isGeneral(u) && !isElite(u)).length < garrisonSize(p)).map(p => p.id));
   const have = new Map<string, number>(), add = (t: string) => have.set(t, (have.get(t) ?? 0) + 1);
   for (const a of s.armies) if (a.faction === f) a.units.forEach(u => add(u.t));

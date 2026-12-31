@@ -86,7 +86,7 @@ export async function startBattleView(setup: BattleSetup = sandboxSetup()): Prom
   // The real ground of this battle (#229). If it does not come, the battle is fought on the open field, and the card says so.
   let ground: LandGround | null = asked && await openGround(asked);
   if (page.gone.aborted) return { pause: () => undefined, close: () => undefined }; // closed while they loaded
-  dressSides(setup.factions);
+  dressSides(setup.banners ?? setup.factions);
   applySideCss(me); // faction colors from src/render/style/ for the page and the battle log
   const active = SIM.active;
   const session = new Session(setup, ground?.ground);

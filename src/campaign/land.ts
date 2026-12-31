@@ -83,7 +83,9 @@ export interface Land {
   /** No two places share a hex. */
   readonly placeAt: ReadonlyMap<string, Place>;
   readonly placeById: ReadonlyMap<PlaceId, Place>;
-  /** Where each faction's armies belong: its seat first, then the capital that borders the most regions of others. */
+  /** The regions that touch each region. */
+  readonly nextTo: ReadonlyMap<string, readonly string[]>;
+  /** Where each people's armies belong: its seat first, then the capital that borders the most regions of others. For a side ask `postsOf` (sides.ts). */
   readonly posts: Readonly<Record<FactionCode, readonly Place[]>>;
   /** What the land gives (economy.ts): by region its yields and the ids of its mines, by town its share in a hundred and its mines, and every mine. */
   readonly goods: { readonly region: ReadonlyMap<string, { readonly yields: Partial<Record<Yield, number>>; readonly ores: readonly string[] }>; readonly towns: ReadonlyMap<string, { readonly share: number; readonly ores: readonly string[] }>; readonly ores: ReadonlyMap<string, OreSite> };
@@ -225,7 +227,7 @@ export function readLand(w: CampaignWorld): Land {
     map, full: Math.round(w.movement.rules.allowance * MARCH_UNIT), freight: supply?.land ?? 0,
     ...(sea !== undefined && riverUp !== undefined && riverDown !== undefined && { waterFreight: { sea, riverUp, riverDown } }),
     water: readWaters(w, places),
-    places, placeAt, placeById: new Map(places.map(p => [p.id, p])), posts,
+    places, placeAt, placeById: new Map(places.map(p => [p.id, p])), posts, nextTo: new Map(regions.map(r => [r.id, r.neighbours])),
     name: (hex, town) => (town ? towns.get(hex) : undefined) ?? names.get(hex) ?? ['in', 'open country'],
     noGround(hex) {
       if (map.parts.has(hex)) return null;

@@ -1,7 +1,8 @@
 // How a campaign ends (Eric, Dec 26, #344). Looked at after every order, once no battle waits:
 //   - Another faction is out when its seat is another's and it has no general in the field. Its cities stand alone from then on:
 //     they keep their garrisons, send nobody out, and anybody can take them.
-//   - The player has won with WIN.regions regions, his own seat among them, and another faction out. Or with his faction's own
+//   - The player has won with WIN.regions regions, his own seat among them, and another faction out: a
+//     beaten brother or sister does not count (Eric, Dec 31, #419), nor the council. Or with his faction's own
 //     goal: the place, his seat and WIN.withGoal regions. He may play on.
 //   - The player has lost when he holds no capital and has no army left. Men inside a town of his still count: they can march out.
 // Computer factions do not win.
@@ -15,7 +16,7 @@ import type { News } from './news';
 import { garrisonOf, holderOf, withGarrison } from './places';
 import { WIN } from './rules';
 import { holds } from './water';
-import { seatOf } from './sides';
+import { kin, seatOf } from './sides';
 
 /** Eliminated, or for the player: lost. */
 export const isOut = (s: CampaignState, f: SideId): boolean => s.out?.[f] !== undefined;
@@ -32,7 +33,7 @@ function won(l: Land, s: CampaignState): 'regions' | 'goal' | null {
   const f = s.player, n = regionsOf(s, f), goal = goalOf(l, s, f);
   if (!hasSeat(l, s, f)) return null;
   if (goal && n >= WIN.withGoal && holds(s, goal) === f) return 'goal';
-  return n >= WIN.regions && sidesOf(s).some(x => x !== f && isOut(s, x)) ? 'regions' : null;
+  return n >= WIN.regions && sidesOf(s).some(x => x !== f && !kin(x, f) && isOut(s, x)) ? 'regions' : null;
 }
 
 /** A faction is out. Armies in a city of its own go inside, all others scatter, and its ships, caravans, building sites and trainings are gone. */
