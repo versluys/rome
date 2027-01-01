@@ -25,9 +25,10 @@ const TO_WIN = [
   'How near you are stands under Victory, on the page of your realm. After a win you may play on.',
 ].join('\n');
 const STORY_WIN = [
-  `Regions\tHold half of all regions, your own seat among them, once ${FACTION_NAMES.basin}, ${FACTION_NAMES.southland} or ${FACTION_NAMES.cascadia} is eliminated. A beaten heir does not count for this.`,
+  'Winning\tHold Gabriel, your own seat and as many regions as Aquilar had before it broke apart, all at the same time. The regions of your allies count.',
   'Losing\tYou lose when you hold no capital and have no army left.',
   'The council\tIt holds Gabriel and sends nobody out. Everybody begins at peace with it.',
+  'How near you are stands under Victory, on the page of your realm. After a win you may play on.',
 ].join('\n');
 const HEIRS = Object.keys(HEIR_NAMES) as HeirId[];
 /** Only this faction picks an heir (Eric, Dec 21). */

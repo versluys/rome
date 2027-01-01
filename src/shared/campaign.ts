@@ -436,8 +436,8 @@ export interface Standing {
   readonly yielded?: SideId;
   /** Only then: the city that makes the claim his again when he takes it. */
   readonly claim?: ClaimView;
-  /** His faction's own goal: a place to hold together with his seat and so many regions. Missing for a faction that has none yet. */
-  readonly goal?: { readonly name: string; readonly hex: string; readonly holder: SideId; readonly need: number };
+  /** His own goal: a place to hold together with his seat and so many regions. Missing for a faction that has none yet. `only`: he can win in no other way, as an heir in the civil war, who has to take Gabriel (Eric, Jan 1). */
+  readonly goal?: { readonly name: string; readonly hex: string; readonly holder: SideId; readonly need: number; readonly only?: true };
   /** The others. `out`: the turn in which it was eliminated. */
   readonly rivals: readonly { readonly faction: SideId; readonly regions: number; readonly seat: { readonly name: string; readonly hex: string; readonly holder: SideId }; readonly out?: number }[];
   /** He holds no capital: with his last army the campaign is lost. */

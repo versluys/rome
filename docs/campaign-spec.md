@@ -47,7 +47,7 @@ The state, the orders and the engine's surface are the contract in `src/shared/c
 - **War and peace.** The heirs are at war with each other and with the two factions that do not back them. They have a truce of 20 turns with their backer: Tallas for Tavian, Almadena for Livara, Morivik for Cassor. Everybody is at peace with the council.
 - **The council** has 8 units in Gabriel. It sends nobody out, recruits no army and wants nothing.
 - **What the computer leaves alone at first.** For a year the three factions take nothing in Aquilar and no heir goes for another's seat, unless an heir has fallen. For two years nobody goes for Gabriel. The player may do all of it.
-- **Winning.** As always, but a beaten heir is not the faction that has to be eliminated (Eric, Dec 31), and neither is the council. An heir has no goal of his own. The regions of allies count for whoever holds the claim, and who has given it up cannot win (below).
+- **Winning.** An heir wins by holding Gabriel, his own seat and 14 regions, all at the same time (Eric, Jan 1). Fourteen is what an undivided Aquilar starts with. There is no other way: 27 regions without Gabriel win nothing, and nobody has to be eliminated. Gabriel has to be his own, not an ally's. Before, an heir needed 27 regions and another faction out, and a scripted player won none of 90 campaigns in ten years (`reports/campaign/heirs.md`, #419). The regions of allies count for whoever holds the claim, and who has given it up cannot win (below).
 
 **Giving up the throne** (Eric, Dec 31, #427: "The diplomacy should have the option to have the heir give up their rights to the throne for something. Could go both ways."). `src/campaign/throne.ts`, numbers in `THRONE` (`rules.ts`).
 
@@ -1201,7 +1201,7 @@ Eric, Dec 26 (#382): a continuous log of the game, with the season, the year and
 Eric, Dec 26 (#344). `src/campaign/ending.ts` looks after every order, as soon as no battle waits.
 
 - **Won by regions:** the player holds 27 of the 54 regions, his own seat is among them, and at least one other faction is eliminated.
-- **Won by the faction's own goal:** he holds the place his faction is after, his seat and 14 regions, all at the same time. Nobody has to be eliminated for it. Only Tallas has a goal, the port at the mouth of the Columbia. The other three get theirs with the story.
+- **Won by the faction's own goal:** he holds the place his faction is after, his seat and 14 regions, all at the same time. Nobody has to be eliminated for it. Tallas has a goal, the port at the mouth of the Columbia, and so has an heir in the civil war: Gabriel, and that is his only way to win. Aquilar undivided, Almadena and Morivik have none yet.
 - **He may play on after a win.** The win is told once and stays in the save, whatever he loses later.
 - **Another faction is eliminated** when its seat is held by somebody else and it has no general left in the field. A general at sea counts as in the field, one inside a city does not. Without a general the steward gets no new one, because a general comes out of the seat only.
 - **The cities of an eliminated faction stand alone.** They keep their garrisons and their colors, pay nobody, build, train and trade nothing, send out no army, and anybody may take them. An army of that faction that stands in a city of its own goes inside. All others scatter. Its fleets, caravans and unfinished towns are gone.

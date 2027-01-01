@@ -25,7 +25,7 @@ import { garrisonSize } from './start';
 import { mayCall } from './throne';
 import { holds, type Port } from './water';
 import { portStartedWith, seatOf, startedWith, staysHome, regionStartedWith } from './sides';
-import { holdsBack } from './story';
+import { COUNCIL, holdsBack, isHeir } from './story';
 
 type Units = readonly CampaignUnit[];
 /** Of a hundred battles so many are won by the attackers, by the rule that settles them. Nobody there is no battle. */
@@ -68,11 +68,17 @@ function mayWant(l: Land, s: CampaignState, f: SideId, p: Place): boolean {
 }
 /** A faction's own goal: the harbor in a mouth that decides who passes, when its own land lies on the water behind it and the mouth was another's from the start. Eric set it for Tallas, and on this map it is true of nobody else. An heir of Aquilar has none, though a brother may hold the mouth of his bay: they fight for Gabriel (#419). */
 export const goalOf = (l: Land, s: CampaignState, f: SideId): Port | undefined => peopleOf(f) !== f ? undefined : l.water.passages.find(p => portStartedWith(s, p.port) !== f && [...p.inside].some(h => { const r = l.regionOf.get(h); return !!r && regionStartedWith(l, s, r) === f; }))?.port;
+/** What the player has to hold to win by a goal: the harbor his faction is after, or Gabriel for an heir in the civil war, who has no other way (Eric, Jan 1, #419). */
+export function prize(l: Land, s: CampaignState): { readonly name: string; readonly hex: string; readonly holder: SideId; readonly only?: true } | undefined {
+  if (isHeir(s.player) && sidesOf(s).includes('council')) { const p = l.placeById.get(`capital:${COUNCIL.seat}`)!; return { name: p.name, hex: p.hex, holder: holderOf(s, p), only: true }; }
+  const x = goalOf(l, s, s.player);
+  return x && { name: x.name, hex: x.hex, holder: holds(s, x) };
+}
 /** The player is close to winning (#344). The others make no new truce with him then, and turn on him together (Eric, Dec 26). */
 export const nearWin = (l: Land, s: CampaignState): boolean => {
   if (s.yielded?.[s.player]) return false; // who has given up the throne wins nothing (#427)
-  const { own, allies } = under(s, s.player), n = own + allies, goal = goalOf(l, s, s.player);
-  return n >= WIN.regions - TREATY.near || (!!goal && holds(s, goal) === s.player && n >= WIN.withGoal - 2);
+  const { own, allies } = under(s, s.player), n = own + allies, goal = prize(l, s);
+  return (!goal?.only && n >= WIN.regions - TREATY.near) || (goal?.holder === s.player && n >= WIN.withGoal - 2);
 };
 /** Whom he takes a harbor from: the town it belongs to, or else the capital of its region. */
 const portIn = (x: Port, p: Place): boolean => (x.town ? x.town.id === p.id : p.kind === 'capital' && p.region === x.region);

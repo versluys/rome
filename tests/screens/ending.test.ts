@@ -33,9 +33,13 @@ describe('the panel in his realm', () => {
   });
   it('counts the regions of an ally who gave up the throne, and says when he gave up his own', () => {
     const s = api.newGame({ seed: 7, faction: 'valley', heir: 'tavian', story: true }), n = (f: string): number => Object.values(s.regions).filter(x => x === f).length;
-    expect(section(s)).toContain(`${n('tavian')} of ${WIN.regions}`); expect(section(s)).not.toContain('your allies');
-    expect(section({ ...s, yielded: { livara: 'tavian' } })).toContain(`${n('tavian') + n('livara')} of ${WIN.regions}, ${n('livara')} of them your allies'`);
+    expect(section(s)).toContain(`${n('tavian')} of ${WIN.withGoal}`); expect(section(s)).not.toContain('your allies');
+    expect(section({ ...s, yielded: { livara: 'tavian' } })).toContain(`${n('tavian') + n('livara')} of ${WIN.withGoal}, ${n('livara')} of them your allies'`);
     expect(section({ ...s, yielded: { tavian: 'livara' } })).toContain('You gave up the throne for Livara. You cannot win until you claim it again, under Treaties or by taking Gabriel.');
+  });
+  it('shows an heir the one way to win, by Gabriel', () => {
+    const text = section(api.newGame({ seed: 7, faction: 'valley', heir: 'cassor', story: true }));
+    expect(text).toContain('Gabriel'); expect(text).toContain('Held by Council'); expect(text).not.toContain('Nobody yet'); expect(text).not.toContain('Or your own goal'); expect(text).not.toContain(`of ${WIN.regions}`);
   });
   it('warns him when only his last army is left', () => {
     const s = fresh('valley'), bare: CampaignState = { ...s, regions: Object.fromEntries(Object.entries(s.regions).map(([r, f]) => [r, f === 'valley' ? 'basin' : f])) };
