@@ -3756,6 +3756,52 @@
           ]
         }
       ]
+    },
+    "442": {
+      "changed": [
+        "A highlight reel for outsiders at /tour: six stages of the real game, and nothing is saved.",
+        "New since your first look: a screen with the premise, after Start and before the land."
+      ],
+      "watch": [
+        "Put /tour behind the address of this preview. Play it as if you had never seen the game.",
+        "Watch where somebody new would get stuck or stop."
+      ],
+      "questions": [
+        {
+          "id": "show",
+          "type": "choice",
+          "ref": "changed.0",
+          "text": "Would you send this link to somebody today?",
+          "options": [
+            "Yes",
+            "After a few fixes",
+            "No"
+          ]
+        },
+        {
+          "id": "weak",
+          "type": "choice",
+          "ref": "watch.1",
+          "text": "Which stage is the weakest?",
+          "options": [
+            "The map stages",
+            "The supply chain or the cities",
+            "The battlefield",
+            "The sea"
+          ]
+        },
+        {
+          "id": "premise",
+          "type": "choice",
+          "ref": "changed.1",
+          "text": "Does the premise screen make somebody want to go on?",
+          "options": [
+            "Yes",
+            "Too long",
+            "Says the wrong thing"
+          ]
+        }
+      ]
     }
   }
 }

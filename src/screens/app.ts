@@ -1,5 +1,5 @@
 // The way between the screens. One page shows at a time, over the campaign map if a campaign is open.
-import { GAME_NAME, type SaveMeta, type SaveStore } from '../shared/campaign';
+import { GAME_NAME, type CampaignView, type SaveMeta, type SaveStore } from '../shared/campaign';
 import { h } from '../ui/aar/dom';
 import { mayPlay, readWho, type Choice, type Who } from './access';
 import { AdminApi } from './admin-api';
@@ -45,6 +45,9 @@ export class App {
   private shown = 0;
   private conflicts: Promise<unknown> = Promise.resolve();
 
+  /** The highlight reel (#441) plays around the map. Its visitors have no menu, no title and no saves. */
+  private reel = false;
+
   constructor(private readonly root: HTMLElement, private readonly store: SaveStore) {
     this.playing = new Playing(store, findMap, {
       room: () => { const room = h('div', { class: 'room' }); root.prepend(room); return room; },
@@ -72,6 +75,13 @@ export class App {
     window.addEventListener('popstate', () => this.browserBack());
     // Coming back from the battle or the map, the browser may show this page as it was left.
     window.addEventListener('pageshow', e => { if (e.persisted && !this.playing.on) void this.title(); });
+  }
+
+  /** For the highlight reel: opens this save, and lets the page around the map open the same windows a player opens. */
+  async showcase(id: string): Promise<{ readonly view: () => CampaignView | null; readonly house: House; readonly map: () => void }> {
+    this.reel = true;
+    await this.opening(() => this.playing.resume(id));
+    return { view: () => this.playing.view, house: this.house, map: () => this.toMap() };
   }
 
   // ---- Showing pages ----
@@ -140,7 +150,7 @@ export class App {
 
   // ---- The browser's own Back button ----
 
-  private enter(): void { if (!this.entry) { history.pushState({ sierra: true }, ''); this.entry = true; } }
+  private enter(): void { if (!this.entry && !this.reel) { history.pushState({ sierra: true }, ''); this.entry = true; } }
   private browserBack(): void {
     if (this.dropping) { this.dropping = false; return; }
     if (!this.entry) return;
@@ -224,7 +234,7 @@ export class App {
   // ---- The menu over the map ----
 
   private menu(): void {
-    if (!this.playing.on) return;
+    if (!this.playing.on || this.reel) return;
     const again = () => this.menu();
     this.show(menuPage({
       refusal: () => this.playing.refusal(),
