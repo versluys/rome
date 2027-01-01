@@ -22,6 +22,7 @@ import { sight } from './sight';
 import { built, hunger } from './sieges';
 import { settling } from './settle';
 import { fighters, settle } from './battles';
+import { deals } from './siblings';
 import { comeOut, gather, steer } from './stewards';
 import { rename } from './names';
 import { rise } from './towns';
@@ -52,7 +53,7 @@ export function nextTurn(was: Land, s: CampaignState, news: News): CampaignState
   }
   state = hunger(l, state, news);
   built(l, state, news);
-  return setOut(l, approach(l, setAims(l, gather(l, comeOut(l, state)), news)), news);
+  return setOut(l, approach(l, setAims(l, deals(l, gather(l, comeOut(l, state)), news), news)), news);
 }
 
 /** Everybody's ships sail, and then the armies march. A sea battle of the player's stops it all, and after it the fleets in `waiting` go on (#379). */

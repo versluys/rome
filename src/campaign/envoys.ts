@@ -4,13 +4,15 @@ import { FACTION_NAMES, peopleOf, sidesOf, seasonOf, type CampaignState, type En
 import { findPath, reach, turnStops, type Path } from '../shared/march';
 import { nearWin, targetsOf, withAim } from './aims';
 import { sells } from './caravans';
+import { isSibling, sharedFoe, toneOf, toneReason } from './grudges';
 import { apart, type Land, type Place } from './land';
 import type { News } from './news';
 import { trades } from './partners';
 import { allied, atPeace, bound, mayDeclare, relationOf, stanceOf, warsOf } from './peace';
 import { holderOf } from './places';
 import { roll } from './rng';
-import { THRONE, TREATY } from './rules';
+import { SIBLINGS, THRONE, TREATY } from './rules';
+import { between } from './siblings';
 import { eyes } from './sight';
 import { agree, digsAny, forceOf, offerWords, pactWords, sound, termOf, unitOf, wantsMouth, worthOf } from './terms';
 import { claimAt, mayCall, mayYield } from './throne';
@@ -93,6 +95,7 @@ export function travel(l: Land, start: CampaignState, news: News): CampaignState
       s = changed(s, { ...e, there: s.turn });
       continue;
     }
+    if (own && isSibling(s, was.to) && toneOf(s, was.to) === 'silent') { tell(goal.hex, `${FACTION_NAMES[was.to]} does not receive your envoy and sends him home from ${goal.name}.`); s = home(l, changed(s, e), e); continue; }
     tell(goal.hex, `The ${was.name} is in ${goal.name} and waits for your offer.`);
     s = changed(s, e);
   }
@@ -104,17 +107,20 @@ export function travel(l: Land, start: CampaignState, news: News): CampaignState
 /** Cities `f` had at the start that `by` holds now. */
 const taken = (l: Land, s: CampaignState, f: SideId, by: SideId): number => l.places.filter(p => p.kind === 'capital' && startedWith(s, p) === f && holderOf(s, p) === by).length;
 
-/** Why a faction leans to a truce with the player or against one, the heaviest first. It is the whole of what decides, and a war it plans is not in it: nobody is told of that. */
-export function mood(l: Land, s: CampaignState, f: SideId): Reason[] {
-  const me = s.player, r = relationOf(s, f, me), war = stanceOf(s, f, me) === 'war' || r?.war !== undefined, out: Reason[] = [], say = (leans: number, text: string): void => { if (leans) out.push({ text, leans }); };
+/** Why a faction leans to a truce with the player, or with `me` where that is another heir (siblings.ts), or against one, the heaviest first. It is the whole of what decides, and a war it plans is not in it: nobody is told of that. */
+export function mood(l: Land, s: CampaignState, f: SideId, me: SideId = s.player): Reason[] {
+  const own = me === s.player, r = relationOf(s, f, me), war = stanceOf(s, f, me) === 'war' || r?.war !== undefined, out: Reason[] = [], say = (leans: number, text: string): void => { if (leans) out.push({ text, leans }); };
   const his = forceOf(l, s, me), theirs = forceOf(l, s, f), wars = warsOf(s, f).filter(x => x !== me), lost = taken(l, s, f, me), won = taken(l, s, me, f);
-  if (nearWin(l, s)) say(-20, 'You are close to winning.');
+  if (own && nearWin(l, s)) say(-20, 'You are close to winning.');
   const word = (s.broken ?? []).filter(b => b.by === me && s.turn - b.turn < TREATY.remembers).at(-1);
   if (word) say(-6, `You broke your word to ${word.to === f ? 'them' : FACTION_NAMES[word.to]}.`);
-  const alone = s.slighted?.[f];
+  const alone = own ? s.slighted?.[f] : undefined;
   if (alone !== undefined && s.turn - alone < TREATY.remembers) say(THRONE.slight, 'You stayed away when they asked for help.');
-  const set = s.goaded?.[f];
+  const set = own ? s.goaded?.[f] : undefined;
   if (set !== undefined && s.turn - set < TREATY.remembers) say(THRONE.goaded, 'You set your ally on them.');
+  const letters = own ? toneReason(s, f) : undefined, foe = sharedFoe(s, f, me);
+  if (letters) say(letters.leans, letters.text);
+  if (foe) say(SIBLINGS.foe, `${FACTION_NAMES[foe]} is ahead of you both.`);
   if (war) {
     const long = stanceOf(s, f, me) === 'war' ? s.turn - r!.since : 0;
     if (his * 100 >= theirs * TREATY.stronger) say(3, 'You are stronger than they are.');
@@ -159,7 +165,7 @@ function counter(l: Land, s: CampaignState, f: SideId, terms: readonly Term[]): 
 }
 
 /** Both have said yes to an offer. */
-function sealed(l: Land, s: CampaignState, f: SideId, terms: readonly Term[]): CampaignState {
+export function sealed(l: Land, s: CampaignState, f: SideId, terms: readonly Term[]): CampaignState {
   const next = agree(l, s, f, terms), aim = next.aims?.[f], p = aim && l.placeById.get(aim.place);
   return p && holderOf(next, p) === s.player && bound(next, f, s.player) ? withAim(next, f, undefined) : next;
 }
@@ -216,7 +222,7 @@ export function approach(l: Land, start: CampaignState): CampaignState {
     const luck = roll(s.rng);
     s = { ...s, rng: luck.rng };
     if (luck.value % 100 >= TREATY.sends) continue;
-    const way = between(l, s, f, s.player);
+    const way = nearest(l, s, f, s.player);
     if (!way) continue;
     const from = l.placeById.get(way.from)!, to = l.placeById.get(way.to)!, e: Envoy = { id: s.nextId, faction: f, name: `envoy of ${FACTION_NAMES[f]}`, hex: from.hex, goal: to.id, to: s.player, way: wayOf(l, s, f, from.hex, to.hex)!.slice(1), brings: terms };
     s = { ...withEnvoys(s, [...(s.envoys ?? []), e]), nextId: s.nextId + 1, approached: { ...s.approached, [f]: s.turn } };
@@ -274,7 +280,7 @@ export function relations(l: Land, s: CampaignState): RelationView[] {
   if (!s.relations) return [];
   return sidesOf(s).filter(f => f !== s.player && s.out?.[f] === undefined).map(faction => {
     const r = relationOf(s, s.player, faction)!, stance = stanceOf(s, s.player, faction);
-    return { faction, stance, ...(stance === 'truce' && { turns: r.until! - s.turn + 1 }), ...(stance !== 'war' && r.war !== undefined && { war: true as const }), wars: warsOf(s, faction).filter(f => f !== s.player), mood: mood(l, s, faction), bound: bound(s, s.player, faction), mayDeclare: mayDeclare(l, s, faction), ...more(l, s, faction), ...((x => x && { ally: x })(oath(l, s, faction))), ...((mayYield(s, faction, s.player) === true || mayYield(s, s.player, faction) === true) && { throne: true as const }) };
+    return { faction, stance, ...(stance === 'truce' && { turns: r.until! - s.turn + 1 }), ...(stance !== 'war' && r.war !== undefined && { war: true as const }), wars: warsOf(s, faction).filter(f => f !== s.player), mood: mood(l, s, faction), bound: bound(s, s.player, faction), mayDeclare: mayDeclare(l, s, faction), ...more(l, s, faction), ...between(l, s, faction), ...((x => x && { ally: x })(oath(l, s, faction))), ...((mayYield(s, faction, s.player) === true || mayYield(s, s.player, faction) === true) && { throne: true as const }) };
   });
 }
 
@@ -290,8 +296,8 @@ export function envoyViews(l: Land, s: CampaignState): Map<number, EnvoyView> {
   return out;
 }
 /** The shortest way for an envoy to a capital of that faction. The nearest pairs of cities as the crow flies are looked at first; when snow shuts all of those, every city he can walk to from the first of them. */
-export const route = (l: Land, s: CampaignState, to: SideId): ReturnType<typeof between> => (!s.relations || to === s.player || s.out?.[to] !== undefined ? null : between(l, s, s.player, to));
-function between(l: Land, s: CampaignState, by: SideId, to: SideId): { from: PlaceId; to: PlaceId; turns: number } | null {
+export const route = (l: Land, s: CampaignState, to: SideId): ReturnType<typeof nearest> => (!s.relations || to === s.player || s.out?.[to] !== undefined ? null : nearest(l, s, s.player, to));
+function nearest(l: Land, s: CampaignState, by: SideId, to: SideId): { from: PlaceId; to: PlaceId; turns: number } | null {
   const who = { season: seasonOf(s.turn), faction: peopleOf(by) }, held = (f: SideId): Place[] => l.places.filter(p => p.kind === 'capital' && holderOf(s, p) === f), mine = held(by), theirs = held(to);
   const pairs = mine.flatMap(a => theirs.map(b => ({ a, b, far: apart(a.hex, b.hex) }))).sort((x, y) => x.far - y.far || (x.a.id + x.b.id < y.a.id + y.b.id ? -1 : 1));
   let best: { from: PlaceId; to: PlaceId; turns: number; cost: number } | null = null;

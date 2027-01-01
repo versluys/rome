@@ -65,6 +65,49 @@ Measured with `npx tsx tests/campaign/story/throne.ts` in campaigns of 40 turns,
 
 **Measured** with `npx tsx tests/campaign/story/run.ts`. In 120 campaigns of 6 turns nobody fell in the first year. The armies of heirs the computer leads last for seven years without copper or iron of their own: Livara's 656 men are 410 to 736 by then, Cassor's 996 are 701 to 740. The simple scripted player keeps about as much land as he began with, as he does with a whole Aquilar, so it does not show whether an heir can win.
 
+#### The siblings
+
+#420, Phase 7. `src/campaign/siblings.ts` (what is done and said) and `grudges.ts` (what an heir holds against the player), numbers in `GRUDGE`, `PARLEY`, `PROMISE` and `SIBLINGS` (`rules.ts`). It rests on the parts of the story Eric decided or agreed. **Every number is a first guess.** All of it is only in a campaign with the story. The two others are the heirs the player does not lead. One who is eliminated writes, speaks and holds nothing more.
+
+**Grudges.** Each of the two has one whole number against the player, and more is worse. It changes only when he does something, without dice.
+
+| What | Changes it by |
+|---|---|
+| Yuba, where it starts | 4 between Tavian and Cassor, 2 wherever Livara is one of the two |
+| He beats the heir in person, in the open or behind a wall | 3 more |
+| He beats an army of theirs without the heir | 1 more |
+| He takes their seat, a city or a town that was theirs from the start | 4, 2 or 1 more |
+| He takes a city from the faction behind them, which was its own from the start | 1 more |
+| He breaks a promise, a truce, an alliance or a treaty with them | 6 more |
+| He spares the beaten heir | 3 less |
+| Their army gets a free way home with it | 1 less |
+| They join him | 2 less |
+| He keeps his promise | 6 less |
+| A truce with them runs to its end | 2 less |
+
+It stays between -4 and 18. A town that falls with its capital is not counted again, nor is a garrison that is beaten without an army or the heir, because the city counts. A battle he loses or draws changes nothing, and neither does one at sea. It does not fade with time.
+
+**The player never sees the number** (Eric, Dec 28). It shows as one of four tones in how they write: warm (up to 0), plain (to 7), cold (to 11), silent. Nothing that leaves the engine depends on anything finer than the tone: in a treaty each tone has one weight (2, 0, -3, -8), because the number itself would give it away in what they refuse. A test compares everything he can see and be told for every number within a tone. The saved campaign does hold the number, so whoever opens the file can read it. What he then does moves it, and the tone may change with that.
+
+**Letters.** After an order that touched them an heir writes one letter, about the gravest thing: a broken word, a sacked city, a lost battle, or only that the tone has changed (`turned`). They also write when they were spared, when they joined, when a promise was kept, once after 4 turns to remind him of one he cannot keep yet (`promised`), and when he can (`waiting`). **Who is silent** writes once that nothing more will come, and sends his envoys home from the gate. Only `waiting` still comes then. The engine says who, when, how and why, and the words are written in the screens. It keeps the last 12 letters of each, and always the one a promise is counted from.
+
+**After a battle** he has won against an heir in person he can speak to them there, in that turn and the next, without an envoy (`parley`). One of two things, once:
+
+- **Spare them.** It asks nothing and ends no war. When the heir still leads an army outside the land of their side it goes home, into the nearest capital it can reach.
+- **Ask them to join,** against the promise that is theirs: to strike the ruling (Cassor), a treaty with Almadena instead of conquest (Livara), to free Boran (Tavian). They then give up the throne for him and are his ally, as in "Giving up the throne". They weigh all that weighs for it in a treaty, the promise for 12 and the lost battle for 3. So beating them is not enough: the window says beforehand what speaks against it. Whoever he has broken such a promise to takes no other.
+
+**A promise** is open until he keeps it (`honor`) or breaks it.
+
+- **Cassor's and Tavian's** can be kept only while the player holds Gabriel.
+- **Livara's** can be kept while he has a truce with Almadena. It is broken when he declares war on Almadena or takes a city that was its own from the start, also after he has kept it.
+- **Once one can be kept he has 8 turns,** from the letter that says so. After that it is broken. When he can no longer keep it the time stops, and it counts anew when he can again. While he cannot, it never runs out.
+- **War on the heir he promised it to** breaks it too.
+- **A broken promise** is a broken word that everybody remembers for three years. The ally claims the throne again and is no longer an ally. War does not come by itself.
+
+**The two others.** An heir is the leader with 2 regions more than the next of the three, allies counted. Two heirs at war with the leader like each other better for it (3 in a treaty), and that counts for the player too when he is one of the two. When the two the computer leads are at war, one rule decides for both, the same sum of reasons as toward the player. If both lean to it they make a truce of 8 turns against the leader, in 40 turns of 100, and drop their plans against each other. The news says so. They do not give up the throne for each other, because then neither could join the player.
+
+**Looked at** in 12 campaigns of 40 turns, 4 with each heir, led by the simple player of `tests/campaign/story/play.ts`, who asks every beaten heir to join. Where he keeps taking cities of one sibling, that one turned cold first and then silent, in 5 campaigns, between turn 5 and 17. A brother he leaves alone stays plain for ten years. He met an heir in person seldom: he could speak to one in 6 of the 12 campaigns, and 4 joined. In one of those he took a city of Almadena two turns later, and Livara was gone again.
+
 ### No scouting party
 
 Until Dec 24, 2026 a small Morivik army stood near the player's capital, so that he could see a chase at once. It was a stand-in until recruiting, and Eric took it out. A campaign saved before that keeps it: its steward knows it by its name ("scouting party") and leaves it where it is.
@@ -1125,7 +1168,7 @@ Eric, Dec 26, 2026 (#378). `src/campaign/peace.ts` and `envoys.ts`, numbers in `
 - **An army that is in closed land** when peace comes may only leave. Without an order it goes by itself at the end of the turn. **Nobody can declare war while an army of his stands in that land,** so nobody waits in safety before a wall.
 - **A truce** is for 4 to 20 turns, this one included. When it is over the two are at peace. Declaring war in a truce breaks a word: everybody remembers it for 12 turns.
 - **An envoy** walks from the nearest capital to the nearest capital of the other, as far in a turn as an army, also through closed land. He makes one offer there and goes home. An army at war with his faction that he meets sends him home, unless it belongs to those he is sent to. When the city has changed hands he turns back.
-- **What they answer** is a sum of reasons, and the player sees every reason but no number: who is stronger, how long the war has lasted, cities lost and won, other wars, whether they need his metal, a broken word, how near he is to winning, and that his truces with others leave his armies free for them. So he gets one truce at peace for the asking, and not one with everybody.
+- **What they answer** is a sum of reasons, and the player sees every reason but no number: who is stronger, how long the war has lasted, cities lost and won, other wars, whether they need his metal, a broken word, how near he is to winning, that his truces with others leave his armies free for them, and for an heir how they write to him ("The siblings"). So he gets one truce at peace for the asking, and not one with everybody.
 - **The others** choose a war aim as before. At peace they declare war for it and set out when it has begun, never in a truce. The metal partners Tallas and Almadena never go to war while a computer runs both. Two of them end a war after 8 turns by a truce of 8 when neither is after a place of the other.
 - **An offer** holds a truce, coin, passage at a mouth, or several of them together (`src/campaign/terms.ts`). In a war a truce has to be part of it. **It has one length** (Eric, Dec 31, #427): 4, 8 or 12 turns in the window, for everything in it that is not done at once, and it is said once: "For 12 turns: a truce, you pay 100 coin a turn and they sell you metal." What runs already is listed under how long it still does. The engine still takes a length for each part, so an offer in an older save stays as it was.
 - **Coin** is paid at once, or at the end of every turn for 4 to 20 turns. A quarter of what a faction takes in each turn moves it by one step, up to 12 steps, so a rich one is not bought for little and not everything can be bought. Whoever cannot pay what he promised has broken his word, and a truce he paid for is over.
@@ -1175,6 +1218,7 @@ All in `src/campaign/rules.ts`, except the six hexes round an army, which are in
 
 | What | Value | Why |
 |---|---|---|
+| Grudges, promises and terms between the heirs | see "The siblings" | The Campaign agent's guesses, looked at in 12 campaigns |
 | Ground an army holds | its hex and the six around it | The Lead's guess. One army closes a gap three hexes wide |
 | The longest way round | half a turn's allowance more | The Lead's guess |
 | Men who fled and come back | 50% | Nothing to measure it by yet. At 100% a rout costs little, at 0% every defeat ends an army |
