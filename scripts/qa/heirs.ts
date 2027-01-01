@@ -33,7 +33,7 @@ export interface Run {
   stall: string[]; seatLost: number[]; ms: number[];
 }
 
-const GABRIEL = 'capital:gabriel', OLD_SEAT = 'capital:gabriel';
+const OLD_SEAT = 'capital:gabriel';
 const SEATS: Partial<Record<SideId, string>> = { tavian: 'capital:yuba', livara: 'capital:tejon', cassor: 'capital:moraga', valley: OLD_SEAT };
 const men = (us: readonly { men: number }[]): number => us.reduce((n, u) => n + u.men, 0);
 const might = (us: readonly CampaignUnit[], how: Circumstance = 'open'): number => strength(us, how) / 1e4;
@@ -57,7 +57,7 @@ interface Aim { place: PlaceView; turns: number; chance: number; score: number; 
 /**
  * A start changed by hand, to see what an unfair one comes from. Nothing in src/ is changed. `coin3000`: so much more coin for the player.
  * `peace`: at peace with the three big factions, and still at war with the siblings. `truce`: a truce of 8 turns with both siblings.
- * `war`: at war with Almadena and Morivik, as Tavian is, for an undivided Aquilar. `whole`: every unit of his at full strength. `twice`: his armies twice over.
+ * `war`: at war with Almadena and Morivik, as Tavian is, for an undivided Aquilar. `wall`: a wall of stone round his seat. `whole`: every unit of his at full strength. `twice`: his armies twice over.
  */
 function changed(s: CampaignState, me: SideId, how: string): CampaignState {
   const e = s.economy!, rel = (o: SideId, to: 'peace' | 'war' | 'truce'): CampaignState['relations'] => ({ [[me, o].sort().join('|')]: { stance: to, since: 1, ...(to === 'truce' && { until: 8 }) } });
@@ -66,6 +66,7 @@ function changed(s: CampaignState, me: SideId, how: string): CampaignState {
   if (how === 'truce') return { ...s, relations: { ...s.relations, ...Object.assign({}, ...HEIRS.filter(h => h !== me).map(h => rel(h, 'truce'))) } };
   if (how === 'war') return { ...s, relations: { ...s.relations, ...rel('southland', 'war'), ...rel('cascadia', 'war') } };
   if (how === 'whole') return { ...s, armies: s.armies.map(a => (a.faction === me ? { ...a, units: a.units.map(u => ({ ...u, men: typeOf(u.t).men })) } : a)) };
+  if (how === 'wall') { const p = SEATS[me]!, b = Object.fromEntries((engine!.city(s, p)!.buildings ?? []).filter(x => x.level).map(x => [x.building, x.level])); return { ...s, economy: { ...e, built: { ...e.built, [p]: { ...b, wall: 1 } } } }; }
   if (how === 'twice') { let id = s.nextId; return { ...s, armies: s.armies.map(a => (a.faction === me ? { ...a, units: [...a.units, ...a.units.filter(u => !isGeneral(u)).map(u => ({ ...u, id: id++, name: `${u.name} B` }))].slice(0, ARMY_UNITS) } : a)), nextId: id }; }
   throw new Error(`no such start: ${how}`);
 }
@@ -80,7 +81,7 @@ export function playNew(who: Who, seed: number, turns: number, tell?: (line: str
 
   // ---- What he knows ----
   const armies = new Map<number, Seen>(), inside = new Map<string, { units: readonly CampaignUnit[] | null; men: number; turn: number }>();
-  let places = api.places(s), stock = places;
+  let places = api.places(s);
   const startPlaces = places;
   const foot = (f: SideId): CampaignUnit[] => (isHeir(f) ? HEIR_STARTS[f].army.map(u => fresh(u.t, Math.round((typeOf(u.t).men * (f === 'tavian' ? Math.min(100, 60 + 3 * s.turn) : 100)) / 100))) : START_LIST[peopleOf(f)].units.map(u => fresh(u.t)));
   const expected = (p: PlaceView): CampaignUnit[] => {
@@ -186,6 +187,11 @@ export function playNew(who: Who, seed: number, turns: number, tell?: (line: str
       const terms = s.envoys!.find(e => e.id === r.brings!.envoy)!.brings!, crown = terms.find(t => t.t === 'throne') as Extract<Term, { t: 'throne' }> | undefined, pays = terms.some(t => t.t === 'coin' && t.by === me);
       const yes = crown ? crown.by !== me : r.faction !== 'council' && !pays && !(terms.some(t => t.t === 'truce') && (r.faction === prey || (peopleOf(r.faction) !== 'valley' && inLand(r.faction))));
       if (r.brings.may === true && go({ kind: 'answer', envoy: r.brings.envoy, yes })) { say(`${yes ? 'takes' : 'refuses'} ${r.faction}: ${r.brings.words.join('; ')}`); if (yes && crown) run.yielded.push({ by: r.faction, turn: s.turn, coin: 0 }); }
+    }
+    // What #420 adds, where the rules have it: a beaten heir joins him for a promise, and he keeps it as soon as he can. On rules without it nothing happens here.
+    for (const r of views as unknown as readonly { faction: SideId; parley?: { join: true | string; vow: string }; promise?: { state: string; may: true | string } }[]) {
+      if (r.promise?.state === 'open' && r.promise.may === true && go({ kind: 'honor', heir: r.faction } as never)) say(`keeps his promise to ${r.faction}`);
+      if (WAY.buyThrone && r.parley?.join === true && !(r.parley.vow === 'treaty' && prey === 'southland') && [...places.values()].filter(p => p.faction === r.faction && p.kind === 'capital').length >= 2 && go({ kind: 'parley', heir: r.faction, say: 'join' } as never)) { say(`${r.faction} joins him for a promise`); run.yielded.push({ by: r.faction, turn: s.turn, coin: 0 }); }
     }
     const view = api.diplomacy!.envoys(s), gone = new Set([...view.values()].filter(e => e.mine && !e.home).map(e => e.to));
     for (const e of view.values()) if (e.mine && !e.home && e.turns === 0) {
@@ -348,7 +354,6 @@ export function playNew(who: Who, seed: number, turns: number, tell?: (line: str
   }
   run.out = { ...s.out };
   if (s.victory) run.end = s.victory; else if (isOut(me)) run.end = { how: 'lost', turn: s.out![me]! };
-  void stock;
   return run;
 }
 
@@ -357,7 +362,6 @@ function playTheOld(who: Who, seed: number, turns: number): Run {
   const r = playOld(who, 'average', seed, turns), me: SideId = who === 'aquilar' ? 'valley' : who;
   return { who, script: 'old', seed, turns, each: r.land.map((l, i) => ({ own: l[me] ?? 0, allied: 0, men: r.men[i]![me] ?? 0, might: 0, coin: 0, income: 0, grain: 0, armies: 0 })), ...(r.end && { end: r.end }), out: r.out, yielded: [], gabriel: r.gabriel, took: 0, lost: 0, battles: [0, 0], stall: [], seatLost: [], ms: r.ms.map(Math.round) };
 }
-void GABRIEL; void HEIRS;
 
 if (process.argv[1]?.endsWith('heirs.ts')) {
   const opt = (k: string, d = ''): string => process.argv.find(a => a.startsWith(`--${k}=`))?.slice(k.length + 3) ?? d, flag = (k: string): boolean => process.argv.includes(`--${k}`);
@@ -375,5 +379,24 @@ if (process.argv[1]?.endsWith('heirs.ts')) {
       console.log(`${w} ${seed}${old ? ' old' : ''}: ${r.end ? `${r.end.how} ${r.end.turn}` : '-'} regions ${[0, 4, 8, 16, 28, 40].map(at).join(' ')} fell ${Object.entries(r.out).map(([f, n]) => `${f} ${n}`).join(' ') || '-'} gabriel ${r.gabriel.map(g => `${g.by} ${g.turn}`).join(' ') || '-'} yielded ${r.yielded.map(y => `${y.by} ${y.turn}/${y.coin}`).join(' ') || '-'} ${((Date.now() - t) / 1000).toFixed(0)}s`);
     }
     console.log(left ? `${left} left: run it again` : 'all done');
+  }
+  if (process.argv[2] === 'table') {
+    const all = opt('in').split(',').flatMap(f => readFileSync(f, 'utf8').split('\n').filter(Boolean).map(l => JSON.parse(l) as Run)), kinds = [...new Set(all.map(r => `${r.who}|${r.script}|${r.turns}|${r.start ?? ''}`))];
+    const mean = (ns: number[]): number => ns.reduce((a, b) => a + b, 0) / Math.max(1, ns.length), give = (ns: number[], d = 1): string => { const m = mean(ns), sd = Math.sqrt(mean(ns.map(n => (n - m) ** 2)) * ns.length / Math.max(1, ns.length - 1)); return `${m.toFixed(d)} +-${(1.96 * sd / Math.sqrt(ns.length)).toFixed(d)}`; };
+    for (const k of kinds) {
+      const rs = all.filter(r => `${r.who}|${r.script}|${r.turns}|${r.start ?? ''}` === k), at = (r: Run, t: number): Snap => r.each[Math.min(t, r.each.length - 1)]!, ends = (how: (h: string) => boolean): number[] => rs.flatMap(r => (r.end && how(r.end.how) ? [r.end.turn] : [])).sort((a, b) => a - b), won = ends(h => h !== 'lost'), lost = ends(h => h === 'lost');
+      console.log(`\n${k}: ${rs.length} campaigns, won ${won.length} (${won.join(' ')}), beaten ${lost.length} (${lost.join(' ')})`);
+      const at_ = [0, 4, 8, 16, 28, 40, 80].filter(t => t <= rs[0]!.turns);
+      console.log(`  at the start and after years ${at_.slice(1).map(t => t / 4).join(', ')}`);
+      console.log(`  regions ${at_.map(t => give(rs.map(r => at(r, t).own + at(r, t).allied))).join(' | ')}; best ${Math.max(...rs.flatMap(r => r.each.map(x => x.own + x.allied)))}`);
+      for (const f of ['own', 'men', 'might', 'coin', 'income'] as const) console.log(`  ${f} ${at_.map(t => give(rs.map(r => at(r, t)[f]), f === 'own' ? 1 : 0)).join(' | ')}`);
+      const first = rs.map(r => r.gabriel[0]), who = [...new Set(first.map(g => g?.by ?? 'nobody'))];
+      console.log(`  Gabriel first to ${who.map(w => `${w} ${first.filter(g => (g?.by ?? 'nobody') === w).length} (${first.filter(g => g?.by === w).map(g => g!.turn).sort((a, b) => a - b).join(' ')})`).join(', ')}`);
+      console.log(`  fell: ${[...new Set(rs.flatMap(r => Object.keys(r.out)))].map(f => `${f} ${rs.filter(r => r.out[f as SideId] !== undefined).length}`).join(', ')}; lost his seat in ${rs.filter(r => r.seatLost.length).length}; claims bought or given ${rs.reduce((n, r) => n + r.yielded.length, 0)}`);
+      const stall = rs.flatMap(r => r.stall.slice(20)), kinds_ = [...new Set(stall)];
+      if (stall.length) console.log(`  main army from year 6 on: ${kinds_.map(x => `${x || 'on its way'} ${Math.round((100 * stall.filter(y => y === x).length) / stall.length)}%`).join(', ')}; took ${mean(rs.map(r => r.took)).toFixed(1)}, lost ${mean(rs.map(r => r.lost)).toFixed(1)}`);
+      const ms = rs.flatMap(r => r.ms).sort((a, b) => a - b);
+      console.log(`  a turn: middle ${ms[ms.length >> 1]} ms, 99 of 100 under ${ms[Math.floor(ms.length * 0.99)]}, longest ${ms.at(-1)}`);
+    }
   }
 }
