@@ -4,6 +4,7 @@ import { colorsOf } from '../render/style/palettes';
 import { FACTION_NAMES, type CampaignEvent, type CampaignView, type EnvoyView, type HouseOrder, type MetalView, type PlaceId, type PlaceView, type HeirId, type RelationView, type Term, type SideId } from '../shared/campaign';
 import { h } from '../ui/aar/dom';
 import { heading, many, num } from './household';
+import { LEADERS } from './leader-pictures';
 import { button, explained, keyed, type Page } from './page';
 import { isHeir, SIBLING_TIP, siblingNodes } from './siblings';
 import { listed } from './smiths';
@@ -143,7 +144,7 @@ export function treatiesPage(i: TreatiesInput): Page {
     const f = r.faction, own = mine.filter(e => e.to === f), e = own.find(x => !x.home), said = i.answer?.faction === f ? i.answer : null, c = colorsOf(f);
     const war = r.mayDeclare === true && keyed(button(r.ally?.yields === 'you' ? 'Claim the throne again' : r.ally ? 'End the alliance' : 'Declare war', () => i.war(r), 'danger'), `war:${f}`);
     return h('section', { class: `panel power ${r.war ? 'war' : r.stance}`, style: `--lead:${c.lead};--trim:${c.trim}` },
-      h('div', { class: 'headline' }, h('i', { class: 'swatch', 'aria-hidden': 'true' }), heading(FACTION_NAMES[f], f), h('b', { class: 'stance', text: stanceWords(r) })),
+      h('div', { class: 'headline' }, h('i', { class: 'swatch', 'aria-hidden': 'true' }), !!LEADERS[f] && h('img', { class: 'leader', src: LEADERS[f], alt: '' }), heading(FACTION_NAMES[f], f), h('b', { class: 'stance', text: stanceWords(r) })),
       said && h('p', { class: said.treaty === 'yes' ? 'said good' : 'said no', role: 'status', text: said.text }),
       ...siblings(r),
       r.brings && h('div', { class: 'brings' }, h('h3', { text: `Their envoy is in ${name(r.brings.at)}` }), h('ul', {}, ...r.brings.words.map(text => h('li', { text }))),

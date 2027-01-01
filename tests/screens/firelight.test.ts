@@ -42,7 +42,7 @@ describe('firelight', () => {
   it('loads paintings that are small enough for a phone', () => {
     const all = readdirSync('assets/paintings'); expect(all.length).toBeGreaterThan(0);
     // These fill a whole page, and a page loads one of them.
-    const pages = ['ridge.webp', 'ridge-lit.webp', 'hearth-cold.webp'];
+    const pages = ['ridge.webp', 'ridge-lit.webp', 'hearth-cold.webp', 'hearth-lit.webp'];
     for (const f of all) expect(statSync(`assets/paintings/${f}`).size, f).toBeLessThan(pages.includes(f) ? 130_000 : 30_000);
   });
 

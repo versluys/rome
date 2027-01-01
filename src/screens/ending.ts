@@ -41,7 +41,7 @@ export function endPage(how: 'won' | 'lost', s: CampaignState, x: Standing | und
   const fact = (what: string, is: string): HTMLElement => h('li', {}, what, h('b', { text: is }));
   const line = !won ? `${me} holds no capital and has no army left.` : s.victory?.how === 'goal' && x?.goal ? `${me} holds ${x.goal.name}, its seat and ${num(x.regions.now)} regions.` : `${me} holds ${num(x?.regions.now ?? 0)} of ${num(x?.regions.of ?? 0)} regions.`;
   return {
-    title: won ? 'Victory' : 'Defeat', backLabel: won ? 'Play on' : 'Look at the map', cls: 'theend',
+    title: won ? 'Victory' : 'Defeat', backLabel: won ? 'Play on' : 'Look at the map', cls: won ? 'theend hearthlit' : 'theend',
     body: [h('div', { class: 'endcard', style: `--lead:var(--${s.player}-lead);--trim:var(--${s.player}-trim)` },
       h('img', { class: s.heir ? 'pic' : 'pic land', src: s.heir ? HEIR_PICTURES[s.heir] : LANDS[peopleOf(s.player)], alt: '' }),
       h('section', { class: 'panel' }, h('h2', { text: won ? `${me} has won` : `${me} has fallen` }), h('p', { text: line }),
