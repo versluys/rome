@@ -47,7 +47,7 @@ const apart = (a: string, b: string): number => { const [q, r] = a.split(',').ma
 const WORDS: Record<string, number> = { nobody: 0, 'a handful of men': 20, 'a few dozen men': 80, 'one or two hundred men': 200, 'a few hundred men': 400, 'several hundred men': 750, 'about a thousand men': 1200, 'well over a thousand men': 2000, 'thousands of men': 3500 };
 
 /** What changes how he plays. Tuned on seeds 1 to 20 only. */
-export const WAY = { sure: 0.85, seatSure: 0.8, guardHexes: 12, horizon: 12, region: 60, keep: 250, market: 11, throneMost: 1800, starve: 0.85, waits: 160, others: 9, gabriel: 600, big: 650, relief: 10, throneFrom: 1100, mend: 0.6, dare: 0.2, bored: 5, rivalSeat: 4000, seat: 1800, buyThrone: true, truces: true };
+export const WAY = { sure: 0.85, seatSure: 0.8, guardHexes: 12, horizon: 12, region: 60, keep: 250, market: 11, throneMost: 1800, starve: 0.85, waits: 160, others: 9, gabriel: 600, big: 650, relief: 10, throneFrom: 1100, mend: 0.6, dare: 0.2, bored: 5, rivalSeat: 4000, seat: 1800, kills: 0.8, chase: 1, courtFrom: 99, courtMight: 0, both: false, buyThrone: true, truces: true };
 
 /** Says with --why what he leaves alone. */
 const WHY = { on: process.argv.includes('--why') };
@@ -138,8 +138,10 @@ export function playNew(who: Who, seed: number, turns: number, tell?: (line: str
       // Who could come to its help or take it back: what is left afterwards has to live with them.
       const pays = them.length ? 0.6 * might(them, how) * 1.15 : 0, left = might(with_) - pays, near = [...armies.values()].filter(x => foe(x.faction) && s.turn - x.turn <= 1 && x.hex !== p.hex && !held().some(h => h.hex === x.hex) && apart(x.hex, p.hex) <= WAY.relief).map(x => might(unitsOf(x)));
       if (near.some(n => n > left * 1.2)) { if (WHY.on) say(`   not ${p.id}: relief ${near.map(Math.round)} against ${Math.round(left)}`); continue; }
+      // An army that is beaten in its city is gone for good, and with its general the last of a side that has lost its seat.
+      const within = [...armies.values()].filter(x => x.faction === p.faction && x.hex === p.hex), lostSeat = places.get(seatOf(p.faction) ?? '')?.faction !== p.faction, beats = within.reduce((n, x) => n + might(unitsOf(x)), 0) * COIN_FOR_MIGHT * WAY.kills + (lostSeat && !isOut(p.faction) && within.some(x => x.units?.some(isGeneral) ?? x.men > 300) ? 2500 : 0);
       const size = p.size ?? 3, seat = seatOf(p.faction) === p.id, rival = peopleOf(p.faction) !== 'valley';
-      const worth = WAY.horizon * ({ 1: 30, 2: 40, 3: 65, 4: 110, 5: 190 }[size] + WAY.region) + (p.id === SEATS[me] ? 4000 : 0) + (seat && !isOut(p.faction) ? (p.faction === 'council' ? 600 : rival ? WAY.rivalSeat : WAY.seat) : 0) + (startPlaces.get(p.id)?.faction === me ? 300 : 0);
+      const worth = WAY.horizon * ({ 1: 30, 2: 40, 3: 65, 4: 110, 5: 190 }[size] + WAY.region) + (p.id === SEATS[me] ? 4000 : 0) + (seat && !isOut(p.faction) ? (p.faction === 'council' ? 600 : rival ? WAY.rivalSeat : WAY.seat) : 0) + (startPlaces.get(p.id)?.faction === me ? 300 : 0) + beats;
       out.push({ place: p, chance: sure, walled, score: (worth - COIN_FOR_MIGHT * pays) / (1.5 + d / 9 + (walled ? 1 : 0) + (foe(p.faction) ? 0 : 1)) });
     }
     return out.filter(x => x.score > 0).sort((x, y) => y.score - x.score).slice(0, most).flatMap(x => { const near_ = apart(a.hex, x.place.hex), w = way(a, x.place.hex) ?? (foe(x.place.faction) ? null : { turns: Math.ceil(near_ / 9) + 1, last: a.hex }); if (!w && WHY.on) say(`   no way to ${x.place.id}: ${JSON.stringify(((p) => p && { end: p.hexes.at(-1), by: p.blockedBy, at: p.blockedAt, n: p.hexes.length })(api.plan(s, a.id, x.place.hex)))}`); return w || a.camp?.place === x.place.id ? [{ ...x, turns: w?.turns ?? 1, last: w?.last ?? a.hex, score: x.score * (1.5 + apart(a.hex, x.place.hex) / 9) / (0.8 + (w?.turns ?? 1)) }] : []; }).sort((x, y) => y.score - x.score);
@@ -159,6 +161,8 @@ export function playNew(who: Who, seed: number, turns: number, tell?: (line: str
   // ---- Treaties ----
   const talk = (): void => {
     const views = api.diplomacy!.relations(s);
+    // Coin he puts aside to buy the claim of a sibling he is not after.
+    if (WAY.buyThrone && s.turn >= WAY.courtFrom && mine().reduce((n, a) => n + might(a.units), 0) >= WAY.courtMight && views.some(r => r.throne && !ally(r.faction) && !isOut(r.faction) && r.faction !== prey && [...places.values()].filter(p => p.faction === r.faction && p.kind === 'capital').length >= 3)) saving = WAY.throneFrom + 200;
     for (const r of views) if (r.brings) {
       const terms = s.envoys!.find(e => e.id === r.brings!.envoy)!.brings!, crown = terms.find(t => t.t === 'throne') as Extract<Term, { t: 'throne' }> | undefined, pays = terms.some(t => t.t === 'coin' && t.by === me);
       const yes = crown ? crown.by !== me : r.faction !== 'council' && !pays && !(terms.some(t => t.t === 'truce') && r.faction === prey);
@@ -194,7 +198,7 @@ export function playNew(who: Who, seed: number, turns: number, tell?: (line: str
   const left_ = new Map<SideId, number>();
   const choose = (): void => {
     if (prey && idle >= WAY.bored) { left_.set(prey, s.turn + 8); idle = 0; }
-    const best = Math.max(0, ...mine().map(a => might(a.units))), ready = (f: SideId): boolean => s.turn >= (left_.get(f) ?? 0) && peopleOf(f) === 'valley' ? foe(f) : stance(f) !== 'truce' && best >= WAY.big;
+    const best = Math.max(0, ...mine().map(a => might(a.units))), ready = (f: SideId): boolean => s.turn >= (left_.get(f) ?? 0) && peopleOf(f) === 'valley' ? foe(f) && !(WAY.both && s.turn < 24) : stance(f) !== 'truce' && best >= WAY.big;
     if (prey && !isOut(prey) && ready(prey) && !ally(prey) && s.turn % 4) return;
     const seat = places.get(SEATS[me]!)!, home = held(), cost = (f: SideId): number => { const theirs = [...places.values()].filter(p => p.faction === f && p.kind === 'capital'); return theirs.length ? Math.min(...theirs.map(p => Math.min(...(home.length ? home : [seat]).map(h => apart(h.hex, p.hex))))) + apart(seat.hex, startPlaces.get(seatOf(f)!)!.hex) / 2 + Math.max(START_MIGHT[f] ?? 0, might([...armies.values()].filter(a => a.faction === f).flatMap(unitsOf))) / 40 : Infinity; };
     // A truce closes the land of whoever it is with, so there may be no way to an enemy behind it.
@@ -237,7 +241,7 @@ export function playNew(who: Who, seed: number, turns: number, tell?: (line: str
       const a = army(id);
       if (!a) continue;
       // An enemy in the field that he beats, near his land or near his army: an army that is gone defends nothing.
-      const sight = api.sight(s), prey_ = [...armies].filter(([x, v]) => sight.has(x) && foe(v.faction) && apart(v.hex, a.hex) <= 20 && ![...places.values()].some(p => p.hex === v.hex && p.faction === v.faction)).map(([x, v]) => ({ x, v, c: chances(a.units, unitsOf(v), 'open').chance / 1e4 })).filter(x => x.c >= 0.8 && api.canAttack(s, id, x.x) === true && (way(a, x.v.hex)?.turns ?? 9) <= 1).sort((x, y) => y.v.men - x.v.men)[0];
+      const sight = api.sight(s), prey_ = [...armies].filter(([x, v]) => sight.has(x) && foe(v.faction) && apart(v.hex, a.hex) <= 20 && ![...places.values()].some(p => p.hex === v.hex && p.faction === v.faction)).map(([x, v]) => ({ x, v, c: chances(a.units, unitsOf(v), 'open').chance / 1e4 })).filter(x => x.c >= 0.8 && api.canAttack(s, id, x.x) === true && (way(a, x.v.hex)?.turns ?? 9) <= (x.v.faction === prey && id === hammer ? WAY.chase : 1)).sort((x, y) => y.v.men - x.v.men)[0];
       if (prey_ && !a.camp) { go({ kind: 'march', army: id, to: prey_.v.hex }); if (army(id)?.left === 0 || !army(id)) continue; }
       const again = army(id);
       if (!again) continue;
