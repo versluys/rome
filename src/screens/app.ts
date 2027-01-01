@@ -155,13 +155,13 @@ export class App {
   async title(notice?: string): Promise<void> {
     if (this.entry) { this.entry = false; this.dropping = true; history.back(); }
     document.title = GAME_NAME;
-    const draw = (latest?: SaveMeta): void => this.put(titleNodes({ who: this.who, latest, notice, savesStayHere: SAVES_STAY_HERE, pick: c => this.pick(c) }), null);
+    const draw = (latest?: SaveMeta, lit = false): void => this.put(titleNodes({ who: this.who, latest, lit, notice, savesStayHere: SAVES_STAY_HERE, pick: c => this.pick(c) }), null);
     draw();
     const mine = this.shown;
     try { this.who = readWho(await this.store.me()); } catch { this.who = { status: 'unavailable' }; }
-    let latest: SaveMeta | undefined;
-    if (mayPlay(this.who)) try { latest = (await this.store.list())[0]; } catch (e) { this.note(errorText(e)); }
-    if (mine === this.shown) draw(latest);
+    let latest: SaveMeta | undefined, lit = false;
+    if (mayPlay(this.who)) try { const saves = await this.store.list(); latest = saves[0]; lit = saves.some(m => m.summary.ended === 'won'); } catch (e) { this.note(errorText(e)); }
+    if (mine === this.shown) draw(latest, lit);
   }
 
   private pick(c: Exclude<Choice, 'signin'>): void {
