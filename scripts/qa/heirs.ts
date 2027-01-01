@@ -47,7 +47,7 @@ const apart = (a: string, b: string): number => { const [q, r] = a.split(',').ma
 const WORDS: Record<string, number> = { nobody: 0, 'a handful of men': 20, 'a few dozen men': 80, 'one or two hundred men': 200, 'a few hundred men': 400, 'several hundred men': 750, 'about a thousand men': 1200, 'well over a thousand men': 2000, 'thousands of men': 3500 };
 
 /** What changes how he plays. Tuned on seeds 1 to 20 only. */
-export const WAY = { sure: 0.85, seatSure: 0.8, guardHexes: 12, horizon: 12, region: 60, keep: 250, market: 11, throneMost: 1800, starve: 0.85, waits: 160, others: 9, gabriel: 780, big: 650, relief: 10, throneFrom: 1100, mend: 0.6, dare: 0.2, bored: 5, buyThrone: true, truces: true };
+export const WAY = { sure: 0.85, seatSure: 0.8, guardHexes: 12, horizon: 12, region: 60, keep: 250, market: 11, throneMost: 1800, starve: 0.85, waits: 160, others: 9, gabriel: 600, big: 650, relief: 10, throneFrom: 1100, mend: 0.6, dare: 0.2, bored: 5, buyThrone: true, truces: true };
 
 /** Says with --why what he leaves alone. */
 const WHY = { on: process.argv.includes('--why') };
@@ -142,7 +142,7 @@ export function playNew(who: Who, seed: number, turns: number, tell?: (line: str
       const worth = WAY.horizon * ({ 1: 30, 2: 40, 3: 65, 4: 110, 5: 190 }[size] + WAY.region) + (p.id === SEATS[me] ? 4000 : 0) + (seat && !isOut(p.faction) ? (p.faction === 'council' ? 600 : rival ? 1800 : 900) : 0) + (startPlaces.get(p.id)?.faction === me ? 300 : 0);
       out.push({ place: p, chance: sure, walled, score: (worth - COIN_FOR_MIGHT * pays) / (1.5 + d / 9 + (walled ? 1 : 0) + (foe(p.faction) ? 0 : 1)) });
     }
-    return out.filter(x => x.score > 0).sort((x, y) => y.score - x.score).slice(0, most).flatMap(x => { const w = way(a, x.place.hex); return w || a.camp?.place === x.place.id ? [{ ...x, turns: w?.turns ?? 1, last: w?.last ?? a.hex, score: x.score * (1.5 + apart(a.hex, x.place.hex) / 9) / (0.8 + (w?.turns ?? 1)) }] : []; }).sort((x, y) => y.score - x.score);
+    return out.filter(x => x.score > 0).sort((x, y) => y.score - x.score).slice(0, most).flatMap(x => { const near_ = apart(a.hex, x.place.hex), w = way(a, x.place.hex) ?? (foe(x.place.faction) ? null : { turns: Math.ceil(near_ / 9) + 1, last: a.hex }); if (!w && WHY.on) say(`   no way to ${x.place.id}: ${JSON.stringify(((p) => p && { end: p.hexes.at(-1), by: p.blockedBy, at: p.blockedAt, n: p.hexes.length })(api.plan(s, a.id, x.place.hex)))}`); return w || a.camp?.place === x.place.id ? [{ ...x, turns: w?.turns ?? 1, last: w?.last ?? a.hex, score: x.score * (1.5 + apart(a.hex, x.place.hex) / 9) / (0.8 + (w?.turns ?? 1)) }] : []; }).sort((x, y) => y.score - x.score);
   };
   const strike = (id: number, to: Aim): void => {
     const a = army(id);
@@ -197,7 +197,9 @@ export function playNew(who: Who, seed: number, turns: number, tell?: (line: str
     const best = Math.max(0, ...mine().map(a => might(a.units))), ready = (f: SideId): boolean => s.turn >= (left_.get(f) ?? 0) && peopleOf(f) === 'valley' ? foe(f) : stance(f) !== 'truce' && best >= WAY.big;
     if (prey && !isOut(prey) && ready(prey) && !ally(prey) && s.turn % 4) return;
     const seat = places.get(SEATS[me]!)!, home = held(), cost = (f: SideId): number => { const theirs = [...places.values()].filter(p => p.faction === f && p.kind === 'capital'); return theirs.length ? Math.min(...theirs.map(p => Math.min(...(home.length ? home : [seat]).map(h => apart(h.hex, p.hex))))) + apart(seat.hex, startPlaces.get(seatOf(f)!)!.hex) / 2 + Math.max(START_MIGHT[f] ?? 0, might([...armies.values()].filter(a => a.faction === f).flatMap(unitsOf))) / 40 : Infinity; };
-    const next = sidesOf(s).filter(f => f !== me && f !== 'council' && !isOut(f) && !ally(f) && ready(f)).sort((a, b) => cost(a) - cost(b))[0];
+    // A truce closes the land of whoever it is with, so there may be no way to an enemy behind it.
+    const head = mine().sort((a, b) => might(b.units) - might(a.units))[0], shut = (f: SideId): number => !head || !foe(f) || [...places.values()].filter(p => p.faction === f && p.kind === 'capital').sort((a, b) => apart(a.hex, head.hex) - apart(b.hex, head.hex)).slice(0, 3).some(p => way(head, p.hex)) ? 0 : 40;
+    const next = sidesOf(s).filter(f => f !== me && f !== 'council' && !isOut(f) && !ally(f) && ready(f)).sort((a, b) => cost(a) + shut(a) - cost(b) - shut(b))[0];
     if (next !== prey) say(`goes for ${next}`);
     prey = next;
   };
