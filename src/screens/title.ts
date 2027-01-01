@@ -19,12 +19,14 @@ const LABELS: Readonly<Record<Choice, string>> = {
 };
 
 /** Where the three fires burn in the painting behind the title. */
-const FIRES = ['left:16.9%;top:45.5%', 'left:30.9%;top:42.5%', 'left:43.9%;top:49%'];
+const FIRES = ['left:16.9%;top:45.5%', 'left:30.9%;top:42.5%', 'left:43.9%;top:49%'], FOURTH = 'left:53.1%;top:51.5%';
 
 export interface TitleView {
   readonly who: Who;
   /** The save Continue opens: the first the store lists. */
   readonly latest?: SaveMeta;
+  /** He has won a campaign, so the fourth fire burns too. */
+  readonly lit?: boolean;
   /** Said once, for example after a campaign was left. */
   readonly notice?: string;
   readonly savesStayHere: boolean;
@@ -39,7 +41,7 @@ export function titleNodes(v: TitleView): Node[] {
       c === 'continue' && v.latest && h('small', { text: `${whoText(v.latest.summary)}. ${seasonText(v.latest.summary.turn)}` }));
   });
   return [h('main', { class: 'title' },
-    h('div', { class: 'dusk', 'aria-hidden': 'true' }, ...FIRES.map(at => h('i', { style: at }))),
+    h('div', { class: v.lit ? 'dusk lit' : 'dusk', 'aria-hidden': 'true' }, ...(v.lit ? [...FIRES, FOURTH] : FIRES).map(at => h('i', { style: at }))),
     h('div', { class: 'name' }, h('h1', { tabindex: '-1', text: GAME_NAME }), h('p', { text: GAME_SUBTITLE })),
     h('div', { class: 'ways' },
       v.notice && h('p', { class: 'notice', role: 'status', text: v.notice }),

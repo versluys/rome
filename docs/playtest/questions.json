@@ -3666,6 +3666,52 @@
         }
       ]
     },
+    "432": {
+      "changed": [
+        "New game shows each people's land and emblem, from your pictures.",
+        "The three heirs have their own paintings. In the civil war they stand in front of the cold hearth.",
+        "Once you have won a campaign, the title page shows all four fires lit."
+      ],
+      "watch": [
+        "Open New game, then add ?story to the address and open it again.",
+        "The words lie on the dark left side of each picture. See if you can read all of them on the phone."
+      ],
+      "questions": [
+        {
+          "id": "read",
+          "type": "choice",
+          "ref": "watch.1",
+          "text": "Could you read the words on the four pictures?",
+          "options": [
+            "Yes, all of them",
+            "Not all on the phone",
+            "Not all on any screen"
+          ]
+        },
+        {
+          "id": "lands",
+          "type": "choice",
+          "ref": "changed.0",
+          "text": "Do the four pictures look like one set?",
+          "options": [
+            "Yes",
+            "One does not fit",
+            "No"
+          ]
+        },
+        {
+          "id": "hearth",
+          "type": "choice",
+          "ref": "changed.1",
+          "text": "How is the cold hearth behind the heirs?",
+          "options": [
+            "Right",
+            "Too dark to see",
+            "Too busy behind the words"
+          ]
+        }
+      ]
+    },
     "434": {
       "changed": [
         "In the civil war, an heir you beat in battle can be spoken to for two turns, under Treaties. Let them go, or offer what they want for the throne.",

@@ -1,5 +1,6 @@
 // The panels over the map (#306): which one is open, and what happens after an order. An order goes to the engine
 // at once, and the page is drawn anew in place from what the engine says then.
+import { h } from '../ui/aar/dom';
 import type { Kit } from '../shared/battle';
 import { BUILDINGS, FACTION_NAMES, type Building, type CampaignEvent, type CampaignUnit, type CampaignView, type ForceView, type HouseOrder, type PlaceId, type RelationView, type RoadView, type SideId, sidesOf } from '../shared/campaign';
 import { armiesPage } from './armies';
@@ -10,6 +11,7 @@ import { eliteOf, nearest } from './elites';
 import type { Question } from './dialog';
 import { holding, holdings, many, num } from './household';
 import type { Page } from './page';
+import { FACES } from './heir-pictures';
 import { realmPage } from './realm';
 import { kitOf, listed, type Piece } from './smiths';
 import { tradeOf } from './trade';
@@ -222,7 +224,7 @@ export class House {
     if (!book) return this.housePage(view);
     return treatiesPage({
       player: view.state().player, book, places: view.books.places(), answer: this.answer, wrong: this.wrong, order: o => this.order(o),
-      draft: f => this.drafts.get(f) ?? EMPTY, change: (f, d, see) => { this.drafts.set(f, d); this.draw(see); }, war: r => void this.war(r),
+      draft: f => this.drafts.get(f) ?? EMPTY, change: (f, d, see) => { this.drafts.set(f, d); this.draw(see); }, war: r => void this.war(r), face: who => h('img', { src: FACES[who], alt: '' }),
       earlier: this.earlier, fold: f => { const open = new Set(this.earlier); if (!open.delete(f)) open.add(f); this.earlier = open; this.draw(); },
       ...(view.showHex && { show: (hex: string) => { this.clear(); this.ui.leave(); view.showHex!(hex); } }),
     });

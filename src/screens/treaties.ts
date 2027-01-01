@@ -27,7 +27,7 @@ export interface TreatiesInput {
   /** Whose earlier letters he has unfolded (#420), and the press that does it. */
   readonly earlier?: ReadonlySet<SideId>;
   fold?(f: SideId): void;
-  /** The face of an heir beside their newest letter. Nothing gives one yet. */
+  /** The face of an heir beside their newest letter. */
   readonly face?: (who: HeirId) => Node | null;
 }
 
