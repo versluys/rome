@@ -3,7 +3,7 @@
 // letter-words.ts. Everything here is missing where the engine tells nothing of it, in every campaign but the story.
 //
 // How they feel is told by how they write and by one word, never by a number, a bar, a color or a tooltip (Eric, Dec 28).
-import { HEIR_NAMES, type HeirId, type HouseOrder, type PlaceId, type RelationView } from '../shared/campaign';
+import { FACTION_NAMES, HEIR_NAMES, type HeirId, type HouseOrder, type PlaceId, type RelationView } from '../shared/campaign';
 import { h } from '../ui/aar/dom';
 import { many } from './household';
 import { capital, pronouns, readLetter, toneWords, VOWS } from './letter-words';
@@ -32,6 +32,7 @@ export const SIBLING_TIP = [
   'Spare\tThey and their men go, and you ask for nothing.',
   'Terms\tThey give up the throne for you, and you owe them what you promised.',
   'Promise\tYou keep it yourself, with the button on their card, once it can be done. Where turns are shown, it is broken when they run out.',
+  `A treaty with ${FACTION_NAMES.southland}\tWar on ${FACTION_NAMES.southland} breaks that promise, and so does taking one of its cities, also after you have kept it.`,
 ].join('\n');
 
 function parley(f: HeirId, p: NonNullable<RelationView['parley']>, i: SiblingsInput): HTMLElement {
