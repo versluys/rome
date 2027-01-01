@@ -38,6 +38,11 @@ describe('title', () => {
     }
   });
 
+  it('burns three fires, and the fourth once he has won', () => {
+    const fires = (lit?: boolean): number => ((titleNodes({ who: { status: 'test' }, lit, savesStayHere: false, pick: () => undefined })[0] as unknown as FakeEl).kids[0] as FakeEl).kids.length;
+    expect([fires(), fires(false), fires(true)]).toEqual([3, 3, 4]);
+  });
+
   it('offers the players page only to an admin, and settings to everyone', () => {
     for (const status of ['checking', 'out', 'waiting', 'removed', 'player', 'admin', 'test', 'unavailable'] as const) {
       expect(choices({ status }, true).includes('players')).toBe(status === 'admin');
