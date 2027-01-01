@@ -701,3 +701,17 @@ describe('what explains is in a tooltip (#300)', () => {
     for (const t of ['Paid once', 'eats every turn', 'joins the garrison', 'the coin does not', 'guard the place', 'Each level takes one place', 'one level lower', 'Later it does not']) expect(tips).toContain(t);
   });
 });
+
+describe('going to war with whoever holds the city that makes the throne his again (#427)', () => {
+  it('says what taking it would mean, and only to whoever gave the throne up', async () => {
+    const s = api.newGame({ seed: 3, faction: 'valley', heir: 'tavian', story: true }), d = api.diplomacy!, bodies: string[] = [];
+    const ask = async (x: CampaignState, on: SideId): Promise<string> => {
+      const view = { state: () => x, books: { diplomacy: { relations: () => d.relations(x) } } } as unknown as CampaignView;
+      const house = new House({ view: () => view, show: () => undefined, again: () => undefined, leave: () => undefined, ask: async q => { bodies.push((q.body ?? []).join(' ')); return null; } });
+      await (house as unknown as { war(r: unknown): Promise<void> }).war(d.relations(x).find(r => r.faction === on));
+      return bodies.at(-1)!;
+    };
+    const gave: CampaignState = { ...s, yielded: { tavian: 'livara' } }, line = 'If you take Gabriel, you claim the throne again. That is war with Livara too, and a broken word.';
+    expect(await ask(gave, 'council')).toBe(`It begins next turn. ${line}`); expect(await ask(s, 'council')).toBe('It begins next turn.'); expect(await ask(gave, 'southland')).not.toContain(line);
+  });
+});

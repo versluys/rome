@@ -31,7 +31,7 @@ export function endSection(x: Standing, player: SideId): HTMLElement {
   ].join('\n');
   const said = x.victory ? `Won, ${seasonText(x.victory.turn).toLowerCase()}` : x.lost !== undefined ? 'Lost' : '';
   return h('section', { class: 'panel ending' }, explained(h('div', { class: 'headline' }, heading('Victory', 'victory'), said && h('b', { class: x.victory ? 'good' : 'trouble', text: said })), tip),
-    x.yielded && h('p', { class: 'trouble', text: `You gave up the throne for ${FACTION_NAMES[x.yielded]}. You cannot win until you claim it again.` }),
+    x.yielded && h('p', { class: 'trouble', text: `You gave up the throne for ${FACTION_NAMES[x.yielded]}. You cannot win until you claim it again, under Treaties${x.claim ? ` or by taking ${x.claim.name}` : ''}.` }),
     x.lastArmy && h('p', { class: 'trouble', text: 'You hold no capital. With your last army the campaign is lost.' }),
     h('ul', {}, land(regions.need), own(), need('Eliminated', out.length ? listed(out.map(r => FACTION_NAMES[r.faction])) : 'Nobody yet', out.length > 0)),
     goal && h('h3', { text: 'Or your own goal' }),

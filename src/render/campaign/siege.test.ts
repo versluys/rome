@@ -47,9 +47,20 @@ function open(s0: CampaignState) {
     grid: world.grid, network: { regions: world.regions, roads: world.roads, riverHexes: world.rivers }, terrain: world.terrain, movement: world.movement,
     isLand: () => true, lakeAt: () => undefined, beside: (x: number, z: number) => [x, z], mark: () => undefined, onSeason: () => undefined, gone: new AbortController().signal, onPlaces: () => undefined, flagAt: () => undefined, campAt: () => camp,
   } as unknown as ArmiesInput, api, { state: () => s, march: (army, to) => { orders.push({ kind: 'march', army, to }); }, halt: () => undefined, city: () => undefined, endTurn: () => undefined, tell: () => undefined, order: o => { orders.push(o as CampaignOrder); } });
-  armies.qa.select(armyOf(s, 'valley').id);
+  armies.qa.select(armyOf(s, s.player).id);
   return { armies, orders, panel: () => page.panel as PanelState, labels: () => ((page.panel as PanelState).acts ?? []).map(a => a.label), act: (id: string) => armies.qa.act(id), give: async (o: CampaignOrder) => { const r = api.apply(s, o); if (!r.ok) throw new Error(r.reason); s = r.state; await armies.play(r.events, s); } };
 }
+
+describe('the city that makes the throne his again (#427)', () => {
+  const story = api.newGame({ seed: 3, faction: 'valley', heir: 'tavian', story: true }), gabriel = api.places(story).get('capital:gabriel')!, me = armyOf(story, 'tavian').id;
+  const war = (hex: string): CampaignState => { const { relations: _, ...s } = put(story, me, { hex }); return s; }, beside = neighbours(gabriel.hex).find(h => api.plan(war(h), me, gabriel.hex)?.hexes.length === 2)!;
+  const by = (yielded: CampaignState['yielded']): CampaignState => { const s = war(beside); return { ...s, armies: s.armies.filter(a => a.id === me), ...(yielded && { yielded }) }; };
+  const said = (s: CampaignState) => open(s).panel().facts?.find(f => f.text === 'Claims the throne');
+  it('is said in red before he marches on it, and only to whoever gave the throne up', () => {
+    expect(said(by({ tavian: 'livara' }))).toMatchObject({ bad: true, tip: expect.stringContaining('That is war with Livara from the next turn on') as string });
+    expect(said(by(undefined))).toBeUndefined(); expect(said(by({ livara: 'tavian' }))).toBeUndefined();
+  });
+});
 
 describe('breaking into a walled city', () => {
   it('asks how at a tap on the city, sends nobody before he has picked, and Cancel gives the army back', () => {

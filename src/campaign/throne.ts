@@ -1,15 +1,15 @@
 // The throne in a treaty (Eric, Dec 31, #427): "The diplomacy should have the option to have the heir give up their rights to the throne for
 // something. Could go both ways." Whoever gives it up stays a side of its own and becomes the ally of the other. The ally of the player joins
 // his wars, and he names the city it goes for, anybody's: its own generals gather, and march when they expect to win (aims.ts). When the player has given
-// up his, the other asks him, and he may stay away. The claim can be taken back by declaring war, and that is a broken word like any other.
-import { FACTION_NAMES, sidesOf, type Call, type CampaignState, type SideId, type Term } from '../shared/campaign';
+// up his, the other asks him, and he may stay away. The claim can be taken back by declaring war, or by taking Gabriel (`take` in places.ts), and that is a broken word like any other.
+import { FACTION_NAMES, sidesOf, type Call, type CampaignState, type ClaimView, type SideId, type Term } from '../shared/campaign';
 import { apart, type Land, type Place } from './land';
 import type { News } from './news';
 import { allied, atPeace, bound, declare, relationOf, stanceOf, warsOf } from './peace';
 import { allies, holderOf } from './places';
 import { THRONE } from './rules';
 import { startedWith } from './sides';
-import { isHeir } from './story';
+import { COUNCIL, isHeir } from './story';
 
 /** The state with another city an ally is asked for, or with none. */
 export function withCall(s: CampaignState, f: SideId, call: Call | undefined): CampaignState {
@@ -80,6 +80,12 @@ export function keepOaths(l: Land, start: CampaignState, news: News): CampaignSt
     }
   }
   return s;
+}
+
+/** The city that makes the throne his again, for a player who gave it up and does not hold it. */
+export function claimAt(l: Land, s: CampaignState): ClaimView | undefined {
+  const p = s.yielded?.[s.player] ? l.places.find(x => x.kind === 'capital' && x.key === COUNCIL.seat) : undefined;
+  return p && holderOf(s, p) !== s.player ? { place: p.id, name: p.name, hex: p.hex, holder: holderOf(s, p) } : undefined;
 }
 
 /** The throne in an offer between the player and `f`, in words. */

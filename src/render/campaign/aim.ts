@@ -1,6 +1,6 @@
 // What becomes of a march at another army (#280), or at a capital or town of another faction (#297), asked of the
 // engine and never worked out here.
-import type { CampaignApi, CampaignState } from '../../shared/campaign';
+import { FACTION_NAMES, type CampaignApi, type CampaignState } from '../../shared/campaign';
 import { menOf, strengthOf, garrisonAs, inCity, called, type Force, type OwnArmy, type SeenArmy, type SeenPlace } from './seen';
 import type { PanelFact } from '../map/army/panel';
 
@@ -84,6 +84,13 @@ export function placeWords(army: OwnArmy, p: SeenPlace, aim: Exclude<PlaceAim, {
   if (aim.kind === 'takes') return { title: `Take ${p.name}`, go: 'Take it', facts: [{ text: 'Nobody inside', tip: `March in and ${prize}.` }] };
   if (aim.kind === 'unseen') return { title: `March on ${p.name}`, go: 'March', facts: [{ text: 'Garrison not in sight', tip: `You cannot see from here who is inside. If nobody is, march in and ${prize}. A garrison always fights.` }] };
   return { title: `Attack ${p.name}`, go: 'Attack', facts: [odds(army, garrisonAs(p)), { text: 'Will fight', tip: `A garrison always fights. Beat it and ${prize}.` }] };
+}
+
+/** Before he marches on the city that makes the throne his again after he gave it up (#427): what taking it means. Nothing for any other place. */
+export function claimFacts(api: Pick<CampaignApi, 'standing'>, s: CampaignState, place: string | undefined): PanelFact[] {
+  const x = s.yielded?.[s.player] ? api.standing?.(s) : undefined;
+  if (!x?.claim || x.claim.place !== place) return [];
+  return [{ text: 'Claims the throne', bad: true, tip: `You gave up the throne for ${FACTION_NAMES[x.yielded!]}. Take ${x.claim.name} and you claim it again. That is war with ${FACTION_NAMES[x.yielded!]} from the next turn on, and a broken word that everybody remembers for three years.` }];
 }
 
 /** The same for a city with an army of its own faction in it: they fight together with the garrison, and all he can see there is counted (#301). */

@@ -16,7 +16,7 @@ import type { FigureMaker } from '../map/layers/armies';
 import { HarborMarks } from '../map/layers/harbor-marks';
 import type { MarchLayer } from '../map/layers/march';
 import { mapColorOf } from '../map/layers/regions';
-import { stormWords, type AimWords } from './aim';
+import { claimFacts, stormWords, type AimWords } from './aim';
 import { meeting } from './fight';
 import { harborSite, landFacts } from './found';
 import { boardOffers, fleetCards, fleetTag, harborName, harborWords, hurt, inspectFleet, kindOf, lookFleets, passageRow, seaAim, seaAimWords, seaTabs, shipTips, shores, splitOffers, squadrons, wearOn, type OwnFleet, type SeaOffer, type SeenFleet, type SeenShip } from './sea';
@@ -213,7 +213,7 @@ export class Fleets {
     /** Ashore in that hex, or why not. Where somebody holds it and nobody can walk there, that is an attack. */
     const ashore = (): Voyage => {
       const r = api.apply(s, { kind: 'land', fleet: u.fleet.id, to }), m = r.ok && r.state.battle ? meeting(api, r.state) : null;
-      return r.ok ? { ...none, ashore: true, ...(m && { storm: stormWords(u.fleet.army!, m.armies[1], m.place) }) } : { ...none, why: r.reason };
+      return r.ok ? { ...none, ashore: true, ...(m && { storm: ((w: AimWords): AimWords => ({ ...w, facts: [...w.facts, ...claimFacts(api, s, m.place?.id)] }))(stormWords(u.fleet.army!, m.armies[1], m.place)) }) } : { ...none, why: r.reason };
     };
     if (this.shore) return ashore();
     const others = this.units.filter(x => x !== u && x.fleet.hex === to).map(x => x.fleet), foe = others.find(f => !f.mine), friend = others.find(f => f.mine && !((f as OwnFleet).army && u.fleet.army)), plan = api.sea.plan(s, u.fleet.id, to);

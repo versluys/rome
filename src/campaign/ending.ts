@@ -4,7 +4,7 @@
 //   - The player has won with WIN.regions regions, his own seat among them, and another faction out: a
 //     beaten brother or sister does not count (Eric, Dec 31, #419), nor the council. Or with his faction's own
 //     goal: the place, his seat and WIN.withGoal regions. He may play on.
-//   - An heir who gave up the throne for him counts with him, and he cannot win while he has given up his own (#427).
+//   - An heir who gave up the throne for him counts with him, and he cannot win while he has given up his own (#427). He claims it again by war with them, or by taking Gabriel.
 //   - The player has lost when he holds no capital and has no army left. Men inside a town of his still count: they can march out.
 // Computer factions do not win.
 import { FACTION_NAMES, sidesOf, type CampaignState, type Standing, type SideId } from '../shared/campaign';
@@ -19,6 +19,7 @@ import { parted, under } from './peace';
 import { WIN } from './rules';
 import { holds } from './water';
 import { kin, seatOf } from './sides';
+import { claimAt } from './throne';
 
 /** Eliminated, or for the player: lost. */
 export const isOut = (s: CampaignState, f: SideId): boolean => s.out?.[f] !== undefined;
@@ -90,7 +91,7 @@ export function standing(l: Land, s: CampaignState): Standing {
   const me = s.player, seat = seatOf(l, s, me)!, goal = goalOf(l, s, me), lost = s.out?.[me];
   return {
     seat: { place: seat.id, name: seat.name, hex: seat.hex, holder: holderOf(s, seat) },
-    regions: { now: under(s, me).own + under(s, me).allies, need: WIN.regions, of: l.regionIds.length, ...(under(s, me).allies && { allies: under(s, me).allies }) }, ...(s.yielded?.[me] && { yielded: s.yielded[me] }),
+    regions: { now: under(s, me).own + under(s, me).allies, need: WIN.regions, of: l.regionIds.length, ...(under(s, me).allies && { allies: under(s, me).allies }) }, ...(s.yielded?.[me] && { yielded: s.yielded[me] }), ...((claim => claim && { claim })(claimAt(l, s))),
     ...(goal && { goal: { name: goal.name, hex: goal.hex, holder: holds(s, goal), need: WIN.withGoal } }),
     rivals: sidesOf(s).filter(f => f !== me).flatMap(faction => {
       const p = seatOf(l, s, faction), out = s.out?.[faction];

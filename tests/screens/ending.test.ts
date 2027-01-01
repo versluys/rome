@@ -35,7 +35,7 @@ describe('the panel in his realm', () => {
     const s = api.newGame({ seed: 7, faction: 'valley', heir: 'tavian', story: true }), n = (f: string): number => Object.values(s.regions).filter(x => x === f).length;
     expect(section(s)).toContain(`${n('tavian')} of ${WIN.regions}`); expect(section(s)).not.toContain('your allies');
     expect(section({ ...s, yielded: { livara: 'tavian' } })).toContain(`${n('tavian') + n('livara')} of ${WIN.regions}, ${n('livara')} of them your allies'`);
-    expect(section({ ...s, yielded: { tavian: 'livara' } })).toContain('You gave up the throne for Livara. You cannot win until you claim it again.');
+    expect(section({ ...s, yielded: { tavian: 'livara' } })).toContain('You gave up the throne for Livara. You cannot win until you claim it again, under Treaties or by taking Gabriel.');
   });
   it('warns him when only his last army is left', () => {
     const s = fresh('valley'), bare: CampaignState = { ...s, regions: Object.fromEntries(Object.entries(s.regions).map(([r, f]) => [r, f === 'valley' ? 'basin' : f])) };

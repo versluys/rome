@@ -13,7 +13,7 @@ import { roll } from './rng';
 import { THRONE, TREATY } from './rules';
 import { eyes } from './sight';
 import { agree, digsAny, forceOf, offerWords, pactWords, sound, termOf, unitOf, wantsMouth, worthOf } from './terms';
-import { mayCall, mayYield } from './throne';
+import { claimAt, mayCall, mayYield } from './throne';
 import { beforePaying, noLoad } from './trade';
 import { holds, passes } from './water';
 import { startedWith, purseOf } from './sides';
@@ -248,7 +248,7 @@ function oath(l: Land, s: CampaignState, f: SideId): RelationView['ally'] {
   const words = !they ? `They asked you to come to ${name}. ${c?.came ? 'You came.' : `They wait ${Math.max(1, THRONE.waits - (s.turn - (c?.since ?? 0)))} more turns for you.`}` : on?.stage === 'attack' ? `Their army marches on ${name}.` : on ? (s.turn - on.since > 2 ? `Their armies have gathered to take ${name}, and wait until they expect to win.` : `Their armies gather to take ${name}.`) : c?.since === s.turn ? `Their generals look at ${name} when the turn ends.` : seasonOf(s.turn) === 'winter' ? `They wait for spring to go for ${name}.` : `Their generals do not expect to win at ${name} yet. They wait.`;
   const g = p && holderOf(s, p), first = !they || !g || !atPeace(s, f, g) || relationOf(s, f, g)?.war !== undefined ? '' : bound(s, f, g) ? ` They will break their word to ${FACTION_NAMES[g]} for it.` : ` They will declare war on ${FACTION_NAMES[g]} first.`;
   return {
-    yields: they ? 'they' : 'you',
+    yields: they ? 'they' : 'you', ...(!they && (claim => claim && { claim })(claimAt(l, s))),
     ...(c && p && { call: { place: p.id, name: p.name, hex: p.hex, holder: holderOf(s, p), words: words + first } }),
     ...(they && { targets: targetsOf(l, s, f).filter(x => mayCall(l, s, f, s.player, x.p) === true).map(({ p: x, hard }) => { const h = holderOf(s, x); return { place: x.id, name: x.name, holder: h, ...(hard && { hard: true as const }), ...(atPeace(s, f, h) && { costs: bound(s, f, h) ? 'word' as const : 'war' as const }) }; }) }),
   };

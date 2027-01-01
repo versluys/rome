@@ -106,7 +106,7 @@ describe('the window with the other factions', () => {
   });
   it('says what it costs an heir to have given up the throne', () => {
     const s = api.newGame({ seed: 3, faction: 'valley', heir: 'tavian', story: true }), t = table({ ...withRelation(s, 'tavian', 'livara', { stance: 'peace', since: 1 }), yielded: { tavian: 'livara' }, called: { tavian: { place: 'capital:carmel', by: 'livara', since: s.turn } } });
-    expect(t.text()).toContain('You gave up the throne for them. You cannot win until you claim it again.'); expect(t.text()).toContain('They asked you to come to Carmel. They wait 8 more turns for you.'); expect(t.labels()).toContain('Claim the throne again');
+    expect(t.text()).toContain('You gave up the throne for them. You cannot win until you claim it again, here or by taking Gabriel.'); expect(t.text()).toContain('They asked you to come to Carmel. They wait 8 more turns for you.'); expect(t.labels()).toContain('Claim the throne again');
   });
   it('makes the terms of a draft: who pays, how often, and whose mouth', () => {
     const r = { faction: 'cascadia' as const, mouths: [{ harbor: 'a', name: 'a', mine: false }, { harbor: 'b', name: 'b', mine: true }] } as unknown as RelationView;
