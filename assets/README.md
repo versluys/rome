@@ -6,6 +6,7 @@ Art assets (textures, banner art). Original work only.
 - `hearth-cold` lies behind the choice of an heir in the civil war (`/?story`).
 - `hearth-lit` lies behind the page that says a campaign is won.
 - `temukles-face` (Tallas), `cyran-face` (Almadena) and `sengorix-face` (Morivik) lead the three other peoples. They are on their cards under Treaties. The whole portraits are in `not-used-yet/`.
+- `aurelio`, `marcelo`, `lucia` (Aquilar), `theron`, `saran`, `kallias` (Tallas), `bahram`, `leonor`, `soraya` (Almadena), `torvald`, `segomar` and `sigrun` (Morivik), each as `-face`, are the first three generals of each people. They are in the window Your armies and on the army's panel on the map. The whole portraits are in `not-used-yet/` under the same names.
 - `land-*` is the home of each people, and `emblem-*` its emblem, both on the New game page. The land is also on the page where a campaign ends.
 - `tavian`, `livara` and `cassor` are the heirs, each also as a small `-face`.
 - `gabriel`, the capital, stands before the city in the highlight reel (`/tour`). It still waits for a city view in the game.
@@ -18,6 +19,6 @@ Art assets (textures, banner art). Original work only.
 - `gates-shut` and `yuba` (the battle nobody won): the opening of the civil war. Wait for an opening scene.
 - `river-nowhere` (Tallas), `gates-opened` (Almadena) and `shorn-hill` (Morivik): the opening for a player who picks that people. Wait for the same.
 - `temukles`, `cyran` and `sengorix`: the three leaders, whole.
-- Generals: `marcelo-drusano`, `octavia-serrano` and `tiberio-navarro` (Aquilar), `sarantha`, `nikandor-gan` and `ariston-tal` (Tallas), `shirin-calderon`, `zahir-morano` and `darya-montero` (Almadena), `hrafna-tolvik`, `dunnovar` and `nanorix` (Morivik). The generals in the game have other names, from `src/data/officers.ts`. Wait until Eric says whether these twelve go in.
+- The twelve generals, whole, under the names they have in the game. On the Artwork board: `aurelio` is Tiberio Navarro, `marcelo` Marcelo Drusano, `lucia` Octavia Serrano, `theron` Nikandor Gan, `saran` Sarantha of the Palouse, `kallias` Ariston Tal, `bahram` Zahir Morano, `leonor` Darya Montero, `soraya` Shirin Calderon, `torvald` Nanorix, `segomar` Dunnovar, `sigrun` Hrafna Tolvik.
 - `fausto-ibarran`, `lucio-ferrano`, `brenna` and `boran-arkas`: people of the story. Wait until they send messages.
 - `river-marines`: the Aquilar River Marines. Waits with the Ward Shields.

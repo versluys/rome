@@ -9,6 +9,7 @@ import type { UnitClass } from '../shared/battle';
 import type { CampaignUnit, ForceView, PlaceId, PlaceView, Ship, SideId } from '../shared/campaign';
 import { h } from '../ui/aar/dom';
 import { apart } from '../ui/names';
+import { faceOf } from '../ui/faces';
 import { joinTips } from '../ui/tip';
 import { eliteMark, elitesIn, isElite, leadOf, ledBy, theElite, wreath } from './elites';
 import { fullMen, heading, many, num, unitLabel } from './household';
@@ -124,9 +125,9 @@ export function armiesPage(i: ArmiesInput): Page {
   // The generals first: they are what he looks for.
   const generals = all.flatMap(f => f.generals.map((name, n) => ({ name, f, first: n === 0, leads: n < elitesIn(f.units).length }))), home = generals.filter(g => g.f.kind === 'garrison').length;
   const general = ({ name, f, first, leads }: (typeof generals)[number]): HTMLElement => {
-    const s = strength(f.units), go = i.show, b = keyed(button('', () => (go ? go(f) : see(cards.get(f))), 'general'), `general:${name}`, go ? 'Show him on the map.' : undefined);
+    const s = strength(f.units), go = i.show, face = faceOf(name), b = keyed(button('', () => (go ? go(f) : see(cards.get(f))), 'general'), `general:${name}`, go ? 'Show on the map.' : undefined);
     b.setAttribute('aria-label', `${name}, ${f.where}${elite === undefined ? '' : leads ? `, leads ${theElite(elite)}` : ', has room for an elite'}`);
-    b.append(star(), h('span', { class: 'n' }, ...(name.startsWith('General ') ? [h('span', { class: 'rank', text: 'General ' }), name.slice(8)] : [name])), h('small', { class: 'at' }, cap(f.where), f.going !== undefined && h('b', { text: `, to ${f.going}` })),
+    b.append(face ? h('img', { class: 'face', src: face, alt: '' }) : star(), h('span', { class: 'n' }, ...(name.startsWith('General ') ? [h('span', { class: 'rank', text: 'General ' }), name.slice(8)] : [name])), h('small', { class: 'at' }, cap(f.where), f.going !== undefined && h('b', { text: `, to ${f.going}` })),
       h('small', { class: `men ${woe(hurt(s))}`.trim(), text: f.kind === 'garrison' ? `${ofFull(s)} inside` : first ? `Leads ${ofFull(s)}` : `With ${f.name}` }), elite !== undefined && ledBy(elite, leads) || '', bar(s.men / s.full, woe(hurt(s))));
     return h('li', {}, b);
   };

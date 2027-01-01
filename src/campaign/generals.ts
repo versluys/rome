@@ -32,7 +32,7 @@ export function comeOfAge(l: Land, start: CampaignState, news: News): CampaignSt
     if (!at || !t || generalsOf(l, s, f) >= GENERALS_MOST) continue;
     const next = nextGeneral(s, f), unit: CampaignUnit = { id: s.nextId, t, name: next.name, men: typeOf(t).men };
     s = { ...withGarrison(next.state, at.id, inOrder([...garrisonOf(s, at.id), unit])), nextId: s.nextId + 1 };
-    if (f === s.player) news.add({ kind: 'general', hex: at.hex, place: at.id, text: `${next.name} of ${FACTION_NAMES[f]} has come of age. He waits in ${at.name} with his guard.` });
+    if (f === s.player) news.add({ kind: 'general', hex: at.hex, place: at.id, text: `${next.name} of ${FACTION_NAMES[f]} has come of age, and waits in ${at.name} with a guard.` });
     draw(f);
   }
   return { ...s, generals: due as Record<SideId, number> };

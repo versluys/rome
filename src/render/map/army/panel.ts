@@ -2,6 +2,7 @@
 // bottom middle, and the turn box with the End turn button at the bottom right.
 // What a state means and how a thing is done is not written on it but behind it, in tooltips (src/ui/tip.ts, #300).
 import { joinTips, markHtml, restOn, termHtml, tipAttr } from '../../../ui/tip';
+import { faceOf } from '../../../ui/faces';
 import type { MapCamera } from '../camera';
 
 const CSS = `
@@ -25,6 +26,7 @@ const CSS = `
 #mapRoot .mmarch .mside .tipm{margin-left:6px}
 #mapRoot .mmarch .mfacts{display:flex;flex-wrap:wrap;gap:1px 18px;max-width:none}
 #mapRoot .mmarch h2{font:700 15px/1.2 "Cinzel",serif;color:var(--bronze2);margin:0}
+#mapRoot .mmarch .gface{float:left;width:40px;height:40px;margin:0 9px 0 0;border:1px solid var(--bronze2);border-radius:50%;object-fit:cover}
 #mapRoot .mmarch h2>span{font:12px system-ui,sans-serif;color:var(--mute);margin-left:8px}
 #mapRoot .mmarch p{margin:3px 0 0;max-width:64ch;font-size:13px;line-height:1.3}
 #mapRoot .mmarch p.dim{color:var(--mute);font-size:12px}
@@ -120,7 +122,8 @@ const esc = (t: string): string => t.replace(/[&<>"]/g, c => `&#${c.charCodeAt(0
 export function wordsHtml(s: PanelState, mini = false): string {
   const says = s.state && termHtml(s.state.text, s.passing ? undefined : s.state.tip), small = [says ? (s.state!.hot ? `<b class="hot">${says}</b>` : says) : '', s.title ? esc(s.name) : '', esc(s.note ?? ''), s.left === undefined ? '' : termHtml(`${s.left.toFixed(1)}${s.tight ? '' : ` of ${s.allowance}`} movement`, s.passing ? undefined : s.moves ?? MOVEMENT)].filter(Boolean).join(', ');
   const facts = (s.facts ?? []).filter(f => mini || !f.mini).map(f => `<span${f.bad ? ' class="bad"' : ''}>${termHtml(f.text, s.passing ? undefined : f.tip)}</span>`).join('');
-  return `<h2>${esc(s.title ?? s.name)}<span>${small}</span></h2>${facts && `<p class="mfacts">${facts}</p>`}${s.lines.map(l => `<p${s.blocked ? ' class="no"' : ''}>${esc(l)}</p>`).join('')}`;
+  const face = s.title ? undefined : faceOf(s.name); // a title says what he looks at, and not who
+  return `<h2>${face ? `<img class="gface" src="${esc(face)}" alt="">` : ''}${esc(s.title ?? s.name)}<span>${small}</span></h2>${facts && `<p class="mfacts">${facts}</p>`}${s.lines.map(l => `<p${s.blocked ? ' class="no"' : ''}>${esc(l)}</p>`).join('')}`;
 }
 /** What a small panel says: whom he has picked, his men and movement, and the way he looks at. Its words are one place to press, which opens it, and its mark still explains all of it. */
 export const smallState = (s: PanelState): PanelState => ({ ...s, ...(s.title && { tight: true }), note: s.note ?? s.brief, facts: s.facts?.filter(f => !f.more), passing: true });

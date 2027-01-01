@@ -333,6 +333,9 @@
 .sierra .leaders ul{display:grid;grid-template-columns:repeat(auto-fill,minmax(290px,1fr));gap:6px}
 .sierra .leaders .general{display:grid;grid-template-columns:34px minmax(0,1fr);gap:0 10px;width:100%;height:100%;align-content:center;justify-items:stretch;padding:8px 14px 10px 10px;text-align:left}
 .sierra .general .star{grid-row:1/4;align-self:center;width:34px;height:34px;margin:0}
+/* A general with a painting has it where the others have the star. */
+.sierra .leaders .general:has(.face){grid-template-columns:54px minmax(0,1fr)}
+.sierra .general .face{grid-row:1/4;align-self:center;width:54px;height:54px;border:1px solid var(--gold);border-radius:50%;object-fit:cover}
 .sierra .general .n{font:600 18px/1.2 Cinzel,Georgia,serif}
 .sierra .general small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .sierra .general .meter{grid-column:1/-1;margin-top:6px;height:4px}
@@ -428,6 +431,7 @@
 .sierra .leaders ul{grid-template-columns:repeat(auto-fill,minmax(184px,1fr));gap:4px}
 .sierra .leaders .general{grid-template-columns:24px minmax(0,1fr);gap:0 7px;padding:5px 8px 7px 7px}
 .sierra .general .star{width:24px;height:24px}
+.sierra .leaders .general:has(.face){grid-template-columns:26px minmax(0,1fr)}.sierra .general .face{width:26px;height:26px}
 .sierra .general .n{font-size:16px}
 .sierra .force{padding:8px;gap:5px}
 .sierra .war .kinds{padding:6px 20px 7px 8px}
