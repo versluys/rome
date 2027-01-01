@@ -4,10 +4,10 @@ Art assets (textures, banner art). Original work only.
 
 - `ridge` is the title page. `ridge-lit`, with all four fires burning, is the title page of a player who has won a campaign.
 - `hearth-cold` lies behind the choice of an heir in the civil war (`/?story`).
-- `land-*` is the home of each people, and `emblem-*` its emblem, both on the New game page. The land is also on the page where a campaign ends.
-- `tavian`, `livara` and `cassor` are the heirs, each also as a small `-face`.
 - `hearth-lit` lies behind the page that says a campaign is won.
 - `temukles-face` (Tallas), `cyran-face` (Almadena) and `sengorix-face` (Morivik) lead the three other peoples. They are on their cards under Treaties. The whole portraits are in `not-used-yet/`.
+- `land-*` is the home of each people, and `emblem-*` its emblem, both on the New game page. The land is also on the page where a campaign ends.
+- `tavian`, `livara` and `cassor` are the heirs, each also as a small `-face`.
 
 `not-used-yet/`: pictures the game does not load. Cut them to size when they get a place.
 
