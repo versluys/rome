@@ -3738,10 +3738,8 @@
           "ref": "watch.1",
           "text": "Which stage is the weakest?",
           "options": [
-            "The land",
-            "The campaign",
-            "The supply chain",
-            "The cities",
+            "The map stages",
+            "The supply chain or the cities",
             "The battlefield",
             "The sea"
           ]
