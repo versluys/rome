@@ -47,7 +47,7 @@ const apart = (a: string, b: string): number => { const [q, r] = a.split(',').ma
 const WORDS: Record<string, number> = { nobody: 0, 'a handful of men': 20, 'a few dozen men': 80, 'one or two hundred men': 200, 'a few hundred men': 400, 'several hundred men': 750, 'about a thousand men': 1200, 'well over a thousand men': 2000, 'thousands of men': 3500 };
 
 /** What changes how he plays. Tuned on seeds 1 to 20 only. */
-export const WAY = { sure: 0.85, seatSure: 0.8, guardHexes: 12, horizon: 12, region: 60, keep: 250, market: 11, throneMost: 1800, starve: 0.85, waits: 160, others: 9, gabriel: 600, big: 650, relief: 10, throneFrom: 1100, mend: 0.6, dare: 0.2, bored: 5, buyThrone: true, truces: true };
+export const WAY = { sure: 0.85, seatSure: 0.8, guardHexes: 12, horizon: 12, region: 60, keep: 250, market: 11, throneMost: 1800, starve: 0.85, waits: 160, others: 9, gabriel: 600, big: 650, relief: 10, throneFrom: 1100, mend: 0.6, dare: 0.2, bored: 5, rivalSeat: 4000, seat: 1800, buyThrone: true, truces: true };
 
 /** Says with --why what he leaves alone. */
 const WHY = { on: process.argv.includes('--why') };
@@ -139,7 +139,7 @@ export function playNew(who: Who, seed: number, turns: number, tell?: (line: str
       const pays = them.length ? 0.6 * might(them, how) * 1.15 : 0, left = might(with_) - pays, near = [...armies.values()].filter(x => foe(x.faction) && s.turn - x.turn <= 1 && x.hex !== p.hex && !held().some(h => h.hex === x.hex) && apart(x.hex, p.hex) <= WAY.relief).map(x => might(unitsOf(x)));
       if (near.some(n => n > left * 1.2)) { if (WHY.on) say(`   not ${p.id}: relief ${near.map(Math.round)} against ${Math.round(left)}`); continue; }
       const size = p.size ?? 3, seat = seatOf(p.faction) === p.id, rival = peopleOf(p.faction) !== 'valley';
-      const worth = WAY.horizon * ({ 1: 30, 2: 40, 3: 65, 4: 110, 5: 190 }[size] + WAY.region) + (p.id === SEATS[me] ? 4000 : 0) + (seat && !isOut(p.faction) ? (p.faction === 'council' ? 600 : rival ? 1800 : 900) : 0) + (startPlaces.get(p.id)?.faction === me ? 300 : 0);
+      const worth = WAY.horizon * ({ 1: 30, 2: 40, 3: 65, 4: 110, 5: 190 }[size] + WAY.region) + (p.id === SEATS[me] ? 4000 : 0) + (seat && !isOut(p.faction) ? (p.faction === 'council' ? 600 : rival ? WAY.rivalSeat : WAY.seat) : 0) + (startPlaces.get(p.id)?.faction === me ? 300 : 0);
       out.push({ place: p, chance: sure, walled, score: (worth - COIN_FOR_MIGHT * pays) / (1.5 + d / 9 + (walled ? 1 : 0) + (foe(p.faction) ? 0 : 1)) });
     }
     return out.filter(x => x.score > 0).sort((x, y) => y.score - x.score).slice(0, most).flatMap(x => { const near_ = apart(a.hex, x.place.hex), w = way(a, x.place.hex) ?? (foe(x.place.faction) ? null : { turns: Math.ceil(near_ / 9) + 1, last: a.hex }); if (!w && WHY.on) say(`   no way to ${x.place.id}: ${JSON.stringify(((p) => p && { end: p.hexes.at(-1), by: p.blockedBy, at: p.blockedAt, n: p.hexes.length })(api.plan(s, a.id, x.place.hex)))}`); return w || a.camp?.place === x.place.id ? [{ ...x, turns: w?.turns ?? 1, last: w?.last ?? a.hex, score: x.score * (1.5 + apart(a.hex, x.place.hex) / 9) / (0.8 + (w?.turns ?? 1)) }] : []; }).sort((x, y) => y.score - x.score);
@@ -178,7 +178,7 @@ export function playNew(who: Who, seed: number, turns: number, tell?: (line: str
     }
     for (const r of views) {
       const f = r.faction;
-      if (isOut(f) || f === 'council' || ally(f) || gone.has(f) || f === prey || (s.turn - (asked.get(f) ?? -9)) < 5) continue;
+      if (isOut(f) || f === 'council' || ally(f) || gone.has(f) || f === prey || (s.turn - (asked.get(f) ?? -9)) < (purse() > 1800 ? 2 : 5)) continue;
       const wants = r.stance === 'war' ? WAY.truces || (!!r.throne && WAY.buyThrone) : !!r.throne && WAY.buyThrone && purse() >= WAY.throneFrom;
       const road = wants ? api.diplomacy!.route(s, f) : null;
       if (road && go({ kind: 'envoy', from: road.from, to: road.to })) asked.set(f, s.turn);
@@ -277,12 +277,15 @@ export function playNew(who: Who, seed: number, turns: number, tell?: (line: str
     const realm = api.realm(s), net = (xs: readonly { amount: number }[]): number => xs.reduce((n, x) => n + x.amount, 0), homes = held(), views = homes.map(p => ({ p, v: api.city(s, p.id)! })).filter(x => x.v);
     if (realm.missing > 0) go({ kind: 'buyGrain', grain: Math.max(1, Math.min(realm.missing + 10, realm.room, Math.floor(purse() / 3))) });
     const full = views.reduce((n, x) => n + x.v.men.now, 0) / Math.max(1, views.reduce((n, x) => n + x.v.men.most, 0));
-    go({ kind: 'tax', level: purse() > 2000 && full < 0.4 ? 'low' : purse() < 1500 && full > 0.35 ? 'high' : 'normal' });
+    go({ kind: 'tax', level: purse() > 1800 && full < 0.6 ? 'low' : purse() < 1500 && full > 0.35 ? 'high' : 'normal' });
     for (const { p } of views) { const r = api.city(s, p.id)!.refill; if (r && r.ok === true && r.coin <= purse() - 100) go({ kind: 'refill', place: p.id, units: r.units }); }
     // A market where it pays back soon.
     if (!danger(places.get(SEATS[me]!)!).length) for (const { p, v } of views) { const b = v.buildings?.find(x => x.building === 'market')?.next, gives = net(v.coin), more = b?.level === 2 ? 0.4 : 0.35; if (b && b.ok === true && b.coin <= purse() - 150 - saving && b.coin / (gives * more) <= WAY.market) go({ kind: 'erect', place: p.id, building: 'market' }); }
     // Barracks in a big city he has won, when none near trains the best foot.
     if (!arsenal.size || views.some(x => (x.p.size ?? 0) >= 4 && ![...arsenal].some(y => apart(places.get(y)!.hex, x.p.hex) <= 14))) for (const { p, v } of [...views].sort((x, y) => (y.p.size ?? 0) - (x.p.size ?? 0) || y.v.men.most - x.v.men.most)) { const b = v.buildings?.find(x => x.building === 'barracks'); if (v.work?.building === 'barracks') break; if (((p.size ?? 0) >= 4 || !arsenal.size) && b && b.level < 2 && b.next?.ok === true && b.next.coin <= purse() - 200 - saving) { go({ kind: 'erect', place: p.id, building: 'barracks' }); break; } }
+    // A city that was taken has lost its barracks and range, and its men serve nobody until there are some again. With coin to spare he pays for all that helps.
+    for (const { p, v } of views) { const none = v.offers.every(o => o.lacks || o.bronze), b = v.buildings?.find(x => x.building === 'barracks'); if (none && b && b.next?.ok === true && b.level === 0 && b.next.coin <= purse() - 250 - saving && v.men.most >= 90 && front(p) > 5) go({ kind: 'erect', place: p.id, building: 'barracks' }); }
+    if (purse() > 2200 + saving) for (const { p } of [...views].sort((x, y) => (y.p.size ?? 0) - (x.p.size ?? 0))) { const v = api.city(s, p.id)!; for (const k of ['barracks', 'market', 'range'] as const) { const b = v.buildings?.find(x => x.building === k)?.next; if (b && b.ok === true && b.coin <= purse() - 1800 - saving && go({ kind: 'erect', place: p.id, building: k })) break; } if (v.growth?.next?.ok === true && v.growth.next.coin <= purse() - 2500) go({ kind: 'grow', place: p.id }); }
     // Men: the most strength for the coin they cost and eat, as long as the bread can be paid.
     const bread = 3 * Math.max(0, -net(realm.grain)), pays = net(realm.coin);
     let spare = pays - bread, short = '';
@@ -296,7 +299,7 @@ export function playNew(who: Who, seed: number, turns: number, tell?: (line: str
       // Better foot soon than light foot now, unless the region is full and its men are lost.
       const wait = best[0]!;
       if (pick !== wait && worth(pick) < 0.8 * worth(wait) && c.men.now < 0.85 * c.men.most) { short ||= wait.coin > purse() - saving ? 'coin' : 'men'; break; }
-      if (spare - 3 * pick.grain < (purse() > 1500 ? -250 : -40)) { short ||= 'coin'; break; }
+      if (spare - 3 * pick.grain < (purse() > 3000 ? -900 : purse() > 1500 ? -400 : -40)) { short ||= 'coin'; break; }
       if (!go({ kind: 'recruit', place: p.id, t: pick.t })) break;
       spare -= 3 * pick.grain;
     }
