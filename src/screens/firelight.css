@@ -71,6 +71,16 @@
 .sierra.sierra>:not(.room) .faction .swatch{position:absolute;left:var(--pic);top:0;bottom:0;width:8px;border:0;border-radius:0}
 .sierra.sierra>:not(.room) .foot{z-index:1}
 @media (max-height:520px),(max-width:700px){.sierra.sierra>:not(.room) .faction{--pic:74px;min-height:0;padding:8px 12px 8px calc(var(--pic) + 18px)}}
+/* A people's land fills its card. It is calm on the left, and the words lie there. */
+.sierra.sierra>:not(.room) .faction.land{padding:14px 34% 14px 84px}
+.sierra.sierra>:not(.room) .faction.land .pic{z-index:-1;width:100%;object-position:100% 60%}
+.sierra.sierra>:not(.room) .faction.land::after{content:'';position:absolute;inset:0;z-index:-1;background:linear-gradient(90deg,rgb(20 19 24/.9) 45%,rgb(20 19 24/.72) 62%,transparent 84%)}
+.sierra.sierra>:not(.room) .faction.land .emblem{position:absolute;left:14px;top:14px;width:54px;height:54px}
+.sierra.sierra>:not(.room) .faction.land input{left:32px;top:80px;bottom:auto}
+@media (max-height:520px),(max-width:700px){.sierra.sierra>:not(.room) .faction.land{padding:8px 24% 8px 56px}.sierra.sierra>:not(.room) .faction.land .emblem{left:10px;top:9px;width:36px;height:36px}.sierra.sierra>:not(.room) .faction.land input{left:18px;top:54px}}
+.sierra.sierra>:not(.room) .endcard .pic.land{object-position:78% 50%}
+/* The civil war begins at the cold hearth (#419). */
+.sierra.sierra>.sheet:has(>.coldhearth){background:linear-gradient(rgb(20 19 24/.45),rgb(20 19 24/.7)),url(../../assets/paintings/hearth-cold.webp) 50% 50%/cover fixed #141318}
 .sierra.sierra>:not(.room) .heirs .face{width:40px;height:40px;margin:-2px 0;border:1px solid var(--gold);border-radius:50%;object-fit:cover}
 .sierra.sierra>:not(.room) :is(.force,.post){border-radius:3px;background:var(--course);box-shadow:0 1px 0 rgb(255 245 224/.07)}
 .sierra.sierra>:not(.room) .force.led{background:linear-gradient(90deg,rgb(224 169 58/.13),transparent 60%),var(--course);box-shadow:inset 3px 0 0 var(--gold),0 1px 0 rgb(255 245 224/.07)}
@@ -116,6 +126,9 @@
    painting's own shape, so the glow of a fire stays on its fire. */
 .sierra.sierra>.sheet:has(.title){isolation:isolate;background:#1B2030}
 .sierra.sierra>.sheet .dusk{position:fixed;left:0;top:0;z-index:-1;width:max(100vw,177.8vh);aspect-ratio:16/9;pointer-events:none;background:url(../../assets/paintings/ridge.webp) 0 0/100% 100%}
+/* He has won: the fourth is lit. The painting moves to the left, so that the menu does not cover that fire. */
+.sierra.sierra>.sheet .dusk.lit{--by:20vw;left:calc(-1*var(--by));width:max(100vw + var(--by),177.8vh + var(--by));background-image:url(../../assets/paintings/ridge-lit.webp)}
+@media (max-height:520px){.sierra.sierra>.sheet .dusk.lit{--by:24vw}}
 .sierra.sierra>.sheet .dusk i{position:absolute;width:15%;aspect-ratio:1;translate:-50% -50%;background:radial-gradient(closest-side,rgb(255 168 72/.5),rgb(238 106 44/.22) 40%,transparent);mix-blend-mode:screen;opacity:.6}
 .sierra.sierra>.sheet .title .name{align-self:flex-start;padding-top:max(20px,13vh)}
 .sierra.sierra>.sheet .title h1{color:var(--light);text-shadow:0 2px 0 rgb(20 19 24/.6),0 10px 34px rgb(238 106 44/.55)}

@@ -1,14 +1,11 @@
 // New game: pick a faction, and for Aquilar an heir. The seed is made when the campaign starts, not asked for.
-import almadena from '../../assets/paintings/almadena.webp';
-import aquilar from '../../assets/paintings/aquilar.webp';
 import cassorFace from '../../assets/paintings/cassor-face.webp';
-import livara from '../../assets/paintings/livara.webp';
-import morivik from '../../assets/paintings/morivik.webp';
-import tallas from '../../assets/paintings/tallas.webp';
+import livaraFace from '../../assets/paintings/livara-face.webp';
 import tavianFace from '../../assets/paintings/tavian-face.webp';
 import { FACTION_NAMES, FACTIONS, HEIR_NAMES, type HeirId } from '../shared/campaign';
 import type { FactionCode } from '../shared/hexmap';
 import { h } from '../ui/aar/dom';
+import { EMBLEMS, LANDS } from './faction-pictures';
 import { HEIR_PICTURES } from './heir-pictures';
 import { button, explained, trouble, type Page } from './page';
 import { FACTION_FACTS } from './words';
@@ -36,10 +33,8 @@ const STORY_WIN = [
   'The council\tIt holds Gabriel and sends nobody out. Everybody begins at peace with it.',
 ].join('\n');
 const HEIRS = Object.keys(HEIR_NAMES) as HeirId[];
-/** Eric's paintings. Almadena and Morivik have no figure yet, so theirs is a piece of the ridge at dusk. */
-const PICTURES: Readonly<Record<FactionCode, string>> = { valley: aquilar, basin: tallas, southland: almadena, cascadia: morivik };
 /** The heirs' faces, cut small for the row under the factions. */
-const FACES: Readonly<Record<HeirId, string>> = { tavian: tavianFace, livara, cassor: cassorFace };
+const FACES: Readonly<Record<HeirId, string>> = { tavian: tavianFace, livara: livaraFace, cassor: cassorFace };
 /** Only this faction picks an heir (Eric, Dec 21). */
 export const picksHeir = (f: FactionCode | undefined): boolean => f === 'valley';
 
@@ -66,9 +61,9 @@ export function newGamePage(start: (faction: FactionCode, heir?: HeirId) => Prom
     wrong.textContent = '';
     await start(picked.faction, picksHeir(picked.faction) ? picked.heir : undefined).catch((e: unknown) => { wrong.textContent = e instanceof Error ? e.message : 'The campaign could not start. Try again.'; });
   }
-  const cards = FACTIONS.map(f => h('label', { class: 'faction', style: `--lead:var(--${f}-lead);--trim:var(--${f}-trim)` },
+  const cards = FACTIONS.map(f => h('label', { class: 'faction land', style: `--lead:var(--${f}-lead);--trim:var(--${f}-trim)` },
     h('input', { type: 'radio', name: 'faction', value: f, onchange: () => { picked = { ...picked, faction: f }; draw(); } }),
-    h('img', { class: 'pic', src: PICTURES[f], alt: '' }), h('i', { class: 'swatch' }), h('span', { class: 'facts' },
+    h('img', { class: 'pic', src: LANDS[f], alt: '' }), h('img', { class: 'emblem', src: EMBLEMS[f], alt: '' }), h('span', { class: 'facts' },
       h('strong', { text: FACTION_NAMES[f] }), h('span', { class: 'quiet', text: FACTION_FACTS[f].home }),
       h('span', {}, h('b', { text: 'Strong: ' }), FACTION_FACTS[f].strong), h('span', {}, h('b', { text: 'Weak: ' }), FACTION_FACTS[f].weak))));
   draw();
@@ -96,7 +91,7 @@ export function storyPage(start: (heir: HeirId) => Promise<void>): Page {
       h('span', {}, h('b', { text: 'Strong: ' }), HEIR_FACTS[id].strong), h('span', {}, h('b', { text: 'Weak: ' }), HEIR_FACTS[id].weak))));
   draw();
   return {
-    title: `A divided ${FACTION_NAMES.valley}`, backLabel: 'Back to title', tools: [explained(h('span', { text: 'How to win' }), STORY_WIN, 'towin')],
+    title: `A divided ${FACTION_NAMES.valley}`, cls: 'coldhearth', backLabel: 'Back to title', tools: [explained(h('span', { text: 'How to win' }), STORY_WIN, 'towin')],
     body: [h('fieldset', { class: 'factions' }, h('legend', { text: 'Which heir do you lead?' }), ...cards)],
     foot: h('footer', { class: 'foot' }, wrong, say, begin),
   };
