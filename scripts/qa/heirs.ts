@@ -190,7 +190,7 @@ export function playNew(who: Who, seed: number, turns: number, tell?: (line: str
   /** The cities he goes for: those of the one enemy he has picked, his own, those of whoever is out, and what stands empty next to his land. */
   const wanted = (p: PlaceView): boolean => p.faction === prey || isOut(p.faction) || startPlaces.get(p.id)?.faction === me || (p.faction === 'council' ? mine().some(a => might(a.units) > WAY.gabriel) : foe(p.faction) && held().some(h => apart(h.hex, p.hex) <= WAY.others) && !defenders(p).length);
   /** Whom he wants to beat next, so he makes no truce with them: the enemy whose land is nearest for what it can field. */
-  let prey: SideId | undefined, idle = 0;
+  let prey: SideId | undefined, idle = 0, mending = 0;
   const left_ = new Map<SideId, number>();
   const choose = (): void => {
     if (prey && idle >= WAY.bored) { left_.set(prey, s.turn + 8); idle = 0; }
@@ -210,17 +210,22 @@ export function playNew(who: Who, seed: number, turns: number, tell?: (line: str
     const danger = (p: PlaceView): Seen[] => [...armies.values()].filter(a => foe(a.faction) && s.turn - a.turn <= 1 && apart(a.hex, p.hex) <= ([...places.values()].some(x => x.hex === a.hex && x.faction === a.faction) ? 5 : WAY.guardHexes));
     const front = (p: PlaceView): number => Math.min(99, ...[...places.values()].filter(x => x.kind === 'capital' && foe(x.faction) && !isOut(x.faction)).map(x => apart(x.hex, p.hex)));
     // Men who stand in cities for nothing march. At the border one unit stays, in the seat two.
+    const crowd = Math.max(0, ...mine().map(a => a.units.length));
     for (const p of held()) {
-      const us = s.garrisons?.[p.id] ?? [], keep = p.id === SEATS[me] ? 2 : front(p) <= 16 || danger(p).length ? 1 : 0, rank = us.filter(u => !isGeneral(u) && u.since !== s.turn).sort((a, b) => might([a], 'gate') - might([b], 'gate')), out = [...us.filter(u => isGeneral(u) && u.since !== s.turn), ...rank.slice(keep)];
+      const us = s.garrisons?.[p.id] ?? [], keep = p.id === SEATS[me] ? 2 : front(p) <= 16 || danger(p).length ? 1 : 0, rank = us.filter(u => !isGeneral(u) && u.since !== s.turn && (crowd < ARMY_UNITS - 2 || might([u]) >= 0.5 * might([fresh(u.t)]))).sort((a, b) => might([a], 'gate') - might([b], 'gate')), out = [...us.filter(u => isGeneral(u) && u.since !== s.turn), ...rank.slice(keep)];
       if (out.length && !danger(p).some(a => might(unitsOf(a)) > might(us)) && (men(out) >= WAY.waits || mine().some(a => a.hex === p.hex || (might(a.units) > 200 && apart(a.hex, p.hex) <= 10)))) go({ kind: 'muster', place: p.id, units: out.slice(0, ARMY_UNITS).map(u => u.id) });
     }
     const merge = (): void => { for (const { id } of mine()) for (const y of mine()) { const x = army(id); if (x && y.id !== id && army(y.id) && y.hex === x.hex && !x.camp && !y.camp && x.units.length + y.units.length <= ARMY_UNITS) go({ kind: 'join', army: y.id, into: id }); }
       // A full army leaves its weakest units in the city for better ones that are there.
       const head = mine().sort((a, b) => might(b.units) - might(a.units))[0], at = head && held().find(p => p.hex === head.hex);
-      if (head && at && !head.camp) for (const y of mine()) if (y.id !== head.id && y.hex === head.hex && y.units.length < ARMY_UNITS / 2) {
-        const over = head.units.length + y.units.length - ARMY_UNITS, weak = head.units.filter(u => !isGeneral(u)).sort((a, b) => might([a]) - might([b])).slice(0, over);
-        if (over > 0 && might(weak) < 0.6 * might(y.units) && go({ kind: 'garrison', army: head.id, units: weak.map(u => u.id) })) go({ kind: 'join', army: y.id, into: head.id });
-        break;
+      if (head && at && !head.camp) for (const { id } of mine()) {
+        const y = army(id), h = army(head.id)!;
+        if (!y || id === h.id || y.hex !== h.hex) continue;
+        const rest = new Set([...h.units, ...y.units].sort((a, b) => Number(isGeneral(b)) - Number(isGeneral(a)) || might([b]) - might([a])).slice(ARMY_UNITS).map(u => u.id)), off = h.units.filter(u => rest.has(u.id)), left = y.units.filter(u => rest.has(u.id));
+        if (left.length === y.units.length) continue;
+        if (off.length) go({ kind: 'garrison', army: h.id, units: off.map(u => u.id) });
+        if (left.length) go({ kind: 'garrison', army: id, units: left.map(u => u.id) });
+        go({ kind: 'join', army: id, into: h.id });
       } };
     merge();
     const arsenal = new Set(held().filter(p => api.city(s, p.id)?.offers.some(o => o.t === 'heavy' && !o.lacks)).map(p => p.id)), marines = new Set(held().filter(p => api.city(s, p.id)?.offers.some(o => o.t === 'rr_marine' && !o.lacks)).map(p => p.id));
@@ -240,7 +245,8 @@ export function playNew(who: Who, seed: number, turns: number, tell?: (line: str
       const weak = held().filter(p => { const us = [...(s.garrisons?.[p.id] ?? []), ...mine().filter(x => x.hex === p.hex && x.id !== id).flatMap(x => x.units)]; return danger(p).some(d => chances(unitsOf(d), us.length ? us : [fresh('skirm', 1)], 'gate').chance > 5000 && chances(unitsOf(d), [...us, ...again.units], 'gate').chance < 4000) && !taken.has(p.id); }).sort((x, y) => Number(y.id === SEATS[me]) - Number(x.id === SEATS[me]) || (y.size ?? 0) - (x.size ?? 0));
       const guard = weak.find(p => (way(again, p.hex)?.turns ?? 9) <= 1 && (p.id === SEATS[me] || id !== hammer));
       if (guard && !again.camp) { taken.add(guard.id); if (again.hex !== guard.hex) go({ kind: 'march', army: id, to: guard.hex }); if (id === hammer) { stall = 'neighbors'; if (WHY.on) say(`   guards ${guard.id}`); } continue; }
-      if (id === hammer && !again.camp && whole(again) < WAY.mend && purse() > 500) { stall = 'mends'; mend(again); continue; }
+      if (id === hammer && !again.camp && whole(again) < WAY.mend && purse() > 400 && mending++ < 3) { stall = 'mends'; mend(again); continue; }
+      if (id === hammer && whole(again) >= WAY.mend) mending = 0;
       const all = aims(again).filter(x => !taken.has(x.place.id) && (id === hammer || ((isOut(x.place.faction) || !defenders(x.place).length || might(again.units) > 230) && ![...armies.values()].some(e => foe(e.faction) && apart(e.hex, x.place.hex) <= 12 && might(unitsOf(e)) > 0.8 * might(again.units))))), best = (again.camp && all.find(x => x.place.id === again.camp!.place)) || all[0];
       if (best) {
         // Together with those who are near he may take something far better.
@@ -258,7 +264,12 @@ export function playNew(who: Who, seed: number, turns: number, tell?: (line: str
       if (id === hammer) { stall = 'strong'; }
       // Nothing it can take alone: to the main army, or the main army home to fill its ranks.
       const head = army(hammer!);
-      if (id !== hammer && head && head.hex !== again.hex && head.units.length + again.units.length <= ARMY_UNITS && way(again, head.hex)) { if (again.joins !== head.id) go({ kind: 'gather', into: head.id, armies: [id] }); continue; }
+      if (id !== hammer && head && head.hex !== again.hex && way(again, head.hex)) {
+        if (head.units.length + again.units.length <= ARMY_UNITS) { if (again.joins !== head.id) go({ kind: 'gather', into: head.id, armies: [id] }); }
+        else if (held().some(p => p.hex === head.hex) && again.units.some(u => might([u]) > Math.min(...head.units.filter(x => !isGeneral(x)).map(x => might([x]))) * 1.3)) go({ kind: 'march', army: id, to: head.hex });
+        else if (!held().some(p => p.hex === again.hex)) mend(again);
+        continue;
+      }
       if (id === hammer) mend(again);
     }
     merge();
