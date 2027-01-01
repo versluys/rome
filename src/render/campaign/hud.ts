@@ -3,7 +3,7 @@
 // screens, firelight (#397): the stone, the slabs and the states of a button are in src/ui/fire.css, which both read, and
 // here a panel only says what is its own. The march panel and the End turn box are the map's (../map/army/panel.ts).
 import type { SiegeSpec } from '../../shared/battle';
-import { FACTION_NAMES, type AccountLine, type CampaignEvent, type CampaignState, type RealmView, type SeaSettleOffer, type SettleOffer, seasonOf, yearOf, type SideId } from '../../shared/campaign';
+import { FACTION_NAMES, type AccountLine, type CampaignEvent, type CampaignState, type RealmView, type SeaSettleOffer, type SettleOffer, type WithdrawOffer, seasonOf, yearOf, type SideId } from '../../shared/campaign';
 import { h } from '../../ui/aar/dom';
 import { joinTips, mark, term } from '../../ui/tip';
 import type { GroundWords } from '../land/words';
@@ -13,7 +13,7 @@ import { moveTip } from '../map/ui';
 import { colorsOf } from '../style/palettes';
 import { ELITE_MARK, ELITE_TIP } from '../hud/elite-mark';
 import { kitCounts } from '../hud/kit-marks';
-import { battleHelp, battleTitle, loss, NO_RETREAT, partsOf, SETTLE_LOSS, settleTip, settleWords, standsAt, type Meeting } from './fight';
+import { battleHelp, battleTitle, LEAVE, leaveTip, loss, NO_RETREAT, partsOf, SETTLE_LOSS, settleTip, settleWords, standsAt, type Meeting } from './fight';
 import { ROSTER_CSS, upper } from './roster';
 import { CARAVAN_CSS } from './caravan-marks';
 import { ENVOY_CSS } from './envoy-marks';
@@ -333,15 +333,15 @@ export class CampaignHud {
   // ---- two armies meet, or two fleets ----
 
   /** Who meets whom, and Fight. With an offer, Settle beside it. Comes back with the one the player presses. */
-  meet(m: Meeting, place: string, offer: SettleOffer | null = null, ground: GroundWords | null = null, siege?: SiegeSpec): Promise<Choice> {
+  meet(m: Meeting, place: string, offer: SettleOffer | null = null, ground: GroundWords | null = null, siege?: SiegeSpec, leave: WithdrawOffer | null = null): Promise<Choice> {
     const side = (k: 0 | 1): HTMLElement => {
       const x = m.armies[k];
       return this.side(x.faction, ...partsOf(x).flatMap(f => [h('strong', { text: upper(f.name) }), ...(f.detail === 'full' ? [h('b', { text: menOf(f).toLocaleString('en-US') }), ` men in ${count(f.units.length, 'unit')}`, ...arms(f)] : [upper(f.size)]), h('br')]), standsAt(m, k));
     };
     const gate = (g: SiegeSpec) => { const w = gateWords(g, m.me === 0), p = h('p', { class: 'gate' }), pic = h('i', { 'aria-hidden': 'true' }); pic.innerHTML = gatePic(g); p.append(pic, term(w.text, w.tip, true)); return p; };
     const tip = offer ? settleTip(offer, m.me, !!m.place) : '';
-    return this.face({ title: battleTitle(place), help: joinTips(battleHelp(m, siege), offer && `Settle\t${tip} ${SETTLE_LOSS}`), ...(offer && { settle: joinTips(tip, SETTLE_LOSS), words: settleWords(offer, m.me, !!m.place) }) },
-      ground && h('p', { class: 'where' }, 'Fought on: ', term(ground.place, ground.tip, true)), h('div', { class: 'sides' }, side(0), side(1)), siege && gate(siege), loss(m) && h('p', { class: 'loss', text: loss(m) }));
+    return this.face({ title: battleTitle(place), help: joinTips(battleHelp(m, siege), leave && leave.ok === true && `${LEAVE[leave.way]}\t${leaveTip(leave, m.place)}`, offer && `Settle\t${tip} ${SETTLE_LOSS}`), ...(offer && { settle: joinTips(tip, SETTLE_LOSS), words: settleWords(offer, m.me, !!m.place) }), ...(leave && { leave: { text: LEAVE[leave.way], tip: leaveTip(leave, m.place), ok: leave.ok === true } }) },
+      ground && h('p', { class: 'where' }, 'Fought on: ', term(ground.place, ground.tip, true)), h('div', { class: 'sides' }, side(0), side(1)), siege && gate(siege), loss(m) && h('p', { class: 'loss', text: loss(m) }), leave && leave.ok !== true && h('p', { class: 'cannot', id: 'meetStay', text: leave.ok }));
   }
   /** The same for two fleets (#379). One that is too large to fight has its reason beside a Fight that is off. */
   meetAtSea(m: SeaMeeting, offer: SeaSettleOffer | null): Promise<Choice> {
@@ -354,15 +354,16 @@ export class CampaignHud {
     el.style.setProperty('--lead', colorsOf(f).lead); el.style.setProperty('--trim', colorsOf(f).trim);
     return el;
   }
-  /** The card itself. `settle`: the tooltip of its button, which is there only with an offer. `words`: what that brings. `no`: why it cannot be fought. */
-  private face(c: { title: string; help: string; sea?: true; no?: string; settle?: string; words?: readonly string[] }, ...body: (Node | string | null | undefined | false)[]): Promise<Choice> {
+  /** The card itself. `settle`: the tooltip of its button, which is there only with an offer. `words`: what that brings. `no`: why it cannot be fought. `leave`: the button that leaves it before it begins. */
+  private face(c: { title: string; help: string; sea?: true; no?: string; settle?: string; words?: readonly string[]; leave?: { readonly text: string; readonly tip: string; readonly ok: boolean } }, ...body: (Node | string | null | undefined | false)[]): Promise<Choice> {
     this.unmeet();
     return new Promise(done => {
-      const fight = h('button', { type: 'button', class: 'main', text: 'Fight', ...(c.no ? { disabled: true, 'aria-describedby': 'meetNo' } : { 'data-tip': NO_RETREAT }), onclick: () => { fight.disabled = true; if (settle) settle.disabled = true; fight.textContent = 'Saving'; done('fight'); } });
+      const fight = h('button', { type: 'button', class: 'main', text: 'Fight', ...(c.no ? { disabled: true, 'aria-describedby': 'meetNo' } : { 'data-tip': NO_RETREAT }), onclick: () => { fight.disabled = true; if (settle) settle.disabled = true; if (away) away.disabled = true; fight.textContent = 'Saving'; done('fight'); } });
       const settle = c.settle !== undefined && h('button', { type: 'button', ...(c.no && { class: 'main' }), text: 'Settle', 'data-tip': c.settle, onclick: () => { this.unmeet(); done('settle'); } });
+      const away = c.leave && h('button', { type: 'button', text: c.leave.text, ...(c.leave.ok ? { 'data-tip': c.leave.tip } : { disabled: true, 'aria-describedby': 'meetStay' }), onclick: () => { this.unmeet(); done('withdraw'); } });
       this.card = h('section', { class: `meet panel${c.sea ? ' sea' : ''}`, 'aria-labelledby': 'meetTitle' }, h('header', {}, h('h2', { id: 'meetTitle', text: c.title }), mark(c.help, 'About this battle')),
         h('div', { class: 'mid' }, this.no && h('p', { class: 'loss again', role: 'alert', text: this.no }), ...body, c.words && h('div', { class: 'settled' }, ...c.words.map(text => h('p', { text })))),
-        h('div', { class: 'row' }, c.no && h('p', { class: 'cannot', id: 'meetNo', text: c.no }), h('button', { type: 'button', text: 'Menu', onclick: () => this.i.menu() }), settle, fight));
+        h('div', { class: 'row' }, c.no && h('p', { class: 'cannot', id: 'meetNo', text: c.no }), h('button', { type: 'button', text: 'Menu', onclick: () => this.i.menu() }), away, settle, fight));
       this.i.root.append(this.card);
       this.i.root.classList.add('facing'); clearTimeout(this.timer);
       (c.no && settle ? settle : fight).focus({ preventScroll: true });

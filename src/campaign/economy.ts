@@ -165,6 +165,7 @@ function thin(units: readonly CampaignUnit[], n: number): Map<number, number> {
 /** Taxes come in, everybody eats, men come of age and those who have trained are ready. `s` is the turn that ends. */
 export function closeBooks(l: Land, start: CampaignState, news: News): CampaignState {
   let s = start;
+  if (s.economy!.sent) { const { sent: _, ...e } = s.economy!; s = { ...s, economy: e }; } // a new turn, and every region can send men again (#439)
   const grown = Object.fromEntries(Object.entries(s.economy!.men).map(([r, n]) => [r, n + growth(l, r, n, taxOf(s, s.regions[r]!))]));
   for (const f of sidesOf(s)) {
     if (s.out?.[f] !== undefined) continue; // its cities feed themselves and pay nobody (#344)

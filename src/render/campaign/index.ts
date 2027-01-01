@@ -333,7 +333,7 @@ class OpenGame implements CampaignView, Table {
     this.armies.select(null);
     this.pan(s.battle.hex);
     this.map?.cover(true);
-    const choice = await this.hud.meet(m, this.ground(s), this.api.settling?.(s) ?? null, s.battle.place === undefined ? groundWords(this.api.battleSite?.(s) ?? null) : null, s.battle.siege);
+    const choice = await this.hud.meet(m, this.ground(s), this.api.settling?.(s) ?? null, s.battle.place === undefined ? groundWords(this.api.battleSite?.(s) ?? null) : null, s.battle.siege, this.api.withdrawing?.(s) ?? null);
     this.map?.cover(false);
     const his = this.his(s);
     this.fought = his === null ? null : { army: his };

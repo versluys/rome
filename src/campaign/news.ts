@@ -93,14 +93,14 @@ export class News {
   }
 
   /**
-   * An army runs from another, `by`: it is far smaller, or it lost the battle. `into` is the capital it runs to.
+   * An army runs from another, `by`: it is far smaller, it lost the battle, or the player withdraws it. `into` is the capital it runs to.
    * He hears where it goes only when he sees it get there.
    */
-  ran(s: CampaignState, a: CampaignArmy, path: readonly string[], by: CampaignArmy, beaten: boolean, into?: Place): void {
+  ran(s: CampaignState, a: CampaignArmy, path: readonly string[], by: CampaignArmy, beaten: boolean | 'withdraws', into?: Place): void {
     const see = eyes(this.l, s), mine = a.faction === s.player, end = path[path.length - 1]!, army = a.id ? { army: a.id } : {}, passing = `The ${a.name} is on the march ${this.at(end)}.`;
     if (mine) path.forEach(h => this.trod.add(h));
     const why = beaten ? '' : `The ${a.name} is far outnumbered${mine || by.faction === s.player || see(by.hex) ? ` by the ${by.name}` : ''}. `, It = beaten ? `The ${a.name}` : 'It';
-    const home = into && `${It} flees to ${into.name} and joins the garrison.`;
+    const home = into && `${It} ${beaten === 'withdraws' ? 'withdraws' : 'flees'} to ${into.name} and joins the garrison.`;
     let n = 0;
     while (n < path.length && (mine || see(path[n]!))) n++;
     if (n) {
@@ -108,7 +108,7 @@ export class News {
       const hex = path[n - 1]!, part = path.slice(0, n), all = n === path.length;
       this.add({
         kind: all && into ? 'sheltered' : 'slipped', hex, ...army, ...(all && into && { place: into.id }), ...(n > 1 && { path: part }),
-        text: `${why}${all && home ? home : `${It} ${beaten ? 'runs' : 'slips away'} ${all ? `and stands ${this.at(hex)}` : 'out of sight'}.`}`,
+        text: `${why}${all && home ? home : `${It} ${beaten === 'withdraws' ? 'withdraws' : beaten ? 'runs' : 'slips away'} ${all ? `and stands ${this.at(hex)}` : 'out of sight'}.`}`,
       });
     }
     // It may come into sight again farther on. The men of a garrison are no army, so nobody tells of them then.
