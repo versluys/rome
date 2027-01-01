@@ -27,6 +27,7 @@ async function map(t: Handle): Promise<void> {
   const root = document.createElement('div'); root.className = 'sierra'; dress(root); root.addEventListener('touchstart', () => undefined, { passive: true }); document.body.append(root);
   const state = saved as unknown as CampaignState, game = await new App(root, new MemoryStore(reelSave(state))).showcase(REEL);
   const theirs = (s: CampaignState) => s.armies.find(a => a.faction === 'basin' && /Nikandros/.test(a.name)), hers = (s: CampaignState) => s.armies.find(a => a.faction === s.player && /Livara/.test(a.name));
+  hide('#battle #restart,.nbar>button:first-child'); // and in the battles he fights from here
   for (const b of root.querySelectorAll<HTMLElement>('#mapRoot button')) if (b.textContent?.trim() === 'Menu') b.hidden = true;
   t.act = a => {
     const v = game.view(), s = v?.state();
