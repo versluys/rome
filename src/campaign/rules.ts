@@ -496,6 +496,26 @@ export const TREATY = { least: 4, most: 20, usual: 8, fresh: 3, long: 8, remembe
  */
 export const THRONE = { gives: -14, strong: 200, leans: 5, seatless: 5, gets: 10, waits: 8, near: 2, slight: -2, asks: 200, sure: 70, goaded: -4 } as const;
 
+/**
+ * What the other heirs hold against the player (#420; docs/campaign-spec.md, "Grudges"). First guesses, all of them. `start`: what Yuba left, with Livara
+ * in it and between the two brothers. What each thing he does adds or takes away: a battle won against the heir in person, or only against men of theirs, a
+ * place taken, a promise or a word broken, and below, letting them go, a free way home for their army, joining him, a promise kept and a truce that
+ * ran to its end. It stays between `least` and `most`. `tones`: the highest number at which they still write so; above `cold` they are silent.
+ * `leans`: what each tone weighs in a treaty. Three weights and no more, because with the number in it the player could work it out.
+ */
+export const GRUDGE = {
+  start: { livara: 2, brothers: 4 }, beaten: 3, skirmish: 1, sacked: { seat: 4, city: 2, town: 1, backer: 1 }, broken: 6, spared: -3, home: -1, joined: -2, kept: -6, truce: -2, least: -4, most: 18,
+  tones: { warm: 0, plain: 6, cold: 11 }, leans: { warm: 2, cold: -3, silent: -8 },
+} as const;
+/** Speaking to an heir he has beaten (#420): for so many turns, that one included, and what the promise and the lost battle weigh beside all that weighs in a treaty. First guesses. */
+export const PARLEY = { turns: 2, vow: 12, beaten: 3 } as const;
+/** A promise on the field (#420): so many turns to keep it once it can be kept, and after how many the heir reminds him while it cannot. First guesses. */
+export const PROMISE = { turns: 8, reminds: 4 } as const;
+/** An heir is the leader with so many regions more than the next one, allies counted. What that weighs for two others who are both at war with him, and in how many turns of a hundred the two the computer leads settle on a truce. First guesses. */
+export const SIBLINGS = { ahead: 2, foe: 3, sends: 40 } as const;
+/** Letters of one heir that a campaign keeps. A line takes about 90 bytes. */
+export const LETTERS_MOST = 12;
+
 /** What it weighs for a side to show the player what it sees (Eric, Dec 31, #427), beside one more for every year: as it is, and with an enemy in common. First guesses. */
 export const INTEL = { costs: 4, foe: 2 } as const;
 

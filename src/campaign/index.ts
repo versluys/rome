@@ -37,6 +37,8 @@
 //   generals.ts  a new general every year or two
 //   heirs.ts     an heir who leads an army, and gets away when it is lost
 //   throne.ts    an heir who gives up the throne, and what an ally is asked for
+//   siblings.ts  the three heirs: terms for a beaten one, promises, and what the other two make of what the player does (#420)
+//   grudges.ts   what an heir holds against him, which shows only in how they write
 //   forces.ts    all he has under arms, for the armies window
 //   stewards.ts  who moves the other factions' armies
 //   aims.ts      what a faction nobody plays is at war for, and who goes
@@ -86,6 +88,7 @@ import { endSeaBattle, seaSettling, setup } from './seabattle';
 import { nextTurn, setOut, walkOn } from './season';
 import { camp, camps, strike } from './sieges';
 import { settling } from './settle';
+import { honor, parley, stirred } from './siblings';
 import { buysMetal, idle } from './caravans';
 import { openTo, partners, tradeRoads, viewCaravans } from './trade';
 import { eyes, posts, sight } from './sight';
@@ -117,14 +120,16 @@ export const createCampaign: CreateCampaign = world => {
       const done = getAway(l, s, ordered, news); // first, because a sea battle may stop the order here, and the next one no longer knows of him
       // A sea battle has stopped the order halfway. All that is looked at when an order is done is looked at after the battle.
       if (done.seaBattle) {
-        news.look(done);
-        sighted(l, s, done, news);
-        return told(l, done);
+        const halted = stirred(l, s, done, o, news);
+        news.look(halted);
+        sighted(l, s, halted, news);
+        return told(l, halted);
       }
       const after = led(takeOn(l, meetUp(l, shorten(l, done, news), own, news), news)); // a town may stand now that did not before
       news.tidings();
       let state = strike(l, s, broken(l, judge(l, s, after, news), news), news);
       ({ l, s: state } = rename(l, state, news));
+      state = stirred(l, s, state, o, news);
       const over = isOut(state, state.player);
       sighted(l, s, state, news);
       if (!state.battle && !over) warn(l, s, state, begins, news);
@@ -200,7 +205,8 @@ export const createCampaign: CreateCampaign = world => {
     if (o.kind === 'recall') { const done = recall(land(s), s, o.envoy); return typeof done === 'string' ? no(done) : yes(done); }
     if (o.kind === 'answer') { const done = answer(land(s), s, o.envoy, o.yes, news); return typeof done === 'string' ? no(done) : yes(done); }
     if (o.kind === 'offer') { const done = offer(land(s), s, o.envoy, o.terms, news); return typeof done === 'string' ? no(done) : yes(done); }
-    if (o.kind === 'parley' || o.kind === 'honor') return no('There is nobody to speak to.'); // the rules come with #420
+    if (o.kind === 'parley') { const done = parley(land(s), s, o.heir, o.say, news); return typeof done === 'string' ? no(done) : yes(done); }
+    if (o.kind === 'honor') { const done = honor(land(s), s, o.heir, news); return typeof done === 'string' ? no(done) : yes(done); }
     const a = own(s, o.army);
     if (typeof a === 'string') return no(a);
     if (o.kind === 'stand') {

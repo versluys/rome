@@ -130,6 +130,8 @@ const distrusts = (s: CampaignState): boolean => (s.broken ?? []).some(b => b.by
 /** A harbor of its own lies behind the mouth, so its ships gain by it. */
 export const wantsMouth = (l: Land, s: CampaignState, f: SideId, p: Passage): boolean => holds(s, p.port) !== f && l.water.ports.some(x => p.inside.has(x.hex) && holds(s, x) === f);
 
+/** The reason every heir has against giving up the throne. */
+export const WANTS = 'They want the throne for themselves.';
 /** What the terms alone, without the truce, weigh for `f`. Coin counts only up to a point: not everything can be bought. */
 export function worthOf(l: Land, s: CampaignState, f: SideId, terms: readonly Term[]): Reason[] {
   const out: Reason[] = [], unit = unitOf(l, s, f), coin = termOf(terms, 'coin');
@@ -142,7 +144,7 @@ export function worthOf(l: Land, s: CampaignState, f: SideId, terms: readonly Te
   const crown = termOf(terms, 'throne');
   if (crown?.by === f) {
     const seat = seatOf(l, s, f);
-    out.push({ leans: THRONE.gives, text: 'They want the throne for themselves.' });
+    out.push({ leans: THRONE.gives, text: WANTS });
     if (forceOf(l, s, s.player) * 100 >= forceOf(l, s, f) * THRONE.strong) out.push({ leans: THRONE.leans, text: 'They could hardly beat you.' });
     if (seat && holderOf(s, seat) !== f) out.push({ leans: THRONE.seatless, text: 'They have lost their seat.' });
   } else if (crown) out.push(distrusts(s) ? { leans: -THRONE.gets, text: 'They do not believe you would stand by it.' } : { leans: THRONE.gets, text: 'The throne would be theirs alone.' });
