@@ -1,10 +1,11 @@
 // The window with the other factions (#378): how he stands with each, what they think of a truce, his envoy to them, and
 // the way to war. Every number and reason is the engine's.
 import { colorsOf } from '../render/style/palettes';
-import { FACTION_NAMES, type CampaignEvent, type CampaignView, type EnvoyView, type HouseOrder, type MetalView, type PlaceId, type PlaceView, type RelationView, type Term, type SideId } from '../shared/campaign';
+import { FACTION_NAMES, type CampaignEvent, type CampaignView, type EnvoyView, type HouseOrder, type MetalView, type PlaceId, type PlaceView, type HeirId, type RelationView, type Term, type SideId } from '../shared/campaign';
 import { h } from '../ui/aar/dom';
 import { heading, many, num } from './household';
 import { button, explained, keyed, type Page } from './page';
+import { isHeir, SIBLING_TIP, siblingNodes } from './siblings';
 import { listed } from './smiths';
 
 export type Treaties = NonNullable<CampaignView['books']['diplomacy']>;
@@ -23,6 +24,11 @@ export interface TreatiesInput {
   war(r: RelationView): void;
   /** Close the window and show it on the map. Missing when the map cannot. */
   readonly show?: (hex: string) => void;
+  /** Whose earlier letters he has unfolded (#420), and the press that does it. */
+  readonly earlier?: ReadonlySet<SideId>;
+  fold?(f: SideId): void;
+  /** The face of an heir beside their newest letter. Nothing gives one yet. */
+  readonly face?: (who: HeirId) => Node | null;
 }
 
 /** How long what he offers can run, in turns: from one year to three. One length holds for all of it (Eric, Dec 31, #427). */
@@ -78,6 +84,7 @@ export function treatiesPage(i: TreatiesInput): Page {
   const { book } = i, all = book.relations(), mine = [...book.envoys().values()].filter(e => e.mine);
   const name = (p: PlaceId): string => i.places.get(p)?.name ?? 'their city';
   const line = (text: string, cls = ''): HTMLElement => h('p', { class: cls, text });
+  const { player } = i, siblings = (r: RelationView): (Node | false)[] => (isHeir(player) ? siblingNodes(r, { to: player, order: i.order, place: p => i.places.get(p)?.name, earlier: !!i.earlier?.has(r.faction), fold: () => i.fold?.(r.faction), ...(i.show && { show: i.show }), ...(i.face && { face: i.face }) }) : []);
 
   const envoy = (r: RelationView, e: EnvoyView | undefined): (Node | false)[] => {
     const f = r.faction, on = i.show && e && keyed(button('Show on the map', () => i.show!(e.hex)), `show:${f}`);
@@ -138,6 +145,7 @@ export function treatiesPage(i: TreatiesInput): Page {
     return h('section', { class: `panel power ${r.war ? 'war' : r.stance}`, style: `--lead:${c.lead};--trim:${c.trim}` },
       h('div', { class: 'headline' }, h('i', { class: 'swatch', 'aria-hidden': 'true' }), heading(FACTION_NAMES[f], f), h('b', { class: 'stance', text: stanceWords(r) })),
       said && h('p', { class: said.treaty === 'yes' ? 'said good' : 'said no', role: 'status', text: said.text }),
+      ...siblings(r),
       r.brings && h('div', { class: 'brings' }, h('h3', { text: `Their envoy is in ${name(r.brings.at)}` }), h('ul', {}, ...r.brings.words.map(text => h('li', { text }))),
         h('div', { class: 'acts' }, (() => { const { envoy: id, may } = r.brings!, b = keyed(button('Agree', () => i.order({ kind: 'answer', envoy: id, yes: true }), 'main'), `agree:${f}`); if (may !== true) { b.disabled = true; b.append(h('small', { text: may })); } return b; })(), keyed(button('Refuse', () => i.order({ kind: 'answer', envoy: r.brings!.envoy, yes: false })), `refuse:${f}`)),
         line(r.brings.turns === 1 ? 'He leaves at the end of this turn.' : `He waits ${many(r.brings.turns, 'turn')}.`, 'quiet')),
@@ -152,7 +160,7 @@ export function treatiesPage(i: TreatiesInput): Page {
   };
 
   return {
-    title: 'Treaties', backLabel: 'Back to map', cls: 'house', wrong: i.wrong, tools: [explained(h('span', { class: 'quiet', text: 'How it works' }), TIP, 'howto')],
+    title: 'Treaties', backLabel: 'Back to map', cls: 'house', wrong: i.wrong, tools: [explained(h('span', { class: 'quiet', text: 'How it works' }), all.some(r => r.parley || r.promise) ? `${TIP}\n${SIBLING_TIP}` : TIP, 'howto')],
     body: [h('div', { class: 'powers' }, ...all.map(card))],
   };
 }

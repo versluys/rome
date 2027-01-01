@@ -68,6 +68,8 @@ export class House {
   private reading: { readonly about: About | null; readonly by: SideId | null; readonly shown: number } = { about: null, by: null, shown: LINES };
   /** The offers he is putting together. */
   private drafts = new Map<SideId, Draft>();
+  /** Whose earlier letters are unfolded (#420). */
+  private earlier: ReadonlySet<SideId> = new Set();
   /** What is unfolded in that window, and the empty town he picked. Kept while he looks at a city. */
   private unfolded: ReadonlySet<string> = new Set();
   private empty: PlaceId | null = null;
@@ -92,7 +94,7 @@ export class House {
     this.toWindow('arsenal');
   }
   /** The window with the other factions (#378). */
-  treaties(): void { this.answer = null; this.drafts.clear(); this.clear(); this.toWindow('treaties'); }
+  treaties(): void { this.answer = null; this.drafts.clear(); this.earlier = new Set(); this.clear(); this.toWindow('treaties'); }
   /** The news of the whole campaign (#382), from the newest. */
   news(): void { this.reading = { about: null, by: null, shown: LINES }; this.clear(); this.toWindow('news'); }
   private toWindow(win: Window, back?: string): void {
@@ -221,6 +223,7 @@ export class House {
     return treatiesPage({
       player: view.state().player, book, places: view.books.places(), answer: this.answer, wrong: this.wrong, order: o => this.order(o),
       draft: f => this.drafts.get(f) ?? EMPTY, change: (f, d, see) => { this.drafts.set(f, d); this.draw(see); }, war: r => void this.war(r),
+      earlier: this.earlier, fold: f => { const open = new Set(this.earlier); if (!open.delete(f)) open.add(f); this.earlier = open; this.draw(); },
       ...(view.showHex && { show: (hex: string) => { this.clear(); this.ui.leave(); view.showHex!(hex); } }),
     });
   }

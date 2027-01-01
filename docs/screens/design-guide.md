@@ -158,6 +158,18 @@ The pictures are `elite-*.jpg`, all from the engine. `elite-horse-archers-phone.
 - **A refusal stands where he pressed,** under that button, and not in the bar.
 - **The chain has an end:** a small picture of the elite in the corner of the rivers, and "What it is for" below, with how much of each metal lies in store.
 
+## Proposed for the letters of the heirs (#420)
+
+The pictures are `letters-*.jpg`, made with campaign data written by hand. No new colors. The words are a draft for Eric, all in `src/screens/letter-words.ts`.
+
+- **They stand on the card of the one who writes,** in the Treaties window. The newest letter is open, and one button shows the earlier ones.
+- **A letter is a dark page** with the lead color of its writer at the edge. A quiet line over it gives the season and what it is about.
+- **Every tone looks the same.** How they feel is in the words, and in one sentence such as "She writes coldly." No color, bar, number or tooltip tells of it (Eric, Dec 28).
+- **Who has stopped writing** sends something without words, told in italics.
+- **The talk after a battle stands first,** in a gold frame, with the promise in plain words over the buttons.
+- **A promise says what it takes.** The button is off until it can be kept, with the engine's reason over it. Afterwards it says Kept or Broken.
+- **There is room for a face** of 72 pixels beside the newest letter: `face` in `TreatiesInput`. Nothing fills it yet.
+
 ## The look: firelight (Eric, Dec 25, #327)
 
 Eric picked C out of three looks. The screens are slabs of dusk-blue stone with a fire burning below them. The colors, the stone, the slab and the states of a button are in `src/ui/fire.css`, which the screens and the campaign map both read. What only the screens have is in `src/screens/firelight.css`. The pictures are in `docs/screens/looks/`.
