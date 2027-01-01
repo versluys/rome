@@ -6,12 +6,12 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { describe, expect, it, vi } from 'vitest';
 import { createCampaign } from '../campaign';
-import { FACTION_NAMES, type CampaignState } from '../shared/campaign';
+import { FACTION_NAMES, type CampaignState, type WithdrawOffer } from '../shared/campaign';
 import type { HexGridFile, HexTerrainFile, MovementFile, ResourcesFile } from '../shared/hexmap';
 import { neighbours } from '../shared/march';
 import { armyOf, mainOnly, put, realWorld, withPrey } from '../../tests/campaign/world';
 import { CampaignArmies } from './campaign/armies';
-import { meeting, setupOf } from './campaign/fight';
+import { leaveTip, meeting, setupOf } from './campaign/fight';
 import { CampaignHud } from './campaign/hud';
 import { look } from './campaign/seen';
 import type { ArmiesInput } from './map/army';
@@ -274,8 +274,21 @@ it('the battle card and the first card of the battle have the two armies, and a 
     expect(card.said.filter(t => /settle/i.test(t))).toEqual(offered ? [`If settled: you are sure to ${player === 'valley' ? 'win' : 'lose'} the battle`, 'Settle'] : []);
     expect(card.said.filter(t => /^You lose/.test(t))).toEqual(offered ? [`You lose ${player === 'valley' ? '20 to 45 men, they lose 60 to 71' : '60 to 71 men, they lose 20 to 45'} men`] : []);
     expect(card.said.at(-1)).toBe('Fight'); expect(card.tips.join('\n').includes('Ends the battle without playing it')).toBe(offered);
-    for (const tips of [card.tips.join('\n'), o.help]) { expect(tips).toContain('You cannot break off a battle yet.'); expect(tips.includes('Beat the garrison and Antelope and its region are yours.')).toBe(player === 'valley'); }
+    for (const tips of [card.tips.join('\n'), o.help]) { expect(tips).toContain('Once it has begun you cannot break it off.'); expect(tips.includes('Beat the garrison and Antelope and its region are yours.')).toBe(player === 'valley'); }
   }
+});
+
+it('the battle card has a button to leave before it begins, and says why when that cannot be done (#439)', () => {
+  fake();
+  const s = engine.newGame({ seed: 3, faction: 'valley', heir: 'livara' }), me = s.armies.find(a => a.faction === 'valley' && a.name.includes('Captain'))!, p = [...engine.places(s).values()].find(x => x.id === 'capital:antelope')!, r = engine.apply(s, { kind: 'march', army: me.id, to: p.hex });
+  if (!r.ok || !r.state.battle) throw new Error('no battle');
+  const on = (player: 'valley' | 'southland', leave: WithdrawOffer): El => { const root = new El('div'), hud = new CampaignHud({ root: root as unknown as HTMLElement, small: true, touch: true, menu: () => undefined, realm: () => undefined, goTo: () => undefined }); void hud.meet(meeting(engine, { ...r.state, player })!, 'Antelope', null, null, undefined, leave); return root.kids.at(-1) as El; };
+  const offer = (o: Partial<WithdrawOffer>): WithdrawOffer => ({ way: 'giveUp', place: 'capital:antelope', men: 1200, to: ['Yuba', 'Fresno'], ok: true, ...o });
+  const given = on('southland', offer({})); expect(given.said.slice(-3)).toEqual(['Menu', 'Give it up', 'Fight']);
+  expect(given.tips).toContain('No battle. Antelope and its region are lost, with everything in them. All 1,200 men get to Yuba and Fresno. It does not count as a battle lost.');
+  expect(on('valley', offer({ way: 'callOff', to: [] })).tips).toContain('No battle, and nobody dies. Your army stays where it is and marches no more this turn.');
+  expect(leaveTip(offer({ way: 'fallBack', to: [] }))).toBe('No battle. The enemy takes the ground. All 1,200 men get away and stay in the field. It does not count as a battle lost.');
+  const shut = on('southland', offer({ ok: 'They are shut in.' })); expect(shut.said).toContain('They are shut in.'); expect(shut.said).toContain('Give it up');
 });
 
 it('the card of a battle counts the units with better arms and armor, of those he can count (#359)', () => {

@@ -1,15 +1,15 @@
 // A battle's result: losses come off, whoever lost runs, a place changes hands, the count of battles goes up.
 import type { ArmySpec, Side, Wall } from '../shared/battle';
-import { FACTION_NAMES, type CampaignArmy, type CampaignOrder, type CampaignState, type UnitOutcome } from '../shared/campaign';
+import { FACTION_NAMES, type CampaignArmy, type CampaignOrder, type CampaignState, type PendingBattle, type UnitOutcome, type WithdrawOffer } from '../shared/campaign';
 import { armyById, enemies, farBigger, isGeneral, men, menOf, strongest, withArmy, withoutArmy } from './armies';
 import { isHeirself, leaderOf, led, officersOf } from './commanders';
 import { deploy, holdNarrows } from './deploy';
 import { isElite, theElite, unled } from './elites';
 import { inNarrows } from './fields';
 import { backAboard } from './fleets';
-import { abandon, run } from './flight';
+import { abandon, refuge, run } from './flight';
 import type { Land } from './land';
-import type { News } from './news';
+import { News } from './news';
 import { atPeace } from './peace';
 import { asArmy, asOne, garrisoned, garrisonOf, holderOf, holdsOut, mayTake, sideOf, take, withGarrison } from './places';
 import { CITY_WALL, FLED_BACK_PERCENT, PASS_SUPPLY } from './rules';
@@ -51,6 +51,26 @@ export function battleWalls(s: CampaignState): readonly Wall[] {
 function fits(a: CampaignArmy, out: readonly UnitOutcome[] | undefined): boolean {
   const whole = (n: number) => Number.isSafeInteger(n) && n >= 0;
   return out?.length === a.units.length && a.units.every((u, i) => { const o = out[i]!; return whole(o.left) && whole(o.killed) && whole(o.fled) && o.left + o.killed + o.fled === u.men; });
+}
+
+/** The attacker `a`, who stood in `from`, takes the ground of an enemy who has left it, and the place there. `ashore`: he is in the hex now. */
+function enter(l: Land, start: CampaignState, a: CampaignArmy, from: string, b: PendingBattle, news: News): { state: CampaignState; ashore: boolean } {
+  const place = b.place === undefined ? undefined : l.placeById.get(b.place)!;
+  let state = start, ashore = false;
+  // Whoever else is in the hex cannot hold it alone against an army far bigger, unless he holds out whatever comes.
+  const there = () => state.armies.filter(x => x.hex === b.hex && enemies(x.faction, a.faction)), next = strongest(there());
+  if (next && farBigger(a, next)) for (const x of there()) if (!holdsOut(l, state, x) && !atPeace(state, x.faction, a.faction)) state = run(l, state, x, from, a, false, news) ?? state;
+  // Another enemy army or a garrison may still hold the hex. Then the winner stays outside, so enemies never share one.
+  const at = l.placeAt.get(b.hex), inside = at && enemies(a.faction, holderOf(state, at)) && garrisonOf(state, at.id).length > 0;
+  if (!there().length && !inside) {
+    state = withArmy(state, a.id, { hex: b.hex });
+    if (b.fleet === undefined) news.walked(state, a, [from, b.hex], `The ${a.name} takes the ground ${news.at(b.hex)}.`);
+    else if (a.faction === start.player) { news.trod.add(b.hex); news.add({ kind: 'sailed', hex: b.hex, fleet: b.fleet, army: a.id, text: `The ${a.name} storms ashore ${news.at(b.hex)}.` }); }
+    ashore = true;
+    state = trample(l, state, a, [b.hex], news);
+    if (at && mayTake(l, state, a.faction, at, place?.hex)) state = take(l, state, at, a, news);
+  }
+  return { state, ashore };
 }
 
 /** Settle the pending battle, or say why not. */
@@ -107,22 +127,55 @@ export function settle(l: Land, s: CampaignState, o: BattleOrder, news: News): C
       const ran = run(l, state, armyById(state, x.id)!, a.hex, won, true, news);
       if (ran) state = ran; else { state = withoutArmy(state, x.id); gone(x, 'has nowhere to run and scatters'); }
     }
-    // Whoever else is in the hex cannot hold it alone against an army far bigger, unless he holds out whatever comes.
-    const there = () => state.armies.filter(x => x.hex === pending.hex && enemies(x.faction, a.faction)), next = strongest(there());
-    if (next && farBigger(won, next)) for (const x of there()) if (!holdsOut(l, state, x) && !atPeace(state, x.faction, a.faction)) state = run(l, state, x, a.hex, won, false, news) ?? state;
-    // Another enemy army or a garrison may still hold the hex. Then the winner stays outside, so enemies never share one.
-    const at = l.placeAt.get(pending.hex), inside = at && enemies(a.faction, holderOf(state, at)) && garrisonOf(state, at.id).length > 0;
-    if (!there().length && !inside) {
-      state = withArmy(state, a.id, { hex: pending.hex });
-      if (ships === undefined) news.walked(state, won, [a.hex, pending.hex], `The ${won.name} takes the ground ${news.at(pending.hex)}.`);
-      else if (a.faction === s.player) { news.trod.add(pending.hex); news.add({ kind: 'sailed', hex: pending.hex, fleet: ships, army: a.id, text: `The ${won.name} storms ashore ${news.at(pending.hex)}.` }); }
-      ashore = true;
-      state = trample(l, state, won, [pending.hex], news);
-      if (at && mayTake(l, state, a.faction, at, place?.hex)) state = take(l, state, at, won, news);
-    }
+    ({ state, ashore } = enter(l, state, won, a.hex, pending, news));
   }
   // Whoever stormed from ships and did not win the ground is aboard again. Without ships there is nowhere to go.
   if (ships !== undefined && !ashore && armyById(state, a.id)) { const back = backAboard(state, a.id, ships, news); if (!back) gone(armyById(state, a.id)!, 'has no ships to go back to and scatters'); state = back ?? withoutArmy(state, a.id); }
   news.look(state);
   return state;
+}
+
+/**
+ * The player leaves the pending battle before it begins (Eric, Jan 1, #439): it costs ground and no men. His attack is called off and the
+ * army stays where it is. An army of his that is attacked falls back as one far outnumbered does, and with it every other army of his in that hex.
+ * Out of a capital or town everybody marches, the garrison too, and the place falls. Words when it cannot be done.
+ */
+export function withdraw(l: Land, s: CampaignState, news: News): CampaignState | string {
+  const b = s.battle, f = fighters(l, s);
+  if (!b || !f) return 'There is no battle to withdraw from.';
+  const { battle: _, ...rest } = s, a = f[0][0]!;
+  if (a.faction === s.player) {
+    news.add({ kind: 'battle', hex: b.hex, army: a.id, text: `The ${a.name} calls off its attack.` });
+    const next = b.fleet === undefined ? withArmy(rest, a.id, { goal: null, left: 0 }) : backAboard(rest, a.id, b.fleet, news);
+    if (!next) return 'There are no ships to go back to. This battle has to be fought.';
+    news.look(next);
+    return next;
+  }
+  const place = b.place === undefined ? undefined : l.placeById.get(b.place)!, inside = place ? garrisonOf(s, place.id) : [], by = { ...a, hex: a.hex };
+  const his = s.armies.filter(x => x.hex === b.hex && x.faction === s.player);
+  let state: CampaignState = place ? withGarrison(rest, place.id, []) : rest;
+  // They leave as after a lost battle, the garrison last, only that nobody has died.
+  for (const x of his) {
+    state = withArmy(state, x.id, { stand: false, camp: null });
+    const ran = run(l, state, armyById(state, x.id)!, a.hex, by, 'withdraws', news);
+    if (!ran) return `The ${x.name} is shut in and has no way out. This battle has to be fought.`;
+    state = ran;
+  }
+  if (place && inside.length) {
+    const men = asArmy(s, place);
+    if (!refuge(l, state, men, by)) return `The ${men.name} has no other city of yours to go to. This battle has to be fought.`;
+    state = abandon(l, state, men, by, news, 'withdraws');
+  }
+  state = enter(l, withArmy(state, a.id, { camp: null }), armyById(state, a.id)!, a.hex, b, news).state;
+  news.look(state);
+  return state;
+}
+
+/** What `withdraw` would bring, for the card before the battle. */
+export function withdrawing(l: Land, s: CampaignState): WithdrawOffer | null {
+  const b = s.battle, f = fighters(l, s);
+  if (!b || !f) return null;
+  const mine = f[0][0]!.faction === s.player, his = mine ? f[0] : [...s.armies.filter(x => x.hex === b.hex && x.faction === s.player), ...f[1].filter(x => !x.id)], ids = new Set(his.flatMap(x => x.units.map(u => u.id)));
+  const next = withdraw(l, s, new News(l, s)), to = typeof next === 'string' || mine ? [] : l.places.filter(p => garrisonOf(next, p.id).some(u => ids.has(u.id))).map(p => p.name);
+  return { way: mine ? 'callOff' : b.place === undefined ? 'fallBack' : 'giveUp', ...(b.place !== undefined && { place: b.place }), men: his.reduce((n, x) => n + menOf(x), 0), to, ok: typeof next === 'string' ? next : true };
 }

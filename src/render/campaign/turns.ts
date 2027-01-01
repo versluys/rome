@@ -5,8 +5,8 @@ import type { CampaignApi, CampaignEvent, CampaignHost, CampaignOrder, CampaignS
 import type { SeaBattleResult } from '../../shared/naval';
 import type { BattleResult } from './outcome';
 
-/** Fight the battle, or have it settled without playing it. */
-export type Choice = 'fight' | 'settle';
+/** Fight the battle, have it settled without playing it, or leave before it begins (#439). */
+export type Choice = 'fight' | 'settle' | 'withdraw';
 
 /** What the player sees (index.ts). */
 export interface Table {
@@ -104,6 +104,13 @@ export class Turns {
       const choice = await this.table.meet(this.s), sea = !!this.s.seaBattle;
       if (this.closed) return;
       // The same order as after a played battle, only that the engine has worked out the result.
+      if (choice === 'withdraw') {
+        await this.host.save(this.s, 'battle'); // as for settling: he can go back and fight it after all
+        if (this.closed) return;
+        const done = this.api.apply(this.s, { kind: 'withdraw' });
+        if (done.ok) await this.take(done, true); else this.refuse({ kind: 'withdraw' }, done.reason);
+        continue;
+      }
       const offer = choice !== 'settle' ? null : sea ? this.api.sea?.settling?.(this.s) : this.api.settling?.(this.s);
       if (offer) {
         await this.host.save(this.s, 'battle'); // so he can go back and fight it after all (Eric, Dec 24)

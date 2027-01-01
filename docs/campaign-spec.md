@@ -300,6 +300,19 @@ One rule for three cases: an army far smaller than its attacker, a beaten defend
 
 **In every case** running costs no march and no men. The army loses its goal and keeps what it has left of its march. If it lost its march, an enemy who caught the player's army at the end of every turn would never let him move it. The player's army picks its way by the enemies he can see. A hidden one changes its way only by standing on it.
 
+## Leaving a battle before it begins
+
+Eric, Jan 1: "I want to have a way to flee a battle or surrender a city without having my troops mauled" (#439). He chose: only before the battle, and the price is ground and no men.
+
+While a battle waits, the player can give the order `withdraw` instead of fighting or settling. `withdrawing` says beforehand what it brings. Only the player has it. The other factions already run when they are far outnumbered.
+
+- **An army of his that is attacked** goes where a beaten one would: see "Whoever loses runs". Every other army of his in that hex goes too. All men live, and they keep what is left of their march. The attacker takes the ground. An army that was ordered to make a stand can leave as well.
+- **A capital or town of his** is given up. Everybody marches out, the armies first and the garrison last, and the attacker takes the place as after a victory: the region with a capital, the stores, and the buildings a level lower.
+- **An attack of his own** is called off. The army stays where it is, loses its goal and marches no more this turn. One that came from ships goes back aboard.
+- **It is no battle.** It counts as neither won nor lost.
+- **Who cannot leave.** An army that is shut in, and a garrison with no other capital of his to go to. They have to fight, and the card says why. *Why:* otherwise the button would quietly lose all those men.
+- **At sea** there is no such order yet.
+
 ## Capitals and towns
 
 - **A capital** brings its region with it, and every town there that nobody holds out in. A town holds out when it has a garrison, or when an army of its holder stands in it.
@@ -391,6 +404,7 @@ All in a hundred of what normal gives. High taxes therefore also drain a region 
 - **Nobody trains there** while an army of another faction stands in the place or in the hex next to it. Training that has begun goes on.
 - **A place that falls** takes everybody in training with it.
 - **Losses** are made up with `refill`, at once, for the same price a man, in a place that can train the type. The guard is refilled free of coin and men in any capital. An army that takes in men marches no more this turn. When coin or men run short, the units are filled one after the other in the order they stand in. **A general's guard alone** costs nothing and takes nobody from the region, so its army marches on. What the city tells before is what will join and what that costs, not what is missing. Only when nobody can join does it tell what all would take.
+- **Men from farther away** (Eric, Jan 1, #439: "Neighbors, but not only immediate neighbors. Farther regions send less."). A refill takes men from the region of the place first, as many as it has. Then the other regions of the same faction send some, nearest first, if an unbroken chain of its own regions leads there. In one turn a region next to it sends up to half of its men, one behind that a quarter, and so on, half as many with every region farther. `economy.sent` counts what each has sent, so that asking again in the same turn brings no more. A region whose capital has an enemy at its gate sends nobody. All factions refill by this rule. New units still come from the region alone.
 - **`disband`** sends units home for good. In land of his own their men go back to the pool of the region they stand in, as far as it holds them. The coin is lost. The general does not go.
 
 ### Eating

@@ -3759,6 +3759,97 @@
           ]
         }
       ]
+    },
+    "440": {
+      "changed": [
+        "Before a battle you can withdraw, give the city up, or call your own attack off. It costs ground and no men.",
+        "Lost ranks fill up with men from your other regions too. The farther a region is, the fewer it sends in a turn."
+      ],
+      "watch": [
+        "Let a stronger army come to one of your cities, and press Give it up. See where your men end up.",
+        "Bring a worn army into a city and press Make up losses. The line under it says who sends men."
+      ],
+      "questions": [
+        {
+          "id": "price",
+          "type": "choice",
+          "ref": "changed.0",
+          "text": "Is losing the ground enough of a price for leaving a battle?",
+          "options": [
+            "Yes",
+            "Too cheap, I leave too often",
+            "Too dear, I never would"
+          ]
+        },
+        {
+          "id": "ranks",
+          "type": "choice",
+          "ref": "changed.1",
+          "text": "How fast do your armies fill up again now?",
+          "options": [
+            "Right",
+            "Still too slow",
+            "Too easy"
+          ]
+        },
+        {
+          "id": "after",
+          "type": "choice",
+          "ref": "watch.0",
+          "text": "Your men joined the garrison of another city. Did you find them again?",
+          "options": [
+            "Yes, at once",
+            "After some looking",
+            "No"
+          ]
+        }
+      ]
+    },
+    "442": {
+      "changed": [
+        "A highlight reel for outsiders at /tour: six stages of the real game, and nothing is saved.",
+        "New since your first look: a screen with the premise, after Start and before the land."
+      ],
+      "watch": [
+        "Put /tour behind the address of this preview. Play it as if you had never seen the game.",
+        "Watch where somebody new would get stuck or stop."
+      ],
+      "questions": [
+        {
+          "id": "show",
+          "type": "choice",
+          "ref": "changed.0",
+          "text": "Would you send this link to somebody today?",
+          "options": [
+            "Yes",
+            "After a few fixes",
+            "No"
+          ]
+        },
+        {
+          "id": "weak",
+          "type": "choice",
+          "ref": "watch.1",
+          "text": "Which stage is the weakest?",
+          "options": [
+            "The map stages",
+            "The supply chain or the cities",
+            "The battlefield",
+            "The sea"
+          ]
+        },
+        {
+          "id": "premise",
+          "type": "choice",
+          "ref": "changed.1",
+          "text": "Does the premise screen make somebody want to go on?",
+          "options": [
+            "Yes",
+            "Too long",
+            "Says the wrong thing"
+          ]
+        }
+      ]
     }
   }
 }

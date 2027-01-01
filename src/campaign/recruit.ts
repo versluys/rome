@@ -34,6 +34,38 @@ export const NEAR = 'An enemy army stands at the gate.';
 const LORD = 'The men of the region serve whoever holds its capital.';
 /** The men of a region serve whoever holds its capital, also when a town in it has another holder. */
 const pool = (s: CampaignState, p: Place): number => (s.regions[p.region] === holderOf(s, p) ? s.economy!.men[p.region] ?? 0 : 0);
+/**
+ * Where the men for lost ranks come from (Eric, Jan 1, #439: "Farther regions send less"). First the region of the place, with all it has.
+ * Then the other regions of the same holder that hang together with it, nearest first: in one turn the next ones send up to half of their men,
+ * those behind them a quarter, and so on, half as many with every region farther. Nobody leaves a region whose capital has an enemy at its gate.
+ */
+function sources(l: Land, s: CampaignState, p: Place): { readonly region: string; readonly men: number }[] {
+  const f = holderOf(s, p), e = s.economy!, out = [{ region: p.region, men: pool(s, p) }], seen = new Set([p.region]);
+  let edge = [p.region];
+  for (let steps = 1; edge.length; steps++) {
+    edge = [...new Set(edge.flatMap(r => l.nextTo.get(r) ?? []))].filter(r => !seen.has(r) && s.regions[r] === f).sort();
+    for (const r of edge) {
+      seen.add(r);
+      const now = e.men[r] ?? 0, sent = e.sent?.[r] ?? 0, men = Math.min(now, ((now + sent) >> steps) - sent);
+      if (men > 0 && !besieged(s, l.placeById.get(`capital:${r}`)!)) out.push({ region: r, men });
+    }
+  }
+  return out;
+}
+/** Men for a place, out of its sources in their order. Who came from another region is counted there until the turn ends. */
+function callUp(l: Land, s: CampaignState, p: Place, n: number): { readonly state: CampaignState; readonly from: { readonly name: string; readonly men: number }[] } {
+  const from: { name: string; men: number }[] = [];
+  let state = s, left = n;
+  for (const x of sources(l, s, p)) {
+    const men = Math.min(left, x.men);
+    if (!men) continue;
+    left -= men; state = draw(l, state, x.region, men, holderOf(s, p));
+    if (x.region === p.region) continue;
+    state = change(state, { sent: { ...state.economy!.sent, [x.region]: (state.economy!.sent?.[x.region] ?? 0) + men } });
+    from.push({ name: l.placeById.get(`capital:${x.region}`)!.name, men });
+  }
+  return { state, from };
+}
 const inTraining = (s: CampaignState, p: Place) => s.economy!.training.filter(t => t.place === p.id);
 
 /** Whether the holder of a place can start training this now, with these pieces, or why not. */
@@ -78,9 +110,10 @@ function put(s: CampaignState, f: SideId, to: ReadonlyMap<number, number>, place
   return next;
 }
 /** Makes up losses, one unit after the other, as far as coin, men and bronze go, and the arms and armor for those who have them. Null when not one man can be found. */
-export function refill(l: Land, s: CampaignState, p: Place, units: readonly CampaignUnit[]): { state: CampaignState; men: number; coin: number; goods: Goods } | null {
+export function refill(l: Land, s: CampaignState, p: Place, units: readonly CampaignUnit[]): { state: CampaignState; men: number; coin: number; goods: Goods; from: readonly { readonly name: string; readonly men: number }[] } | null {
   const f = holderOf(s, p), to = new Map<number, number>(), paid = new Set<number>(), used = { bronze: 0, arms: 0, armor: 0 }, has = (g: keyof typeof used): number => lies(l, s, p, g) - used[g];
-  let { coin } = purseOf(s, f), ready = pool(s, p), added = 0;
+  const most = sources(l, s, p).reduce((n, x) => n + x.men, 0);
+  let { coin } = purseOf(s, f), ready = most, added = 0;
   for (const u of units) {
     let n = missing(u);
     const cost = costOf(u.t), full = typeOf(u.t).men;
@@ -94,15 +127,17 @@ export function refill(l: Land, s: CampaignState, p: Place, units: readonly Camp
     if (priced(u.t, n) || drawn(u.t, n)) paid.add(u.id);
     to.set(u.id, u.men + n); coin -= priced(u.t, n); ready -= drawn(u.t, n); added += n;
   }
-  const e = s.economy!, cost = purseOf(s, f).coin - coin;
-  return added ? { state: draw(l, pay(takeOut(l, put(s, f, to, [p], paid), p, used), f, -cost), p.region, pool(s, p) - ready, f), men: added, coin: cost, goods: used } : null;
+  if (!added) return null;
+  const cost = purseOf(s, f).coin - coin, called = callUp(l, s, p, most - ready), { men: pools, sent } = called.state.economy!;
+  return { state: change(pay(takeOut(l, put(s, f, to, [p], paid), p, used), f, -cost), { men: pools, ...(sent && { sent }) }), men: added, coin: cost, goods: used, from: called.from };
 }
 /** Why not one man can join these units: what they lack, with how much all of them take. */
 function shortOf(l: Land, s: CampaignState, p: Place, units: readonly CampaignUnit[]): string {
   const need = lossesOf(units);
   for (const x of PIECES) if (units.some(u => u.kit?.[x] && !menFor(u.t, lies(l, s, p, x), x))) return lacksOf(need[x]!, x, p.name, lies(l, s, p, x));
   for (const g of ['bronze', ...PIECES] as const) { const has = lies(l, s, p, g); if (units.some(u => (metalFor(u.t, 1)[g] ?? 0) > has)) return lacksOf(need[g]!, g, p.name, has); }
-  return units.some(u => drawn(u.t, 1) <= pool(s, p)) ? 'There is not enough coin for it.' : 'The region has no men left for it.';
+  const most = sources(l, s, p).reduce((n, x) => n + x.men, 0);
+  return units.some(u => drawn(u.t, 1) <= most) ? 'There is not enough coin for it.' : 'Neither this region nor your others near it have men left for it.';
 }
 /** Bronze, arms and armor for all the men some units lack. */
 const lossesOf = (units: readonly CampaignUnit[]): Goods => Object.fromEntries((['bronze', ...PIECES] as const).map(g => [g, units.reduce((n, u) => n + (metalOf(u, missing(u))[g] ?? 0), 0)]));
@@ -191,7 +226,7 @@ export function city(l: Land, s: CampaignState, id: PlaceId): CityView | null {
     place: id, coin: placeCoin(l, s, p), grain: placeGrain(l, s, p), men: s.regions[p.region] === f ? { now, most: mostMen(l, p.region, tax), grows: growth(l, p.region, now, tax) } : { now: 0, most: 0, grows: 0 },
     offers: trained(f).map(offer), training: inTraining(s, p).map(t => ({ ...t, turnsLeft: t.ready - s.turn })), slots: slotsOf(s, p), ...site(l, s, p), roads: roadsFrom(l, s, p),
     // What will really join, and what that costs. Only when nobody can: what all of it would take.
-    refill: worn.length ? { coin: done?.coin ?? coin, men: done?.men ?? need, ...Object.fromEntries(Object.entries(done?.goods ?? all).filter(([, n]) => n)), units: able.map(u => u.id), ok: typeof ok === 'string' ? ok : done ? true : shortOf(l, s, p, able) } : null,
+    refill: worn.length ? { coin: done?.coin ?? coin, men: done?.men ?? need, ...Object.fromEntries(Object.entries(done?.goods ?? all).filter(([, n]) => n)), units: able.map(u => u.id), ...(done?.from.length && { from: done.from }), ok: typeof ok === 'string' ? ok : done ? true : shortOf(l, s, p, able) } : null,
     ...(kits && { equip: kits }), ...(everybody && { equipAll: everybody }), ...(smiths.length > 0 && { smiths }), ...(stores.length > 0 && { stores }),
   };
 }

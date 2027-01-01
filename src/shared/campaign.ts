@@ -239,6 +239,8 @@ export interface Economy {
   readonly taxes: Readonly<Partial<Record<SideId, TaxLevel>>>;
   /** Men who can still be recruited, by region id. Whoever holds the region draws on them. */
   readonly men: Readonly<Record<string, number>>;
+  /** Men a region has sent this turn to fill ranks in other regions (#439), by region id. Missing when none has, and in older saves. */
+  readonly sent?: Readonly<Record<string, number>>;
   /** By id, smallest first. */
   readonly training: readonly Training[];
   /** What stands in a place, where that is no longer what every campaign begins with (#352). Missing in older saves. Ask `city`, never read it. */
@@ -682,6 +684,8 @@ export type CampaignOrder =
   | { readonly kind: 'parley'; readonly heir: HeirId; readonly say: 'spare' | 'join' }
   /** He keeps a promise that is open and can be kept now (`PromiseView.may`). */
   | { readonly kind: 'honor'; readonly heir: HeirId }
+  /** Before the pending battle: his army falls back, he gives the city up, or he calls his own attack off. It costs ground and no men (Eric, Jan 1, #439). Ask `CampaignApi.withdrawing` first. */
+  | { readonly kind: 'withdraw' }
   /** How the pending battle ended. winner -1 is a draw. */
   | { readonly kind: 'battle'; readonly winner: Side | -1; readonly units: readonly [readonly UnitOutcome[], readonly UnitOutcome[]] }
   /** Ends the pending sea battle. `played`: how the player fought it. Without it the engine settles it, always the same way for the same battle. */
@@ -902,7 +906,7 @@ export interface CityView {
   /** What the foundry and forge here make next turn, and why one stands still, in plain words. */
   readonly smiths?: readonly { readonly building: 'foundry' | 'forge'; readonly makes: Goods; readonly uses: Goods; readonly why?: string; readonly full?: true }[];
   /** What making up all losses here costs, or null when nobody here has any. */
-  readonly refill: { readonly coin: number; readonly men: number; readonly units: readonly number[]; readonly bronze?: number; /** Out of the stores for men who join units with a kit (#359). */ readonly arms?: number; readonly armor?: number; readonly ok: true | string } | null;
+  readonly refill: { readonly coin: number; readonly men: number; readonly units: readonly number[]; readonly bronze?: number; /** Out of the stores for men who join units with a kit (#359). */ readonly arms?: number; readonly armor?: number; /** Of the men it needs, those who come from other regions of his, by the name of the capital, nearest first (#439). Missing when none do. */ readonly from?: readonly { readonly name: string; readonly men: number }[]; readonly ok: true | string } | null;
   /** Its stores, what they gain or lose next turn, and what is on the road to it (#257). */
   readonly stores?: readonly { readonly good: Good; readonly now: number; readonly change: number; readonly coming: number }[];
 }
@@ -960,6 +964,12 @@ export type OrderResult =
   | { readonly ok: true; readonly state: CampaignState; readonly events: readonly CampaignEvent[] }
   /** Refused; the state has not changed. `reason` is plain words, ready to show. */
   | { readonly ok: false; readonly reason: string };
+
+/**
+ * What `withdraw` does now (#439). `way`: his army falls back, he gives up the capital or town `place`, or he calls off his own attack.
+ * `to`: the cities of his that men get to, by name. Empty when they stay in the field. `ok`: why it cannot be done, in plain words.
+ */
+export interface WithdrawOffer { readonly way: 'fallBack' | 'giveUp' | 'callOff'; readonly place?: PlaceId; readonly men: number; readonly to: readonly string[]; readonly ok: true | string }
 
 /** What settling the pending battle without playing it brings (Eric, Dec 24). Offered for a battle that one side cannot win, and from #326 for every land battle. */
 export interface SettleOffer {
@@ -1223,6 +1233,8 @@ export interface CampaignApi {
   battleSite?(s: CampaignState): BattleSite | null;
   /** How the pending battle can be settled without playing it, or null when none is pending or it has to be fought. May be missing: an engine without it never offers it. */
   settling?(s: CampaignState): SettleOffer | null;
+  /** What leaving the pending battle before it begins brings (#439), or null when none is pending. May be missing, as `settling` may. */
+  withdrawing?(s: CampaignState): WithdrawOffer | null;
   /** Who leads an army: "General Theron", or "Captain Nikandros" for one without a general. The same army keeps its captain. */
   leader(a: Pick<CampaignArmy, 'id' | 'faction' | 'units' | 'captain'>): string;
   /** The player's treasury, taxes and accounts. */

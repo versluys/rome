@@ -56,7 +56,7 @@ import { FACTION_NAMES, type CampaignArmy, type CampaignOrder, type CampaignStat
 import { armyById, enemies, farBigger, fitMen, strongest, withArmy } from './armies';
 import { leaderOf, led, named } from './commanders';
 import { forces } from './forces';
-import { battleArmies, battleWalls, settle } from './battles';
+import { battleArmies, battleWalls, settle, withdraw, withdrawing } from './battles';
 import { construct, idlePlaces } from './buildings';
 import { knowWalls } from './built';
 import { realm, warn, withEconomy } from './economy';
@@ -137,8 +137,8 @@ export const createCampaign: CreateCampaign = world => {
     };
     if (isOut(s, s.player)) return no('This campaign is lost. Load an earlier save, or begin a new one.');
     if (s.seaBattle && o.kind !== 'seaBattle') return no(o.kind === 'battle' ? 'The battle that waits is at sea. No armies have met.' : 'Two fleets have met. Settle that battle first.');
-    if (o.kind === 'battle') {
-      const done = settle(land(s), s, o, news);
+    if (o.kind === 'battle' || o.kind === 'withdraw') {
+      const done = o.kind === 'battle' ? settle(land(s), s, o, news) : withdraw(land(s), s, news);
       // The end of the turn may have stopped halfway for this battle. Whoever was still to march goes on now.
       return typeof done === 'string' ? no(done) : yes(walkOn(land(s), done, news, false));
     }
@@ -260,6 +260,7 @@ export const createCampaign: CreateCampaign = world => {
     battleWalls,
     battleSite: s => battleSite(world, s),
     settling: s => settling(land(s), fitMen(s)),
+    withdrawing: s => withdrawing(land(s), fit(s)),
     leader: leaderOf,
     realm(given) { const s = withEconomy(land(given), fitMen(given)); return { ...realm(land(s), s), idle: idlePlaces(land(s), s) }; },
     city: (s, place) => city(land(s), withEconomy(land(s), fitMen(s)), place),
