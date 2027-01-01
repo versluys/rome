@@ -126,11 +126,11 @@ export function stirred(l: Land, was: CampaignState, start: CampaignState, o: Ca
   for (const h of siblings(start)) {
     let about: { readonly about: LetterAbout; readonly place?: PlaceId; readonly vow?: Vow } | undefined;
     const before = promiseTo(was, h);
-    // Beaten in the field. With the heir there in person the two can speak.
+    // Beaten in the field, or the heir in person behind a wall. With the heir there the two can speak. What the fall of a city weighs comes below.
     const met = o.kind === 'battle' && o.winner !== -1 ? fighters(l, was) : null, mine = met ? met.findIndex(side => side[0]!.faction === me) : -1;
-    if (met && mine >= 0 && o.kind === 'battle' && o.winner === mine && met[1 - mine]![0]!.faction === h && met[1 - mine]!.some(x => x.id)) {
-      const person = met[1 - mine]!.some(x => x.units.some(u => isHeirself(was, h, u))), b = was.battle!;
-      s = moved(s, h, person ? GRUDGE.beaten : GRUDGE.skirmish);
+    if (met && mine >= 0 && o.kind === 'battle' && o.winner === mine && met[1 - mine]![0]!.faction === h) {
+      const his = met[1 - mine]!, person = his.some(x => x.units.some(u => isHeirself(was, h, u))), b = was.battle!;
+      s = moved(s, h, person ? GRUDGE.beaten : his.some(x => x.id) ? GRUDGE.skirmish : 0);
       if (person) {
         about = { about: 'beaten', ...(b.place && { place: b.place }) };
         if (!allied(s, me, h)) s = withParleys(s, [...(s.parleys ?? []).filter(p => p.heir !== h), { heir: h, hex: b.hex, since: s.turn, until: s.turn + PARLEY.turns - 1 }].sort((a, c) => (a.heir < c.heir ? -1 : 1)));

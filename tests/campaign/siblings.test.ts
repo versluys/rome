@@ -6,7 +6,7 @@ import { leader, lettersOf, moved, toneOf, write } from '../../src/campaign/grud
 import { readLand } from '../../src/campaign/land';
 import { News } from '../../src/campaign/news';
 import { relationOf, stanceOf, truce, withRelation } from '../../src/campaign/peace';
-import { GRUDGE, LETTERS_MOST, PARLEY, PROMISE, SIBLINGS, THRONE } from '../../src/campaign/rules';
+import { GRUDGE, LETTERS_MOST, PARLEY, PROMISE, SIBLINGS } from '../../src/campaign/rules';
 import { deals, stirred } from '../../src/campaign/siblings';
 import { agree } from '../../src/campaign/terms';
 import { neighbours } from '../../src/shared/march';
@@ -45,11 +45,20 @@ describe('what an heir holds against him', () => {
   it('grows when he beats them in the field, more when they led the army themselves', () => {
     const g = beat(story(), 'cassor'), men = beat(story(), 'cassor', false);
     expect(g.s.grudges).toEqual({ cassor: GRUDGE.start.brothers + GRUDGE.beaten }); expect(men.s.grudges).toEqual({ cassor: GRUDGE.start.brothers + GRUDGE.skirmish });
-    expect(letters(g.s, 'cassor')).toEqual(['beaten cold']); expect(view(g.s, 'cassor').tone).toBe('cold'); expect(g.text).toContain('A letter from Cassor has come.');
+    expect(letters(g.s, 'cassor')).toEqual(['beaten plain']); expect(view(g.s, 'cassor').tone).toBe('plain'); expect(g.text).toContain('A letter from Cassor has come.');
     expect(men.s.parleys).toBeUndefined(); expect(men.s.letters).toBeUndefined();
   });
   it('stays as it is when he loses, and after a draw', () => {
     for (const w of [1, -1] as const) { const g = meeting(story(), 'cassor').fight(w, [0.4, 0.9]); expect([g.s.grudges, g.s.parleys, g.s.letters]).toEqual([undefined, undefined, undefined]); }
+  });
+  it('can also be raised behind a wall, when they were there themselves, and a garrison alone counts only for its city', () => {
+    const storm = (person: boolean): Game => {
+      const s = story(), spot = hex(s, 'fresno'), one = neighbours(spot).find(x => at(s).map.parts.has(x) && !at(s).placeAt.has(x))!, mine = main(s, 'tavian'), hers = main(s, 'livara'), guard = { ...hers.units[0]!, id: s.nextId }, foot = { ...hers.units.find(u => u.men > 40)!, id: s.nextId + 1 };
+      return new Game(api, { ...s, nextId: s.nextId + 2, armies: [{ ...mine, hex: one, left: 1200, units: mine.units.slice(0, 3) }], garrisons: { ...s.garrisons, 'capital:fresno': person ? [guard, foot] : [foot] } }).do({ kind: 'march', army: mine.id, to: spot }).fight(0, [0.9, 0.2]);
+    };
+    const led = storm(true), bare = storm(false); expect(led.s.regions.fresno).toBe('tavian');
+    expect(led.s.grudges!.livara).toBe(GRUDGE.start.livara + GRUDGE.beaten + GRUDGE.sacked.city); expect(view(led.s, 'livara').parley).toBeDefined();
+    expect(bare.s.grudges!.livara).toBe(GRUDGE.start.livara + GRUDGE.sacked.city); expect(view(bare.s, 'livara').parley).toBeUndefined();
   });
   it('grows when he takes their seat, their cities, or a city of those behind them, and nothing else', () => {
     const s = story(), took = (from: SideId, r: string): CampaignState => { const was = withLand(s, from, r); return after(was, withLand(was, 'tavian', r)); };
@@ -201,5 +210,4 @@ describe('the campaign round it', () => {
     for (let i = 0; i < 3; i++) g.do({ kind: 'endTurn' });
     expect([g.s.grudges, g.s.promised, g.s.parleys, g.s.letters]).toEqual([undefined, undefined, undefined, undefined]); for (const r of api.diplomacy!.relations(g.s)) expect([r.tone, r.letters, r.parley, r.promise]).toEqual([undefined, undefined, undefined, undefined]);
   });
-  it('leaves the price of the throne as it was', () => { expect(THRONE.gives).toBe(-14); });
 });

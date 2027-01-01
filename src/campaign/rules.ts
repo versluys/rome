@@ -505,7 +505,7 @@ export const THRONE = { gives: -14, strong: 200, leans: 5, seatless: 5, gets: 10
  */
 export const GRUDGE = {
   start: { livara: 2, brothers: 4 }, beaten: 3, skirmish: 1, sacked: { seat: 4, city: 2, town: 1, backer: 1 }, broken: 6, spared: -3, home: -1, joined: -2, kept: -6, truce: -2, least: -4, most: 18,
-  tones: { warm: 0, plain: 6, cold: 11 }, leans: { warm: 2, cold: -3, silent: -8 },
+  tones: { warm: 0, plain: 7, cold: 11 }, leans: { warm: 2, cold: -3, silent: -8 },
 } as const;
 /** Speaking to an heir he has beaten (#420): for so many turns, that one included, and what the promise and the lost battle weigh beside all that weighs in a treaty. First guesses. */
 export const PARLEY = { turns: 2, vow: 12, beaten: 3 } as const;
