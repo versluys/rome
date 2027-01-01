@@ -14,12 +14,18 @@ export const OFFICERS: Readonly<Record<FactionCode, readonly string[]>> = {
 /**
  * Who leads the armies on the campaign map (#321). A general takes the next name of its faction and keeps it for
  * life, so no name comes back while the list lasts. Also the Lead's draft in the same blends, and Eric's to edit.
+ * The first three of each have a painting (src/ui/faces.ts). Men and women both lead (Eric, Jan 1, from his portraits).
+ * New names go at the end: a save counts how many of its list are taken.
  */
 export const GENERALS: Readonly<Record<FactionCode, readonly string[]>> = {
-  valley: ['Aurelio', 'Marcelo', 'Octavio', 'Silvano', 'Fabiano', 'Leandro', 'Horacio', 'Adriano', 'Renato', 'Caetano', 'Emilio', 'Valentin'],
-  basin: ['Theron', 'Ganzorig', 'Kallias', 'Bayar', 'Xanthos', 'Erden', 'Philon', 'Tomor', 'Aristion', 'Chuluun', 'Androkles', 'Naran'],
-  southland: ['Bahram', 'Sandoval', 'Idris', 'Behzad', 'Ximeno', 'Navid', 'Rashid', 'Ibarra', 'Arash', 'Faris', 'Omid', 'Nasir'],
-  cascadia: ['Torvald', 'Segomar', 'Hakon', 'Catumar', 'Steinar', 'Litavic', 'Asmund', 'Viridmar', 'Gunnar', 'Cavarin', 'Arnvid', 'Toutomar'],
+  valley: ['Aurelio', 'Marcelo', 'Lucia', 'Silvano', 'Fabiano', 'Leandro', 'Horacio', 'Adriano', 'Renato', 'Caetano', 'Emilio', 'Valentin',
+    'Octavio', 'Camila', 'Bruno', 'Ignacio', 'Flavia', 'Rodrigo', 'Esteban', 'Claudia', 'Justo', 'Beatriz', 'Maximo', 'Tulio'],
+  basin: ['Theron', 'Saran', 'Kallias', 'Bayar', 'Xanthos', 'Erden', 'Philon', 'Tomor', 'Aristion', 'Chuluun', 'Androkles', 'Naran',
+    'Ganzorig', 'Ianthe', 'Batu', 'Nikias', 'Oyuna', 'Lysander', 'Temulen', 'Demetrios', 'Chagan', 'Kleio', 'Jochi', 'Zenon'],
+  southland: ['Bahram', 'Leonor', 'Soraya', 'Behzad', 'Ximeno', 'Navid', 'Rashid', 'Ibarra', 'Arash', 'Faris', 'Omid', 'Nasir',
+    'Sandoval', 'Idris', 'Laleh', 'Farhad', 'Mencia', 'Tariq', 'Roxana', 'Gaspar', 'Mahsa', 'Rostam', 'Elvira', 'Khalid'],
+  cascadia: ['Torvald', 'Segomar', 'Sigrun', 'Catumar', 'Steinar', 'Litavic', 'Asmund', 'Viridmar', 'Gunnar', 'Cavarin', 'Arnvid', 'Toutomar',
+    'Hakon', 'Astrid', 'Cingetor', 'Ragnar', 'Veleda', 'Halfdan', 'Ingrid', 'Vindorix', 'Leif', 'Solveig', 'Sedullo', 'Thora'],
 };
 /** Captains after the six officers above, for a faction with many armies. */
 export const MORE_CAPTAINS: Readonly<Record<FactionCode, readonly string[]>> = {

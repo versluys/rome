@@ -93,6 +93,16 @@ describe('winning', () => {
     expect(look(port(s, 'basin')).s.victory).toEqual({ how: 'goal', turn: 1 });
     for (const f of FACTIONS) expect(!!api.standing!(fresh(f)).goal).toBe(f === 'basin');
   });
+  it('for an heir is Gabriel, his seat and the land Aquilar had, and there is no other way (Eric, Jan 1)', () => {
+    const s = api.newGame({ seed: 7, faction: 'valley', heir: 'tavian', story: true }), mine = Object.keys(s.regions).filter(r => s.regions[r] === 'tavian'), others = Object.keys(s.regions).filter(r => s.regions[r] !== 'tavian' && r !== 'gabriel');
+    const own = (n: number, gabriel = true): CampaignState => { const all = new Set([...mine, ...(gabriel ? ['gabriel'] : []), ...others].slice(0, n)); return { ...s, regions: Object.fromEntries(Object.entries(s.regions).map(([r, f]) => [r, all.has(r) ? 'tavian' as const : f])) }; };
+    expect(api.standing!(s).goal).toMatchObject({ name: 'Gabriel', holder: 'council', need: WIN.withGoal, only: true });
+    expect(look(own(WIN.withGoal - 1)).s.victory).toBeUndefined();
+    const won = look(own(WIN.withGoal)); expect(won.s.victory).toEqual({ how: 'goal', turn: 1 });
+    expect(look(give(own(WIN.withGoal + 1), 'yuba', 'livara')).s.victory).toBeUndefined(); // without his seat
+    expect(look({ ...own(WIN.regions + 3, false), out: { southland: 1 } }).s.victory).toBeUndefined(); // the old way, without Gabriel
+    expect(look({ ...own(WIN.withGoal), yielded: { tavian: 'livara' } }).s.victory).toBeUndefined();
+  });
   it('is not for the others', () => {
     const s = holding(without(fresh('valley'), 'cascadia', 'basin'), 'basin', 30, 'southland');
     expect(look(s).s.victory).toBeUndefined();

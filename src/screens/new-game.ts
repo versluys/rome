@@ -1,12 +1,9 @@
 // New game: pick a faction, and for Aquilar an heir. The seed is made when the campaign starts, not asked for.
-import cassorFace from '../../assets/paintings/cassor-face.webp';
-import livaraFace from '../../assets/paintings/livara-face.webp';
-import tavianFace from '../../assets/paintings/tavian-face.webp';
 import { FACTION_NAMES, FACTIONS, HEIR_NAMES, type HeirId } from '../shared/campaign';
 import type { FactionCode } from '../shared/hexmap';
 import { h } from '../ui/aar/dom';
 import { EMBLEMS, LANDS } from './faction-pictures';
-import { HEIR_PICTURES } from './heir-pictures';
+import { FACES, HEIR_PICTURES } from './heir-pictures';
 import { button, explained, trouble, type Page } from './page';
 import { FACTION_FACTS } from './words';
 
@@ -28,13 +25,12 @@ const TO_WIN = [
   'How near you are stands under Victory, on the page of your realm. After a win you may play on.',
 ].join('\n');
 const STORY_WIN = [
-  `Regions\tHold half of all regions, your own seat among them, once ${FACTION_NAMES.basin}, ${FACTION_NAMES.southland} or ${FACTION_NAMES.cascadia} is eliminated. A beaten heir does not count for this.`,
+  `Winning\tHold Gabriel, your own seat and as many regions as ${FACTION_NAMES.valley} had before it broke apart, all at the same time. The regions of your allies count.`,
   'Losing\tYou lose when you hold no capital and have no army left.',
   'The council\tIt holds Gabriel and sends nobody out. Everybody begins at peace with it.',
+  'How near you are stands under Victory, on the page of your realm. After a win you may play on.',
 ].join('\n');
 const HEIRS = Object.keys(HEIR_NAMES) as HeirId[];
-/** The heirs' faces, cut small for the row under the factions. */
-const FACES: Readonly<Record<HeirId, string>> = { tavian: tavianFace, livara: livaraFace, cassor: cassorFace };
 /** Only this faction picks an heir (Eric, Dec 21). */
 export const picksHeir = (f: FactionCode | undefined): boolean => f === 'valley';
 

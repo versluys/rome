@@ -1,5 +1,6 @@
 // The panels over the map (#306): which one is open, and what happens after an order. An order goes to the engine
 // at once, and the page is drawn anew in place from what the engine says then.
+import { h } from '../ui/aar/dom';
 import type { Kit } from '../shared/battle';
 import { BUILDINGS, FACTION_NAMES, type Building, type CampaignEvent, type CampaignUnit, type CampaignView, type ForceView, type HouseOrder, type PlaceId, type RelationView, type RoadView, type SideId, sidesOf } from '../shared/campaign';
 import { armiesPage } from './armies';
@@ -10,6 +11,7 @@ import { eliteOf, nearest } from './elites';
 import type { Question } from './dialog';
 import { holding, holdings, many, num } from './household';
 import type { Page } from './page';
+import { FACES } from './heir-pictures';
 import { realmPage } from './realm';
 import { kitOf, listed, type Piece } from './smiths';
 import { tradeOf } from './trade';
@@ -68,6 +70,8 @@ export class House {
   private reading: { readonly about: About | null; readonly by: SideId | null; readonly shown: number } = { about: null, by: null, shown: LINES };
   /** The offers he is putting together. */
   private drafts = new Map<SideId, Draft>();
+  /** Whose earlier letters are unfolded (#420). */
+  private earlier: ReadonlySet<SideId> = new Set();
   /** What is unfolded in that window, and the empty town he picked. Kept while he looks at a city. */
   private unfolded: ReadonlySet<string> = new Set();
   private empty: PlaceId | null = null;
@@ -92,7 +96,7 @@ export class House {
     this.toWindow('arsenal');
   }
   /** The window with the other factions (#378). */
-  treaties(): void { this.answer = null; this.drafts.clear(); this.clear(); this.toWindow('treaties'); }
+  treaties(): void { this.answer = null; this.drafts.clear(); this.earlier = new Set(); this.clear(); this.toWindow('treaties'); }
   /** The news of the whole campaign (#382), from the newest. */
   news(): void { this.reading = { about: null, by: null, shown: LINES }; this.clear(); this.toWindow('news'); }
   private toWindow(win: Window, back?: string): void {
@@ -220,7 +224,8 @@ export class House {
     if (!book) return this.housePage(view);
     return treatiesPage({
       player: view.state().player, book, places: view.books.places(), answer: this.answer, wrong: this.wrong, order: o => this.order(o),
-      draft: f => this.drafts.get(f) ?? EMPTY, change: (f, d, see) => { this.drafts.set(f, d); this.draw(see); }, war: r => void this.war(r),
+      draft: f => this.drafts.get(f) ?? EMPTY, change: (f, d, see) => { this.drafts.set(f, d); this.draw(see); }, war: r => void this.war(r), face: who => h('img', { src: FACES[who], alt: '' }),
+      earlier: this.earlier, fold: f => { const open = new Set(this.earlier); if (!open.delete(f)) open.add(f); this.earlier = open; this.draw(); },
       ...(view.showHex && { show: (hex: string) => { this.clear(); this.ui.leave(); view.showHex!(hex); } }),
     });
   }
@@ -236,6 +241,9 @@ export class House {
     // Whoever gave up the throne and goes to war with the holder of the city that makes it his again hears what taking it means.
     const sworn = this.ui.view()?.books.diplomacy?.relations().find(x => x.ally?.claim?.holder === r.faction);
     if (sworn) body.push(`If you take ${sworn.ally!.claim!.name}, you claim the throne again. That is war with ${FACTION_NAMES[sworn.faction]} too, and a broken word.`);
+    // The promise of a treaty with the people of an heir's mother (#420). War breaks it after he has kept it, too.
+    const promised = r.faction === 'southland' && this.ui.view()?.books.diplomacy?.relations().find(x => x.promise?.vow === 'treaty' && x.promise.state !== 'broken');
+    if (promised) body.push(`You promised ${FACTION_NAMES[promised.faction]} a treaty with ${name}. This breaks it.`);
     if (await this.ui.ask({ title: mine ? 'Claim the throne again?' : r.ally ? 'End the alliance?' : `Declare war on ${name}?`, body, buttons: [{ value: 'yes', label: mine ? 'Claim the throne' : r.ally ? 'End the alliance' : r.bound ? 'Break the truce' : 'Declare war', look: 'danger' }] }) === 'yes') this.order({ kind: 'declare', on: r.faction }, r.faction);
   }
 

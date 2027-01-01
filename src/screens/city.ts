@@ -13,6 +13,7 @@ import { button, explained, keyed, type Page } from './page';
 import { roadsOf, type Paver } from './roads';
 import { armingOf, cap, kitChoice, kitLines, kitMarks, kitOf, kitsTold, listed, wanted, type Piece } from './smiths';
 import { storesOf, type TradeBook } from './trade';
+import { soldier } from './unit-pictures';
 
 export interface CityInput {
   readonly here: Holding;
@@ -107,7 +108,7 @@ export function cityPage(i: CityInput): Page {
     const go = keyed(button('Train', () => i.order({ kind: 'recruit', place: at.id, t: o.t, ...(with_.length > 0 && { kit }) }), 'main'), `train:${o.t}`);
     go.disabled = o.ok !== true || with_.some(k => k.ok !== true);
     go.setAttribute('aria-label', `Train ${unitLabel(o.t)}${with_.length ? ` with ${with_.map(k => k.piece).join(' and ')}` : ''}`);
-    return h('tr', {}, h('th', { scope: 'row' }, unitLabel(o.t), own.has(o) && h('small', { class: 'why', text: String(o.ok) }), ...(o.ok === true ? kitLines(o, i.kit, rows) : [])),
+    return h('tr', {}, h('th', { scope: 'row' }, soldier(o.t, at.faction), unitLabel(o.t), own.has(o) && h('small', { class: 'why', text: String(o.ok) }), ...(o.ok === true ? kitLines(o, i.kit, rows) : [])),
       h('td', { text: num(o.coin) }), bronze && h('td', { text: o.bronze ? num(o.bronze) : '' }), h('td', { text: num(o.men) }), h('td', { text: num(o.grain) }), h('td', { text: num(o.turns) }), h('td', {}, go));
   };
   const head = (text: string, tip: string) => h('th', { scope: 'col' }, term(text, tip, true));
@@ -172,7 +173,7 @@ export function cityPage(i: CityInput): Page {
       b.setAttribute('aria-label', `Send the ${name} home`);
       const on = i.picked.has(u.id), who = keyed(button('', () => i.pick(on ? picked.filter(x => x !== u).map(x => x.id) : [...picked, u].map(x => x.id)), `who${on ? ' on' : ''}`), `pick:${u.id}`);
       who.setAttribute('aria-pressed', String(on));
-      who.append(h('span', {}, name, h('small', { text: `${u.name.includes(unitLabel(u.t)) ? '' : `${unitLabel(u.t)}, `}${u.men < full ? `${num(u.men)} of ${num(full)} men` : many(u.men, 'man', 'men')}` })), ...[eliteMark([u]), kitMarks([u])].filter((x): x is HTMLElement => !!x));
+      who.append(soldier(u.t, at.faction) || '', h('span', {}, name, h('small', { text: `${u.name.includes(unitLabel(u.t)) ? '' : `${unitLabel(u.t)}, `}${u.men < full ? `${num(u.men)} of ${num(full)} men` : many(u.men, 'man', 'men')}` })), ...[eliteMark([u]), kitMarks([u])].filter((x): x is HTMLElement => !!x));
       return h('li', { class: isElite(u) ? 'best' : '' }, who, b);
     })) : h('p', { text: 'Nobody guards it.' }));
   const brings = accounts(c.coin, c.grain);

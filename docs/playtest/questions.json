@@ -3712,6 +3712,54 @@
         }
       ]
     },
+    "434": {
+      "changed": [
+        "In the civil war, an heir you beat in battle can be spoken to for two turns, under Treaties. Let them go, or offer what they want for the throne.",
+        "You can keep or break what you promised, and they remember.",
+        "The heirs write you letters. How they feel shows only in how they write."
+      ],
+      "watch": [
+        "Add ?story to the address and play Tavian. Attack Cassor's own army, not only his cities, or you may never get to speak to him.",
+        "Read the letters as the war goes on. See if you notice when one turns cold."
+      ],
+      "questions": [
+        {
+          "id": "cold",
+          "type": "choice",
+          "ref": "watch.1",
+          "text": "Did you see it coming when an heir turned cold?",
+          "options": [
+            "Yes, from the letters",
+            "Only looking back",
+            "No, it came from nowhere",
+            "Nobody turned cold"
+          ]
+        },
+        {
+          "id": "parley",
+          "type": "choice",
+          "ref": "changed.0",
+          "text": "What did you do with an heir you had beaten?",
+          "options": [
+            "Let them go",
+            "Made them an ally",
+            "They refused",
+            "I never got to speak to one"
+          ]
+        },
+        {
+          "id": "voices",
+          "type": "choice",
+          "ref": "changed.2",
+          "text": "Do the three sound like your heirs?",
+          "options": [
+            "Yes",
+            "One does not",
+            "None do"
+          ]
+        }
+      ]
+    },
     "440": {
       "changed": [
         "Before a battle you can withdraw, give the city up, or call your own attack off. It costs ground and no men.",

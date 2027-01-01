@@ -116,10 +116,10 @@ describe('an ally', () => {
   it('counts for his victory, and is no longer counted when it is out', () => {
     const s = joined(), seat = standing(at(s), s).regions, hers = Object.values(s.regions).filter(x => x === 'livara').length;
     expect(seat).toMatchObject({ allies: hers, now: Object.values(s.regions).filter(x => x === 'tavian').length + hers });
-    const ids = Object.keys(s.regions), big = (x: CampaignState, by: SideId): CampaignState => ({ ...x, regions: { ...x.regions, ...Object.fromEntries(ids.filter(i => !['yuba', 'tejon', 'fresno', 'joaquin', 'robles'].includes(i)).slice(0, WIN.regions - 4 - 1).map(i => [i, by])), yuba: 'tavian' }, out: { cascadia: 1 } });
+    const ids = Object.keys(s.regions), big = (x: CampaignState, by: SideId): CampaignState => ({ ...x, regions: { ...x.regions, ...Object.fromEntries(['gabriel', ...ids.filter(i => i !== 'gabriel' && story().regions[i] !== 'tavian' && story().regions[i] !== 'livara')].slice(0, WIN.withGoal - 4 - 3).map(i => [i, by])), yuba: 'tavian' } });
     const near = big(s, 'tavian'), alone = big(story(), 'tavian'), end = (x: CampaignState) => told(n => judge(at(x), x, x, n), x);
-    const count = standing(at(near), near).regions.now; expect(count).toBeGreaterThanOrEqual(WIN.regions); expect(count - standing(at(near), near).regions.allies!).toBeLessThan(WIN.regions);
-    expect(end(near).s.victory?.how).toBe('regions'); expect(end(alone).s.victory).toBeUndefined();
+    const count = standing(at(near), near).regions.now; expect(count).toBeGreaterThanOrEqual(WIN.withGoal); expect(count - standing(at(near), near).regions.allies!).toBeLessThan(WIN.withGoal);
+    expect(end(near).s.victory?.how).toBe('goal'); expect(end(alone).s.victory).toBeUndefined();
     const y = big(joined('tavian'), 'tavian'); expect(end({ ...y, regions: Object.fromEntries(ids.map(i => [i, 'tavian' as SideId])) }).s.victory).toBeUndefined(); expect(standing(at(y), y).yielded).toBe('livara');
   });
 });
@@ -172,9 +172,9 @@ describe('going back on it', () => {
   });
   it('and the win can come with it', () => {
     const s = joined('tavian'), rest = Object.keys(s.regions).filter(r => r !== 'gabriel' && s.regions[r] !== 'tavian'), n = Object.values(s.regions).filter(f => f === 'tavian').length;
-    const near = withRelation({ ...s, garrisons: { ...s.garrisons, 'capital:gabriel': [] }, out: { basin: 1 }, regions: { ...s.regions, ...Object.fromEntries(rest.slice(0, WIN.regions - 1 - n).map(r => [r, 'tavian'])) } } as CampaignState, 'tavian', 'council', { stance: 'war', since: 1 });
+    const near = withRelation({ ...s, garrisons: { ...s.garrisons, 'capital:gabriel': [] }, regions: { ...s.regions, ...Object.fromEntries(rest.slice(0, WIN.withGoal - 1 - n).map(r => [r, 'tavian'])) } } as CampaignState, 'tavian', 'council', { stance: 'war', since: 1 });
     const x = told(n => judge(at(near), near, take(at(near), near, city(near, 'capital:gabriel'), near.armies.find(a => a.faction === 'tavian')!, n), n), near).s;
-    expect(x.victory).toEqual({ how: 'regions', turn: 1 });
+    expect(near.victory).toBeUndefined(); expect(x.victory).toEqual({ how: 'goal', turn: 1 });
   });
   it('changes nothing in a campaign without the story', () => {
     const s = api.newGame({ seed: 3, faction: 'basin', peace: true }), r = api.apply(s, { kind: 'endTurn' });

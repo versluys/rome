@@ -81,6 +81,9 @@
 .sierra.sierra>:not(.room) .endcard .pic.land{object-position:78% 50%}
 /* The civil war begins at the cold hearth (#419). */
 .sierra.sierra>.sheet:has(>.coldhearth){background:linear-gradient(rgb(20 19 24/.45),rgb(20 19 24/.7)),url(../../assets/paintings/hearth-cold.webp) 50% 50%/cover fixed #141318}
+/* A won campaign ends at the same hearth, lit again. */
+.sierra.sierra>.sheet:has(>.hearthlit){background:linear-gradient(rgb(20 19 24/.3),rgb(20 19 24/.6)),url(../../assets/paintings/hearth-lit.webp) 50% 50%/cover fixed #141318}
+.sierra.sierra>:not(.room) .power .leader{flex:none;width:48px;height:48px;border:1px solid var(--gold);border-radius:50%;object-fit:cover}
 .sierra.sierra>:not(.room) .heirs .face{width:40px;height:40px;margin:-2px 0;border:1px solid var(--gold);border-radius:50%;object-fit:cover}
 .sierra.sierra>:not(.room) :is(.force,.post){border-radius:3px;background:var(--course);box-shadow:0 1px 0 rgb(255 245 224/.07)}
 .sierra.sierra>:not(.room) .force.led{background:linear-gradient(90deg,rgb(224 169 58/.13),transparent 60%),var(--course);box-shadow:inset 3px 0 0 var(--gold),0 1px 0 rgb(255 245 224/.07)}
