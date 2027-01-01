@@ -134,11 +134,12 @@ describe('the question before a war', () => {
     return questions[0]!;
   }
   const open = { vow: 'treaty', state: 'open', may: true } as const, warning = 'You promised Livara a treaty with Almadena. This breaks it.';
-  it('warns that it breaks an open promise of a treaty, whether or not it can be kept yet', async () => {
+  it('warns that it breaks a promise of a treaty, whether it can be kept yet or has been kept', async () => {
     expect(await asked('southland', open)).toEqual(['It begins next turn.', warning]);
     expect(await asked('southland', { ...open, may: 'You have no treaty with them.' })).toContain(warning);
+    expect(await asked('southland', { ...open, state: 'kept' })).toContain(warning);
   });
-  it('says nothing of it without an open promise, for another promise, or for another target', async () => {
-    for (const q of [await asked('southland'), await asked('southland', { ...open, state: 'kept' }), await asked('southland', { ...open, state: 'broken' }), await asked('southland', { ...open, vow: 'boran' }), await asked('cascadia', open)]) expect(q).toEqual(['It begins next turn.']);
+  it('says nothing of it without a promise, for a broken one, for another promise, or for another target', async () => {
+    for (const q of [await asked('southland'), await asked('southland', { ...open, state: 'broken' }), await asked('southland', { ...open, vow: 'boran' }), await asked('cascadia', open)]) expect(q).toEqual(['It begins next turn.']);
   });
 });

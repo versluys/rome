@@ -239,8 +239,8 @@ export class House {
     // Whoever gave up the throne and goes to war with the holder of the city that makes it his again hears what taking it means.
     const sworn = this.ui.view()?.books.diplomacy?.relations().find(x => x.ally?.claim?.holder === r.faction);
     if (sworn) body.push(`If you take ${sworn.ally!.claim!.name}, you claim the throne again. That is war with ${FACTION_NAMES[sworn.faction]} too, and a broken word.`);
-    // The promise of a treaty with the people of an heir's mother (#420).
-    const promised = r.faction === 'southland' && this.ui.view()?.books.diplomacy?.relations().find(x => x.promise?.state === 'open' && x.promise.vow === 'treaty');
+    // The promise of a treaty with the people of an heir's mother (#420). War breaks it after he has kept it, too.
+    const promised = r.faction === 'southland' && this.ui.view()?.books.diplomacy?.relations().find(x => x.promise?.vow === 'treaty' && x.promise.state !== 'broken');
     if (promised) body.push(`You promised ${FACTION_NAMES[promised.faction]} a treaty with ${name}. This breaks it.`);
     if (await this.ui.ask({ title: mine ? 'Claim the throne again?' : r.ally ? 'End the alliance?' : `Declare war on ${name}?`, body, buttons: [{ value: 'yes', label: mine ? 'Claim the throne' : r.ally ? 'End the alliance' : r.bound ? 'Break the truce' : 'Declare war', look: 'danger' }] }) === 'yes') this.order({ kind: 'declare', on: r.faction }, r.faction);
   }
