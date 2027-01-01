@@ -1,5 +1,3 @@
 # Can each heir win? (#419)
 
-**First answer, from few campaigns. The full measurement replaces this page.** In 8 campaigns with each heir over ten years nobody won and nobody was beaten: Tavian came to 12.1 regions, Livara to 13.6 and Cassor to 12.2 of the 27 it takes, allies counted. The same script won 8 of 8 campaigns with an undivided Aquilar, where the old simple script won none, so weak play alone does not explain it.
-
-These 8 seeds are also the ones the script was tuned on, so they flatter it if anything.
+**First answer. Comparisons with changed starts are still running and will complete this page.** In 30 campaigns of ten years with each heir nobody won: on average Tavian held 10.2 regions at the end, Livara 13.9 and Cassor 14.7 of the 27 it takes, allies counted, and the best single campaigns came to 18, 26 and 25. The same script won 10 of 12 campaigns with an undivided Aquilar, and 11 of 12 when that one began at war with Almadena and Morivik, where the old simple script won 0 of 12.
