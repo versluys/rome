@@ -147,9 +147,10 @@ export function stirred(l: Land, was: CampaignState, start: CampaignState, o: Ca
     const words = (s.broken ?? []).slice((was.broken ?? []).length).some(b => b.by === me && b.to === h), p = promiseTo(s, h), conquers = p?.vow === 'treaty' && p.broken === undefined && ((o.kind === 'declare' && o.on === backerOf('treaty')) || won.some(x => startedWith(was, x) === backerOf('treaty') && holderOf(was, x) === backerOf('treaty')));
     const late = begins && open(p) && mayKeep(l, s, p.vow) === true && mayKeep(l, was, p.vow) === true && s.turn - countsFrom(s, p) >= PROMISE.turns;
     if (words || conquers || late) {
-      if (p && (conquers || late || open(p))) s = forsake(s, p, news);
+      const gone = p && (conquers || late || open(p)) ? p : undefined; // one that was kept stays kept when another word is broken
+      if (gone) s = forsake(s, gone, news);
       s = moved(s, h, GRUDGE.broken);
-      about = { about: 'broken', ...(p?.broken === undefined && p && { vow: p.vow }) };
+      about = { about: 'broken', ...(gone && { vow: gone.vow }) };
     }
     // A truce that ran to its end, and nobody broke it.
     else if (begins && stanceOf(was, me, h) === 'truce' && stanceOf(s, me, h) === 'peace' && relationOf(s, me, h)?.war === undefined && !allied(s, me, h)) s = moved(s, h, GRUDGE.truce);

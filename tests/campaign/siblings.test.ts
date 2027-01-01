@@ -182,6 +182,9 @@ describe('a promise', () => {
   it('is broken by war on the one he gave it to', () => {
     const g = sworn('cassor'), n = g.s.grudges!.cassor!; g.s = { ...g.s, armies: g.s.armies.filter(a => a.faction === 'cassor') }; g.do({ kind: 'declare', on: 'cassor' });
     expect(view(g.s, 'cassor').promise!.state).toBe('broken'); expect(g.s.broken).toHaveLength(1); expect(g.s.grudges!.cassor).toBe(n + GRUDGE.broken); expect(relationOf(g.s, 'tavian', 'cassor')!.war).toBe(2);
+    expect(lettersOf(g.s, 'cassor').at(-1)).toMatchObject({ about: 'broken', vow: 'ruling' });
+    const k = sworn('cassor'); k.s = { ...withLand(k.s, 'tavian', 'gabriel'), armies: k.s.armies.filter(a => a.faction === 'cassor') }; k.do({ kind: 'honor', heir: 'cassor' }).do({ kind: 'declare', on: 'cassor' }); // the promise was kept, the alliance is not
+    expect(view(k.s, 'cassor').promise!.state).toBe('kept'); expect(lettersOf(k.s, 'cassor').at(-1)!.about).toBe('broken'); expect(lettersOf(k.s, 'cassor').at(-1)!.vow).toBeUndefined();
   });
 });
 
