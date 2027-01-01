@@ -200,6 +200,7 @@ export const createCampaign: CreateCampaign = world => {
     if (o.kind === 'recall') { const done = recall(land(s), s, o.envoy); return typeof done === 'string' ? no(done) : yes(done); }
     if (o.kind === 'answer') { const done = answer(land(s), s, o.envoy, o.yes, news); return typeof done === 'string' ? no(done) : yes(done); }
     if (o.kind === 'offer') { const done = offer(land(s), s, o.envoy, o.terms, news); return typeof done === 'string' ? no(done) : yes(done); }
+    if (o.kind === 'parley' || o.kind === 'honor') return no('There is nobody to speak to.'); // the rules come with #420
     const a = own(s, o.army);
     if (typeof a === 'string') return no(a);
     if (o.kind === 'stand') {

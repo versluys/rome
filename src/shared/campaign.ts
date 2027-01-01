@@ -317,6 +317,25 @@ export interface Envoy {
 /** Somebody who declared war while a truce held. Everybody remembers it for some years. */
 export interface BrokenWord { readonly by: SideId; readonly to: SideId; readonly turn: number }
 
+// ---- The siblings (#420). Only in a campaign of the story. Every field is optional: a campaign saved before it holds none of them. ----
+
+/**
+ * What the player promises a beaten brother or sister so that they join him (Eric's draft, `lore/2026-12-28-chapter-one.md`, "agreed"):
+ * `ruling`: to strike the ruling that erased Cassor. `treaty`: to Livara, a treaty with Almadena instead of conquest. `boran`: to Tavian, to free Boran.
+ */
+export type Vow = 'ruling' | 'treaty' | 'boran';
+export const VOW_OF: Readonly<Record<HeirId, Vow>> = { cassor: 'ruling', livara: 'treaty', tavian: 'boran' };
+/** A promise of the player to an heir. It is open while neither `kept` nor `broken` is set; both are turns. */
+export interface Promised { readonly to: HeirId; readonly vow: Vow; readonly made: number; readonly kept?: number; readonly broken?: number }
+/** An heir the player has just beaten in the field, who can be spoken to there without an envoy. `until`: the last turn for it. */
+export interface Parley { readonly heir: HeirId; readonly hex: string; readonly since: number; readonly until: number }
+/** How an heir writes to the player. It is all he ever learns of the grudge: no number is shown anywhere, and no tooltip speaks of one (Eric, Dec 28). */
+export type Tone = 'warm' | 'plain' | 'cold' | 'silent';
+/** What a letter is about. `turned`: their tone has changed since the last one. */
+export type LetterAbout = 'beaten' | 'spared' | 'sacked' | 'promised' | 'kept' | 'broken' | 'joined' | 'waiting' | 'turned';
+/** A letter of an heir to the player. The engine says who, when, how and why; the words are written in the screens. */
+export interface Letter { readonly id: number; readonly from: HeirId; readonly turn: number; readonly tone: Tone; readonly about: LetterAbout; /** The place it speaks of. */ readonly place?: PlaceId; readonly vow?: Vow }
+
 // ---- Ships (spiral 5, #316, first slice). Every field is optional: a campaign where nobody has built a ship holds none of them. ----
 
 /** One squadron of warships, bought like a unit of soldiers. */
@@ -574,6 +593,12 @@ export interface CampaignState {
   readonly slighted?: Readonly<Partial<Record<SideId, number>>>;
   /** Against whom the player has sent an ally while he had no war with them himself, and when: they hold it against him for a while (#427). */
   readonly goaded?: Readonly<Partial<Record<SideId, number>>>;
+  /** What each other heir holds against the player, in whole numbers, more is worse (#420). Secret: no view, event, letter or `Reason` may give it away as a number. */
+  readonly grudges?: Readonly<Partial<Record<HeirId, number>>>;
+  readonly promised?: readonly Promised[];
+  readonly parleys?: readonly Parley[];
+  /** By id, smallest first. The engine keeps only the last ones. */
+  readonly letters?: readonly Letter[];
   /** The last turn each of the others sent the player an envoy (#378). Ask `DiplomacyApi`, never read it. */
   readonly approached?: Readonly<Partial<Record<SideId, number>>>;
   /** Set once, and kept while he plays on after it (#344). */
@@ -653,6 +678,10 @@ export type CampaignOrder =
   | { readonly kind: 'answer'; readonly envoy: number; readonly yes: boolean }
   /** Names the city an heir who has given up the throne for the player is to take (#427), or none any more. Its own generals gather and march when they expect to win. */
   | { readonly kind: 'call'; readonly ally: SideId; readonly place: PlaceId | null }
+  /** To an heir he has beaten in the field and can still speak to there (`RelationView.parley`). `spare`: lets them and their men go, and asks nothing. `join`: they give up the throne for him, against the promise that is theirs (`VOW_OF`). */
+  | { readonly kind: 'parley'; readonly heir: HeirId; readonly say: 'spare' | 'join' }
+  /** He keeps a promise that is open and can be kept now (`PromiseView.may`). */
+  | { readonly kind: 'honor'; readonly heir: HeirId }
   /** How the pending battle ended. winner -1 is a draw. */
   | { readonly kind: 'battle'; readonly winner: Side | -1; readonly units: readonly [readonly UnitOutcome[], readonly UnitOutcome[]] }
   /** Ends the pending sea battle. `played`: how the player fought it. Without it the engine settles it, always the same way for the same battle. */
@@ -677,7 +706,7 @@ export type SeaOrder =
   | { readonly kind: 'detach'; readonly fleet: number; readonly ships: readonly number[] };
 
 /** Orders that keep house: nobody walks far and no battle comes of them. `muster` sends men out of a place under a captain, or a general who is among them. The panels over the map give these. */
-export type HouseOrder = Extract<CampaignOrder, { kind: 'muster' | 'tax' | 'recruit' | 'cancel' | 'refill' | 'disband' | 'buyGrain' | 'trade' | 'erect' | 'abandon' | 'grow' | 'pave' | 'equip' | 'declare' | 'envoy' | 'recall' | 'offer' | 'answer' | 'call' }>;
+export type HouseOrder = Extract<CampaignOrder, { kind: 'muster' | 'tax' | 'recruit' | 'cancel' | 'refill' | 'disband' | 'buyGrain' | 'trade' | 'erect' | 'abandon' | 'grow' | 'pave' | 'equip' | 'declare' | 'envoy' | 'recall' | 'offer' | 'answer' | 'call' | 'parley' | 'honor' }>;
 
 /**
  * How much the player knows of another faction's army (Eric, Dec 23: the fog of war is real). An army he
@@ -1068,6 +1097,8 @@ export interface SeaApi {
 /** Every function is pure: same input, same output, and the state passed in is never changed. */
 /** Why a faction leans to yes or no, in plain words. `leans`: above 0 to yes, below to no. The screens show the words, and never the number. */
 export interface Reason { readonly text: string; readonly leans: number }
+/** A promise of his to an heir. `may`: whether he can keep it now, or in plain words what it still takes. `turns`: how many he has left before it counts as broken, this one included; missing while it cannot run out. */
+export interface PromiseView { readonly vow: Vow; readonly state: 'open' | 'kept' | 'broken'; readonly may: true | string; readonly turns?: number }
 /** Something that runs between the player and another faction for some turns. `words`: as he reads it. `turns`: how many are left, this one included. */
 export interface PactView { readonly mine: boolean; readonly words: string; readonly turns: number; /** For metal they promised him: why no load of theirs sets out for him at the end of this turn. */ readonly note?: string }
 /** A mouth that can be part of an offer now. `mine`: he opens it to them; else they open it to him. */
@@ -1099,6 +1130,14 @@ export interface RelationView {
   readonly brings?: { readonly envoy: number; readonly at: PlaceId; readonly hex: string; readonly words: readonly string[]; readonly turns: number; /** Why he cannot say yes now. */ readonly may: true | string };
   /** Both are heirs with a claim, so the throne can be part of an offer. */
   readonly throne?: true;
+  /** How an heir writes to him now (#420). Missing for everybody else. */
+  readonly tone?: Tone;
+  /** Their letters to him, the newest first. */
+  readonly letters?: readonly Letter[];
+  /** He has beaten them in the field and can speak to them there. `turns`: for how long, this one included. `join`: whether they would give up the throne for the promise `vow`, or in plain words why not. */
+  readonly parley?: { readonly hex: string; readonly turns: number; readonly vow: Vow; readonly join: true | string };
+  /** What he has promised them. */
+  readonly promise?: PromiseView;
   /** They are allies (#427). `yields`: who gave up the throne for the other. */
   readonly ally?: {
     readonly yields: 'they' | 'you';
