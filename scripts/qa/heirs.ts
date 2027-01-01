@@ -47,7 +47,7 @@ const apart = (a: string, b: string): number => { const [q, r] = a.split(',').ma
 const WORDS: Record<string, number> = { nobody: 0, 'a handful of men': 20, 'a few dozen men': 80, 'one or two hundred men': 200, 'a few hundred men': 400, 'several hundred men': 750, 'about a thousand men': 1200, 'well over a thousand men': 2000, 'thousands of men': 3500 };
 
 /** What changes how he plays. Tuned on seeds 1 to 20 only. */
-export const WAY = { sure: 0.85, seatSure: 0.8, guardHexes: 12, horizon: 12, region: 60, keep: 250, market: 11, throneMost: 1800, starve: 0.85, waits: 160, others: 9, gabriel: 600, big: 650, relief: 10, throneFrom: 1100, mend: 0.6, dare: 0.2, bored: 5, rivalSeat: 4000, seat: 1800, kills: 0.8, chase: 1, courtFrom: 3, courtMight: 0, both: false, buyThrone: true, truces: true };
+export const WAY = { sure: 0.85, seatSure: 0.8, guardHexes: 12, horizon: 12, region: 60, keep: 250, market: 11, throneMost: 1800, starve: 0.85, waits: 160, others: 9, gabriel: 600, big: 650, relief: 10, throneFrom: 1100, mend: 0.6, dare: 0.2, bored: 5, rivalSeat: 4000, seat: 1800, kills: 0.8, chase: 1, courtFrom: 3, courtMight: 0, both: false, spent: 0.6, far: 0.5, buyThrone: true, truces: true };
 
 /** Says with --why what he leaves alone. */
 const WHY = { on: process.argv.includes('--why') };
@@ -159,19 +159,21 @@ export function playNew(who: Who, seed: number, turns: number, tell?: (line: str
   };
 
   // ---- Treaties ----
+  /** His main army stands in their land or at its edge. Peace would shut it in there. */
+  const inLand = (f: SideId): boolean => mine().some(a => might(a.units) > 300 && [...places.values()].some(p => p.faction === f && p.kind === 'capital' && apart(p.hex, a.hex) <= 9));
   const talk = (): void => {
     const views = api.diplomacy!.relations(s);
     // Coin he puts aside to buy the claim of a sibling he is not after.
     if (WAY.buyThrone && s.turn >= WAY.courtFrom && mine().reduce((n, a) => n + might(a.units), 0) >= WAY.courtMight && views.some(r => r.throne && !ally(r.faction) && !isOut(r.faction) && r.faction !== prey && [...places.values()].filter(p => p.faction === r.faction && p.kind === 'capital').length >= 3)) saving = WAY.throneFrom + 200;
     for (const r of views) if (r.brings) {
       const terms = s.envoys!.find(e => e.id === r.brings!.envoy)!.brings!, crown = terms.find(t => t.t === 'throne') as Extract<Term, { t: 'throne' }> | undefined, pays = terms.some(t => t.t === 'coin' && t.by === me);
-      const yes = crown ? crown.by !== me : r.faction !== 'council' && !pays && !(terms.some(t => t.t === 'truce') && r.faction === prey);
+      const yes = crown ? crown.by !== me : r.faction !== 'council' && !pays && !(terms.some(t => t.t === 'truce') && (r.faction === prey || (peopleOf(r.faction) !== 'valley' && inLand(r.faction))));
       if (r.brings.may === true && go({ kind: 'answer', envoy: r.brings.envoy, yes })) { say(`${yes ? 'takes' : 'refuses'} ${r.faction}: ${r.brings.words.join('; ')}`); if (yes && crown) run.yielded.push({ by: r.faction, turn: s.turn, coin: 0 }); }
     }
     const view = api.diplomacy!.envoys(s), gone = new Set([...view.values()].filter(e => e.mine && !e.home).map(e => e.to));
     for (const e of view.values()) if (e.mine && !e.home && e.turns === 0) {
       const f = e.to!, r = views.find(x => x.faction === f);
-      if (!r || isOut(f)) { go({ kind: 'recall', envoy: e.id }); continue; }
+      if (!r || isOut(f) || (!r.throne && inLand(f) && stance(f) === 'war')) { go({ kind: 'recall', envoy: e.id }); continue; }
       const crown = !!r.throne && WAY.buyThrone && !ally(f) && (purse() >= WAY.throneFrom || !!e.asks?.terms.some(t => t.t === 'throne') || stance(f) !== 'war'), terms: Term[] = crown ? [{ t: 'throne', by: f }] : [{ t: 'truce', turns: 8 }];
       if (e.asks) {
         const coin = e.asks.terms.find(t => t.t === 'coin') as Extract<Term, { t: 'coin' }> | undefined, price = coin?.coin ?? 0;
@@ -182,7 +184,7 @@ export function playNew(who: Who, seed: number, turns: number, tell?: (line: str
     }
     for (const r of views) {
       const f = r.faction;
-      if (isOut(f) || f === 'council' || ally(f) || gone.has(f) || f === prey || (s.turn - (asked.get(f) ?? -9)) < (purse() > 1800 ? 2 : 5)) continue;
+      if (isOut(f) || f === 'council' || ally(f) || gone.has(f) || f === prey || (peopleOf(f) !== 'valley' && inLand(f)) || (s.turn - (asked.get(f) ?? -9)) < (purse() > 1800 ? 2 : 5)) continue;
       const wants = r.stance === 'war' ? WAY.truces || (!!r.throne && WAY.buyThrone) : !!r.throne && WAY.buyThrone && purse() >= WAY.throneFrom;
       const road = wants ? api.diplomacy!.route(s, f) : null;
       if (road && go({ kind: 'envoy', from: road.from, to: road.to })) asked.set(f, s.turn);
@@ -199,8 +201,10 @@ export function playNew(who: Who, seed: number, turns: number, tell?: (line: str
   const choose = (): void => {
     if (prey && idle >= WAY.bored) { left_.set(prey, s.turn + 8); idle = 0; }
     const best = Math.max(0, ...mine().map(a => might(a.units))), ready = (f: SideId): boolean => s.turn >= (left_.get(f) ?? 0) && (peopleOf(f) === 'valley' ? foe(f) && !(WAY.both && s.turn < 24) : stance(f) !== 'truce' && best >= WAY.big);
+    // He stays at a war with one of the three big factions until it is won or his army is spent: turning round halfway costs a year.
+    if (prey && peopleOf(prey) !== 'valley' && !isOut(prey) && stance(prey) !== 'truce' && s.turn >= (left_.get(prey) ?? 0) && best >= WAY.big * WAY.spent) return;
     if (prey && !isOut(prey) && ready(prey) && !ally(prey) && s.turn % 4) return;
-    const seat = places.get(SEATS[me]!)!, home = held(), cost = (f: SideId): number => { const theirs = [...places.values()].filter(p => p.faction === f && p.kind === 'capital'); return theirs.length ? Math.min(...theirs.map(p => Math.min(...(home.length ? home : [seat]).map(h => apart(h.hex, p.hex))))) + apart(seat.hex, startPlaces.get(seatOf(f)!)!.hex) / 2 + Math.max(START_MIGHT[f] ?? 0, might([...armies.values()].filter(a => a.faction === f).flatMap(unitsOf))) / 40 : Infinity; };
+    const seat = places.get(SEATS[me]!)!, home = held(), cost = (f: SideId): number => { const theirs = [...places.values()].filter(p => p.faction === f && p.kind === 'capital'); return theirs.length ? Math.min(...theirs.map(p => Math.min(...(home.length ? home : [seat]).map(h => apart(h.hex, p.hex))))) + apart(seat.hex, startPlaces.get(seatOf(f)!)!.hex) * WAY.far + Math.max(START_MIGHT[f] ?? 0, might([...armies.values()].filter(a => a.faction === f).flatMap(unitsOf))) / 40 : Infinity; };
     // A truce closes the land of whoever it is with, so there may be no way to an enemy behind it.
     const head = mine().sort((a, b) => might(b.units) - might(a.units))[0], shut = (f: SideId): number => !head || !foe(f) || [...places.values()].filter(p => p.faction === f && p.kind === 'capital').sort((a, b) => apart(a.hex, head.hex) - apart(b.hex, head.hex)).slice(0, 3).some(p => way(head, p.hex)) ? 0 : 40;
     const next = sidesOf(s).filter(f => f !== me && f !== 'council' && !isOut(f) && !ally(f) && ready(f)).sort((a, b) => cost(a) + shut(a) - cost(b) - shut(b))[0];
