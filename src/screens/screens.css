@@ -130,6 +130,10 @@
 .sierra .train tbody th{width:100%;padding-left:0;text-align:left;white-space:normal;font-weight:700}
 .sierra .train tbody tr{height:56px;border-top:1px solid var(--dusk)}
 .sierra .train th small{display:block}
+/* A painted soldier, where a city trains him and where he stands in it. */
+.sierra .soldier{flex:none;width:48px;height:48px;border-radius:3px;object-fit:cover}
+.sierra.sierra>:not(.room) .train tbody th:has(.soldier){position:relative;padding-left:64px}
+.sierra .train th .soldier{position:absolute;left:6px;top:50%;transform:translateY(-50%)}
 .sierra .train tbody button{padding:4px 14px}
 .sierra .units{display:flex;flex-direction:column}
 .sierra .units li{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:5px 0;border-top:1px solid var(--dusk)}
@@ -421,6 +425,9 @@
 .sierra .train :is(td,th){padding:2px 0 2px 8px;font-size:16px}
 .sierra .train tbody tr{height:52px}
 .sierra .train tbody button{padding:4px 10px}
+/* Narrow: over the name in the table, where the numbers need the room. */
+.sierra .soldier{width:40px;height:40px}.sierra.sierra>:not(.room) .train tbody th:has(.soldier){padding-left:8px}
+.sierra .train th .soldier{position:static;transform:none;display:block;width:32px;height:32px}
 .sierra .cities .city{padding:4px 8px;font-size:16px;grid-template-columns:minmax(0,1fr) auto minmax(66px,auto) 96px;gap:0 12px}
 .sierra .three small{font-size:15px}
 .sierra .top.house .totals{gap:4px}
