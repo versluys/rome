@@ -47,7 +47,7 @@ const apart = (a: string, b: string): number => { const [q, r] = a.split(',').ma
 const WORDS: Record<string, number> = { nobody: 0, 'a handful of men': 20, 'a few dozen men': 80, 'one or two hundred men': 200, 'a few hundred men': 400, 'several hundred men': 750, 'about a thousand men': 1200, 'well over a thousand men': 2000, 'thousands of men': 3500 };
 
 /** What changes how he plays. Tuned on seeds 1 to 20 only. */
-export const WAY = { sure: 0.85, seatSure: 0.8, guardHexes: 12, horizon: 12, region: 60, keep: 250, market: 11, throneMost: 1800, starve: 0.85, waits: 160, others: 9, gabriel: 600, big: 650, relief: 10, throneFrom: 1100, mend: 0.6, dare: 0.2, bored: 5, rivalSeat: 4000, seat: 1800, kills: 0.8, chase: 1, courtFrom: 99, courtMight: 0, both: false, buyThrone: true, truces: true };
+export const WAY = { sure: 0.85, seatSure: 0.8, guardHexes: 12, horizon: 12, region: 60, keep: 250, market: 11, throneMost: 1800, starve: 0.85, waits: 160, others: 9, gabriel: 600, big: 650, relief: 10, throneFrom: 1100, mend: 0.6, dare: 0.2, bored: 5, rivalSeat: 4000, seat: 1800, kills: 0.8, chase: 1, courtFrom: 3, courtMight: 0, both: false, buyThrone: true, truces: true };
 
 /** Says with --why what he leaves alone. */
 const WHY = { on: process.argv.includes('--why') };
@@ -198,7 +198,7 @@ export function playNew(who: Who, seed: number, turns: number, tell?: (line: str
   const left_ = new Map<SideId, number>();
   const choose = (): void => {
     if (prey && idle >= WAY.bored) { left_.set(prey, s.turn + 8); idle = 0; }
-    const best = Math.max(0, ...mine().map(a => might(a.units))), ready = (f: SideId): boolean => s.turn >= (left_.get(f) ?? 0) && peopleOf(f) === 'valley' ? foe(f) && !(WAY.both && s.turn < 24) : stance(f) !== 'truce' && best >= WAY.big;
+    const best = Math.max(0, ...mine().map(a => might(a.units))), ready = (f: SideId): boolean => s.turn >= (left_.get(f) ?? 0) && (peopleOf(f) === 'valley' ? foe(f) && !(WAY.both && s.turn < 24) : stance(f) !== 'truce' && best >= WAY.big);
     if (prey && !isOut(prey) && ready(prey) && !ally(prey) && s.turn % 4) return;
     const seat = places.get(SEATS[me]!)!, home = held(), cost = (f: SideId): number => { const theirs = [...places.values()].filter(p => p.faction === f && p.kind === 'capital'); return theirs.length ? Math.min(...theirs.map(p => Math.min(...(home.length ? home : [seat]).map(h => apart(h.hex, p.hex))))) + apart(seat.hex, startPlaces.get(seatOf(f)!)!.hex) / 2 + Math.max(START_MIGHT[f] ?? 0, might([...armies.values()].filter(a => a.faction === f).flatMap(unitsOf))) / 40 : Infinity; };
     // A truce closes the land of whoever it is with, so there may be no way to an enemy behind it.
