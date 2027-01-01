@@ -24,7 +24,7 @@ import { play as playOld } from '../../tests/campaign/story/play';
 export type Who = HeirId | 'aquilar';
 export interface Snap { /** Regions of his own, and of siblings who gave up the throne for him. */ own: number; allied: number; men: number; might: number; coin: number; income: number; grain: number; armies: number }
 export interface Run {
-  who: Who; script: 'new' | 'old'; seed: number; turns: number;
+  who: Who; script: 'new' | 'old'; seed: number; turns: number; /** A start that was changed to see what it does: see `changed`. */ start?: string;
   /** At the start of every turn, the last one after the last end of a turn. */
   each: Snap[];
   end?: { how: string; turn: number }; out: Partial<Record<SideId, number>>; yielded: { by: SideId; turn: number; coin: number }[];
@@ -47,18 +47,35 @@ const apart = (a: string, b: string): number => { const [q, r] = a.split(',').ma
 const WORDS: Record<string, number> = { nobody: 0, 'a handful of men': 20, 'a few dozen men': 80, 'one or two hundred men': 200, 'a few hundred men': 400, 'several hundred men': 750, 'about a thousand men': 1200, 'well over a thousand men': 2000, 'thousands of men': 3500 };
 
 /** What changes how he plays. Tuned on seeds 1 to 20 only. */
-export const WAY = { sure: 0.85, seatSure: 0.8, guardHexes: 12, horizon: 12, region: 60, keep: 250, market: 11, throneMost: 1800, starve: 0.85, waits: 160, others: 9, gabriel: 600, big: 650, relief: 10, throneFrom: 1100, mend: 0.6, dare: 0.2, bored: 5, rivalSeat: 4000, seat: 1800, kills: 0.8, chase: 1, courtFrom: 3, courtMight: 0, both: false, spent: 0.6, far: 0.5, buyThrone: true, truces: true };
+export const WAY = { sure: 0.85, seatSure: 0.8, guardHexes: 12, horizon: 12, region: 60, keep: 250, market: 11, throneMost: 1800, starve: 0.85, waits: 160, others: 9, gabriel: 600, big: 650, relief: 10, throneFrom: 1100, mend: 0.6, dare: 0.2, bored: 5, rivalSeat: 4000, seat: 1800, kills: 0.8, chase: 1, courtFrom: 3, courtMight: 0, both: false, spent: 0.6, straight: false, door: 0, march: 0, far: 0.5, buyThrone: true, truces: true };
 
 /** Says with --why what he leaves alone. */
 const WHY = { on: process.argv.includes('--why') };
 interface Seen { faction: SideId; hex: string; units: readonly CampaignUnit[] | null; men: number; turn: number }
 interface Aim { place: PlaceView; turns: number; chance: number; score: number; last: string; walled: boolean }
 
+/**
+ * A start changed by hand, to see what an unfair one comes from. Nothing in src/ is changed. `coin3000`: so much more coin for the player.
+ * `peace`: at peace with the three big factions, and still at war with the siblings. `truce`: a truce of 8 turns with both siblings.
+ * `war`: at war with Almadena and Morivik, as Tavian is, for an undivided Aquilar. `whole`: every unit of his at full strength. `twice`: his armies twice over.
+ */
+function changed(s: CampaignState, me: SideId, how: string): CampaignState {
+  const e = s.economy!, rel = (o: SideId, to: 'peace' | 'war' | 'truce'): CampaignState['relations'] => ({ [[me, o].sort().join('|')]: { stance: to, since: 1, ...(to === 'truce' && { until: 8 }) } });
+  if (how.startsWith('coin')) return { ...s, economy: { ...e, treasury: { ...e.treasury, [me]: { ...e.treasury[me]!, coin: e.treasury[me]!.coin + +how.slice(4) } } } };
+  if (how === 'peace') return { ...s, relations: { ...s.relations, ...rel('basin', 'peace'), ...rel('southland', 'peace'), ...rel('cascadia', 'peace') } };
+  if (how === 'truce') return { ...s, relations: { ...s.relations, ...Object.assign({}, ...HEIRS.filter(h => h !== me).map(h => rel(h, 'truce'))) } };
+  if (how === 'war') return { ...s, relations: { ...s.relations, ...rel('southland', 'war'), ...rel('cascadia', 'war') } };
+  if (how === 'whole') return { ...s, armies: s.armies.map(a => (a.faction === me ? { ...a, units: a.units.map(u => ({ ...u, men: typeOf(u.t).men })) } : a)) };
+  if (how === 'twice') { let id = s.nextId; return { ...s, armies: s.armies.map(a => (a.faction === me ? { ...a, units: [...a.units, ...a.units.filter(u => !isGeneral(u)).map(u => ({ ...u, id: id++, name: `${u.name} B` }))].slice(0, ARMY_UNITS) } : a)), nextId: id }; }
+  throw new Error(`no such start: ${how}`);
+}
+
 let engine: CampaignApi | undefined;
-export function playNew(who: Who, seed: number, turns: number, tell?: (line: string) => void): Run {
+export function playNew(who: Who, seed: number, turns: number, tell?: (line: string) => void, start = ''): Run {
   const api = (engine ??= createCampaign(realWorld())), me: SideId = who === 'aquilar' ? 'valley' : who;
   let s: CampaignState = api.newGame(who === 'aquilar' ? { seed, faction: 'valley', heir: 'livara', peace: true } : { seed, faction: 'valley', heir: who, story: true });
-  const run: Run = { who, script: 'new', seed, turns, each: [], out: {}, yielded: [], gabriel: [], took: 0, lost: 0, battles: [0, 0], stall: [], seatLost: [], ms: [] };
+  for (const how of start.split('+').filter(Boolean)) s = changed(s, me, how);
+  const run: Run = { who, script: 'new', seed, turns, ...(start && { start }), each: [], out: {}, yielded: [], gabriel: [], took: 0, lost: 0, battles: [0, 0], stall: [], seatLost: [], ms: [] };
   const say = (x: string): void => tell?.(`  ${s.turn} ${x}`);
 
   // ---- What he knows ----
@@ -193,16 +210,17 @@ export function playNew(who: Who, seed: number, turns: number, tell?: (line: str
   };
   const asked = new Map<SideId, number>();
   let saving = 0;
+  const best = (): number => Math.max(0, ...mine().map(a => might(a.units)));
   /** The cities he goes for: those of the one enemy he has picked, his own, those of whoever is out, and what stands empty next to his land. */
-  const wanted = (p: PlaceView): boolean => p.faction === prey || isOut(p.faction) || startPlaces.get(p.id)?.faction === me || (p.faction === 'council' ? mine().some(a => might(a.units) > WAY.gabriel) : foe(p.faction) && held().some(h => apart(h.hex, p.hex) <= WAY.others) && !defenders(p).length);
+  const wanted = (p: PlaceView): boolean => (p.faction === prey && !(WAY.straight && peopleOf(p.faction) !== 'valley' && p.id !== seatOf(p.faction) && places.get(seatOf(p.faction) ?? '')?.faction === p.faction && !(held().some(h => apart(h.hex, p.hex) <= WAY.door) && best() < WAY.march))) || isOut(p.faction) || startPlaces.get(p.id)?.faction === me || (p.faction === 'council' ? mine().some(a => might(a.units) > WAY.gabriel) : foe(p.faction) && held().some(h => apart(h.hex, p.hex) <= WAY.others) && !defenders(p).length);
   /** Whom he wants to beat next, so he makes no truce with them: the enemy whose land is nearest for what it can field. */
   let prey: SideId | undefined, idle = 0, mending = 0;
   const left_ = new Map<SideId, number>();
   const choose = (): void => {
     if (prey && idle >= WAY.bored) { left_.set(prey, s.turn + 8); idle = 0; }
-    const best = Math.max(0, ...mine().map(a => might(a.units))), ready = (f: SideId): boolean => s.turn >= (left_.get(f) ?? 0) && (peopleOf(f) === 'valley' ? foe(f) && !(WAY.both && s.turn < 24) : stance(f) !== 'truce' && best >= WAY.big);
+    const ready = (f: SideId): boolean => s.turn >= (left_.get(f) ?? 0) && (peopleOf(f) === 'valley' ? foe(f) && !(WAY.both && s.turn < 24) : stance(f) !== 'truce' && best() >= WAY.big);
     // He stays at a war with one of the three big factions until it is won or his army is spent: turning round halfway costs a year.
-    if (prey && peopleOf(prey) !== 'valley' && !isOut(prey) && stance(prey) !== 'truce' && s.turn >= (left_.get(prey) ?? 0) && best >= WAY.big * WAY.spent) return;
+    if (prey && peopleOf(prey) !== 'valley' && !isOut(prey) && stance(prey) !== 'truce' && s.turn >= (left_.get(prey) ?? 0) && best() >= WAY.big * WAY.spent) return;
     if (prey && !isOut(prey) && ready(prey) && !ally(prey) && s.turn % 4) return;
     const seat = places.get(SEATS[me]!)!, home = held(), cost = (f: SideId): number => { const theirs = [...places.values()].filter(p => p.faction === f && p.kind === 'capital'); return theirs.length ? Math.min(...theirs.map(p => Math.min(...(home.length ? home : [seat]).map(h => apart(h.hex, p.hex))))) + apart(seat.hex, startPlaces.get(seatOf(f)!)!.hex) * WAY.far + Math.max(START_MIGHT[f] ?? 0, might([...armies.values()].filter(a => a.faction === f).flatMap(unitsOf))) / 40 : Infinity; };
     // A truce closes the land of whoever it is with, so there may be no way to an enemy behind it.
@@ -346,12 +364,12 @@ if (process.argv[1]?.endsWith('heirs.ts')) {
   if (process.argv[2] === 'run') {
     const [from, to] = opt('seeds', '1-3').split('-').map(Number) as [number, number | undefined], who = opt('who', HEIRS.join()).split(',') as Who[], out = opt('out'), turns = +opt('turns', '40'), until = Date.now() + 1000 * +opt('seconds', '60'), old = flag('old');
     for (const kv of opt('way').split(',').filter(Boolean)) { const [k, v] = kv.split(':') as [keyof typeof WAY, string]; (WAY as Record<string, unknown>)[k] = v === 'true' ? true : v === 'false' ? false : +v; }
-    const done = new Set(out && existsSync(out) ? readFileSync(out, 'utf8').split('\n').filter(Boolean).map(l => { const r = JSON.parse(l) as Run; return `${r.script}|${r.who}|${r.seed}|${r.turns}`; }) : []);
+    const done = new Set(out && existsSync(out) ? readFileSync(out, 'utf8').split('\n').filter(Boolean).map(l => { const r = JSON.parse(l) as Run; return `${r.script}|${r.who}|${r.seed}|${r.turns}|${r.start ?? ''}`; }) : []);
     let left = 0;
     for (let seed = from; seed <= (to ?? from); seed++) for (const w of who) {
-      if (done.has(`${old ? 'old' : 'new'}|${w}|${seed}|${turns}`)) continue;
+      if (done.has(`${old ? 'old' : 'new'}|${w}|${seed}|${turns}|${opt('start')}`)) continue;
       if (Date.now() > until) { left++; continue; }
-      const t = Date.now(), r = old ? playTheOld(w, seed, turns) : playNew(w, seed, turns, flag('tell') ? console.log : undefined);
+      const t = Date.now(), r = old ? playTheOld(w, seed, turns) : playNew(w, seed, turns, flag('tell') ? console.log : undefined, opt('start'));
       if (out) appendFileSync(out, `${JSON.stringify(r)}\n`);
       const at = (n: number): string => { const x = r.each[Math.min(n, r.each.length - 1)]!; return `${x.own}${x.allied ? `+${x.allied}` : ''}`; };
       console.log(`${w} ${seed}${old ? ' old' : ''}: ${r.end ? `${r.end.how} ${r.end.turn}` : '-'} regions ${[0, 4, 8, 16, 28, 40].map(at).join(' ')} fell ${Object.entries(r.out).map(([f, n]) => `${f} ${n}`).join(' ') || '-'} gabriel ${r.gabriel.map(g => `${g.by} ${g.turn}`).join(' ') || '-'} yielded ${r.yielded.map(y => `${y.by} ${y.turn}/${y.coin}`).join(' ') || '-'} ${((Date.now() - t) / 1000).toFixed(0)}s`);
