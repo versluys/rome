@@ -387,6 +387,20 @@ export function meleePace(mounted: boolean, tgtMounted: boolean, charging: boole
   return MELEE_PACE;
 }
 /**
+ * The shock of a charge on foot (#326). A man's one charge strike at a foot soldier kills with this multiple of the chance
+ * of a blow at full pace, and never with less than MELEE_PACE. `chg`: his charge, after his formation and the slope.
+ * Only what it has above SHOCK_FROM counts, SHOCK_K for each point and SHOCK_MAX at most, so a unit with a charge of 5
+ * walks into contact as before and one that lives from its charge (8 and more) opens the fight with it.
+ * Armor takes it away evenly, all of it at SHOCK_ARMOR. Men on guard meet it with SHOCK_GUARD of it and a shield wall or
+ * testudo with SHOCK_WALL, both from the front only (`dotU` as in meleePace). The points of a phalanx stop it altogether (strike).
+ * It is spent with that strike, so the unit hits hard once and then fights like any other.
+ */
+export const SHOCK_FROM = 6, SHOCK_K = 1.5, SHOCK_MAX = 6, SHOCK_ARMOR = 10, SHOCK_GUARD = 0.7, SHOCK_WALL = 0.5;
+export function footShock(chg: number, armor: number, dotU: number, form: string, guard: boolean): number {
+  const push = Math.min(SHOCK_MAX, SHOCK_K * Math.max(0, chg - SHOCK_FROM)) * Math.max(0, 1 - armor / SHOCK_ARMOR);
+  return push * (dotU < 0.2 ? 1 : form === 'wall' || form === 'testudo' ? SHOCK_WALL : guard ? SHOCK_GUARD : 1);
+}
+/**
  * Most morale a foot unit loses to flank and rear attacks, at 0.2 per point of flank pressure (#123;
  * riders keep the old cap of 4). It was 4 for everyone. Only pressure above 20 reaches the new part
  * of the range: a charge into the side or rear (25 to 80), not a line whose end files are lapped
@@ -2100,8 +2114,10 @@ export const SIM = (() => {
       def -= wearyLoss(e.u.weary); // the guard of men in iron sinks in a long fight (#359). 0 for everybody else
       def -= CROWD_DEF * e.u.crowd; // nor can he step aside in the crush of a pass (#229). 0 without real ground
     }
+    // a charge on foot against foot lands at once and hard; every blow after it is the slow grind of the line (#326)
+    const shock = charging && !T.mounted && !E.mounted && !points && e.state !== 'rout' ? footShock(T.chg * Fa.chg * hc, E.arm, dotU, e.u.form, e.u.guard) : 0;
     const p = Math.max(0.05, Math.min(0.92, 0.5 + (atk - def) * 0.035)) * S.kMelee * (mc ? mc[2] : 1) * counter
-      * meleePace(!!T.mounted, !!E.mounted, charging, dotU, counter) // the pace of melee (#123)
+      * Math.max(shock, meleePace(!!T.mounted, !!E.mounted, charging, dotU, counter)) // the pace of melee (#123)
       * (T.cls === 'cav' && e.state === 'rout' ? 3 : 1) // riders cut down fleeing men (#18)
       * u.K.hit * e.u.K.hurt; // better arms and armor (#359)
     if (charging) {

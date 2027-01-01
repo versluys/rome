@@ -191,9 +191,36 @@ Fewer men fight at once (about 20 per unit in a head-on fight, against about 36 
 
 - A unit charges when it runs into contact under an attack order. Each man gets one charge strike (`chg` added to attack) within 2.5 s; the charge is spent on that strike. A unit that breaks contact for 3 s can charge again.
 - A mounted charge knocks the target back harder (3 m/s against 1.6 for infantry) and adds flank pressure to the target's morale.
+- A charge on foot against foot hits hard once and is spent: see The shock of a charge on foot, below.
 - Strikes from behind a unit's line (more than about 115 degrees off its facing) lower the target's defence by 70% of its defence skill and add heavy flank pressure; strikes from the side add lighter flank pressure.
 - For a mounted target, side and rear are judged unit to unit (#87): from where the striker's unit stands (its centre) against the riders' unit's centre and facing, not from where each man stands. Riders fight loose, and riders who surge into a foot unit end up with some of its men behind them; those men are still the unit in front of the riders. A second unit that comes at the riders from behind still counts as a rear attack. For foot targets nothing changes: it is still judged strike by strike.
 - Intended results, checked in `tests/sim/mounted-combat.test.ts` with Legate's Horse (`rr_legate`; the tests used the retired sandbox `captain` type until #77): the general's guard loses a frontal fight with formed heavy infantry, wins when it charges the rear of a unit already locked in melee (and ends that fight much sooner), and beats archers.
+
+### The shock of a charge on foot (issue #326)
+
+Eric, Dec 31: "Fix the foot charge". Before, the charge strike of a man on foot went at the slow pace of melee (0.45), so a Warband killed about 2 men in the first 5 s and lost to Heavy Infantry, which it should be even with. Tripling its charge in `src/data/units.ts` changed hardly anything.
+
+Now the one charge strike of a man on foot against a foot soldier kills with a multiple of the chance of a blow at full pace (`footShock`), never with less than the pace of melee:
+
+- **The charge.** (charge - 6) x 1.5, at most 6 (`SHOCK_FROM`, `SHOCK_K`, `SHOCK_MAX`). The charge is the unit's own, after its formation and the slope. That gives 6 for the Warband, Torcbearers and the Mourned and 3 for Quarry Swords. Everybody else has a charge of 5 or less and fights as before.
+- **Armor** takes it away evenly: x (1 - armor / 10) (`SHOCK_ARMOR`). Heavy Infantry (6) feels 40% of it, a Warband (2) 80%, Sun Axes (9) 10% and Sealed Men nothing. Shields and skill count in the chance to hit, as for any strike.
+- **A braced front** takes 30% away when on guard and half in a shield wall or testudo (`SHOCK_GUARD`, `SHOCK_WALL`). The points of a phalanx stop it altogether. From the side or rear none of this helps.
+- **A slope.** 10 degrees uphill leaves a charge of 10 with 5.6, so there is no shock. Downhill a charge of 8 or 9 gains. One of 10 is at the limit already.
+- **Once.** It is spent with that strike, within 2.5 s of closing to 12 m (6 s in the storm of a gate). Nothing stays behind: the unit then fights at the pace of melee with the skill, armor and morale it has. So a Warband has to win early or wear down.
+- **Not for riders.** Charges on horseback, and charges on foot against riders, work exactly as before.
+
+Computer against computer, one unit each, 80 battles a pair on both sides of the field (QA's matchup setup). The rule was chosen on seeds 1001 to 1040 and, for its last step, with a look at other seeds. Seeds 4001 to 4040 were used for nothing but this check:
+
+| First unit wins of 80 | Wanted | Before, seeds 1 to 40 | After | Before, seeds 4001 to 4040 | After |
+|---|---|---|---|---|---|
+| Warband, Heavy Infantry | even | 15 | 37 | 19 | 38 |
+| Warband, Sun Axes | even | 43 | 50 | 30 | 41 |
+| Warband, Torcbearers | even | 54 | 33 | 45 | 30 |
+| Torcbearers, Heavy Infantry | even | 27 | 41 | 27 | 47 |
+
+In the first 5 s the Warband now kills 7.7 Heavy Infantry and loses 2.4 (2.4 and 2.9 before). After 30 s it is 14.7 to 11.9 (9.6 and 13.3 before). The cost is the third row: Torcbearers hit the lightly armored Warband hard, so that pair went from the Warband's side of even to the other side.
+
+Tried first: the same multiple without armor (0.3 for each point of charge). It made the Warband even with Heavy Infantry but let it win 31 of 40 against Sun Axes. Counting the charge from 4 instead of 6 let Quarry Swords win 11 of 20 against Hinge Guards, which should beat them.
 
 ### Line cavalry (issue #18)
 
