@@ -15,8 +15,8 @@ import type { ArmySpec, UnitType } from '../shared/battle';
 
 export const TYPES = {
   // ---- River Republic
-  heavy:     { key: 'heavy', label: 'Heavy Infantry', cls: 'inf', men: 80, files: 20, sp: 1.15, rk: 1.35, walk: 2.1, run: 4.3, atk: 10, dsk: 6, arm: 6, shd: 4, chg: 5, mor: 13, disc: 0.85, val: 1.25, rad: 0.4, reach: 1.15, special: 'testudo',
-    cost: { coin: 595, grain: 8, manpower: 80 } },
+  heavy:     { key: 'heavy', label: 'Heavy Infantry', cls: 'inf', men: 82, files: 20, sp: 1.15, rk: 1.35, walk: 2.1, run: 4.3, atk: 10, dsk: 6, arm: 6, shd: 4, chg: 5, mor: 13, disc: 0.85, val: 1.25, rad: 0.4, reach: 1.15, special: 'testudo',
+    cost: { coin: 610, grain: 9, manpower: 82 } },
   // River Marines morale 10 to 12 and Torcbearers 56 to 53 men in #13, for the faction split (roster.md).
   rr_marine: { key: 'rr_marine', label: 'River Marines', cls: 'inf', men: 80, files: 20, sp: 1.15, rk: 1.35, walk: 2.3, run: 5.0, atk: 8, dsk: 5, arm: 3, shd: 3, chg: 4, mor: 12, disc: 0.65, val: 0.90, rad: 0.4, reach: 1.15,
     cost: { coin: 435, grain: 8, manpower: 80 } },
@@ -30,7 +30,7 @@ export const TYPES = {
   // ---- Highland Clans
   // Torcbearers lost 4 men and 2 attack, and the Warband gained 1 morale and 0.3 m/s running speed,
   // in #78 so that the three heavy foot units fight each other evenly (roster.md, 'Retuned in #78').
-  // #326 proposes, for the charge on foot: Warband 88 men and attack 14 (110 and 12 before), Torcbearers 49 men, attack 13 and charge 9 (53, 12 and 10 before). See 'Retuned for the charge on foot'.
+  // #326 proposes, for the charge on foot: Warband 88 men and attack 14 (110 and 12 before), Torcbearers 49 men, attack 13 and charge 9 (53, 12 and 10 before), Heavy Infantry 82 men (80 before). See 'Retuned for the charge on foot'.
   hc_torc:   { key: 'hc_torc', label: 'Torcbearers', cls: 'inf', men: 49, files: 15, sp: 1.15, rk: 1.35, walk: 2.1, run: 4.4, atk: 13, dsk: 7, arm: 6, shd: 4, chg: 9, mor: 15, disc: 0.7, val: 1.47, rad: 0.4, reach: 1.15,
     cost: { coin: 440, grain: 5, manpower: 98 } },
   warband:   { key: 'warband', label: 'Warband', cls: 'inf', men: 88, files: 26, sp: 1.1, rk: 1.3, walk: 2.3, run: 5.1, atk: 14, dsk: 4, arm: 2, shd: 3, chg: 10, mor: 12, disc: 0.35, val: 1.13, rad: 0.4, reach: 1.15, special: 'wall',
