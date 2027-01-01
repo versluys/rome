@@ -1,11 +1,12 @@
 // The brothers and sisters in the Treaties window (#420): their letters, the talk after a battle, and his promise. The
 // campaign fields are made by hand from the contract; the rules behind them are tested with the engine.
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { House } from '../../src/screens/house';
 import { LETTERS, pronouns, readLetter, SILENCE, toneWords, TREATY_BROKEN, VOWS } from '../../src/screens/letter-words';
-import { pageNodes } from '../../src/screens/page';
+import { pageNodes, type Page } from '../../src/screens/page';
 import { EMPTY, treatiesPage, type TreatiesInput } from '../../src/screens/treaties';
-import { HEIR_NAMES, VOW_OF, type HeirId, type HouseOrder, type Letter, type LetterAbout, type PlaceView, type RelationView, type SideId, type Tone } from '../../src/shared/campaign';
-import { FakeEl, fakePage, whole } from './fake-page';
+import { HEIR_NAMES, VOW_OF, type HeirId, type HouseOrder, type CampaignView, type Letter, type LetterAbout, type PlaceView, type RelationView, type SideId, type Tone } from '../../src/shared/campaign';
+import { FakeEl, fakePage, settle, whole } from './fake-page';
 
 let undo: () => void;
 beforeAll(() => { undo = fakePage(); });
@@ -117,5 +118,27 @@ describe('the brothers and sisters in the Treaties window', () => {
     const face = () => new FakeEl('img') as unknown as Node, r = rel({ tone: 'plain', letters: [letter(), letter({ id: 0 })] });
     expect(table(r, { face, earlier: new Set<SideId>(['livara']) }).page.all().filter(e => e.className === 'face')).toHaveLength(1);
     expect(table(r).page.all().filter(e => e.className === 'face')).toHaveLength(0);
+  });
+});
+
+describe('the question before a war', () => {
+  /** What he is asked when he presses Declare war on `on`, with such a promise to Livara. */
+  async function asked(on: SideId, promise?: RelationView['promise']): Promise<readonly string[]> {
+    const relations = [rel({ ...(promise && { promise }) }), rel({ faction: on, stance: 'peace', mayDeclare: true })], questions: (readonly string[])[] = [];
+    let page = null as unknown as Page;
+    const view = { state: () => ({ player: 'tavian' }), books: { places: () => new Map(), diplomacy: { relations: () => relations, envoys: () => new Map(), route: () => null, canOffer: () => true } } } as unknown as CampaignView;
+    const house = new House({ view: () => view, show: p => { page = p; }, again: p => { page = p; }, leave: () => undefined, ask: async q => { questions.push(q.body as readonly string[]); return null; } });
+    house.treaties();
+    whole(pageNodes(page, () => undefined)).button('Declare war').fire('click'); await settle();
+    expect(questions).toHaveLength(1);
+    return questions[0]!;
+  }
+  const open = { vow: 'treaty', state: 'open', may: true } as const, warning = 'You promised Livara a treaty with Almadena. This breaks it.';
+  it('warns that it breaks an open promise of a treaty, whether or not it can be kept yet', async () => {
+    expect(await asked('southland', open)).toEqual(['It begins next turn.', warning]);
+    expect(await asked('southland', { ...open, may: 'You have no treaty with them.' })).toContain(warning);
+  });
+  it('says nothing of it without an open promise, for another promise, or for another target', async () => {
+    for (const q of [await asked('southland'), await asked('southland', { ...open, state: 'kept' }), await asked('southland', { ...open, state: 'broken' }), await asked('southland', { ...open, vow: 'boran' }), await asked('cascadia', open)]) expect(q).toEqual(['It begins next turn.']);
   });
 });
