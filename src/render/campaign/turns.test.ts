@@ -121,6 +121,16 @@ describe('the course of a campaign', () => {
     expect([t.turns.state.won, t.turns.state.battle]).toEqual([1, undefined]);
   });
 
+  it('leaves a battle before it begins, without opening it, and saves before and after (#439)', async () => {
+    const t = open(fresh());
+    void t.turns.give({ kind: 'march', army: me(t.turns.state).id, to: '3,0' });
+    await tick();
+    const at = t.turns.state; expect(at.battle).toBeDefined();
+    await t.press('withdraw');
+    expect(t.log).not.toContain('fight'); expect(t.saved.map(s => s[0])).toEqual(['battle', 'auto']); expect(t.saved[0]![1]).toBe(at);
+    expect(t.turns.waiting).toBe(false); expect([t.turns.state.battle, t.turns.state.won, t.turns.state.lost]).toEqual([undefined, 0, 0]);
+  });
+
   it('tells the screens that the campaign is won or lost once, and only when the map has shown it (#344)', async () => {
     const whole = (f: 'basin' | 'southland'): CampaignState => { const s = fresh(); return { ...s, regions: Object.fromEntries(Object.keys(s.regions).map(r => [r, f])) }; };
     const lost = open({ ...whole('southland'), armies: fresh().armies.filter(a => a.faction !== 'basin') });

@@ -2,7 +2,7 @@
 // his own side whether he attacks or defends, and each side in its faction's name and colors. The defender may
 // be the garrison of a capital or a town (#297), or everybody inside it together, armies and garrison (#301).
 import type { ArmySpec, Side, SiegeSpec } from '../../shared/battle';
-import { FACTION_NAMES, type CampaignApi, type CampaignState, type SettleLoss, type SettleLosses, type SettleOffer, peopleOf } from '../../shared/campaign';
+import { FACTION_NAMES, type CampaignApi, type CampaignState, type SettleLoss, type SettleLosses, type SettleOffer, type WithdrawOffer, peopleOf } from '../../shared/campaign';
 import { joinTips } from '../../ui/tip';
 import { compassWord } from '../hud/rose';
 import type { BattleSetup, BattleSideWords, CampaignBattle } from '../setup';
@@ -11,7 +11,17 @@ import { armedWith, gateWords } from './siege';
 import { count, inCity, look, lookPlaces, strengthOf, type Force, type SeenPlace } from './seen';
 
 /** What Fight does beyond its name. */
-export const NO_RETREAT = 'You cannot break off a battle yet. If you leave it from the menu, Continue brings you back to its start.';
+export const NO_RETREAT = 'Once it has begun you cannot break it off. If you leave it from the menu, Continue brings you back to its start.';
+/** The button that leaves the battle before it begins (#439). */
+export const LEAVE: Readonly<Record<WithdrawOffer['way'], string>> = { fallBack: 'Withdraw', giveUp: 'Give it up', callOff: 'Call it off' };
+const all = (names: readonly string[]): string => (names.length < 2 ? names.join('') : `${names.slice(0, -1).join(', ')} and ${names.at(-1)!}`);
+/** What that does, for its tooltip. Why it cannot be done stands on the card. */
+export function leaveTip(o: WithdrawOffer, place?: SeenPlace): string {
+  if (o.ok !== true) return o.ok;
+  if (o.way === 'callOff') return 'No battle, and nobody dies. Your army stays where it is and marches no more this turn.';
+  const men = `${o.men === 1 ? 'Your one man' : `All ${o.men.toLocaleString('en-US')} men`} ${o.to.length ? `get to ${all(o.to)}` : 'get away and stay in the field'}`;
+  return `${o.way === 'giveUp' && place ? `No battle. ${whole(place)} lost, with everything in ${place.kind === 'capital' ? 'them' : 'it'}. ` : 'No battle. The enemy takes the ground. '}${men}. It does not count as a battle lost.`;
+}
 /** What a last stand is, for a tooltip (#301). */
 export const STAND = 'They hold until half of their men are dead, whatever the odds. After that they may break.';
 

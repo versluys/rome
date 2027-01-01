@@ -59,7 +59,7 @@ function wayOut(l: Land, s: CampaignState, d: CampaignArmy, shut: ReadonlySet<st
  * it has left of its march: otherwise an enemy who caught it every turn would hold it for ever. Ground that
  * enemies hold does not stop it.
  */
-export function run(l: Land, s: CampaignState, d: CampaignArmy, from: string, by: CampaignArmy, beaten: boolean, news: News): CampaignState | null {
+export function run(l: Land, s: CampaignState, d: CampaignArmy, from: string, by: CampaignArmy, beaten: boolean | 'withdraws', news: News): CampaignState | null {
   // It picks its way by the enemies its side knows of. When that way runs into one it did not, it tries again.
   const shut = new Set(knownBlocks(l, s, d).map(b => b.hex)), foes = new Set(allBlocks(l, s, d).map(b => b.hex)), athome = s.regions[l.regionOf.get(d.hex)!] === d.faction;
   // With no other way it gets past the attacker himself. Otherwise the end of a valley would be a place where nobody could touch it.
@@ -76,11 +76,16 @@ export function run(l: Land, s: CampaignState, d: CampaignArmy, from: string, by
   }
 }
 
+/** Where the men of a garrison go when their place is lost. Null when there is no capital of theirs they can reach. */
+export function refuge(l: Land, s: CampaignState, men: CampaignArmy, by: CampaignArmy): { place: Place; path: string[] } | null {
+  const shut = new Set(allBlocks(l, s, men).map(b => b.hex));
+  return shelter(l, s, men, shut) ?? shelter(l, s, men, new Set([...shut].filter(h => h !== by.hex)));
+}
 /** What is left of a garrison after its place has fallen: the men go to the next capital, or are lost when there is none. `s` is the state with nobody in the place any more. */
-export function abandon(l: Land, s: CampaignState, men: CampaignArmy, by: CampaignArmy, news: News): CampaignState {
-  const shut = new Set(allBlocks(l, s, men).map(b => b.hex)), to = shelter(l, s, men, shut) ?? shelter(l, s, men, new Set([...shut].filter(h => h !== by.hex)));
+export function abandon(l: Land, s: CampaignState, men: CampaignArmy, by: CampaignArmy, news: News, why: true | 'withdraws' = true): CampaignState {
+  const to = refuge(l, s, men, by);
   if (!to) { if (withPlayer(s, men.faction, by.faction)) news.add({ kind: 'battle', hex: men.hex, text: `The ${men.name} has nowhere to go and scatters.` }); return s; }
-  news.ran(s, men, to.path, by, true, to.place);
+  news.ran(s, men, to.path, by, why, to.place);
   const next = withGarrison(s, to.place.id, inOrder([...garrisonOf(s, to.place.id), ...goneIn(men.units, s.turn)]));
   news.look(next);
   return next;
