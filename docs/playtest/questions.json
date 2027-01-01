@@ -3714,7 +3714,8 @@
     },
     "442": {
       "changed": [
-        "A highlight reel for outsiders at /tour: six stages of the real game, and nothing is saved."
+        "A highlight reel for outsiders at /tour: six stages of the real game, and nothing is saved.",
+        "New since your first look: a screen with the premise, after Start and before the land."
       ],
       "watch": [
         "Put /tour behind the address of this preview. Play it as if you had never seen the game.",
@@ -3742,6 +3743,17 @@
             "The supply chain or the cities",
             "The battlefield",
             "The sea"
+          ]
+        },
+        {
+          "id": "premise",
+          "type": "choice",
+          "ref": "changed.1",
+          "text": "Does the premise screen make somebody want to go on?",
+          "options": [
+            "Yes",
+            "Too long",
+            "Says the wrong thing"
           ]
         }
       ]

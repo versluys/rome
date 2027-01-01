@@ -1,11 +1,12 @@
 // The highlight reel (#441): its campaign opens in today's rules and shows what the stages promise, and nothing of it is kept.
 import { describe, expect, it } from 'vitest';
+import resources from '../../data/hex/resources-10mi.json';
 import { createCampaign } from '../../src/campaign';
 import { pageAt } from '../../src/page';
 import type { CampaignState } from '../../src/shared/campaign';
 import saved from '../../src/tour/campaign.json';
 import { MemoryStore, REEL, reelSave } from '../../src/tour/memory';
-import { STAGES } from '../../src/tour/stages';
+import { PREMISE, STAGES } from '../../src/tour/stages';
 import { realWorld } from '../campaign/world';
 
 const api = createCampaign(realWorld()), state = saved as unknown as CampaignState, hers = state.armies.find(a => /Livara/.test(a.name))!, theirs = state.armies.find(a => /Nikandros/.test(a.name))!;
@@ -35,4 +36,11 @@ it('the saves of the reel stay in the page', async () => {
 it('has an address of its own, and every stage something to try', () => {
   expect(pageAt('/tour', '')).toBe('tour'); expect(pageAt('/tour/', '?scene=map')).toBe('tour');
   expect(STAGES.map(s => s.id)).toEqual(['land', 'campaign', 'supply', 'city', 'battle', 'sea']); for (const s of STAGES) expect(s.tries.length).toBeGreaterThan(0);
+});
+it('says of each people only what the map data says', () => {
+  const f = resources.meta.factions, most = (w: 'tin' | 'iron' | 'copper' | 'silver' | 'timber') => (Object.keys(f) as (keyof typeof f)[]).sort((a, b) => f[b][w] - f[a][w])[0];
+  expect(PREMISE.peoples.map(p => p.side).sort()).toEqual(Object.keys(f).sort());
+  expect(f.southland.tin).toBe(1); expect(f.southland.grain).toBeLessThan(0.1);
+  expect([most('iron'), most('copper'), most('silver'), most('timber')]).toEqual(['southland', 'basin', 'basin', 'cascadia']);
+  expect(f.cascadia.copper + f.cascadia.iron + f.cascadia.silver + f.cascadia.tin).toBeLessThan(0.1);
 });

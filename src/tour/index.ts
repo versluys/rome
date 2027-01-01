@@ -9,16 +9,17 @@ import ridge from '../../assets/paintings/ridge.webp';
 import lit from '../../assets/paintings/ridge-lit.webp';
 import tallas from '../../assets/paintings/land-tallas.webp';
 import { dress } from '../screens/look';
-import { GAME_NAME } from '../shared/campaign';
+import { FACTION_NAMES, GAME_NAME } from '../shared/campaign';
 import { h } from '../ui/aar/dom';
 import '../screens/screens.css';
 import '../ui/fire.css';
 import '../screens/firelight.css';
 import './tour.css';
 import { startScene, type Handle } from './scene';
-import { STAGES, type Act, type SceneName, type Stage } from './stages';
+import { PREMISE, STAGES, type Act, type SceneName, type Stage } from './stages';
 
 const PICTURES: Readonly<Record<string, string>> = { land: ridge, campaign: aquilar, supply: almadena, city: gabriel, battle: tallas, sea: morivik };
+const LANDS = { valley: aquilar, southland: almadena, cascadia: morivik, basin: tallas } as const;
 const SCENES: readonly SceneName[] = ['map', 'field', 'walls', 'sea'];
 
 export async function startTour(): Promise<void> {
@@ -43,11 +44,11 @@ class Reel {
     addEventListener('hashchange', () => this.read()); this.read();
   }
   /** `#city` opens that stage, so a link can lead to it, and the browser's Back button goes one stage back. */
-  private read(): void { const id = location.hash.slice(1), i = STAGES.findIndex(s => s.id === id); if (i >= 0) this.open(i); else if (id === 'end') this.end(); else this.start(); }
+  private read(): void { const id = location.hash.slice(1), i = STAGES.findIndex(s => s.id === id); if (i >= 0) this.open(i); else if (id === 'end') this.end(); else if (id === 'premise') this.premise(); else this.start(); }
   private go(i: number): void { location.hash = STAGES[i]?.id ?? 'end'; }
 
   private cover(picture: string, ...inside: (Node | false)[]): void {
-    this.card.classList.toggle('fires', picture === ridge || picture === lit); this.card.style.setProperty('--pic', `url("${picture}")`); this.card.replaceChildren(h('div', { class: 'words' }, ...inside)); this.card.hidden = false;
+    this.card.classList.remove('premise'); this.card.classList.toggle('fires', picture === ridge || picture === lit); this.card.style.setProperty('--pic', `url("${picture}")`); this.card.replaceChildren(h('div', { class: 'words' }, ...inside)); this.card.hidden = false;
     this.stage.inert = this.bar.inert = true; this.card.querySelector<HTMLElement>('h1')?.focus({ preventScroll: true });
   }
   private title(text: string): HTMLElement { return h('h1', { tabindex: '-1', text }); }
@@ -57,7 +58,15 @@ class Reel {
   private start(): void {
     this.at = -1; this.close();
     this.cover(ridge, this.title(GAME_NAME), h('p', { class: 'lead', text: 'A strategy game of empires in the American West, with the economy of Rome and the land as it really is.' }),
-      h('p', { text: 'Six short stages from the game as it stands today. Each one is the real thing and you can play with it. Nothing is saved.' }), h('div', { class: 'row' }, h('button', { type: 'button', class: 'main', text: 'Start', onclick: () => this.go(0) })), this.list(), h('p', { class: 'turn', text: 'Turn your phone sideways.' }));
+      h('p', { text: 'Six short stages from the game as it stands today. Each one is the real thing and you can play with it. Nothing is saved.' }), h('div', { class: 'row' }, h('button', { type: 'button', class: 'main', text: 'Start', onclick: () => { location.hash = 'premise'; } })), this.list(), h('p', { class: 'turn', text: 'Turn your phone sideways.' }));
+  }
+  /** What the game is about, before the first stage. */
+  private premise(): void {
+    this.at = -1; this.close();
+    this.cover(ridge, this.title(PREMISE.asks), h('p', { class: 'lead', text: PREMISE.says }),
+      h('ul', { class: 'peoples' }, ...PREMISE.peoples.map(p => h('li', {}, h('img', { src: LANDS[p.side], alt: '' }), h('h2', { text: FACTION_NAMES[p.side] }), h('p', { class: 'home', text: p.home }), h('p', { text: p.has }), h('p', { class: 'lacks', text: p.lacks })))),
+      h('div', { class: 'row' }, h('button', { type: 'button', class: 'main', text: 'See the land', onclick: () => this.go(0) }), h('p', { text: PREMISE.ends })));
+    this.card.classList.add('premise');
   }
   private end(): void {
     this.at = STAGES.length; this.close();
@@ -105,7 +114,7 @@ class Reel {
   }
   private fill(s: Stage, i: number, busy = false): void {
     const tries = s.tries.map(t => (t.act === 'walls' && this.scene === 'walls' ? { text: 'Back to the field', act: 'field' as const } : t));
-    this.bar.replaceChildren(h('button', { type: 'button', text: 'Back', onclick: () => (i ? this.go(i - 1) : (location.hash = '')) }), h('p', {}, h('b', { text: s.name }), ' ', h('span', { role: 'status', text: busy ? 'Opening' : s.hint })),
+    this.bar.replaceChildren(h('button', { type: 'button', text: 'Back', onclick: () => (i ? this.go(i - 1) : (location.hash = 'premise')) }), h('p', {}, h('b', { text: s.name }), ' ', h('span', { role: 'status', text: busy ? 'Opening' : s.hint })),
       h('div', { class: 'acts' }, ...tries.map(t => h('button', { type: 'button', disabled: busy, text: t.text, onclick: () => this.act(t.act) }))), h('button', { type: 'button', class: 'main', text: 'Next', onclick: () => this.go(i + 1) }));
   }
 }

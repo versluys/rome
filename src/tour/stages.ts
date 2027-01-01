@@ -55,3 +55,16 @@ export const STAGES: readonly Stage[] = [
     tries: [{ text: 'Pick a squadron', act: 'pick' }],
   },
 ];
+
+/** The screen before the first stage: the question the game asks (Eric, Jan 1), and what the real ground gives each people. */
+export const PREMISE = {
+  asks: 'How would Iron Age civilizations work on the west coast of North America?',
+  says: 'Keep the real mountains, rivers, soils and ores. Put legions, oared ships and caravans among them, and see who grows rich, who goes hungry and who has to go to war.',
+  peoples: [
+    { side: 'valley', home: 'The Central Valley and the bay', has: 'Grain, men and the best harbor', lacks: 'No tin for bronze' },
+    { side: 'southland', home: 'The southern coast and desert', has: 'All of the tin, the most iron', lacks: 'Little grain or water' },
+    { side: 'cascadia', home: 'Puget Sound and the Columbia', has: 'Timber, and ships built from it', lacks: 'Hardly any metal' },
+    { side: 'basin', home: 'The high plains inland', has: 'Horses, copper and silver', lacks: 'No tin for bronze' },
+  ],
+  ends: 'The four peoples are invented. The land is real, and nobody has everything.',
+} as const;
