@@ -2,6 +2,7 @@
 // real map: tin still comes to Tallas over the desert.
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
+import { fitMen } from '../../src/campaign/armies';
 import { createCampaign } from '../../src/campaign';
 import { caravansOf, waysBySea } from '../../src/campaign/caravans';
 import { holderOf } from '../../src/campaign/places';
@@ -271,7 +272,7 @@ describe('on the real map', () => {
   it('a save from before trade ships, with caravans on the road, opens, and they go on as they would have', () => {
     const { state, then } = JSON.parse(readFileSync('tests/campaign/old/caravans.json', 'utf8')) as { state: CampaignState; then: [number, string, number][][] }, ids = state.economy!.caravans!.map(c => c.id);
     expect(ids.length).toBeGreaterThan(1);
-    expect(real.open!(state)).toEqual({ ...state, renamed: [] });
+    expect(real.open!(state)).toEqual({ ...fitMen(state), renamed: [] }); // a unit with more men than its type has today is cut to fit (#326)
     const g = new Game(real, state);
     for (const was of then) { g.do(end); expect(on(g).filter(c => ids.includes(c.id)).map(c => [c.id, c.hex, c.way.length])).toEqual(was); }
   });

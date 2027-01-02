@@ -16,7 +16,7 @@ Owned by the Sim agent. Describes intended behavior; update it in the same PR as
 |---|---|---|---|
 | Captain and Guard | 16 | Mounted command unit | Inspires units within 70 m (+2 morale); can rally once per cooldown |
 | Heavy Infantry | 80 | Line infantry | Can form testudo |
-| Warband | 110 | Shock infantry | Big charge bonus; can form shield wall |
+| Warband | 86 | Shock infantry | Big charge bonus; can form shield wall |
 | Archers | 60 | Ranged | 150 m range, 30 arrows |
 | Skirmishers | 40 | Javelins | 55 m range, 6 javelins, armour-piercing |
 
@@ -33,7 +33,7 @@ A campaign unit keeps its losses, so a unit can come to a battle with fewer men 
 | Unit | Full | Half | Quarter |
 |---|---|---|---|
 | Heavy Infantry, River Marines | 80: 20 wide, 4 deep | 40: 14 wide, 3 deep | 20: 10 wide, 2 deep |
-| Warband | 110: 26, 5 | 55: 18, 4 | 28: 13, 3 |
+| Warband | 86: 26, 4 | 43: 18, 3 | 22: 13, 2 |
 | Archers | 60: 20, 3 | 30: 14, 3 | 15: 8, 2 |
 | Skirmishers | 40: 20, 2 | 20: 10, 2 | 10: 5, 2 |
 | General's guard | 16: 8, 2 | 8: 4, 2 | 4: 4, 1 |
@@ -191,9 +191,36 @@ Fewer men fight at once (about 20 per unit in a head-on fight, against about 36 
 
 - A unit charges when it runs into contact under an attack order. Each man gets one charge strike (`chg` added to attack) within 2.5 s; the charge is spent on that strike. A unit that breaks contact for 3 s can charge again.
 - A mounted charge knocks the target back harder (3 m/s against 1.6 for infantry) and adds flank pressure to the target's morale.
+- A charge on foot against foot hits hard once and is spent: see The shock of a charge on foot, below.
 - Strikes from behind a unit's line (more than about 115 degrees off its facing) lower the target's defence by 70% of its defence skill and add heavy flank pressure; strikes from the side add lighter flank pressure.
 - For a mounted target, side and rear are judged unit to unit (#87): from where the striker's unit stands (its centre) against the riders' unit's centre and facing, not from where each man stands. Riders fight loose, and riders who surge into a foot unit end up with some of its men behind them; those men are still the unit in front of the riders. A second unit that comes at the riders from behind still counts as a rear attack. For foot targets nothing changes: it is still judged strike by strike.
 - Intended results, checked in `tests/sim/mounted-combat.test.ts` with Legate's Horse (`rr_legate`; the tests used the retired sandbox `captain` type until #77): the general's guard loses a frontal fight with formed heavy infantry, wins when it charges the rear of a unit already locked in melee (and ends that fight much sooner), and beats archers.
+
+### The shock of a charge on foot (issue #326)
+
+Eric, Dec 31: "Fix the foot charge". Before, the charge strike of a man on foot went at the slow pace of melee (0.45), so a Warband killed about 2 men in the first 5 s and lost to Heavy Infantry, which it should be even with. Tripling its charge in `src/data/units.ts` changed hardly anything.
+
+Now the one charge strike of a man on foot against a foot soldier kills with a multiple of the chance of a blow at full pace (`footShock`), never with less than the pace of melee:
+
+- **The charge.** (charge - 6) x 1.5, at most 6 (`SHOCK_FROM`, `SHOCK_K`, `SHOCK_MAX`). The charge is the unit's own, after its formation and the slope. That gives 6 for the Warband, Torcbearers and the Mourned and 3 for Quarry Swords. Everybody else has a charge of 5 or less and fights as before.
+- **Armor** takes it away evenly: x (1 - armor / 10) (`SHOCK_ARMOR`). Heavy Infantry (6) feels 40% of it, a Warband (2) 80%, Sun Axes (9) 10% and Sealed Men nothing. Shields and skill count in the chance to hit, as for any strike.
+- **A braced front** takes 30% away when on guard and half in a shield wall or testudo (`SHOCK_GUARD`, `SHOCK_WALL`). The points of a phalanx stop it altogether. From the side or rear none of this helps.
+- **A slope.** 10 degrees uphill leaves a charge of 10 with 5.6, so there is no shock. Downhill a charge of 8 or 9 gains. One of 10 is at the limit already.
+- **Once.** It is spent with that strike, within 2.5 s of closing to 12 m (6 s in the storm of a gate). Nothing stays behind: the unit then fights at the pace of melee with the skill, armor and morale it has. So a Warband has to win early or wear down.
+- **Not for riders.** Charges on horseback, and charges on foot against riders, work exactly as before.
+
+Computer against computer, one unit each, 80 battles a pair on both sides of the field (QA's matchup setup). The rule was chosen on seeds 1001 to 1040 and, for its last step, with a look at other seeds. Seeds 4001 to 4040 were used for nothing but this check:
+
+| First unit wins of 80 | Wanted | Before, seeds 1 to 40 | After | Before, seeds 4001 to 4040 | After |
+|---|---|---|---|---|---|
+| Warband, Heavy Infantry | even | 15 | 37 | 19 | 38 |
+| Warband, Sun Axes | even | 43 | 50 | 30 | 41 |
+| Warband, Torcbearers | even | 54 | 33 | 45 | 30 |
+| Torcbearers, Heavy Infantry | even | 27 | 41 | 27 | 47 |
+
+In the first 5 s the Warband now kills 7.7 Heavy Infantry and loses 2.4 (2.4 and 2.9 before). After 30 s it is 14.7 to 11.9 (9.6 and 13.3 before). The cost is the third row: Torcbearers hit the lightly armored Warband hard, so that pair went from the Warband's side of even to the other side.
+
+Tried first: the same multiple without armor (0.3 for each point of charge). It made the Warband even with Heavy Infantry but let it win 31 of 40 against Sun Axes. Counting the charge from 4 instead of 6 let Quarry Swords win 11 of 20 against Hinge Guards, which should beat them.
 
 ### Line cavalry (issue #18)
 
@@ -1358,15 +1385,15 @@ Not measured again since: at 5,000 a side, in the line-up of the test battle (bo
 
 A larger measurement on the rules before (40 battles each, seeds 701 to 720, stopped once one side was down to 30% of the other's strength, or at 1,100 s) gave support 23 won, 5 lost, 12 open, share 0.62 +-0.07, and no orders 8, 8 and 24, share 0.48 +-0.06. So good orders paid at 5,000 a side as they did at 840, and the new end of a battle has not changed that. The battles still open at 1,100 s that were looked at were fights still going on. In one of two played further the winner stood for minutes beside what was left of a broken army and sent one unit at a time. It was not over at 1,500 s.
 
-**Are the two sides of the test battle even?** They are now, within what was measured. `bigArmies` (`src/render/big.ts`) builds both sides from the sandbox's two lists, which are even as they stand: 560 men of the Republic for 3,640 coin against 631 of the clans for 3,780, generals not counted. It used to give both sides the same number of men and deal each army out from the top of its list. That gave the Republic three whole lists and the clans two and two thirds, 12% more coin, and at 5,000 a side the Republic won 18 of 18 on either side of the field. Now both sides get nearly the same coin (1.03 for the clans, `EVEN`), each kind of unit in the list's proportion, with the men of each side within 5% of what was asked for. Computer against computer, on seeds not used for choosing the lists, and the sides swapped on every other seed:
+**Are the two sides of the test battle even?** At 5,000 a side, the size the game offers, yes, within what was measured. At smaller sizes, which only a typed address asks for, no. `bigArmies` (`src/render/big.ts`) builds both sides from the sandbox's two lists: 560 men of the Republic for 3,640 coin against 559 of the clans for 3,475, generals not counted. Both sides get about the same coin (`EVEN` is 1.008 for the clans; before the charge on foot, #326, it was 1.03 for the clans), each kind of unit in the list's proportion, with the men of each side within 5% of what was asked for. Computer against computer, the Republic always on its own side of the field, at most 15 minutes a battle:
 
-| Men a side | Republic, clans | Republic won | 95% range |
-|---|---|---|---|
-| 5,000 | 4,788 men in 81 units, 5,217 in 78 | 10 of 24, 42% | 24 to 61% |
-| 2,000 | 1,968 in 36, 2,061 in 33 | 6 of 16, 38% | 18 to 61% |
-| 840 | 708 in 15, 822 in 15 | 20 of 30, 67% | 49 to 81% |
+| Men a side | Republic, clans | Republic won | Clans won | Undecided | Republic's share of the decided, 95% range |
+|---|---|---|---|---|---|
+| 5,000 | 4,788 men in 78 units, 5,079 in 84 | 7 | 11 | 2 | 39%, 20 to 61% |
+| 2,000 | 2,088 in 36, 2,064 in 36 | 6 | 16 | 0 | 27%, 13 to 48% |
+| 840 | 1,008 in 18, 945 in 18 | 2 | 20 | 0 | 9%, 3 to 28% |
 
-One unit more or less in each army decides a battle: with 9 Marines and 18 Bowmen in place of 6 and 21 the Republic won 3 of 3. So the numbers have to be measured again when a price or a stat changes. At 840 an army is five units and cannot follow its list. There both sides get the same number of each kind.
+One unit more or less in each army decides a battle. At 2,000 a side the clans won 9 of 9 with 1.03, and the Republic 7 of 8 with 1.00 and 11 of 13 with 0.94. No number in between makes that size even, because an army is made of whole units. So the numbers have to be measured again when a price or a stat changes. At 840 an army is six units and cannot follow its list: there both sides get the same number of each kind, which now suits the clans.
 
 ### What he tells
 

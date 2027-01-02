@@ -7,6 +7,7 @@ import { readLand } from '../../src/campaign/land';
 import { News } from '../../src/campaign/news';
 import { mined } from '../../src/campaign/metal';
 import { friends, holderOf } from '../../src/campaign/places';
+import { typeOf } from '../../src/campaign/armies';
 import { AIM_HOPE, AIM_TURNS, ARMY_UNITS, STEWARD_SPARES, STEWARD_WAR, STEWARD_SMITHS } from '../../src/campaign/rules';
 import { FACTIONS, type CampaignArmy, type CampaignState, type CampaignUnit, type SaveFile, type WarAim } from '../../src/shared/campaign';
 import type { FactionCode } from '../../src/shared/hexmap';
@@ -14,7 +15,9 @@ import { land } from './tin';
 import { count, fed, Game, mainOnly, put, realWorld, reload, row, small, warlike, type Small } from './world';
 
 /** Units at full strength, or with so many men. */
-const foot = (id: number, units: number, men = 110, t = 'warband'): CampaignUnit[] => Array.from({ length: units }, (_, i) => ({ id: id + i, t, name: `Foot ${id + i}`, men }));
+/** A whole unit. */
+const FULL = typeOf('warband').men;
+const foot = (id: number, units: number, men = FULL, t = 'warband'): CampaignUnit[] => Array.from({ length: units }, (_, i) => ({ id: id + i, t, name: `Foot ${id + i}`, men }));
 const strip = (a: number, b: number): string[] => row(b + 1).slice(a);
 const end = { kind: 'endTurn' } as const;
 const GROOM = 'capital:r-Groom', HOOD = 'capital:r-Hood', SEAT = 'capital:r-cascadia', ROGUE = 'capital:r-Rogue';
@@ -139,7 +142,7 @@ describe('gathering', () => {
     inside(g, GROOM, foot(400, 13)).do(end);
     const [big, rest] = armies(g, 'cascadia').filter(a => a.id < 3);
     expect(big!.units).toHaveLength(ARMY_UNITS);
-    expect(big!.units.filter(u => u.men === 110)).toHaveLength(12);
+    expect(big!.units.filter(u => u.men === FULL)).toHaveLength(12);
     expect(rest!.units).toHaveLength(4);
   });
   it('men in the city who are not of its garrison come too', () => {
@@ -198,7 +201,7 @@ describe('attacking', () => {
     expect(g.s.battle).toMatchObject({ attacker: 1, defender: 2 }); // the player's army marches first
     g.fight(0, [0.9, 0.2]);
     const left = armies(g, 'cascadia').find(a => a.id === 2)!;
-    expect(count(left)).toBe(220); // it has not fought again
+    expect(count(left)).toBe(10 * Math.floor(FULL * 0.2)); // it has not fought again
     expect(+left.hex.split(',')[0]!).toBeGreaterThan(44);
     expect(aim(g)).toBeUndefined();
   });

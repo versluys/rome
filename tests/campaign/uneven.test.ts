@@ -12,10 +12,12 @@ import { armyOf, count, fed, Game, mainOnly, put, realWorld, reload, row, small,
 
 const disc = (n: number): string[] => { const out: string[] = []; for (let q = -n; q <= n; q++) for (let r = -n; r <= n; r++) if (Math.abs(q + r) <= n) out.push(`${q},${r}`); return out; };
 const game = (o: Small, faction: FactionCode = 'basin'): Game => { const api = createCampaign(small(o)); return new Game(api, { ...mainOnly(api.newGame({ seed: 9, faction, ...(faction === 'valley' && { heir: 'cassor' as const }) })), turn: 2 }); };
-/** Cut an army down to this many men, all in one unit. */
-const cut = (s: CampaignState, id: number, men: number): CampaignState => { const a = s.armies.find(x => x.id === id)!; return put(s, id, { units: [{ ...a.units[1]!, t: 'warband', men }] }); };
+/** So many men in units no larger than a Warband. */
+const band = <T extends { readonly id: number }>(u: T, men: number) => Array.from({ length: Math.ceil(men / 80) }, (_, i) => ({ ...u, id: u.id + i * 5000, t: 'warband', men: Math.min(80, men - i * 80) }));
+/** Cut an army down to this many men. */
+const cut = (s: CampaignState, id: number, men: number): CampaignState => { const a = s.armies.find(x => x.id === id)!; return put({ ...s, nextId: Math.max(s.nextId, 9000) }, id, { units: band(a.units[1]!, men) }); };
 /** The same with a general at its head. Without one in the field its faction would be eliminated as soon as somebody walks into its empty capital (#344). */
-const led = (s: CampaignState, id: number, men: number): CampaignState => { const a = s.armies.find(x => x.id === id)!; const guard = Math.min(men, 16), rest = men - guard; return put(s, id, { units: [{ ...a.units.find(isGeneral)!, men: guard }, ...(rest ? [{ ...a.units.find(u => !isGeneral(u))!, t: 'warband', men: rest }] : [])] }); };
+const led = (s: CampaignState, id: number, men: number): CampaignState => { const a = s.armies.find(x => x.id === id)!; const guard = Math.min(men, 16), rest = men - guard; return put({ ...s, nextId: Math.max(s.nextId, 9000) }, id, { units: [{ ...a.units.find(isGeneral)!, men: guard }, ...band(a.units.find(u => !isGeneral(u))!, rest)] }); };
 /** Morivik's army in the open at 0,0, with its empty capital beside it: in the capital it would never run (#301). Or everybody in his capital, with other seats. */
 const field = (o: Partial<Small> = {}): Game => { const g = game({ hexes: disc(14), seats: { valley: '14,0', basin: '-2,0', cascadia: '0,-1' }, ...o }); if (!o.seats) g.s = put(g.s, g.army('cascadia').id, { hex: '0,0' }); return g; };
 /** The same army somewhere else. */

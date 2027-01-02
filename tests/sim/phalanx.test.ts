@@ -184,14 +184,20 @@ describe('the shield wall, on the march and at the gate (#277)', () => {
     run(40, () => P.form === 'wall' || P.engaged); expect(P.form).toBe('wall'); expect(A.engage).toBe(false);
   });
 
-  it('a standing unit does not flicker while an enemy walks to and fro at the edge of the distance, and a Warband sent at somebody charges', () => {
+  it('a standing unit does not flicker while an enemy walks to and fro at the edge of the distance', () => {
     const stand = (t: string, x: number, z: number, them: ArmySlot[]) => { SIM.init({ seed: 2, armies: [army(them), { ...army([at(t, x, z, 'G')]), stand: true }] }); SIM.setAI(0, false); SIM.setAI(1, true); SIM.start(); return unit('G'); };
     const G = stand('al_palm', 0, 60, [at('heavy', 0, 0, 'L')]), L = unit('L'); run(30); let changes = 0, was: string = G.form; // it has walked to its place
     for (let i = 0; i < 6; i++) { SIM.orderMove([L], G.mx, G.mz - (i % 2 ? 53 : 42), false); run(12, () => { if (G.form !== was) { changes++; was = G.form; } }); }
     expect(G.form).toBe('wall'); expect(changes).toBe(1);
-    const B = stand('warband', 0, 60, [at('archer', 0, 5, 'A'), at('heavy', -60, -280), at('heavy', 60, -280)]), A = unit('A'); SIM.setFire([A], false); SIM.setSkirm([A], false);
-    run(30); SIM.orderMove([A], B.mx, B.mz - 24, false); let charged = false; run(90, () => { charged ||= B.charged; return B.engaged; });
-    expect(charged).toBe(true);
+  });
+
+  it('a standing Warband sent at somebody charges', () => {
+    // Watched from the start: it is at the archers within ten seconds, and has beaten them by the thirtieth in some battles (#326).
+    for (const seed of [1, 2, 3, 4, 5]) {
+      SIM.init({ seed, armies: [army([at('archer', 0, 5, 'A'), at('heavy', -60, -280), at('heavy', 60, -280)]), { ...army([at('warband', 0, 60, 'G')]), stand: true }] }); SIM.setAI(0, false); SIM.setAI(1, true); SIM.start();
+      const B = unit('G'), A = unit('A'); SIM.setFire([A], false); SIM.setSkirm([A], false); let charged = false; run(30, () => { charged ||= B.charged; return B.engaged; });
+      expect(charged, `seed ${seed}`).toBe(true); expect(B.engaged, `seed ${seed}`).toBe(true);
+    }
   });
 
   it('a garrison behind an open gate has it up when the storm comes in, and keeps it', () => {

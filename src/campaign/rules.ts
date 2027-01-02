@@ -40,8 +40,8 @@ export const SETTLE_NARROWS_POWER = 5;
  * from single units, and among many heavy horse is worth more and light foot less. A type that is not here counts as 100.
  */
 export const SETTLE_WORTH: Readonly<Record<string, number>> = {
-  al_axe: 109, al_kiln: 179, al_palm: 104, al_quarry: 71, al_shade: 126, archer: 104, cl_lance: 138, cl_ward: 101, hc_riders: 112,
-  hc_torc: 112, heavy: 88, rr_horse: 112, rr_marine: 73, skirm: 152, ta_dust: 114, ta_hinge: 75, ta_levy: 76, warband: 74,
+  al_axe: 111, al_kiln: 145, al_palm: 112, al_quarry: 73, al_shade: 96, archer: 99, cl_lance: 134, cl_ward: 88, hc_riders: 104,
+  hc_torc: 109, heavy: 84, rr_horse: 97, rr_marine: 73, skirm: 159, ta_dust: 103, ta_hinge: 72, ta_levy: 73, warband: 81,
   // The elites, from battles with one of them on one side (docs/sim-spec.md, #359).
   al_sealed: 186, hc_mourned: 114, rr_bolts: 97, ta_whistle: 73,
 };
@@ -58,11 +58,11 @@ export const SETTLE_SHOOTERS = { each: 2, rest: 58 } as const;
 /** At the gate of a city a rider of the line is worth so much, for 100 anywhere else, on both sides: there is no room to charge. The general's guard is not counted here. */
 export const SETTLE_GATE_HORSE = 58;
 /** An army with a general is worth so much, for 100 without one. His guard is not counted besides. */
-export const SETTLE_GENERAL = 114;
+export const SETTLE_GENERAL = 116;
 type By<T> = Readonly<Record<'open' | 'stand' | 'gate' | 'narrows', T>>;
 type Gate = readonly [men: number, worth: number];
 /** Defenders are worth so much, for 100 of the attackers: in the open, when they make a stand, and in a narrow pass (tests/campaign/settling/narrows.ts). */
-export const SETTLE_HOLDS: Readonly<Record<'open' | 'stand' | 'narrows', number>> = { open: 99, stand: 115, narrows: 185 };
+export const SETTLE_HOLDS: Readonly<Record<'open' | 'stand' | 'narrows', number>> = { open: 99, stand: 113, narrows: 185 };
 /**
  * And behind the open gate of a city, where they make a stand too: with so many men on the field, both sides counted, they are worth so much, with a
  * straight line between, and the same beyond either end. Only so many can fight in it at once, so in a very large battle it is worth more. The first
@@ -91,9 +91,9 @@ type Pair = readonly [number, number];
  * What the winner pays, in a hundred of as many of his own men as are worth what the beaten side is worth: when the
  * attackers win, and when the defenders do. The middle 80 of 100 battles.
  */
-export const SETTLE_PRICE: By<readonly [Pair, Pair]> = { open: [[21, 60], [20, 58]], stand: [[33, 70], [23, 66]], gate: [[32, 85], [18, 60]], narrows: [[47, 122], [22, 43]] };
+export const SETTLE_PRICE: By<readonly [Pair, Pair]> = { open: [[20, 60], [20, 58]], stand: [[32, 65], [24, 66]], gate: [[33, 78], [19, 57]], narrows: [[47, 122], [22, 43]] };
 /** Of the beaten, so many in a hundred are killed, again when the attackers win and when the defenders do. The others run. The middle 80 of 100 battles. */
-export const SETTLE_KILLED: By<readonly [Pair, Pair]> = { open: [[35, 69], [31, 70]], stand: [[56, 83], [40, 66]], gate: [[52, 70], [36, 61]], narrows: [[56, 81], [43, 67]] };
+export const SETTLE_KILLED: By<readonly [Pair, Pair]> = { open: [[34, 69], [31, 72]], stand: [[56, 83], [40, 68]], gate: [[52, 71], [34, 62]], narrows: [[56, 81], [43, 67]] };
 /** Who does the dying, man for man, foot being 4: among the winners archers hardly fight, among the beaten they are ridden down. */
 export const SETTLE_BLEEDS: Readonly<Record<'winner' | 'beaten', Readonly<Record<UnitClass, number>>>> = { winner: { inf: 4, cav: 5, cap: 3, skirm: 3, archer: 1 }, beaten: { inf: 4, cav: 4, cap: 3, skirm: 3, archer: 2 } };
 /** Of a hundred beaten generals so many fall when the guard is at full strength, and so many more for each man it lacks. A general who wins lives: 7 of 1318 fell. */

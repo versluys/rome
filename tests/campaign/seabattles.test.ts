@@ -11,7 +11,7 @@ import type { FactionCode, WaterKind } from '../../src/shared/hexmap';
 import type { SeaBattleResult, ShipOutcome } from '../../src/shared/naval';
 import { count, fed, Game, mainOnly, put, reload, row, small } from './world';
 
-const foot = (id: number, n: number): CampaignUnit[] => Array.from({ length: n / 100 }, (_, i) => ({ id: id + i, t: 'warband', name: `Foot ${i}`, men: 100 }));
+const foot = (id: number, n: number): CampaignUnit[] => Array.from({ length: Math.ceil(n / 80) }, (_, i) => ({ id: id + i, t: 'warband', name: `Foot ${i}`, men: Math.min(80, n - i * 80) }));
 const ships = (id: number, t: string, n: number, hull = 100): Ship[] => Array.from({ length: n }, (_, i) => ({ id: id + i, t, name: `${t} ${id + i}`, hull }));
 const fleet = (id: number, faction: FactionCode, hex: string, n: number, more: Partial<CampaignFleet> = {}, t = 'span'): CampaignFleet => ({ id, faction, name: `Fleet ${id}`, hex, left: 2400, ships: ships(id + 1, t, n), ...more });
 const water = (n: number, r: number, kind: WaterKind): Record<string, WaterKind> => Object.fromEntries(row(n, r).map(h => [h, kind]));

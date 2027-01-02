@@ -17,7 +17,7 @@ import { count, fed, Game, mainOnly, put, realWorld, reload, row, small, warlike
 /** A scene without wars does not end them for the next one. */
 afterEach(() => warlike('middle'));
 
-const foot = (id: number, n: number): CampaignUnit[] => Array.from({ length: Math.ceil(n / 100) }, (_, i) => ({ id: id + i, t: 'warband', name: `Foot ${i}`, men: Math.min(100, n - i * 100) }));
+const foot = (id: number, n: number): CampaignUnit[] => Array.from({ length: Math.ceil(n / 80) }, (_, i) => ({ id: id + i, t: 'warband', name: `Foot ${i}`, men: Math.min(80, n - i * 80) }));
 const ships = (id: number, t: string, n: number, hull = 100): Ship[] => Array.from({ length: n }, (_, i) => ({ id: id + i, t, name: `${t} ${id + i}`, hull }));
 const fleet = (id: number, faction: FactionCode, hex: string, t: string, n: number, more: Partial<CampaignFleet> = {}): CampaignFleet => ({ id, faction, name: `Fleet ${id}`, hex, left: 2400, ships: ships(id + 1, t, n), ...more });
 const float = (g: Game, ...all: CampaignFleet[]): Game => { g.s = { ...g.s, nextId: Math.max(g.s.nextId, 5000), fleets: [...(g.s.fleets ?? []), ...all].sort((a, b) => a.id - b.id) }; return g; };
@@ -654,7 +654,7 @@ describe('a fleet that is split', () => {
     it('each part loses the men who were on its own squadrons', () => {
       let drowned = 0;
       for (let seed = 0; seed < 20; seed++) {
-        const g = hunt(8, 6, seed, true, 'sunbeak'), aboard = (id: number, n: number) => ({ ...game().army('cascadia'), id, units: [{ id: id + 1, t: 'warband', name: 'Foot', men: n }] });
+        const g = hunt(8, 6, seed, true, 'sunbeak'), aboard = (id: number, n: number) => ({ ...game().army('cascadia'), id, units: foot(id + 1, n) });
         g.s = { ...g.s, armies: g.s.armies.filter(a => a.faction !== 'cascadia'), nextId: 8000, fleets: g.s.fleets!.map(f => (f.id === 950 ? { ...f, army: aboard(7000, 90) } : f.id === 5001 ? { ...f, army: aboard(7100, 95) } : f)) };
         g.do({ kind: 'sail', fleet: 900, to: '22,-1' });
         const { sides: [, d] } = g.events.find(e => e.kind === 'seaBattle')!.sea!, left = [950, 5001].map(id => g.s.fleets!.find(f => f.id === id)?.army).reduce((n, a) => n + (a ? count(a) : 0), 0);

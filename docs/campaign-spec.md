@@ -1106,11 +1106,11 @@ Eric, Dec 24, wanted to settle hopeless battles without playing them. Since #326
 - **It is his choice each time.** Fight stays. `settling` says how the pending battle can be settled, or null when none is pending. It is the same whichever side he is on.
 - **The game saves right before it is settled** (Eric, Dec 24), in the same slot as before a battle he plays: "Just before a battle". The save stands at the battle with both choices open.
 - **Strength** (`strength` in `src/campaign/settle.ts`) is what decides. It is the men of a side, each by the battle value of his unit (`val` in `src/data/units.ts`), with these corrections:
-  - **Its type** (`SETTLE_WORTH`, 100 being its value). That value comes from single units, and among many a type can be worth more or less. Foot with little armor counts for about three quarters, and so do Hide Shields. Heavy horse counts for more: Kiln Riders 179, Cornel Lances 138. So do Skirmishers, 152. A type without a number counts as 100. Rules for which kind beats which made the odds no better, so there are none.
+  - **Its type** (`SETTLE_WORTH`, 100 being its value). That value comes from single units, and among many a type can be worth more or less. Foot with little armor counts for about three quarters, and so do Hide Shields. Heavy horse counts for more: Kiln Riders 145, Cornel Lances 134. So do Skirmishers, 159. A type without a number counts as 100. Rules for which kind beats which made the odds no better, so there are none.
   - **Losses.** A worn unit fights better than the men it has left: each man it lacks still counts for 10 in a hundred in the field, a stand included, and for 7 at the gate of a city (`SETTLE_WORN`). In a gate only two or three units a side fight at a time, so many small ones are no help there. Before Dec 26 it was 7 everywhere.
   - **Shooters without cover.** Archers and skirmishers beyond two for every other man count for 58 in a hundred (`SETTLE_SHOOTERS`). An army of nothing but archers is weak.
-  - **A general** makes an army count 14 in a hundred more (`SETTLE_GENERAL`). His guard is not counted besides, unless it is all there is.
-  - **A stand** counts 15 in a hundred more (`SETTLE_HOLDS`).
+  - **A general** makes an army count 16 in a hundred more (`SETTLE_GENERAL`). His guard is not counted besides, unless it is all there is.
+  - **A stand** counts 13 in a hundred more (`SETTLE_HOLDS`).
   - **A narrow pass** (#229) counts 85 in a hundred more for whoever holds it, the stand included: see "Settling: a narrow pass".
   - **An open gate** (`SETTLE_GATE`) counts 17 in a hundred more, up to 1,000 men on the field, both sides counted. With more it rises, to 32 with 2,400. Only so many can fight in it at once, and the rest stand and wait: see "Settling: how many men meet at a gate". In a city they make a stand too, so the wall itself hardly changes who wins: the computer's attackers know how to storm a gate. It makes them pay more.
   - **A shut gate** (#373) counts 33 in a hundred more against a ram, 52 against sappers and 54 against axes alone, however many men meet there, and what the winner pays is measured for each (`SETTLE_SHUT`): see "Settling: a shut gate". In everything else it counts as any gate.
@@ -1836,6 +1836,22 @@ Each pair is the real battles first and the settled ones after. Lost means lost 
 `npx tsx tests/campaign/settling/run.ts <folder> 1700 25 800 600 4 write`
 
 It takes about an hour and a half with 4 workers, goes on where it stopped, writes the numbers into `src/campaign/rules.ts` and prints the comparison above. With only a folder it fights 8 battles in a few seconds and changes nothing. The top of the script says what each number is. The raw results are not in the repo. The numbers quoted here and in "Settling a battle" are then to be brought up to date by hand.
+
+### Settling: after the charge on foot
+
+Jan 2, 2027. The charge on foot and the smaller Warband (#326) change what units are worth, so 4,168 new battles were fought with the command above: 1,664 random ones to read the numbers off, and 2,146 that were held back, not counting draws. The held-back ones, the numbers as they were and as they are now:
+
+| | Battles | Really won | Said before | Said now |
+|---|---|---|---|---|
+| All, by the attackers | 2,146 | 62% | 63% | 64% |
+| A Warband on one side only, by its side | 865 | 48% | 42% | 50% |
+| Torcbearers on one side only, by their side | 684 | 56% | 51% | 58% |
+
+So the old numbers thought too little of Morivik's foot. Who wins is otherwise told as well as before.
+
+- **New:** what each type is worth (`SETTLE_WORTH`), a stand, a general, what the winner pays and how many of the beaten are killed.
+- **Kept, though the script read something else off the random battles:** defenders in the open (99, read 98: with 98 two equal armies were not even, and starting armies in the open came out at 54% for the attackers where 50% was real), worn units at a gate (7, read 3), worn units in the field (10, read 9) and the open gate (117, read 115). On the held-back battles those made no difference, and "Settling: worn armies" has why 7 stays.
+- **Not measured again:** the elites, the narrow pass, a shut gate, very large battles at a gate, and the ground (`SETTLE_GROUND`, which moves the defenders' strength by 3 in a hundred at most). The tables in the other sections are from before this change.
 
 ### Settling: worn armies
 

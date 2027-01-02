@@ -115,16 +115,16 @@ describe('sounds at once', () => {
 
 describe('pause, restart and replay', () => {
   /** A battle in the middle of the fight, sounding. */
-  async function fighting() {
+  async function fighting(from = 75) {
     const S = begin(3), r = await rig(LIMITS.desktop);
-    while (S.t < 75) SIM.step(SIM.DT);
+    while (S.t < from) SIM.step(SIM.DT);
     play(S, 150, 1, (s, ear) => { r.listener.frame(s, ear, 1 / 30, true); r.ctx.pass(1 / 30); });
     expect(r.ctx.audible()).toBeGreaterThan(1);
     return { S, ...r };
   }
 
   it('a pause silences the battle, and going on does not start with a burst', async () => {
-    const { S, ctx, listener } = await fighting();
+    const { S, ctx, listener } = await fighting(90); // at 75 s a volley of javelins is being thrown as the pause begins, and is rightly heard after it (#326)
     listener.frame(S, inTheFight(S), 1 / 30, false);
     expect(ctx.audible()).toBe(0);
     ctx.pass(0.2); expect([...ctx.live].every(s => s.loop)).toBe(true); // only the loops are left, at zero

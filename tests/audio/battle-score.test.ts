@@ -49,7 +49,7 @@ describe('at the player\'s ear', () => {
   const got: Record<string, Got> = {}; const waiting: { cue: string; lufs: number; at: number; g: Got }[] = [];
   const truth: string[] = [];
   beforeAll(async () => {
-    for (const seed of [7]) {
+    for (const seed of [12]) { // one that the Republic loses in about five minutes; with the charge on foot seed 7 goes on for ten, and the Republic wins it (#326)
       for (const [v, [, limits]] of Object.entries(VIEWS)) { const r = await rig(limits); got[v] = { ...(got[v] ?? { clash: [], music: [], gap: [], moments: {}, loud: {}, tunes: [], voices: [], stepped: 0, fight: 0, over: [] }), r }; }
       const S = begin(seed); let over = 0; const seen: Record<string, string> = {};
       for (let f = 0; over < 13 * 30 && f < 700 * 30; f++) {

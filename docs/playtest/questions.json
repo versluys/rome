@@ -3802,6 +3802,51 @@
           ]
         }
       ]
+    },
+    "444": {
+      "changed": [
+        "A charge on foot hits hard once, at the moment it lands. Armor and a front on guard take the worst of it away.",
+        "The Warband has 86 men in place of 110 and hits harder. Torcbearers charge a little softer."
+      ],
+      "watch": [
+        "As Aquilar, let a Warband run into your Heavy Infantry, once while they march and once while they stand on guard.",
+        "Play the sandbox battle to its end against Morivik and watch where the line breaks first."
+      ],
+      "questions": [
+        {
+          "id": "shock",
+          "type": "choice",
+          "ref": "changed.0",
+          "text": "Do you feel the moment a charge on foot lands?",
+          "options": [
+            "Yes, it is right",
+            "Too weak, I hardly notice",
+            "Too strong, it decides everything"
+          ]
+        },
+        {
+          "id": "warband",
+          "type": "choice",
+          "ref": "changed.1",
+          "text": "Does the Warband still feel like a wild mass, now that it is smaller?",
+          "options": [
+            "Yes",
+            "No, it feels like any other foot",
+            "I miss the big one"
+          ]
+        },
+        {
+          "id": "fair",
+          "type": "choice",
+          "ref": "watch.1",
+          "text": "Was the battle against Morivik a fair fight?",
+          "options": [
+            "Yes",
+            "Aquilar is too weak",
+            "Morivik is too weak"
+          ]
+        }
+      ]
     }
   }
 }

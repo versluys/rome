@@ -558,11 +558,11 @@ describe('the news on the map', () => {
     expect(shots[1]).toEqual({ do: 'tell', event: said });
   });
 
-  it('never puts another faction where the engine did not say he saw it, over 60 turns of armies marching about', () => {
+  it('never puts another faction where the engine did not say he saw it, over 80 turns of armies marching about', () => {
     let now = put(fresh(), me.id, {}), n = 5, walks = 0, hides = 0;
     const roll = (k: number) => (n = (n * 48271) % 2147483647) % k;
     const ground = world.movement.hexes.map(h => h.id);
-    for (let turn = 0; turn < 60; turn++) {
+    for (let turn = 0; turn < 80; turn++) {
       if (now.battle) break;
       // The other factions have no steward yet, so the test sends them, mostly to near the player.
       const here = armyOf(now, 'valley').hex, near = ground.filter(h => apart(h, here) < 22);

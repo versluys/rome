@@ -232,15 +232,13 @@ describe('who gives way', () => {
     for (let i = 0; i < 10; i++) ctx.pass(0.01);
     expect(engine.playing).toBeLessThanOrEqual(14); expect(ctx.most).toBeLessThanOrEqual(14); expect(Object.keys(engine.heard())).toEqual(expect.arrayContaining([HIT, BREAK, PAIN, ...LOOPS]));
   });
-  it('in a full battle at 1x and 4x on a phone none is turned away, and 4x is no denser', async () => {
-    for (const speed of [1, 4]) {
-      const { ctx, engine, listener } = await rig(LIMITS.phone), S = viewOf(SIM.init({ seed: 3 })), play = engine.play.bind(engine); let lost = 0, big = 0, all = 0, frames = 0;
-      engine.play = (c, o) => { const ok = play(c, o); if (ok) all++; if (SORTS[c]!.rank >= BIG) { big++; if (!ok) lost++; } return ok; };
-      SIM.setAI(0, true); SIM.setAI(1, true); SIM.start();
-      while (!S.over) { for (let k = 0; k < speed; k++) SIM.step(SIM.DT); listener.frame(S, VIEWS['first person']!(S), 1 / 30, true); ctx.pass(1 / 30); frames++; S.dead.length = 0; S.newStuck.length = 0; }
-      console.info(`[sound] phone, first person, ${speed}x: ${big} big moments, ${lost} lost, ${(all / frames * 30).toFixed(1)} sounds a second, at most ${ctx.most} at once`);
-      expect(lost).toBe(0); expect(ctx.most).toBeLessThanOrEqual(LIMITS.phone.cap); expect(all / frames * 30).toBeLessThan(20);
-    }
+  it.each([1, 4])('in a full battle at %dx on a phone none is turned away, and 4x is no denser', async speed => {
+    const { ctx, engine, listener } = await rig(LIMITS.phone), S = viewOf(SIM.init({ seed: 3 })), play = engine.play.bind(engine); let lost = 0, big = 0, all = 0, frames = 0;
+    engine.play = (c, o) => { const ok = play(c, o); if (ok) all++; if (SORTS[c]!.rank >= BIG) { big++; if (!ok) lost++; } return ok; };
+    SIM.setAI(0, true); SIM.setAI(1, true); SIM.start();
+    while (!S.over) { for (let k = 0; k < speed; k++) SIM.step(SIM.DT); listener.frame(S, VIEWS['first person']!(S), 1 / 30, true); ctx.pass(1 / 30); frames++; S.dead.length = 0; S.newStuck.length = 0; }
+    console.info(`[sound] phone, first person, ${speed}x: ${big} big moments, ${lost} lost, ${(all / frames * 30).toFixed(1)} sounds a second, at most ${ctx.most} at once`);
+    expect(lost).toBe(0); expect(ctx.most).toBeLessThanOrEqual(LIMITS.phone.cap); expect(all / frames * 30).toBeLessThan(20);
   }, 30000);
   it('nothing steps back for a sound that is not there', async () => {
     const { [HIT]: _hit, [HOOVES]: _hooves, ...rest } = CUES, { ctx, engine } = await rig(LIMITS.desktop, rest);
