@@ -16,7 +16,7 @@ Owned by the Sim agent. Describes intended behavior; update it in the same PR as
 |---|---|---|---|
 | Captain and Guard | 16 | Mounted command unit | Inspires units within 70 m (+2 morale); can rally once per cooldown |
 | Heavy Infantry | 80 | Line infantry | Can form testudo |
-| Warband | 110 | Shock infantry | Big charge bonus; can form shield wall |
+| Warband | 86 | Shock infantry | Big charge bonus; can form shield wall |
 | Archers | 60 | Ranged | 150 m range, 30 arrows |
 | Skirmishers | 40 | Javelins | 55 m range, 6 javelins, armour-piercing |
 
@@ -33,7 +33,7 @@ A campaign unit keeps its losses, so a unit can come to a battle with fewer men 
 | Unit | Full | Half | Quarter |
 |---|---|---|---|
 | Heavy Infantry, River Marines | 80: 20 wide, 4 deep | 40: 14 wide, 3 deep | 20: 10 wide, 2 deep |
-| Warband | 110: 26, 5 | 55: 18, 4 | 28: 13, 3 |
+| Warband | 86: 26, 4 | 43: 18, 3 | 22: 13, 2 |
 | Archers | 60: 20, 3 | 30: 14, 3 | 15: 8, 2 |
 | Skirmishers | 40: 20, 2 | 20: 10, 2 | 10: 5, 2 |
 | General's guard | 16: 8, 2 | 8: 4, 2 | 4: 4, 1 |

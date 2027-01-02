@@ -321,7 +321,7 @@ it('the page of the battle has names and buttons, and its rules behind the "?" b
     'Halt', 'Run', 'First person', 'Guard', 'Loose', 'Testudo', 'Shield wall', 'Phalanx', 'Fire at will', 'Skirmish', 'Rally', 'Wider', 'Deeper', '\u21ba', '\u21bb', 'Formation', 'Group', 'All', 'None', 'Zoom to', 'Auto',
     'Arrange selected units', 'Battle line', 'Double line', 'Missiles forward', 'Cancel', 'Next wave', 'Battlefield', 'Close', 'Your army', 'Clans', 'Selected', 'Camera view'].filter(t => /[a-z0-9]/i.test(t)));
   expect(texts(rest)).toEqual(['Battle of the Ford', 'Battle sandbox v0.3', 'River Republic', 'You. Legate Cassian and his mounted guard, 3 legions of heavy infantry, 2 bowmen, 2 javelin skirmishers.',
-    'Highland Clans', 'AI. Chief Brannoc and his riders, 3 big warbands, 2 archer units, 2 javelin skirmishers.', 'Begin battle', 'Set up your army', 'Watch AI vs AI', '?', 'Campaign',
+    'Highland Clans', 'AI. Chief Brannoc and his riders, 3 warbands, 2 archer units, 2 javelin skirmishers.', 'Begin battle', 'Set up your army', 'Watch AI vs AI', '?', 'Campaign',
     'Controls', 'Mouse follows', 'Mouse and keyboard', 'Touch', 'Edge scrolling: on', 'Close', 'Victory', 'Fight again', 'Watch replay', 'Keep watching', 'Mustering the legions', 'Loading the 3D engine'].filter(t => /[a-z0-9]/i.test(t)));
   // The orders that were on the first card are in the list behind "?".
   const { RULES } = await import('./input/help'), { MOUSE_CONTROLS } = await import('./input/desktop-profile'), { TOUCH_CONTROLS } = await import('./input/default-profile'), list = [...RULES, ...MOUSE_CONTROLS, ...TOUCH_CONTROLS].flat().join('\n');
