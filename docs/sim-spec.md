@@ -1385,15 +1385,15 @@ Not measured again since: at 5,000 a side, in the line-up of the test battle (bo
 
 A larger measurement on the rules before (40 battles each, seeds 701 to 720, stopped once one side was down to 30% of the other's strength, or at 1,100 s) gave support 23 won, 5 lost, 12 open, share 0.62 +-0.07, and no orders 8, 8 and 24, share 0.48 +-0.06. So good orders paid at 5,000 a side as they did at 840, and the new end of a battle has not changed that. The battles still open at 1,100 s that were looked at were fights still going on. In one of two played further the winner stood for minutes beside what was left of a broken army and sent one unit at a time. It was not over at 1,500 s.
 
-**Are the two sides of the test battle even?** They are now, within what was measured. `bigArmies` (`src/render/big.ts`) builds both sides from the sandbox's two lists, which are even as they stand: 560 men of the Republic for 3,640 coin against 631 of the clans for 3,780, generals not counted. It used to give both sides the same number of men and deal each army out from the top of its list. That gave the Republic three whole lists and the clans two and two thirds, 12% more coin, and at 5,000 a side the Republic won 18 of 18 on either side of the field. Now both sides get nearly the same coin (1.03 for the clans, `EVEN`), each kind of unit in the list's proportion, with the men of each side within 5% of what was asked for. Computer against computer, on seeds not used for choosing the lists, and the sides swapped on every other seed:
+**Are the two sides of the test battle even?** At 5,000 a side, the size the game offers, yes, within what was measured. At smaller sizes, which only a typed address asks for, no. `bigArmies` (`src/render/big.ts`) builds both sides from the sandbox's two lists: 560 men of the Republic for 3,640 coin against 559 of the clans for 3,475, generals not counted. Both sides get about the same coin (`EVEN` is 1.008 for the clans; before the charge on foot, #326, it was 1.03 for the clans), each kind of unit in the list's proportion, with the men of each side within 5% of what was asked for. Computer against computer, the Republic always on its own side of the field, at most 15 minutes a battle:
 
-| Men a side | Republic, clans | Republic won | 95% range |
-|---|---|---|---|
-| 5,000 | 4,788 men in 81 units, 5,217 in 78 | 10 of 24, 42% | 24 to 61% |
-| 2,000 | 1,968 in 36, 2,061 in 33 | 6 of 16, 38% | 18 to 61% |
-| 840 | 708 in 15, 822 in 15 | 20 of 30, 67% | 49 to 81% |
+| Men a side | Republic, clans | Republic won | Clans won | Undecided | Republic's share of the decided, 95% range |
+|---|---|---|---|---|---|
+| 5,000 | 4,788 men in 78 units, 5,079 in 84 | 7 | 11 | 2 | 39%, 20 to 61% |
+| 2,000 | 2,088 in 36, 2,064 in 36 | 6 | 16 | 0 | 27%, 13 to 48% |
+| 840 | 1,008 in 18, 945 in 18 | 2 | 20 | 0 | 9%, 3 to 28% |
 
-One unit more or less in each army decides a battle: with 9 Marines and 18 Bowmen in place of 6 and 21 the Republic won 3 of 3. So the numbers have to be measured again when a price or a stat changes. At 840 an army is five units and cannot follow its list. There both sides get the same number of each kind.
+One unit more or less in each army decides a battle. At 2,000 a side the clans won 9 of 9 with 1.03, and the Republic 7 of 8 with 1.00 and 11 of 13 with 0.94. No number in between makes that size even, because an army is made of whole units. So the numbers have to be measured again when a price or a stat changes. At 840 an army is six units and cannot follow its list: there both sides get the same number of each kind, which now suits the clans.
 
 ### What he tells
 

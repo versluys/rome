@@ -37,11 +37,11 @@ export function bigAsked(search: string): number {
 
 /** How far the mix of an army may be off its list to come nearer to its share of the coin: a unit too many or too few costs this much of its price. */
 const MIX = 0.3;
-/** What the second list gets for every coin of the first. The sandbox's lists are even at 3,780 to 3,640, which is 1.04; in a grand battle this much is even (docs/sim-spec.md). */
-const EVEN = 1.03;
+/** What the second list gets for every coin of the first. The sandbox's lists stand at 3,475 to 3,640, which is 0.95; in a grand battle of 5,000 a side about the same coin is even (docs/sim-spec.md). */
+const EVEN = 1.008;
 /**
  * What one army on each side is made of: as much of its list as `men` allows, without the general, every kind of unit in the list's own proportion.
- * The two lists are even as they stand, but the clans' has an eighth more men. With the same number of men on both sides, dealt out from the top of the list,
+ * Until the charge on foot (#326) the clans' list had an eighth more men. With the same number of men on both sides, dealt out from the top of the list,
  * the Republic had three whole lists for the clans' two and two thirds, and won every time (#369). So the sides get even coin instead, and `men` between them on average.
  */
 function wings(lists: readonly ArmySpec[], men: number, types: Types): Units[number][][] {
