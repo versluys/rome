@@ -33,7 +33,7 @@ describe('what the player sees', () => {
   });
 
   it('a size in words, never a number, that follows the men', () => {
-    const g = lane(5), a = g.army('cascadia'), size = (men: number) => g.api.sight(put(g.s, a.id, { units: Array.from({ length: Math.ceil(men / 100) }, (_, i) => ({ ...a.units[1]!, id: 200 + i, t: 'warband', men: Math.min(100, men - i * 100) })) })).get(a.id)!.size;
+    const g = lane(5), a = g.army('cascadia'), size = (men: number) => g.api.sight(put(g.s, a.id, { units: Array.from({ length: Math.ceil(men / 80) }, (_, i) => ({ ...a.units[1]!, id: 200 + i, t: 'warband', men: Math.min(80, men - i * 80) })) })).get(a.id)!.size;
     expect([1, 24, 25, 99, 100, 249, 250, 499, 500, 899, 900, 1500, 3000].map(size)).toEqual([
       'a handful of men', 'a handful of men', 'a few dozen men', 'a few dozen men', 'one or two hundred men', 'one or two hundred men', 'a few hundred men', 'a few hundred men',
       'several hundred men', 'several hundred men', 'about a thousand men', 'well over a thousand men', 'thousands of men']);
