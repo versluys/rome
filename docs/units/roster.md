@@ -77,7 +77,7 @@ From `costs.md`. Coin once to recruit, grain each campaign turn, manpower once f
 | Unit | Men | Coin | Grain | Manpower rate | Manpower |
 |---|---|---|---|---|---|
 | Heavy Infantry | 80 | 595 | 8 | 1 | 80 |
-| Torcbearers | 53 | 465 | 6 | 2 (nobles) | 106 |
+| Torcbearers | 53 | 460 | 6 | 2 (nobles) | 106 |
 | Warband | 110 | 620 | 11 | 1 | 110 |
 | River Marines | 80 | 435 | 8 | 1 | 80 |
 | Archers | 60 | 240 | 6 | 1 | 60 |
@@ -159,7 +159,7 @@ From `costs.md`. Coin once to recruit, grain each campaign turn, manpower once f
 - **Strengths:** attack 12, defence skill 7, morale 15, armour 6. Man for man the best foot in v1.
 - **Weaknesses:** only 53 men; with weighted manpower they draw 106 from the pool, about as many as a Warband.
 - **Beats:** River Marines, Archers, Skirmishers, both cavalry, both guards. **Even with:** Heavy Infantry, Warband. **Loses to:** being surrounded.
-- **Proposed stats:** 53 men, atk 12, dsk 7, arm 6, shd 4, chg 10, mor 15, run 4.4 (60 men and atk 14 until #78; 56 men in #78, 53 for the faction split in #13). **Cost:** 465 coin, 6 grain, 106 manpower (nobles, rate 2).
+- **Proposed stats:** 53 men, atk 12, dsk 7, arm 6, shd 4, chg 9, mor 15, run 4.4 (60 men and atk 14 until #78; 56 men in #78, 53 for the faction split in #13; chg 10 until #326, a proposal, see 'Retuned for the charge on foot'). **Cost:** 460 coin, 6 grain, 106 manpower (nobles, rate 2).
 - **Build:** Render: new mesh (mail, long sword). Art: silhouette. No new rule.
 - **Decision:** Eric, 2026-12-04, PR #16 (starting set; nobles weighted 2).
 
@@ -634,6 +634,58 @@ Close, but inside the margin: Ward Shields beat a Legion 26 of 40 and win 17 of 
 1. **Hide Shields lose their shield wall.** Without it the heavy horse beats them or splits with them, as the chart says. With it, levies stop every horseman.
 2. **Palm Shields against horse.** Keep "even" in the chart and ask the Sim agent for a weaker wall, or say that spearmen behind a wall beat horse from the front. Nothing in `counters.json` has been changed.
 3. **One Cornel Lances or two** in the starting list. One is even against all three enemies. Two is more of a hammer, and uneven.
+
+## Retuned for the charge on foot (#326, options)
+
+**Eric chooses.** He decided on Jan 1 to keep the charge on foot (`docs/sim-spec.md`, "The shock of a charge on foot") and to rebalance around it. `src/data/units.ts` holds only what all options share: Torcbearers charge 9 instead of 10, so that their charge no longer falls so hard on the lightly armored Warband.
+
+**None of the options is safely inside 45 to 55%.** A and B land on the lower edge, with margins that reach below it. C stays under it.
+
+**How big the shift was.** Same seeds, 1 to 200: Aquilar won 110 of 200 on `main` (55% ±7) and 68 of 200 with the charge (34% ±7). That is 21 points, ±10. The charge also lifted Morivik against Tallas (63 of 85, 74% ±9). Against Almadena it is 48 of 85 (56% ±11).
+
+| | With the charge, nothing else | **A. Smaller, fiercer Warband** | **B. Third Javelins for an archer unit** (Eric's roster decision) | **C. Half of A** |
+|---|---|---|---|---|
+| Warband | 110 men, attack 12 | **86 men, attack 14** | as now | **90 men, attack 14** |
+| Torcbearers | charge 10 | **charge 9** | **charge 9** | **charge 9** |
+| Morivik's army | 2 Archers, 2 Skirmishers | as now | **1 Archers, 3 Skirmishers** | as now |
+| **Aquilar wins the sandbox** | 68 of 200, 34% ±7 | 183 of 400, **46% ±5** | 135 of 300, **45% ±6** | 91 of 214, **43% ±7** |
+| Warband beats Heavy Infantry (aim 40 to 60%) | 51% | **38%, just outside** | 51% | 52% |
+| Warband beats Torcbearers | 46% | **35%, outside** | 55% | 44% |
+| Warband beats Sun Axes | 51% | **37%, outside** | 51% | 43% |
+| Torcbearers beat Heavy Infantry (rest: Heavy Infantry or draw) | 50% | 45% | 45% | 45% |
+| Flagged pairs, `main` has 23 | 22 | 21, none new | 21, none new | 21, none new |
+| Morivik beats Tallas | 74% ±9 | 50% ±11 | **33% ±10** | not measured |
+| Morivik beats Almadena | 56% ±11 | 51% ±11 | 42% ±10 | not measured |
+| Warband price: coin, grain, manpower | 620, 11, 110 | 520, 9, 86 | as now | 540, 9, 90 |
+| Torcbearers price | 465, 6, 106 | 460, 6, 106 | 460, 6, 106 | 460, 6, 106 |
+| Morivik's whole list, coin (Aquilar 3640) | 3780 | 3475 | 3715 | 3535 |
+| Tests that fail, sound apart | none | 21 | 3, and 2 that ran out of time | 20 |
+
+The pairs are 240 battles each, ±6, both sides of the field. Draws count as a win for neither. The flagged pairs of `main` are 1 measured (Heavy Infantry against Warband) and 22 taken over from #435: they all have riders in them, which the charge rule does not touch.
+
+**What each costs in feel** (a guess from the numbers; only playing shows it)
+
+- **A.** The Warband is no longer the great mass. It is about as big as a legion (86 against 80), kills faster and wears out faster. In a straight duel it loses more often than it wins. It is the only option in which Morivik was also measured close to even with Tallas and Almadena.
+- **B.** Every unit keeps its size and the Warband stays a horde. Morivik shoots less and has to close in. It gets too weak against Tallas. The campaign starts Morivik with the same list, so it changes there too.
+- **C.** As A, a little milder. The duels stay even, but Morivik keeps the upper hand in the sandbox.
+
+**Why it does not meet in the middle.** At an even duel between Warband and legion, Morivik's whole army is stronger than Aquilar's. Pulling the sandbox to 50% with the Warband alone costs the even duel. Numbers alone did not give me both.
+
+**Also tried and left**
+
+| Change | Aquilar wins | Why not |
+|---|---|---|
+| A with Heavy Infantry 84 men and Clan Riders 44 | 55 of 100 in CI | 5 newly flagged pairs, all with Clan Riders, and many more failing tests |
+| Warband 90 men, attack 14, Torcbearers charge 9, Heavy Infantry 84 men | 133 of 300, 44% | no better than C |
+| Warband 88 men, attack 14, Torcbearers 49 men, attack 13, charge 9 | 131 of 300, 44% | 2 newly flagged pairs |
+| C and B together | 117 of 200, 59% | too far the other way |
+| B without the Torcbearers' change | 84 of 200, 42% | short |
+| One Aquilar Skirmishers for a third Archers | 117 of 200, 59% | too far |
+| Morivik without its second Archers | 79 of 120, 66% (half of them with Torcbearers charge 9) | too far. One unit of Archers is worth about 30 points |
+| Less armor or more attack and less morale for the Warband, a shield for the legions, a harder charge for the River Marines | 23 to 35% of 50 or 60 each | no help |
+| Warband 104 men, attack 12 | 32 of 60, 53% | only a first look: 106 men, with Torcbearers charge 9, gave 22 of 60. It wins 39% against Heavy Infantry |
+
+**Seeds.** Tuning: 5001 to 5060 and 15001 up for battles, 5001 to 6160 for pairs. The table counts for A: seeds 1 to 100 (CI, 45), 10001 to 10200 (93) and 17001 to 17100 (45). For B: 10001 to 10200 (94) and 17001 to 17100 (41). For C: 1 to 100 (CI, 41) and about the first 114 from 9001 (50, a run stopped early). Other candidates had been fought on 1 to 100 and 10001 to 10200 before A and B were put together, so only 17001 to 17100 is wholly fresh: 45 of 100 for A and 41 of 100 for B. Pairs: 14001 to 14120. Tallas and Almadena: from 12001 and 13001.
 
 ## Deferred or not picked
 
