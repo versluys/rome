@@ -2,7 +2,7 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { createCampaign } from '../../src/campaign';
-import { isGeneral } from '../../src/campaign/armies';
+import { fitMen, isGeneral } from '../../src/campaign/armies';
 import { GENERALS, MORE_CAPTAINS, OFFICERS } from '../../src/data/officers';
 import { FACTIONS, FACTION_NAMES, HEIR_NAMES, type CampaignArmy, type CampaignState, type SaveFile } from '../../src/shared/campaign';
 import { upgrade } from '../../src/saves/format';
@@ -59,10 +59,10 @@ describe('an army', () => {
 describe('a save from before the names', () => {
   const old = upgrade(JSON.parse(readFileSync('tests/saves/old/format-1.json', 'utf8')) as SaveFile).state;
   it('shows them as soon as it is opened, and everything else in it stays', () => {
-    const s = api.open!(old);
+    const s = api.open!(old); // a unit with more men than its type has today is cut to fit (#326)
     expect(s.armies.map(a => a.name)).toEqual(['army of General Aurelio', 'Tallas army of General Theron', 'Almadena army of General Bahram', 'Morivik army of General Torvald', 'Morivik scouting party']);
     const bare = (x: CampaignState) => ({ ...x, namedGenerals: null, armies: x.armies.map(a => ({ ...a, name: null, captain: null, units: a.units.map(u => ({ ...u, name: isGeneral(u) ? null : u.name })) })) });
-    expect(bare(s)).toEqual({ ...bare(old), renamed: [] });
+    expect(bare(s)).toEqual({ ...bare(fitMen(old)), renamed: [] });
     expect(api.open!(s)).toBe(s);
   });
   it('plays on the same whether it was opened first or not', () => {
