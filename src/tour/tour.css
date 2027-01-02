@@ -1,0 +1,46 @@
+/* The highlight reel (#441): the game in a frame, a bar of stone below it, and a painting before each stage. Colors and buttons are those of the
+   screens (src/ui/fire.css and src/screens/firelight.css). */
+.sierra.reel{display:flex;flex-direction:column;background:#14131a}
+.reel .stage{position:relative;flex:1;min-height:0}
+.reel .stage iframe{position:absolute;inset:0;width:100%;height:100%;border:0;background:#14131a}
+.reel .tries{flex:none;display:flex;align-items:center;gap:8px 14px;padding:8px max(14px,env(safe-area-inset-right)) max(8px,env(safe-area-inset-bottom)) max(14px,env(safe-area-inset-left));background:var(--stone);border-top:2px solid var(--ember)}
+.reel .tries p{flex:1 1 0;line-height:1.25;color:var(--quiet)}
+.reel .tries p b{display:block;font:600 18px/1.2 Cinzel,Georgia,serif;color:var(--gold)}
+.reel .acts{display:flex;gap:6px}
+.reel .tries button{white-space:nowrap}
+.reel .cover{position:absolute;inset:0;z-index:2;overflow-y:auto;display:flex;touch-action:pan-y;background:linear-gradient(90deg,rgb(20 19 26/.93) 0 36%,rgb(20 19 26/.1) 80%),var(--pic) 70% 50%/cover #14131a}
+.reel .cover.fires{background-size:auto,auto 150%;background-position:0 0,0 62%} /* the beacons come out from behind the words */
+.reel .words{width:min(560px,58%);margin:auto 0;padding:24px 12px 24px max(clamp(20px,6vw,96px),env(safe-area-inset-left));display:flex;flex-direction:column;gap:14px}
+.sierra.reel .words h1{font-size:clamp(30px,4.6vw,60px);line-height:1.05}
+.reel .words .lead{font-size:clamp(17px,1.6vw,21px)}
+.reel .count{color:var(--light);font-weight:700}
+.reel .words li{padding:3px 0 3px 16px;border-left:3px solid var(--ember)}
+.reel .list{display:flex;flex-wrap:wrap;gap:6px}
+.reel .list button{min-height:40px;padding:6px 12px}
+.reel .turn{display:none;color:var(--light);font-weight:700}
+/* The premise: the question, and the four peoples side by side. */
+.reel .premise{background:linear-gradient(rgb(20 19 26/.86),rgb(20 19 26/.94)),var(--pic) 50% 50%/cover #14131a}
+.reel .premise .words{width:min(1180px,100%);margin:auto;padding-right:max(clamp(20px,6vw,96px),env(safe-area-inset-right))}
+.sierra.reel .premise h1{font-size:clamp(28px,3.4vw,46px);max-width:24em;text-wrap:balance}
+.reel .premise .lead{max-width:44em}
+.reel .peoples{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin:6px 0}
+.reel .words .peoples li{padding:0 0 12px;border:0;border-bottom:2px solid var(--ember);background:var(--stone);display:flex;flex-direction:column;gap:3px}
+.reel .peoples img{display:block;width:100%;aspect-ratio:16/10;object-fit:cover;margin-bottom:8px}
+.reel .peoples h2,.reel .peoples p{padding-inline:12px}
+.sierra.reel .peoples h2{font-size:21px;color:var(--gold)}
+.reel .peoples .home{color:var(--quiet);margin-bottom:4px}
+.reel .peoples .lacks{color:var(--light)}
+.reel .premise .row{align-items:center}
+@media (max-height:500px){
+  .reel .tries{padding-top:4px;gap:6px;padding-bottom:max(4px,env(safe-area-inset-bottom))}
+  .reel .tries p span{display:block;font-size:14px;line-height:1.15}.reel .tries p b{display:none}
+  .reel .tries button{min-height:40px;padding:4px 10px;font-size:15px}
+  .reel .words{width:min(520px,66%);gap:8px;padding-block:12px}.sierra.reel .words h1{font-size:30px}.reel .words .lead{font-size:16px}.reel .words li{padding-block:0;font-size:15px}
+  .reel .premise .words{width:100%;gap:6px;padding-block:8px}.sierra.reel .premise h1{font-size:21px;max-width:none}.reel .premise .lead{font-size:15px;line-height:1.25}
+  .reel .peoples{gap:8px;margin:0}.reel .words .peoples li{padding-bottom:6px;font-size:14px;line-height:1.2;gap:1px}.reel .peoples img{aspect-ratio:auto;height:60px;margin-bottom:4px}.sierra.reel .peoples h2{font-size:16px}.reel .peoples h2,.reel .peoples p{padding-inline:8px}.reel .peoples .home{margin-bottom:1px}
+}
+@media (orientation:portrait) and (max-width:600px){
+  .reel .words{width:100%;padding-inline:20px}.reel .cover{background:linear-gradient(rgb(20 19 26/.55),rgb(20 19 26/.94) 45%),var(--pic) 70% 0/auto 60% no-repeat #14131a}
+  .reel .peoples{grid-template-columns:1fr 1fr}
+  .reel .turn{display:block}.reel .tries{flex-wrap:wrap}.reel .acts{order:3;flex:1 0 100%;overflow-x:auto}
+}

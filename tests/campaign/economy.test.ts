@@ -308,7 +308,7 @@ describe('saves and stewards', () => {
 describe('a guard that lacks a man', () => {
   it('is filled up for nothing and marches on, and what is told is who will join', () => {
     const s0 = api.newGame({ seed: 1, faction: 'valley', heir: 'tavian' }), a = armyOf(s0, 'valley'), at = land.placeAt.get(a.hex)!, full = a.units.map(u => ({ ...u }));
-    const worn = (foot: number): CampaignState => ({ ...put(s0, a.id, { units: full.map((u, i) => ({ ...u, men: u.men - (i === 0 ? 1 : i === 1 ? foot : 0) })) }), garrisons: {}, economy: { ...s0.economy!, men: { ...s0.economy!.men, [at.region]: 3 } } }), left = a.left;
+    const worn = (foot: number): CampaignState => ({ ...put(s0, a.id, { units: full.map((u, i) => ({ ...u, men: u.men - (i === 0 ? 1 : i === 1 ? foot : 0) })) }), garrisons: {}, economy: { ...s0.economy!, men: { ...Object.fromEntries(Object.keys(s0.economy!.men).map(r => [r, 0])), [at.region]: 3 } } }), left = a.left;
     expect(left).toBeGreaterThan(0);
     const only = new Game(api, worn(0)), told = api.city(only.s, at.id)!.refill!;
     expect(told).toMatchObject({ coin: 0, men: 1, ok: true });
@@ -316,7 +316,7 @@ describe('a guard that lacks a man', () => {
     expect(only.text).toBe(`1 man joins the ranks at ${at.name}, for 0 coin.`);
     expect(only.army('valley')).toMatchObject({ left });
     expect(only.army('valley').units[0]!.men).toBe(full[0]!.men);
-    // With others in need too: as many as the region has, and then the army rests.
+    // With others in need too: as many as the region has, when no other region has any to send (#439), and then the army rests.
     const both = new Game(api, worn(20)), more = api.city(both.s, at.id)!.refill!, had = both.s.economy!.treasury.valley!.coin, men = (g: Game): number => g.army('valley').units.reduce((n, u) => n + u.men, 0), was = men(both);
     both.do({ kind: 'refill', place: at.id, units: more.units });
     expect(men(both) - was).toBe(more.men);
