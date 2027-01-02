@@ -5,7 +5,9 @@
 // goes on, and 0 0 0 0 only reads. After a change to the units or the battle rules use an empty folder. Then it works out the
 // numbers for src/campaign/rules.ts, read off the first random battles and, for one of them, the first lopsided ones, and prints how
 // the rule does on all of them, those held back too. With `write` at the end it puts the numbers into rules.ts first, a few times
-// over, because some rest on others. It leaves SETTLE_BLEEDS, SETTLE_GENERAL_FALLS and SETTLE_MOST to be compared by eye with what it prints.
+// over, because some rest on others. Types that are in none of these battles (the elites) and the narrow pass keep what they have. Compare what it
+// wrote with the numbers that were kept on purpose: "Settling: after the charge on foot" in docs/campaign-spec.md. It leaves
+// SETTLE_BLEEDS, SETTLE_GENERAL_FALLS and SETTLE_MOST to be compared by eye with what it prints.
 // With only a folder it fights 8 in a few seconds, to show that it works. The numbers in rules.ts came from
 //   npx tsx tests/campaign/settling/run.ts <folder> 1700 25 800 600 4 write
 // About an hour and a half with 4 workers.
@@ -72,7 +74,7 @@ function numbers(bs: readonly Fought[], odd: readonly Fought[]): void {
   let p: number[] = [rules.SETTLE_POWER, rules.SETTLE_GENERAL, rules.SETTLE_HOLDS.open, rules.SETTLE_HOLDS.stand, rules.SETTLE_GATE[0][1], rules.SETTLE_WORN.field, rules.SETTLE_WORN.gate, rules.SETTLE_GATE_HORSE, ...types.map(t => rules.SETTLE_WORTH[t] ?? 100)], best = off(p);
   for (let moved = true; moved;) { moved = false; for (let i = 0; i < p.length; i++) for (const by of [-1, 1]) for (;;) { const q = p.map((x, k) => (k === i ? x + by : x)), x = q[i]! > 0 ? off(q) : Infinity; if (x >= best - 1e-9) break; p = q; best = x; moved = true; } }
   console.log(`\nSETTLE_POWER ${p[0]}, SETTLE_GENERAL ${p[1]}, SETTLE_HOLDS { open: ${p[2]}, stand: ${p[3]} }, SETTLE_GATE ${JSON.stringify(gate(p))}, SETTLE_WORN { field: ${p[5]}, gate: ${p[6]} }, SETTLE_GATE_HORSE ${p[7]}, SETTLE_WORTH { ${types.map((t, i) => `${t}: ${p[i + 8]}`).join(', ')} }.\nThe lines below go by the numbers in rules.ts now: put these in first, then read them.`);
-  Object.assign(found, { SETTLE_POWER: `${p[0]}`, SETTLE_GENERAL: `${p[1]}`, SETTLE_HOLDS: `{ open: ${p[2]}, stand: ${p[3]} }`, SETTLE_WORN: `{ field: ${p[5]}, gate: ${p[6]} } as const`, SETTLE_GATE_HORSE: `${p[7]}`, SETTLE_GATE: JSON.stringify(gate(p)).replaceAll(',', ', '), SETTLE_WORTH: `{\n  ${types.map((t, i) => `${t}: ${p[i + 8]}`).join(', ').replace(/(.{120,}?), /g, '$1,\n  ')},\n}` });
+  Object.assign(found, { SETTLE_POWER: `${p[0]}`, SETTLE_GENERAL: `${p[1]}`, SETTLE_HOLDS: `{ open: ${p[2]}, stand: ${p[3]}, narrows: ${rules.SETTLE_HOLDS.narrows} }`, SETTLE_WORN: `{ field: ${p[5]}, gate: ${p[6]} } as const`, SETTLE_GATE_HORSE: `${p[7]}`, SETTLE_GATE: JSON.stringify(gate(p)).replaceAll(',', ', '), SETTLE_WORTH: `{\n  ${[...types.map((t, i) => `${t}: ${p[i + 8]}`), ...Object.entries(rules.SETTLE_WORTH).filter(([t]) => !types.includes(t)).map(([t, n]) => `${t}: ${n}`)].join(', ').replace(/(.{120,}?), /g, '$1,\n  ')},\n}` });
   // The random armies have hardly any with nothing but shooters. How little those count comes from the lopsided ones.
   const rests = Array.from({ length: 61 }, (_, i) => 40 + i).map(rest => ({ rest, off: off(p, sides(odd, rest)) }));
   const { rest } = rests.reduce((a, b) => (b.off < a.off ? b : a));
@@ -86,7 +88,7 @@ function numbers(bs: readonly Fought[], odd: readonly Fought[]): void {
     for (const k of ['price', 'dead'] as const) (ranges[k][HOWS.indexOf(how)] ??= []).push(`[${pct(at(xs.map(x => x[k]), 0.1))}, ${pct(at(xs.map(x => x[k]), 0.9))}]`);
     console.log(`${how}, ${w ? 'defenders' : 'attackers'} win (${xs.length}): SETTLE_PRICE [${pct(at(xs.map(x => x.price), 0.1))}, ${pct(at(xs.map(x => x.price), 0.9))}] mean ${pct(mean(xs.map(x => x.price)))}, SETTLE_KILLED [${pct(at(xs.map(x => x.dead), 0.1))}, ${pct(at(xs.map(x => x.dead), 0.9))}] mean ${pct(mean(xs.map(x => x.dead)))}`);
   }
-  for (const [name, k] of [['SETTLE_PRICE', 'price'], ['SETTLE_KILLED', 'dead']] as const) found[name] = `{ ${HOWS.map((h, i) => `${h}: [${ranges[k][i]!.join(', ')}]`).join(', ')} }`;
+  for (const [name, k] of [['SETTLE_PRICE', 'price'], ['SETTLE_KILLED', 'dead']] as const) found[name] = `{ ${HOWS.map((h, i) => `${h}: [${ranges[k][i]!.join(', ')}]`).join(', ')}, narrows: ${JSON.stringify(rules[name].narrows).replaceAll(',', ', ')} }`;
   for (const who of ['winner', 'beaten'] as const) {
     const side = (b: Fought): 0 | 1 => ((who === 'winner') === (b.winner === 0) ? 0 : 1), units = bs.flatMap(b => { const k = side(b), us = k ? b.d : b.a, all = killed(b, k) / count(us); return all < 0.02 ? [] : us.map((u, i) => ({ cls: clsOf(u), x: b.k[k]![i]! / u.men / all })); });
     const foot = mean(units.filter(u => u.cls === 'inf').map(u => u.x));
