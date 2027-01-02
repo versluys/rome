@@ -2,7 +2,7 @@
 
 Status: **Eric decided the two open pricing rules on PR #16: the general's guard is free with a general, and manpower is weighted (Eric, 2026-12-04, PR #16). The v1 prices below are in `src/data/units.ts` as each unit's `cost` since issue #31.** The coefficients are still a first guess, to be calibrated now that the units exist (see the end of this file).
 
-**`val` in `src/data/units.ts`.** The sim uses `val` (battle value per man) to weigh army strength in morale. The four units that existed before #31 keep their hand-set `val`. The six new units take V from the table below divided by Warband's V (1.53), so Warband stays 1.0: River Marines 0.83, Citizen Horse 1.76, Legate's Horse 2.22, Torcbearers 1.52, Clan Riders 1.50, Chief's Hearth Riders 2.26. Since #116 the two guards fight with less attack and defence skill, so their `val` follows the formula down: Legate's Horse 2.05, Chief's Hearth Riders 2.14. Since #78 the Torcbearers have attack 12 (and 53 men since #13), and the Warband morale 12 and running speed 5.1, so their `val` follows the formula too: Torcbearers 2.21 / 1.53 = 1.44, Warband 1.62 / 1.53 = 1.06. The divisor stays 1.53 (the Warband's V before #78) so that no other unit's `val` moves; Warband is now 1.06 instead of exactly 1.0. Since #13 River Marines have morale 12, so their `val` is 1.37 / 1.53 = 0.90 (0.83 before). Proposed in #326, until Eric decides: Torcbearers with charge 9 are 2.19 / 1.53 = 1.43.
+**`val` in `src/data/units.ts`.** The sim uses `val` (battle value per man) to weigh army strength in morale. The four units that existed before #31 keep their hand-set `val`. The six new units take V from the table below divided by Warband's V (1.53), so Warband stays 1.0: River Marines 0.83, Citizen Horse 1.76, Legate's Horse 2.22, Torcbearers 1.52, Clan Riders 1.50, Chief's Hearth Riders 2.26. Since #116 the two guards fight with less attack and defence skill, so their `val` follows the formula down: Legate's Horse 2.05, Chief's Hearth Riders 2.14. Since #78 the Torcbearers have attack 12 (and 53 men since #13), and the Warband morale 12 and running speed 5.1, so their `val` follows the formula too: Torcbearers 2.21 / 1.53 = 1.44, Warband 1.62 / 1.53 = 1.06. The divisor stays 1.53 (the Warband's V before #78) so that no other unit's `val` moves; Warband is now 1.06 instead of exactly 1.0. Since #13 River Marines have morale 12, so their `val` is 1.37 / 1.53 = 0.90 (0.83 before). Since #326 (Eric's option A, Jan 2, 2027) Torcbearers have charge 9, 2.19 / 1.53 = 1.43, and the Warband has 86 men and attack 14, so 1.13.
 
 ## What the three costs mean
 
@@ -98,7 +98,7 @@ Stats for the six new units are proposals: Eric approved the units on PR #16, an
 | Citizen Horse | Republic | 40 | 9 | 5 | 4 | 3 | 10 | 11 | 8.0 | | 2.70 | 108 | 580 | 16 | 3 | 120 |
 | Legate's Horse | Republic | 16 | 8 | 5 | 6 | 3 | 8 | 15 | 8.0 | | 3.13 | 50 | 0 (formula: 280) | 7 | 0 | 0 |
 | Torcbearers | Clans | 53 | 12 | 7 | 6 | 4 | 9 | 15 | 4.4 | | 2.19 | 116 | 460 | 6 | 2 | 106 |
-| Warband | Clans | 110 | 12 | 4 | 2 | 3 | 10 | 12 | 5.1 | | 1.62 | 178 | 620 | 11 | 1 | 110 |
+| Warband | Clans | 86 | 14 | 4 | 2 | 3 | 10 | 12 | 5.1 | | 1.73 | 149 | 520 | 9 | 1 | 86 |
 | Clan Riders | Clans | 48 | 8 | 4 | 2 | 3 | 8 | 10 | 8.5 | | 2.30 | 110 | 615 | 20 | 3 | 144 |
 | Chief's Hearth Riders | Clans | 16 | 9 | 4 | 6 | 3 | 10 | 15 | 8.5 | | 3.28 | 52 | 0 (formula: 285) | 7 | 0 | 0 |
 | Archers | both | 60 | 3 | 2 | 1 | 0 | 1 | 8 | 4.3 | arrow 6, 150 m, 30 | 1.04 | 63 | 240 | 6 | 1 | 60 |

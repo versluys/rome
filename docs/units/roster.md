@@ -159,17 +159,17 @@ From `costs.md`. Coin once to recruit, grain each campaign turn, manpower once f
 - **Strengths:** attack 12, defence skill 7, morale 15, armour 6. Man for man the best foot in v1.
 - **Weaknesses:** only 53 men; with weighted manpower they draw 106 from the pool, about as many as a Warband.
 - **Beats:** River Marines, Archers, Skirmishers, both cavalry, both guards. **Even with:** Heavy Infantry, Warband. **Loses to:** being surrounded.
-- **Proposed stats:** 53 men, atk 12, dsk 7, arm 6, shd 4, chg 9, mor 15, run 4.4 (60 men and atk 14 until #78; 56 men in #78, 53 for the faction split in #13; chg 10 until #326, a proposal, see 'Retuned for the charge on foot'). **Cost:** 460 coin, 6 grain, 106 manpower (nobles, rate 2).
+- **Proposed stats:** 53 men, atk 12, dsk 7, arm 6, shd 4, chg 9, mor 15, run 4.4 (60 men and atk 14 until #78; 56 men in #78, 53 for the faction split in #13; chg 10 until #326, see 'Retuned for the charge on foot'). **Cost:** 460 coin, 6 grain, 106 manpower (nobles, rate 2).
 - **Build:** Render: new mesh (mail, long sword). Art: silhouette. No new rule.
 - **Decision:** Eric, 2026-12-04, PR #16 (starting set; nobles weighted 2).
 
 ### Warband (`warband`) · T0
-- **Role:** the mass of the clan. Big unit, little armour, the hardest first charge in v1. If the charge breaks the enemy, the battle is won; if it stalls, they tire and break. Fills the Clans' light infantry slot. Keeps its label per decision 6, even though "Warband" is also an RTW unit name; the rebrand in #23 is where it changes.
+- **Role:** the mass of the clan. About as many men as a legion since #326 (110 before), little armour, the hardest first charge in v1. If the charge breaks the enemy, the battle is won; if it stalls, they tire and break. Fills the Clans' light infantry slot. Keeps its label per decision 6, even though "Warband" is also an RTW unit name; the rebrand in #23 is where it changes.
 - **History:** Diodorus on Gallic fighters with tall shields, long spears and swords, some in nothing but a belt [4, 5.30]; Tacitus on the Caledonians at Mons Graupius with long swords and small shields [6, ch. 36].
-- **Strengths:** 110 men, charge 10, the fastest foot in v1 (run 5.1), shield wall.
+- **Strengths:** attack 14, charge 10, the fastest foot in v1 (run 5.1), shield wall.
 - **Weaknesses:** armour 2; brittle under sustained missile fire and on a flank.
 - **Beats:** River Marines, Archers, Skirmishers, both cavalry from the front, both guards. **Even with:** Heavy Infantry, Torcbearers.
-- **Stats:** the sandbox values until #78, which raised morale 11 to 12 and running speed 4.8 to 5.1 (see 'Retuned in #78'). **Cost:** 620 coin, 11 grain, 110 manpower.
+- **Stats:** 86 men, atk 14, dsk 4, arm 2, shd 3, chg 10, mor 12, run 5.1. #78 raised morale 11 to 12 and running speed 4.8 to 5.1; #326 took men 110 to 86 and attack 12 to 14. **Cost:** 520 coin, 9 grain, 86 manpower.
 - **Build:** nothing new.
 - **Decision:** Eric, 2026-12-04, PR #16 (starting set; no rename).
 
@@ -635,9 +635,11 @@ Close, but inside the margin: Ward Shields beat a Legion 26 of 40 and win 17 of 
 2. **Palm Shields against horse.** Keep "even" in the chart and ask the Sim agent for a weaker wall, or say that spearmen behind a wall beat horse from the front. Nothing in `counters.json` has been changed.
 3. **One Cornel Lances or two** in the starting list. One is even against all three enemies. Two is more of a hammer, and uneven.
 
-## Retuned for the charge on foot (#326, options)
+## Retuned for the charge on foot (#326)
 
-**Eric chooses.** He decided on Jan 1 to keep the charge on foot (`docs/sim-spec.md`, "The shock of a charge on foot") and to rebalance around it. `src/data/units.ts` holds only what all options share: Torcbearers charge 9 instead of 10, so that their charge no longer falls so hard on the lightly armored Warband.
+**Eric picked option A on Jan 2, 2027,** and it is in `src/data/units.ts`. The numbers below are what he chose from.
+
+He decided on Jan 1 to keep the charge on foot (`docs/sim-spec.md`, "The shock of a charge on foot") and to rebalance around it. All three options set the Torcbearers' charge to 9 instead of 10, so that their charge no longer falls so hard on the lightly armored Warband.
 
 **None of the options is safely inside 45 to 55%.** A and B land on the lower edge, with margins that reach below it. C stays under it.
 
