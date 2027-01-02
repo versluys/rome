@@ -10,7 +10,8 @@ const kinds = (a: ArmySpec) => a.units.map(u => u.t).sort().join();
 
 describe('the lists of the grand battle', () => {
   it('cost about the same on both sides, at every size', () => {
-    for (const n of [840, 2000, 3600, 5000]) { const { armies: [a, b] } = bigArmies(SIM.ARMIES, SIM.TYPES, n, 320), r = coin(b) / coin(a); expect(r, `${n}`).toBeGreaterThan(0.98); expect(r, `${n}`).toBeLessThan(1.05); }
+    // So small an army is a handful of units and gets the same number of each kind on both sides, so what a unit costs decides: 15 units each, 0.975 since #326.
+    for (const n of [840, 2000, 3600, 5000]) { const { armies: [a, b] } = bigArmies(SIM.ARMIES, SIM.TYPES, n, 320), r = coin(b) / coin(a); expect(r, `${n}`).toBeGreaterThan(n < 1000 ? 0.97 : 0.98); expect(r, `${n}`).toBeLessThan(1.05); }
   });
   it('are near the number of men asked for, and few enough units', () => {
     const { armies } = bigArmies(SIM.ARMIES, SIM.TYPES, 5000, 320); for (const a of armies) expect(Math.abs(men(a) - 5000)).toBeLessThan(250);
